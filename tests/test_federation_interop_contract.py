@@ -242,6 +242,23 @@ def test_e7_claim_ceiling_and_non_claims_are_preserved(e7: dict[str, Any]) -> No
     assert any("second implementation" in n for n in verifier_request["non_claims"])
 
 
+def test_e7_federation_docs_preserve_snapshot_claim_boundary(e7: dict[str, Any]) -> None:
+    docs = (ROOT / "docs/interop/FEDERATION.md").read_text(encoding="utf-8")
+    packet = _load(ROOT / e7["claim_packet"])
+    claims = {claim["claim_id"]: claim for claim in packet["claims"]}
+    assert "The supplied complete agent-runtime observation matches the supplied governed tool set under the frozen fixture contract." in docs
+    assert "not evidence that a recorded tool invocation" in docs
+    assert "execution occurrence" in packet["explicit_non_claims"]
+    assert "exclusive_effect_path" in claims
+    assert "must not be folded into the surface claim" in docs
+    fixtures = _load(ROOT / e7["fixtures"])
+    expected = {case["id"]: case["expected"]["claim_result"] for case in fixtures["cases"]}
+    for run in e7["external_runs"]:
+        assert run["package_digest"] == e7["package_digest"]
+        assert run["consumed_revision"] == e7["freeze_record"]["revision"]
+        assert {case["case_id"]: case["result"] for case in run["results"]} == expected
+
+
 def test_global_surface_completeness_remains_not_established(e7: dict[str, Any]) -> None:
     manifest = _load(ROOT / e7["manifest"])
     assert manifest["global_property"] == {
@@ -496,10 +513,15 @@ def test_lifecycle_state_never_exceeds_its_records(index: dict[str, Any], schema
 
 def test_lifecycle_is_stated_once_and_repeated_consistently(e7: dict[str, Any]) -> None:
     manifest = _load(ROOT / e7["manifest"])
-    # The frozen package manifest is immutable; the mutable index may advance after external verification.
+    # Retain the historical manifest label; the index is authoritative after external verification.
     assert manifest["lifecycle"] == "EXTERNAL_RUN_PENDING"
     assert LIFECYCLE.index(e7["lifecycle"]) >= LIFECYCLE.index(manifest["lifecycle"])
     assert "status" not in manifest, "the old free-text status field contradicted the index"
+    assert e7["external_runs"], "the historical-label exception requires external run records"
+    docs = (ROOT / "docs/interop/FEDERATION.md").read_text(encoding="utf-8")
+    assert "`artifacts/interop/index.json` is the authoritative current lifecycle record." in docs
+    assert "manifest may retain `EXTERNAL_RUN_PENDING`" in docs
+    assert "under REMORA's narrower independence definition" in docs
     readme = (E7 / "README.md").read_text(encoding="utf-8")
     assert "Lifecycle: recorded in the contract entry" in readme
     assert "Lifecycle: **`" not in readme, "a state label in a package file would change its bytes on freeze"
