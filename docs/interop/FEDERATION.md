@@ -490,6 +490,65 @@ portions of the retained reference verifier. The reader neither imported nor
 executed it. Both records establish fixture premises only;
 `runtime_capability_surface_completeness` stays `NOT_ESTABLISHED`.
 
+### Federation standing under NOSAI #218
+
+The Federation adopted its claim-scoped independent-run rule on 28 November
+2026 in [#218](https://github.com/NOSAI-Federation/agent-governance-vocabulary/pull/218)
+([adopted text](https://github.com/NOSAI-Federation/agent-governance-vocabulary/blob/038b9a99f501eed055ec13aaf627528609d5aac5/SHARED-DECISIONS.md#independently-reproduced)).
+This is separate from REMORA's local lifecycle and L0–L4 classifications.
+An external operator can run the claim owner's pinned verifier and qualify
+under the Federation rule if that operator did not author the claim inputs
+or substantive check. Conversely, a second implementation with no REMORA
+imports does not by itself meet the Federation's authorship and reporting
+requirements. An invocation-only harness does not change authorship;
+a harness that constructs or decides the result does.
+
+#### Record review (dev at efd28048, 28 November 2026)
+
+Reviewed the eight contracts in the
+[then-current index](https://github.com/darklordVirtual/REMORA-research/blob/efd28048bc46b83d909b442e7e5dbe59295520d7/artifacts/interop/index.json)
+and the 24 L0 records. This is a review of the committed metadata, not an
+independent reproduction or an audit of every linked external artifact.
+
+| Scope | Existing local status | #218 assessment |
+|---|---|---|
+| E7 runtime-surface | Two external Probity records; locally EXTERNALLY_VERIFIED | Five cases match in each; Federation eligibility not established from existing records alone. |
+| Three original boundary contracts | Three contract-level external records from one Probity workflow; locally REPRODUCED | Keep their recorded NOT_INDEPENDENT classifications; no new Federation standing inferred. |
+| Four draft successor/E8 contracts | No external run records in the index | DRAFT; no change. |
+| L0 author records | Self-tests | Not independent; no change. |
+
+The legacy external records identify consumed revision, verifier revision,
+per-file digests, environment, case results and run reference. Their
+operator field distinguishes AUTHOR from EXTERNAL but does not explicitly
+name the runner and attest their claim-specific authorship of the inputs
+and substantive check. The records do not separately pin the published
+case-set version and expected outcomes, state the actual run time and
+reproduction conditions, or declare whether the verifier was written
+without reading the owner's implementation. Some of this may be documented
+in the linked evidence; it must be confirmed, not inferred or backfilled.
+
+For future Federation submissions, attach a separate public run record
+that names:
+
+- Claim owner, claim identifier, versioned published case set and all
+  expected outcomes, input commit and each input file's SHA-256.
+- Verifier project and pinned commit or released version, runner project
+  and identity, environment, run time, and claim-specific authorship
+  declarations for the fixtures, substantive check and harness role.
+- Observed per-case outcomes in the verifier's own terms, missing cases
+  and reproduction conditions or discrepancies; state whether the
+  verifier was written without reading the owner's implementation.
+- Public evidence location; preserve the existing claim ceiling and
+  non-claims. Record unknowns explicitly and obtain the runner's confirmation.
+
+Only complete, matching coverage of the published case set can support a
+Federation standing change. Partial or differing results remain useful
+records. Neither a local PASS nor an externally operated run automatically
+changes standing; independence is decided per claim, not per run. The
+adopted process governs review and has no retroactive effect on prior
+decisions. This review changes no old record, frozen bytes, runtime
+semantics, lifecycle or claim status.
+
 ## Foreign evidence
 
 `external-evidence-ref-v1` preserves the producer's native claim and result.
