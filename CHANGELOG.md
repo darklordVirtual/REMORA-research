@@ -4,6 +4,17 @@ This file lists externally relevant changes by release. Fine-grained development
 
 ## Unreleased
 
+### Security: a verifier that examined nothing no longer reports success (AUD-VAC, 2026-11-29)
+
+- Review: `docs/security/vacuous-verification-review-2026-11-29.md` (baseline dev `12eca26a`, the revision Agentic-Datacenter pins). It keeps integrity, authenticity, coverage, completeness and observed effect apart, and lists what was checked and left as it is.
+- `/v1/execution/proposals/{id}/evidence`: a claimed `EFFECT_VERIFIED` (SDD L7) no longer satisfies the `effect_verified` requirement of `executed_effect_v1`, `success_established_v1` or `_v2`. Before, the bundle read `COMPLETE` while its own effect section said `EFFECT_CLAIMED`.
+- `/v1/execution/dispatches`: each row adds `effect_state` and `effect_verdict_source`; `effect_status` keeps the reported value. The OT pilot's effect verifier no longer treats a claim as a settled verdict.
+- `scripts/verify_envelope_chain.py`: an empty trail is `EMPTY` and exits 3 (`--allow-empty` exits 0 and still says `EMPTY`); a missing or non-SQLite `--store-db` exits 2 and is not created; `--expect-count` and `--expect-head` compare against an expectation held outside the trail (`INCOMPLETE`, exit 1). Output adds `verification_status`, `head_hash`, `signature_status` and `completeness`.
+- `GET /v1/audit/chain/verify` adds `empty`; `recompute.fully_recomputed` is false when nothing was recomputed.
+- `remora.audit.anchor.AuditAnchor`: an empty log is `chain_valid: false` (`empty_chain`); `scripts/verify_audit_anchor.py` fails a log that does not verify even when the record matches it. `scripts/ots_seal.py verify` fails a manifest that lists no file and no longer claims a proof it did not check. An `EvidenceContract` with no requirement is refused.
+- OT-pilot bundles report an empty chain as `EMPTY` with validity `null`. Correction: every committed OT-pilot run recorded the envelope chain as valid with 0 records; "both chains valid" in `artifacts/pilot-pack/README.md` and in the 2026-10-25 and 2026-10-26 entries below means the execution chain verified and the envelope chain was empty. The manifests are unchanged.
+- Tests: `tests/security/test_vacuous_verification.py`, `tests/security/test_vacuous_effect_evidence.py`, additions to `tests/test_ot_battery_evidence.py` and `tests/test_ots_seal.py`, each red at the baseline. Not changed: decision, token, lease, nonce, policy-floor and dispatch paths.
+
 ### SDK: REMORA checks signed mandate statements itself (2026-11-29)
 
 - `remora.sdk.evaluate_mandate(statements, issuers, principal, contract, now_ms, first_seen=None, model="holdings")` works out from Ed25519-signed mandate statements whether a principal holds a mandate for an action now, and returns a `MandateFinding` (`established`, `holds`, `kind`: `ended`, `never_held` or `unbound`). It implements the rule Agentic-Datacenter publishes under the MIT licence (`docs/reference/mandate-statements.md` there): which statements count (content address, signature, the issuer's key valid at issue and at first sight, delegation or a trusted root), one chain per principal, and the head deciding, a delegation holding only while its giver holds. Both declared models: `holdings`, and `grant_bound`, under which a delegation holds only under the grant its issuer held when it was issued and a delegation wider than its grant gives nothing.

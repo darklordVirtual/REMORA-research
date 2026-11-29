@@ -7,8 +7,19 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import sys
+from pathlib import Path
 
-from remora.audit.anchor import AnchorRecord, AuditAnchor, verify_anchor_signature
+_REPO_ROOT = Path(__file__).resolve().parents[1]
+if str(_REPO_ROOT) not in sys.path:
+    # Verify with the checkout's code, not whichever remora is installed.
+    sys.path.insert(0, str(_REPO_ROOT))
+
+from remora.audit.anchor import (  # noqa: E402
+    AnchorRecord,
+    AuditAnchor,
+    verify_anchor_signature,
+)
 
 
 def _load_anchor_record(path: str) -> AnchorRecord:
@@ -44,6 +55,13 @@ def main() -> int:
             print(f" - {mismatch}")
         return 1
 
+    # A record that matches a broken or empty log says the log is unchanged
+    # since it was anchored, not that the log verifies.
+    if not observed.chain_valid:
+        print(f"anchor verification failed: the audit log does not verify "
+              f"({observed.error_message or 'chain_invalid'}, {observed.entry_count} entries)")
+        return 1
+
     if expected.signature:
         signing_key = os.getenv(args.key_env)
         if not signing_key:
@@ -53,7 +71,9 @@ def main() -> int:
             print("anchor verification failed: signature mismatch")
             return 1
 
-    print("anchor verification succeeded")
+    print(f"anchor verification succeeded ({observed.entry_count} entries)")
+    if not expected.signature:
+        print("note: the anchor record is unsigned; its authenticity was not checked")
     return 0
 
 

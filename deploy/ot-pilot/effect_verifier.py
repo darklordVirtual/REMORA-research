@@ -120,7 +120,7 @@ class Verifier:
             page = body.get("dispatches") or []
             for row in page:
                 self._rows[row["proposal_id"]] = row
-                if self._accountable(row) and row.get("effect_status") not in TERMINAL:
+                if self._accountable(row) and not self._settled(row):
                     self._pending.add(row["proposal_id"])
             if not page:
                 return list(self._rows.values())
@@ -140,6 +140,15 @@ class Verifier:
         plant may have applied it, and only a read-back can say."""
         return row.get("tool_name") in WRITE_TOOLS and bool(
             row.get("executed") or row.get("state_unknown"))
+
+    @staticmethod
+    def _settled(row: dict[str, Any]) -> bool:
+        """A terminal verdict is on record. A claimed EFFECT_VERIFIED (SDD L7:
+        reported to REMORA, never computed by it) settles nothing, so the
+        plant is still read back for it."""
+        if row.get("effect_verdict_source") == "claimed":
+            return False
+        return row.get("effect_status") in TERMINAL
 
     # ── one dispatch ──────────────────────────────────────────────────────
 
@@ -227,7 +236,7 @@ class Verifier:
                 self._pending.discard(pid)
 
     def due(self, row: dict[str, Any]) -> bool:
-        if not self._accountable(row) or row.get("effect_status") in TERMINAL:
+        if not self._accountable(row) or self._settled(row):
             return False
         return self.attempts.get(row["proposal_id"], 0) < MAX_ATTEMPTS
 

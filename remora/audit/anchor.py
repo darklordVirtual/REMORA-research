@@ -156,7 +156,14 @@ class AuditAnchor:
             ))
 
         if not entries:
-            return self._sign_record(AnchorRecord(root_hash="", entry_count=0, chain_valid=True))
+            # Nothing was read, so nothing was verified. Reporting an empty log
+            # as a valid chain let a wiped audit log anchor as intact (AUD-VAC).
+            return self._sign_record(AnchorRecord(
+                root_hash="",
+                entry_count=0,
+                chain_valid=False,
+                error_message="empty_chain",
+            ))
 
         root_hash = entries[0].get("entry_hash", "")
 
