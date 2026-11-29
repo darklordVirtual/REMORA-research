@@ -313,9 +313,9 @@
     },
     "CHANGELOG.md": {
       "concepts": [],
-      "git_blob": "6232ff001db426d29db242b2a9d06085fb4b83b4",
+      "git_blob": "8045124cec08ed8167ecbbee0e567f1b8ad3bd2a",
       "mode": "100644",
-      "sha256": "9752b259aab28420a935afc8fe7d3d5eb64cad8e6bc07fce0ab7bd28a7144cca"
+      "sha256": "0f0942789a1a569ddb8001be83ca7e4f40f422cbfe5aa88fa79ef494b8753146"
     },
     "CITATION.cff": {
       "concepts": [],
@@ -11618,9 +11618,9 @@
     },
     "legal/THIRD_PARTY_NOTICES.md": {
       "concepts": [],
-      "git_blob": "9558e81210e773dbcc8218e4a47f2184b46877d1",
+      "git_blob": "82475924cf0ea2a79115c36d547dbf0e225e4de8",
       "mode": "100644",
-      "sha256": "d899c28611b8293cdec7a3a677ceee40b8d96550246c4b1e5f91eb31bebae530"
+      "sha256": "9305849ac9c78b259082ef8be6f9b7ae89377970dd951669385d5e9898791276"
     },
     "legal/TRADEMARKS.md": {
       "concepts": [],
@@ -14503,9 +14503,9 @@
     },
     "remora/sdk/__init__.py": {
       "concepts": [],
-      "git_blob": "0eccf3864ae7944b9cadf521b342fba494205bea",
+      "git_blob": "85bbd7252d5f8aa72fd8f8ecd61e476c8b40d1cc",
       "mode": "100644",
-      "sha256": "ba4198d19ad3bdfb65252f722fa487dd3f2d8d65a6c22e2073e3fa966c1a4fa5"
+      "sha256": "fad19d27b1f81d40b23412e612c768b12015d79e864658d29719aa67d48c5dae"
     },
     "remora/sdk/async_client.py": {
       "concepts": [],
@@ -18463,17 +18463,11 @@
       "mode": "100644",
       "sha256": "9b74a2c660262c7e001b12774c8b75d6751d1cd11388edc288c33730b68ba62c"
     },
-    "tests/governance/vectors/LICENSE": {
-      "concepts": [],
-      "git_blob": "f0332139d77c1638e678ba4bb2144fbc7684c962",
-      "mode": "100644",
-      "sha256": "94e5398ec18a2f8af3bd369099e26ea77a8b5e3bd472fad354bf3fa379bba9cf"
-    },
     "tests/governance/vectors/README.md": {
       "concepts": [],
-      "git_blob": "f8e0f1083e0759f3fd0413f56a96144b8524be34",
+      "git_blob": "65b0a9081672ee3cab88c2ddd9d1684dec722ce2",
       "mode": "100644",
-      "sha256": "a00b7da42e6f4536a9d05bafef1c532a5b6a018b9e9a1d08d637706665dc4ef3"
+      "sha256": "7caeb0c2fa709f6ab65f0e03c248e515f728a03b63ffae015e1db9d2a1ce7ff8"
     },
     "tests/governance/vectors/mandate-vectors-grant-bound.json": {
       "concepts": [],
@@ -24331,7 +24325,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "ea926b64ae6a557ea5e00b5e471845483cb62d255aa9eb2f87c933fe4884f6ef",
+  "register_sha256": "1ed8ede1a912ea7be71c4126728bedf7107b0bb89564e967cdbcc0e974b47aa5",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null

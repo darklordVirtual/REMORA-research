@@ -58,7 +58,6 @@ from remora.sdk.gate import (
     verdict_for_action,
 )
 from remora.policy.observation import PolicyObservation
-from remora.governance.mandate_statements import MandateFinding, evaluate_mandate
 from remora.sdk.whatif import EngineOptions, WhatIfReport, what_if
 from remora.sdk.models import (
     ApprovalResult,
@@ -149,4 +148,10 @@ def __getattr__(name: str) -> object:
         from remora.sdk.async_client import AsyncRemoraClient
 
         return AsyncRemoraClient
+    # The mandate check lives in remora.governance, which is not loaded until it is asked
+    # for, so ``import remora.sdk`` stays small (tests/test_import_cost.py).
+    if name in ("evaluate_mandate", "MandateFinding"):
+        from remora.governance import mandate_statements
+
+        return getattr(mandate_statements, name)
     raise AttributeError(f"module 'remora.sdk' has no attribute {name!r}")
