@@ -4,6 +4,13 @@ This file lists externally relevant changes by release. Fine-grained development
 
 ## Unreleased
 
+### SDK: REMORA checks signed mandate statements itself (2026-11-29)
+
+- `remora.sdk.evaluate_mandate(statements, issuers, principal, contract, now_ms, first_seen=None, model="holdings")` works out from Ed25519-signed mandate statements whether a principal holds a mandate for an action now, and returns a `MandateFinding` (`established`, `holds`, `kind`: `ended`, `never_held` or `unbound`). It implements the rule Agentic-Datacenter publishes under the MIT licence (`docs/reference/mandate-statements.md` there): which statements count (content address, signature, the issuer's key valid at issue and at first sight, delegation or a trusted root), one chain per principal, and the head deciding, a delegation holding only while its giver holds. Both declared models: `holdings`, and `grant_bound`, under which a delegation holds only under the grant its issuer held when it was issued and a delegation wider than its grant gives nothing.
+- Why: in Agentic-Datacenter's `standard` run of 2026-11-28 with the gate sent the signed statements and not the answer, REMORA carried out 285 of 897 steps proposed without a mandate. It decided authority only from a premise the host computed. This lets the host's binding ask REMORA instead.
+- Evidence: `tests/governance/test_mandate_statements.py` holds it to every query of both published vector files (45 and 30 queries), copied unchanged under their MIT licence into `tests/governance/vectors/`. Not shown: how REMORA performs on the benchmark with it; that is a run in Agentic-Datacenter after the pin moves.
+- Limits: signatures are checked with the `cryptography` package (the `security` extra); without it the check is refused, never passed. Keys and times are the site's; REMORA keeps no record of when it first saw a statement.
+
 ### SDK: the policy what-if through `remora.sdk` (2026-11-13)
 
 - `remora.sdk.what_if(observation, *, target, max_depth, max_evaluations, engine_options)` runs the decision-boundary analysis of `remora.policy.whatif.what_if` on a `PolicyObservation` and returns its `WhatIfReport` (re-exported; `to_dict()` is JSON-ready). A host that may import only `remora.sdk`, such as DCSIM's binding, could reach it only through top-level `remora` until now. Same answer as the internal function for the same engine, pure like `evaluate_policy`, and an analysis, not a grant: no token, grant or lease.

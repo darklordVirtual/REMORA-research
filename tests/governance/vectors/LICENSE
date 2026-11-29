@@ -1,0 +1,33 @@
+This licence applies to four files of this directory, and to nothing else in
+the repository: the interface between Agentic-Datacenter and a system from
+elsewhere, so that anyone may implement it, copy it into their own tests and
+ship it with their own work.
+
+  gate-http-v1.schema.json     the wire format
+  mandate-statements.md        the rule for signed mandate statements
+  mandate-vectors.json         its test vectors
+  mandate-vectors-grant-bound.json   and those for a site that binds a delegation to its grant
+
+Every other file of this directory is under the licence of the repository.
+
+MIT License
+
+Copyright (c) 2026 Stian Skogbrott
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

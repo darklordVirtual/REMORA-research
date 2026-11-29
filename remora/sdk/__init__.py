@@ -58,6 +58,7 @@ from remora.sdk.gate import (
     verdict_for_action,
 )
 from remora.policy.observation import PolicyObservation
+from remora.governance.mandate_statements import MandateFinding, evaluate_mandate
 from remora.sdk.whatif import EngineOptions, WhatIfReport, what_if
 from remora.sdk.models import (
     ApprovalResult,
@@ -105,6 +106,7 @@ __all__ = [
     "LifecycleTrail",
     "LimitCharge",
     "LimitResolution",
+    "MandateFinding",
     "NotFoundError",
     "PendingExecution",
     "PolicyObservation",
@@ -128,6 +130,7 @@ __all__ = [
     "WhatIfReport",
     "build_postcondition",
     "content_digest",
+    "evaluate_mandate",
     "evaluate_policy",
     "verdict_for_action",
     "verify_effect",
