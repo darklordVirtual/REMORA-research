@@ -132,7 +132,15 @@ def test_non_empty_chain_without_any_anchor_fails(tmp_path):
 def test_deleted_anchor_file_fails(tmp_path):
     chain, _, anchor = _chain(tmp_path)
     anchor.path.unlink()
-    assert "anchor_absent" in chain.verify(T)[1]
+    ok, problems = chain.verify(T)
+    assert not ok and "anchor_invalid:ChainAnchorInvalid" in problems
+
+
+def test_deleted_anchor_file_after_a_restart_is_absent_not_clean(tmp_path):
+    chain, db, anchor = _chain(tmp_path)
+    anchor.path.unlink()
+    restarted = SQLiteTenantChain(db, anchor=_anchor(tmp_path))
+    assert "anchor_absent" in restarted.verify(T)[1]
 
 
 def test_edited_anchor_line_is_refused(tmp_path):
@@ -153,14 +161,26 @@ def test_anchor_signed_with_another_key_is_refused(tmp_path):
         other.latest("tenant_chain", T)
 
 
-def test_truncated_anchor_file_is_the_documented_limit(tmp_path):
-    # Cutting the anchor file's own tail together with the chain's is what
-    # append-only storage must prevent; the code cannot see it.
+def test_truncated_anchor_file_is_refused_by_the_process_that_wrote_it(tmp_path):
+    """AUD-VAC: the anchor remembers the heads it wrote, so cutting the file's
+    tail together with the chain's no longer verifies in that process."""
     chain, db, anchor = _chain(tmp_path)
     lines = anchor.path.read_text().splitlines()
     anchor.path.write_text(lines[0] + "\n")
     _rewrite_tail_and_head(db, keep=0)
-    assert chain.verify(T) == (True, [])
+    ok, problems = chain.verify(T)
+    assert not ok and "anchor_invalid:ChainAnchorInvalid" in problems
+
+
+def test_truncated_anchor_file_after_a_restart_is_the_documented_limit(tmp_path):
+    # Across a restart, cutting the anchor file's own tail together with the
+    # chain's is what append-only storage must prevent; the code cannot see it.
+    chain, db, anchor = _chain(tmp_path)
+    lines = anchor.path.read_text().splitlines()
+    anchor.path.write_text(lines[0] + "\n")
+    _rewrite_tail_and_head(db, keep=0)
+    restarted = SQLiteTenantChain(db, anchor=_anchor(tmp_path))
+    assert restarted.verify(T) == (True, [])
 
 
 def test_anchor_refuses_to_move_backwards(tmp_path):

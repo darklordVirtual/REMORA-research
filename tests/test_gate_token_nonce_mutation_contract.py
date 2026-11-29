@@ -293,7 +293,7 @@ def test_the_d1_ledger_schema_and_watermark_are_real_sql(fake_d1: SqliteD1) -> N
     gate = EnforcementGate(strict=True, state_endpoint=ENDPOINT)
     assert gate.check(_grant(), consume=True).allowed is True
     assert gate.verify_ledger() == {
-        "durable": True, "intact": True, "consumed_rows": 1,
+        "durable": True, "intact": True, "empty": False, "consumed_rows": 1,
         "high_water_mark": 1, "last_reset_reason": None, "problems": [],
     }
 
@@ -358,8 +358,8 @@ def test_a_d1_ledger_can_be_rebaselined_after_an_authorized_prune(fake_d1: Sqlit
     assert gate.verify_ledger()["intact"] is False
     gate.reset_ledger_watermark(reason="pruned grants older than 90 days")
     assert gate.verify_ledger() == {
-        "durable": True, "intact": True, "consumed_rows": 1, "high_water_mark": 1,
-        "last_reset_reason": "pruned grants older than 90 days", "problems": [],
+        "durable": True, "intact": True, "empty": False, "consumed_rows": 1,
+        "high_water_mark": 1, "last_reset_reason": "pruned grants older than 90 days", "problems": [],
     }
 
 

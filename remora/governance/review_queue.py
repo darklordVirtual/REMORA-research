@@ -350,8 +350,12 @@ class ReviewQueue:
     def events(self) -> tuple[ChainedEvent, ...]:
         return self._log.events
 
-    def verify_chain(self) -> tuple[bool, list[str]]:
-        return self._log.verify()
+    def verify_chain(
+        self, *, expected_head: str | None = None, allow_empty: bool = False
+    ) -> tuple[bool, list[str]]:
+        """See ``ChainedEventLog.verify``: an empty log fails unless
+        ``allow_empty``, and only ``expected_head`` reveals a cut tail."""
+        return self._log.verify(expected_head=expected_head, allow_empty=allow_empty)
 
     def item(self, item_id: str) -> PendingReview:
         return self._items[item_id]

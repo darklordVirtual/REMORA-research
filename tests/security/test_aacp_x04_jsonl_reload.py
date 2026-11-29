@@ -164,9 +164,12 @@ def test_expected_head_matches_intact_log(tmp_path):
 def test_empty_log_head_and_anchor(tmp_path):
     log = JSONLAudit(str(tmp_path / "audit.jsonl"))
     assert log.head() is None
-    assert log.verify()
-    assert log.verify(expected_head=None)
-    assert not log.verify(expected_head=(0, "0" * 64))
+    # AUD-VAC: an empty log verified nothing; it passes only when the caller
+    # says an empty log is expected.
+    assert not log.verify()
+    assert log.verify(allow_empty=True)
+    assert log.verify(expected_head=None, allow_empty=True)
+    assert not log.verify(expected_head=(0, "0" * 64), allow_empty=True)
 
 
 def test_truncated_final_line_fails_safely_and_is_not_rewritten(tmp_path):

@@ -399,9 +399,12 @@ def verify_exported_chain(
     Each row needs ``sequence_no``, ``created_at``, ``envelope_canonical``,
     ``previous_hash``, ``entry_hash`` and (optionally) ``signature``. Rows
     must be in ascending sequence order. Returns ``(ok, problems)`` listing
-    every failure, not just the first.
+    every failure, not just the first. An export with no rows fails with
+    ``empty_chain``: nothing was verified (AUD-VAC).
     """
     problems: list[str] = []
+    if not rows:
+        return False, ["empty_chain"]
     previous_hash = _GENESIS
     key = (signing_key or os.environ.get(_ENV_KEY, "")).strip().encode()
 
