@@ -313,9 +313,9 @@
     },
     "CHANGELOG.md": {
       "concepts": [],
-      "git_blob": "0ff989d06f23b72f1a585403c7e5022fdc62380f",
+      "git_blob": "9bde71ba751fe36f2dfd3bdcbca49351d5802136",
       "mode": "100644",
-      "sha256": "22a18e9eefe6479395774130da94f8f61789e2aaae362e26284427e11ba928d1"
+      "sha256": "476e103bddf91332887922f97a23251d7ae5c2b34f0156736c6b80fd76aba5e9"
     },
     "CITATION.cff": {
       "concepts": [],
@@ -4703,9 +4703,9 @@
     },
     "artifacts/sdk/public_api_v1.json": {
       "concepts": [],
-      "git_blob": "4786a0f227362033bbd5c3265ff169f1af5029e8",
+      "git_blob": "f51aa459f54c43cd97cd5b47ed61d7d09baeed51",
       "mode": "100644",
-      "sha256": "213ba1e425abda39ee9c2aeb41584164a252764ad4203348ac7e2faf0911383f"
+      "sha256": "04f2b8a7f2545e7bb868250976cc91ff6ae2c3745134b14114b22a54c53676f9"
     },
     "artifacts/spec_intake/sdad_spec_fidelity_v1.json": {
       "concepts": [],
@@ -11624,9 +11624,9 @@
     },
     "legal/THIRD_PARTY_NOTICES.md": {
       "concepts": [],
-      "git_blob": "82475924cf0ea2a79115c36d547dbf0e225e4de8",
+      "git_blob": "1569d3de973c77bcd599f33f546a18a5992d5790",
       "mode": "100644",
-      "sha256": "9305849ac9c78b259082ef8be6f9b7ae89377970dd951669385d5e9898791276"
+      "sha256": "47c4fa6884ee11ec4afbcd623aa6266a103b13c24e251da9c904a4c27cce2518"
     },
     "legal/TRADEMARKS.md": {
       "concepts": [],
@@ -13546,6 +13546,12 @@
       "mode": "100644",
       "sha256": "cd9eb50fef56ccbfe41605a75fdeed2461a2f37e1fd206316a5661674551e9fa"
     },
+    "remora/governance/action_authorizations.py": {
+      "concepts": [],
+      "git_blob": "8cbab4a8f2270f94f48321ee20e2d9019f9b93e6",
+      "mode": "100644",
+      "sha256": "72614f876ebd712d198cc05399ce397ba5b714b5785ca05af391e2cfc591afa6"
+    },
     "remora/governance/activation_manifest.py": {
       "concepts": [],
       "git_blob": "c959638b67974f68e8a81791e6392f0188aa140d",
@@ -14509,9 +14515,9 @@
     },
     "remora/sdk/__init__.py": {
       "concepts": [],
-      "git_blob": "0e668d433e7f7678dda86508e138bcad91d9cc1b",
+      "git_blob": "cfb45ef52907db799dd3856d4bc4cb5ccc0c21aa",
       "mode": "100644",
-      "sha256": "f678d6ac01fbf4a1ecd97dd8d976cac40c4f8b77eafb3cf8499899ba32b9ba7a"
+      "sha256": "98fef7cafc90134977410c3b76d898307816c7db5bc680ade9e37cb95c87e701"
     },
     "remora/sdk/async_client.py": {
       "concepts": [],
@@ -18463,6 +18469,12 @@
       "mode": "100644",
       "sha256": "699dae0da92830e22e564651483f52704bb571f2cbd9af5c45c9afae62172c82"
     },
+    "tests/governance/test_action_authorizations.py": {
+      "concepts": [],
+      "git_blob": "3483e474214f77391d2783340ce0a3b40d2c35e1",
+      "mode": "100644",
+      "sha256": "f5597043e8e006bba031615ad47efc093a21316d9ec81ecf84d3d69e275889fc"
+    },
     "tests/governance/test_mandate_statements.py": {
       "concepts": [],
       "git_blob": "06cd898f5174e3b6a0a0fe66da202bf9b0120ba1",
@@ -18471,9 +18483,15 @@
     },
     "tests/governance/vectors/README.md": {
       "concepts": [],
-      "git_blob": "65b0a9081672ee3cab88c2ddd9d1684dec722ce2",
+      "git_blob": "b6a83dac2acaf07ad7fa71534ada4898bad2d530",
       "mode": "100644",
-      "sha256": "7caeb0c2fa709f6ab65f0e03c248e515f728a03b63ffae015e1db9d2a1ce7ff8"
+      "sha256": "14026ead167d0ba220a87eb342bea544a410c68296db48821db24417338dd757"
+    },
+    "tests/governance/vectors/action-authorization-vectors.json": {
+      "concepts": [],
+      "git_blob": "5fc6e877b5fbdb63d3ccca0df430503329e8fae8",
+      "mode": "100644",
+      "sha256": "8baf7f78e0152181cd87d140c38014ce977d78f271d0da946ae277f27afa4f3d"
     },
     "tests/governance/vectors/mandate-vectors-grant-bound.json": {
       "concepts": [],
@@ -24349,7 +24367,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "4e02fb1fc4c70711add725d4026236dfd9466b4c374994ef295941425709d872",
+  "register_sha256": "dc925443bc54f7d8be9fd808a09f682f435f316dcac006c73c6a9fe6be4ac5bf",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null
