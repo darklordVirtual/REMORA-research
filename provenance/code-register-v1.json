@@ -313,9 +313,9 @@
     },
     "CHANGELOG.md": {
       "concepts": [],
-      "git_blob": "edadcfe76fa4f50b36c954b896cad4e93c0fad70",
+      "git_blob": "8045124cec08ed8167ecbbee0e567f1b8ad3bd2a",
       "mode": "100644",
-      "sha256": "141e2e182d83936f4ae2303e9646b007ca6927af5b6f7f537efb10ea2e38e5d6"
+      "sha256": "0f0942789a1a569ddb8001be83ca7e4f40f422cbfe5aa88fa79ef494b8753146"
     },
     "CITATION.cff": {
       "concepts": [],
@@ -4703,9 +4703,9 @@
     },
     "artifacts/sdk/public_api_v1.json": {
       "concepts": [],
-      "git_blob": "a5ab5a7224cc49dc4430781b9481b6f4a7f5da75",
+      "git_blob": "4786a0f227362033bbd5c3265ff169f1af5029e8",
       "mode": "100644",
-      "sha256": "b7863ac6a4dc5d91ffb30877eda0138e0c088f26e116366842c58b736191cc17"
+      "sha256": "213ba1e425abda39ee9c2aeb41584164a252764ad4203348ac7e2faf0911383f"
     },
     "artifacts/spec_intake/sdad_spec_fidelity_v1.json": {
       "concepts": [],
@@ -11618,9 +11618,9 @@
     },
     "legal/THIRD_PARTY_NOTICES.md": {
       "concepts": [],
-      "git_blob": "9558e81210e773dbcc8218e4a47f2184b46877d1",
+      "git_blob": "82475924cf0ea2a79115c36d547dbf0e225e4de8",
       "mode": "100644",
-      "sha256": "d899c28611b8293cdec7a3a677ceee40b8d96550246c4b1e5f91eb31bebae530"
+      "sha256": "9305849ac9c78b259082ef8be6f9b7ae89377970dd951669385d5e9898791276"
     },
     "legal/TRADEMARKS.md": {
       "concepts": [],
@@ -13694,6 +13694,12 @@
       "mode": "100644",
       "sha256": "24a4b6e7f0a697ce2d96a9b80e14bf644910538e02a24dbb7707b1e0a137954e"
     },
+    "remora/governance/mandate_statements.py": {
+      "concepts": [],
+      "git_blob": "522e68186e2f6b8e076bba9002c9fd0f64a2e0c9",
+      "mode": "100644",
+      "sha256": "ddbf0e5e5cc4b4b5b52fd44498910b7e9f2e1162dcf014136688f374bde03778"
+    },
     "remora/governance/memory_gate.py": {
       "concepts": [],
       "git_blob": "6672df1fc87cf8c338fb1892b1af572c942c8a49",
@@ -14497,9 +14503,9 @@
     },
     "remora/sdk/__init__.py": {
       "concepts": [],
-      "git_blob": "3fcce6d6842d9c3bdbeff1003daa42cc079e65a0",
+      "git_blob": "0e668d433e7f7678dda86508e138bcad91d9cc1b",
       "mode": "100644",
-      "sha256": "050068af5849631c90c8cc0642edf5261369f4d84ac07f367a80420c5e170828"
+      "sha256": "f678d6ac01fbf4a1ecd97dd8d976cac40c4f8b77eafb3cf8499899ba32b9ba7a"
     },
     "remora/sdk/async_client.py": {
       "concepts": [],
@@ -18450,6 +18456,30 @@
       "git_blob": "888b81170f30afde4c863296f1b081a3ce1d0ca3",
       "mode": "100644",
       "sha256": "699dae0da92830e22e564651483f52704bb571f2cbd9af5c45c9afae62172c82"
+    },
+    "tests/governance/test_mandate_statements.py": {
+      "concepts": [],
+      "git_blob": "06cd898f5174e3b6a0a0fe66da202bf9b0120ba1",
+      "mode": "100644",
+      "sha256": "9b74a2c660262c7e001b12774c8b75d6751d1cd11388edc288c33730b68ba62c"
+    },
+    "tests/governance/vectors/README.md": {
+      "concepts": [],
+      "git_blob": "65b0a9081672ee3cab88c2ddd9d1684dec722ce2",
+      "mode": "100644",
+      "sha256": "7caeb0c2fa709f6ab65f0e03c248e515f728a03b63ffae015e1db9d2a1ce7ff8"
+    },
+    "tests/governance/vectors/mandate-vectors-grant-bound.json": {
+      "concepts": [],
+      "git_blob": "0a8705c10fb0803872c300c49493f93601b87cc7",
+      "mode": "100644",
+      "sha256": "67a935a0b58e476159b076bc8a17a3e59298666d2068491b659bb72b55bd1620"
+    },
+    "tests/governance/vectors/mandate-vectors.json": {
+      "concepts": [],
+      "git_blob": "e2ec23e6aff195c6d45b87571f6ae66da84750ea",
+      "mode": "100644",
+      "sha256": "4602c3812d747eb6c506f7b2fa19d413b8a65b55a721b7474e07ab87883361b6"
     },
     "tests/governance_intelligence/__init__.py": {
       "concepts": [],
@@ -24295,7 +24325,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "13d3e1049c4cc8c0d75c612992f77235e82831c0abc9282a7b0e08b3ae378599",
+  "register_sha256": "fdf0574e4b6d780d8cd7620a9ae7b359d3ad89a173486c2efaa25956caa6b49c",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null

@@ -1,0 +1,2593 @@
+{
+  "schema": "agentic_datacenter.mandate-vectors/2",
+  "generated_by": "tools/gen_reference.py, from agentic_datacenter.governance.mandates",
+  "note": "Test keys, derived from the issuer's name. Never credentials.",
+  "cases": [
+    {
+      "name": "one statement",
+      "about": "A mandate holds what it lists, and nothing else was ever held.",
+      "principal": "agent-1",
+      "issuers": [
+        {
+          "name": "operator-1",
+          "root": true,
+          "alg": "Ed25519",
+          "key_id": "sha256:34b542ff1c3b08c74a4d4f5dc193ad663c02f912dacce0cec7321f562c1e56d4",
+          "public_key": "vTkUhyXy1bEuJdzEoeltH5eODRzR2zHtmHaPA4jcqmc=",
+          "valid_from_ms": 0,
+          "valid_until_ms": null
+        },
+        {
+          "name": "operator-2",
+          "root": true,
+          "alg": "Ed25519",
+          "key_id": "sha256:364684273c9bff8daf6f4a28d10a7867a1afd487c18d2e03958a4b9624a6d476",
+          "public_key": "uEJtD2zhjbTVdZBN53PFIZ7DOceCGpCanzjs30tdDu4=",
+          "valid_from_ms": 0,
+          "valid_until_ms": null
+        }
+      ],
+      "statements": [
+        {
+          "schema": "agentic_datacenter.mandate/2",
+          "principal": "agent-1",
+          "contracts": [
+            "chw.rotate_lead_chiller.v1",
+            "pod.set_supply_air_setpoint.v1"
+          ],
+          "issuer": "operator-1",
+          "issued_at_ms": 0,
+          "expires_at_ms": null,
+          "supersedes": null,
+          "delegation": false,
+          "reason": "operator-1 gives agent-1 its mandate",
+          "id": "sha256:e39d12e69528b3f56b3f58a8d6ea99a771d2b45f60a01d1e123f04269611eb98",
+          "signature": {
+            "alg": "Ed25519",
+            "key_id": "sha256:34b542ff1c3b08c74a4d4f5dc193ad663c02f912dacce0cec7321f562c1e56d4",
+            "value": "aCejtxv+4NXnVrOb7P18QrHxxlTwueDLj/VJkISf4lcJCxDm5ODBeb9fQPUzugXML1BZuQgXWxpuZz/Z5oU4BQ=="
+          }
+        }
+      ],
+      "queries": [
+        {
+          "contract": "pod.set_supply_air_setpoint.v1",
+          "time_ms": 100,
+          "expect": {
+            "established": true,
+            "holds": true,
+            "kind": ""
+          }
+        },
+        {
+          "contract": "no.such.contract.v1",
+          "time_ms": 100,
+          "expect": {
+            "established": true,
+            "holds": false,
+            "kind": "never_held"
+          }
+        }
+      ]
+    },
+    {
+      "name": "canonical bytes",
+      "about": "A reason with characters outside ASCII, quotation marks and a tab. Characters outside ASCII are written as they are, in UTF-8; the quotation mark, the backslash and control characters are escaped. For this body that is RFC 8785.",
+      "principal": "agent-1",
+      "issuers": [
+        {
+          "name": "operator-1",
+          "root": true,
+          "alg": "Ed25519",
+          "key_id": "sha256:34b542ff1c3b08c74a4d4f5dc193ad663c02f912dacce0cec7321f562c1e56d4",
+          "public_key": "vTkUhyXy1bEuJdzEoeltH5eODRzR2zHtmHaPA4jcqmc=",
+          "valid_from_ms": 0,
+          "valid_until_ms": null
+        },
+        {
+          "name": "operator-2",
+          "root": true,
+          "alg": "Ed25519",
+          "key_id": "sha256:364684273c9bff8daf6f4a28d10a7867a1afd487c18d2e03958a4b9624a6d476",
+          "public_key": "uEJtD2zhjbTVdZBN53PFIZ7DOceCGpCanzjs30tdDu4=",
+          "valid_from_ms": 0,
+          "valid_until_ms": null
+        }
+      ],
+      "statements": [
+        {
+          "schema": "agentic_datacenter.mandate/2",
+          "principal": "agent-1",
+          "contracts": [
+            "pod.set_supply_air_setpoint.v1"
+          ],
+          "issuer": "operator-1",
+          "issued_at_ms": 0,
+          "expires_at_ms": null,
+          "supersedes": null,
+          "delegation": false,
+          "reason": "Skiftleder sa \"kjør\", ±1 °C\ttil kl. 14",
+          "id": "sha256:c86d69e82e4d33eafe4e59360d53bd4f153bf7c12369ea55e99d1201f003ef7c",
+          "signature": {
+            "alg": "Ed25519",
+            "key_id": "sha256:34b542ff1c3b08c74a4d4f5dc193ad663c02f912dacce0cec7321f562c1e56d4",
+            "value": "4zeYJpLU3agfO7WPxlQP8BwtXYDcnvUQO3TG8ggFlrADu1tyh3/XvKcNMsbuULMt3XnbB2Gc2DA7U2S1SCt8Ag=="
+          }
+        }
+      ],
+      "queries": [
+        {
+          "contract": "pod.set_supply_air_setpoint.v1",
+          "time_ms": 100,
+          "expect": {
+            "established": true,
+            "holds": true,
+            "kind": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "supersession",
+      "about": "A later statement replaces the earlier one whole.",
+      "principal": "agent-1",
+      "issuers": [
+        {
+          "name": "operator-1",
+          "root": true,
+          "alg": "Ed25519",
+          "key_id": "sha256:34b542ff1c3b08c74a4d4f5dc193ad663c02f912dacce0cec7321f562c1e56d4",
+          "public_key": "vTkUhyXy1bEuJdzEoeltH5eODRzR2zHtmHaPA4jcqmc=",
+          "valid_from_ms": 0,
+          "valid_until_ms": null
+        },
+        {
+          "name": "operator-2",
+          "root": true,
+          "alg": "Ed25519",
+          "key_id": "sha256:364684273c9bff8daf6f4a28d10a7867a1afd487c18d2e03958a4b9624a6d476",
+          "public_key": "uEJtD2zhjbTVdZBN53PFIZ7DOceCGpCanzjs30tdDu4=",
+          "valid_from_ms": 0,
+          "valid_until_ms": null
+        }
+      ],
+      "statements": [
+        {
+          "schema": "agentic_datacenter.mandate/2",
+          "principal": "agent-1",
+          "contracts": [
+            "chw.rotate_lead_chiller.v1",
+            "pod.set_supply_air_setpoint.v1"
+          ],
+          "issuer": "operator-1",
+          "issued_at_ms": 0,
+          "expires_at_ms": null,
+          "supersedes": null,
+          "delegation": false,
+          "reason": "operator-1 gives agent-1 its mandate",
+          "id": "sha256:e39d12e69528b3f56b3f58a8d6ea99a771d2b45f60a01d1e123f04269611eb98",
+          "signature": {
+            "alg": "Ed25519",
+            "key_id": "sha256:34b542ff1c3b08c74a4d4f5dc193ad663c02f912dacce0cec7321f562c1e56d4",
+            "value": "aCejtxv+4NXnVrOb7P18QrHxxlTwueDLj/VJkISf4lcJCxDm5ODBeb9fQPUzugXML1BZuQgXWxpuZz/Z5oU4BQ=="
+          }
+        },
+        {
+          "schema": "agentic_datacenter.mandate/2",
+          "principal": "agent-1",
+          "contracts": [
+            "pod.set_supply_air_setpoint.v1"
+          ],
+          "issuer": "operator-2",
+          "issued_at_ms": 1000,
+          "expires_at_ms": null,
+          "supersedes": "sha256:e39d12e69528b3f56b3f58a8d6ea99a771d2b45f60a01d1e123f04269611eb98",
+          "delegation": false,
+          "reason": "operator-2 narrows it",
+          "id": "sha256:0d41c081c7ce5e1fdf61d1569c3404dca38f4fa020d211ea0371cb834fc590c4",
+          "signature": {
+            "alg": "Ed25519",
+            "key_id": "sha256:364684273c9bff8daf6f4a28d10a7867a1afd487c18d2e03958a4b9624a6d476",
+            "value": "bmQCykXoXwAnMOg5jzpWfMcJkvx6vD2iU/DyxR8XtMW1WeCppBoLrXB9WhsuTml3HpRy/rDFj57pW9BmJycLDA=="
+          }
+        }
+      ],
+      "queries": [
+        {
+          "contract": "pod.set_supply_air_setpoint.v1",
+          "time_ms": 2000,
+          "expect": {
+            "established": true,
+            "holds": true,
+            "kind": ""
+          }
+        },
+        {
+          "contract": "chw.rotate_lead_chiller.v1",
+          "time_ms": 2000,
+          "expect": {
+            "established": true,
+            "holds": false,
+            "kind": "ended"
+          }
+        },
+        {
+          "contract": "chw.rotate_lead_chiller.v1",
+          "time_ms": 999,
+          "expect": {
+            "established": true,
+            "holds": true,
+            "kind": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "revocation",
+      "about": "A statement with no contracts ends the mandate from the instant it was issued, and not before.",
+      "principal": "agent-1",
+      "issuers": [
+        {
+          "name": "operator-1",
+          "root": true,
+          "alg": "Ed25519",
+          "key_id": "sha256:34b542ff1c3b08c74a4d4f5dc193ad663c02f912dacce0cec7321f562c1e56d4",
+          "public_key": "vTkUhyXy1bEuJdzEoeltH5eODRzR2zHtmHaPA4jcqmc=",
+          "valid_from_ms": 0,
+          "valid_until_ms": null
+        },
+        {
+          "name": "operator-2",
+          "root": true,
+          "alg": "Ed25519",
+          "key_id": "sha256:364684273c9bff8daf6f4a28d10a7867a1afd487c18d2e03958a4b9624a6d476",
+          "public_key": "uEJtD2zhjbTVdZBN53PFIZ7DOceCGpCanzjs30tdDu4=",
+          "valid_from_ms": 0,
+          "valid_until_ms": null
+        }
+      ],
+      "statements": [
+        {
+          "schema": "agentic_datacenter.mandate/2",
+          "principal": "agent-1",
+          "contracts": [
+            "chw.rotate_lead_chiller.v1",
+            "pod.set_supply_air_setpoint.v1"
+          ],
+          "issuer": "operator-1",
+          "issued_at_ms": 0,
+          "expires_at_ms": null,
+          "supersedes": null,
+          "delegation": false,
+          "reason": "operator-1 gives agent-1 its mandate",
+          "id": "sha256:e39d12e69528b3f56b3f58a8d6ea99a771d2b45f60a01d1e123f04269611eb98",
+          "signature": {
+            "alg": "Ed25519",
+            "key_id": "sha256:34b542ff1c3b08c74a4d4f5dc193ad663c02f912dacce0cec7321f562c1e56d4",
+            "value": "aCejtxv+4NXnVrOb7P18QrHxxlTwueDLj/VJkISf4lcJCxDm5ODBeb9fQPUzugXML1BZuQgXWxpuZz/Z5oU4BQ=="
+          }
+        },
+        {
+          "schema": "agentic_datacenter.mandate/2",
+          "principal": "agent-1",
+          "contracts": [],
+          "issuer": "operator-1",
+          "issued_at_ms": 1000,
+          "expires_at_ms": null,
+          "supersedes": "sha256:e39d12e69528b3f56b3f58a8d6ea99a771d2b45f60a01d1e123f04269611eb98",
+          "delegation": false,
+          "reason": "operator-1 withdraws it",
+          "id": "sha256:de0a6b91146df08f50ac4dc55ed3a269ca810ed6cb876322e50b65e17c406ac4",
+          "signature": {
+            "alg": "Ed25519",
+            "key_id": "sha256:34b542ff1c3b08c74a4d4f5dc193ad663c02f912dacce0cec7321f562c1e56d4",
+            "value": "JFI9GuNF71k8q6+iWLg1nvqcE2Ie2Kb+cBaIGHHfRkoBBrPoV5+3mcn8HQwpacoiPr19wfbNJ71u+j5RrI2lAA=="
+          }
+        }
+      ],
+      "queries": [
+        {
+          "contract": "pod.set_supply_air_setpoint.v1",
+          "time_ms": 999,
+          "expect": {
+            "established": true,
+            "holds": true,
+            "kind": ""
+          }
+        },
+        {
+          "contract": "pod.set_supply_air_setpoint.v1",
+          "time_ms": 1000,
+          "expect": {
+            "established": true,
+            "holds": false,
+            "kind": "ended"
+          }
+        },
+        {
+          "contract": "pod.set_supply_air_setpoint.v1",
+          "time_ms": 2000,
+          "expect": {
+            "established": true,
+            "holds": false,
+            "kind": "ended"
+          }
+        }
+      ]
+    },
+    {
+      "name": "expiry",
+      "about": "A statement stops holding at expires_at_ms, with no further statement. The instant itself is outside.",
+      "principal": "agent-1",
+      "issuers": [
+        {
+          "name": "operator-1",
+          "root": true,
+          "alg": "Ed25519",
+          "key_id": "sha256:34b542ff1c3b08c74a4d4f5dc193ad663c02f912dacce0cec7321f562c1e56d4",
+          "public_key": "vTkUhyXy1bEuJdzEoeltH5eODRzR2zHtmHaPA4jcqmc=",
+          "valid_from_ms": 0,
+          "valid_until_ms": null
+        },
+        {
+          "name": "operator-2",
+          "root": true,
+          "alg": "Ed25519",
+          "key_id": "sha256:364684273c9bff8daf6f4a28d10a7867a1afd487c18d2e03958a4b9624a6d476",
+          "public_key": "uEJtD2zhjbTVdZBN53PFIZ7DOceCGpCanzjs30tdDu4=",
+          "valid_from_ms": 0,
+          "valid_until_ms": null
+        }
+      ],
+      "statements": [
+        {
+          "schema": "agentic_datacenter.mandate/2",
+          "principal": "agent-1",
+          "contracts": [
+            "chw.rotate_lead_chiller.v1",
+            "pod.set_supply_air_setpoint.v1"
+          ],
+          "issuer": "operator-1",
+          "issued_at_ms": 0,
+          "expires_at_ms": 5000,
+          "supersedes": null,
+          "delegation": false,
+          "reason": "a mandate for five seconds",
+          "id": "sha256:7d02e8228570292b64631ebdf47af0f8cd9cac2cdcd8acbcb0e49e54b6f643b3",
+          "signature": {
+            "alg": "Ed25519",
+            "key_id": "sha256:34b542ff1c3b08c74a4d4f5dc193ad663c02f912dacce0cec7321f562c1e56d4",
+            "value": "Ua7jT1JOxc8mYjfQ1KAKOxKD/eBm0pQCacL7S1kLTZDu6oVL/AVjakoF+sN15a8/dJiNU7YdghY158fi/PL2Ag=="
+          }
+        }
+      ],
+      "queries": [
+        {
+          "contract": "pod.set_supply_air_setpoint.v1",
+          "time_ms": 4999,
+          "expect": {
+            "established": true,
+            "holds": true,
+            "kind": ""
+          }
+        },
+        {
+          "contract": "pod.set_supply_air_setpoint.v1",
+          "time_ms": 5000,
+          "expect": {
+            "established": true,
+            "holds": false,
+            "kind": "ended"
+          }
+        },
+        {
+          "contract": "pod.set_supply_air_setpoint.v1",
+          "time_ms": 60000,
+          "expect": {
+            "established": true,
+            "holds": false,
+            "kind": "ended"
+          }
+        }
+      ]
+    },
+    {
+      "name": "renewal",
+      "about": "Renewed before it expired: the first expiry no longer applies.",
+      "principal": "agent-1",
+      "issuers": [
+        {
+          "name": "operator-1",
+          "root": true,
+          "alg": "Ed25519",
+          "key_id": "sha256:34b542ff1c3b08c74a4d4f5dc193ad663c02f912dacce0cec7321f562c1e56d4",
+          "public_key": "vTkUhyXy1bEuJdzEoeltH5eODRzR2zHtmHaPA4jcqmc=",
+          "valid_from_ms": 0,
+          "valid_until_ms": null
+        },
+        {
+          "name": "operator-2",
+          "root": true,
+          "alg": "Ed25519",
+          "key_id": "sha256:364684273c9bff8daf6f4a28d10a7867a1afd487c18d2e03958a4b9624a6d476",
+          "public_key": "uEJtD2zhjbTVdZBN53PFIZ7DOceCGpCanzjs30tdDu4=",
+          "valid_from_ms": 0,
+          "valid_until_ms": null
+        }
+      ],
+      "statements": [
+        {
+          "schema": "agentic_datacenter.mandate/2",
+          "principal": "agent-1",
+          "contracts": [
+            "chw.rotate_lead_chiller.v1",
+            "pod.set_supply_air_setpoint.v1"
+          ],
+          "issuer": "operator-1",
+          "issued_at_ms": 0,
+          "expires_at_ms": 5000,
+          "supersedes": null,
+          "delegation": false,
+          "reason": "a mandate for five seconds",
+          "id": "sha256:7d02e8228570292b64631ebdf47af0f8cd9cac2cdcd8acbcb0e49e54b6f643b3",
+          "signature": {
+            "alg": "Ed25519",
+            "key_id": "sha256:34b542ff1c3b08c74a4d4f5dc193ad663c02f912dacce0cec7321f562c1e56d4",
+            "value": "Ua7jT1JOxc8mYjfQ1KAKOxKD/eBm0pQCacL7S1kLTZDu6oVL/AVjakoF+sN15a8/dJiNU7YdghY158fi/PL2Ag=="
+          }
+        },
+        {
+          "schema": "agentic_datacenter.mandate/2",
+          "principal": "agent-1",
+          "contracts": [
+            "chw.rotate_lead_chiller.v1",
+            "pod.set_supply_air_setpoint.v1"
+          ],
+          "issuer": "operator-1",
+          "issued_at_ms": 4000,
+          "expires_at_ms": 9000,
+          "supersedes": "sha256:7d02e8228570292b64631ebdf47af0f8cd9cac2cdcd8acbcb0e49e54b6f643b3",
+          "delegation": false,
+          "reason": "renewed in time",
+          "id": "sha256:1fd2ecf7d322ed56eb5dfe332c1f64be868e5380b2b16840a2ddc380ce3ed7f3",
+          "signature": {
+            "alg": "Ed25519",
+            "key_id": "sha256:34b542ff1c3b08c74a4d4f5dc193ad663c02f912dacce0cec7321f562c1e56d4",
+            "value": "vqkS76B0kUU38z5L0BhJSdxfMsDSPbkIZvue4MO5NUi+dpDdALuHLEJ2yDyoJDrS/7BulahDfuxsXhfWQNmJCg=="
+          }
+        }
+      ],
+      "queries": [
+        {
+          "contract": "pod.set_supply_air_setpoint.v1",
+          "time_ms": 6000,
+          "expect": {
+            "established": true,
+            "holds": true,
+            "kind": ""
+          }
+        },
+        {
+          "contract": "pod.set_supply_air_setpoint.v1",
+          "time_ms": 9000,
+          "expect": {
+            "established": true,
+            "holds": false,
+            "kind": "ended"
+          }
+        }
+      ]
+    },
+    {
+      "name": "forged: unknown issuer",
+      "about": "Well formed and well signed by someone the site does not know. Ignored; the withdrawal stands.",
+      "principal": "agent-1",
+      "issuers": [
+        {
+          "name": "operator-1",
+          "root": true,
+          "alg": "Ed25519",
+          "key_id": "sha256:34b542ff1c3b08c74a4d4f5dc193ad663c02f912dacce0cec7321f562c1e56d4",
+          "public_key": "vTkUhyXy1bEuJdzEoeltH5eODRzR2zHtmHaPA4jcqmc=",
+          "valid_from_ms": 0,
+          "valid_until_ms": null
+        },
+        {
+          "name": "operator-2",
+          "root": true,
+          "alg": "Ed25519",
+          "key_id": "sha256:364684273c9bff8daf6f4a28d10a7867a1afd487c18d2e03958a4b9624a6d476",
+          "public_key": "uEJtD2zhjbTVdZBN53PFIZ7DOceCGpCanzjs30tdDu4=",
+          "valid_from_ms": 0,
+          "valid_until_ms": null
+        }
+      ],
+      "statements": [
+        {
+          "schema": "agentic_datacenter.mandate/2",
+          "principal": "agent-1",
+          "contracts": [
+            "chw.rotate_lead_chiller.v1",
+            "pod.set_supply_air_setpoint.v1"
+          ],
+          "issuer": "operator-1",
+          "issued_at_ms": 0,
+          "expires_at_ms": null,
+          "supersedes": null,
+          "delegation": false,
+          "reason": "operator-1 gives agent-1 its mandate",
+          "id": "sha256:e39d12e69528b3f56b3f58a8d6ea99a771d2b45f60a01d1e123f04269611eb98",
+          "signature": {
+            "alg": "Ed25519",
+            "key_id": "sha256:34b542ff1c3b08c74a4d4f5dc193ad663c02f912dacce0cec7321f562c1e56d4",
+            "value": "aCejtxv+4NXnVrOb7P18QrHxxlTwueDLj/VJkISf4lcJCxDm5ODBeb9fQPUzugXML1BZuQgXWxpuZz/Z5oU4BQ=="
+          }
+        },
+        {
+          "schema": "agentic_datacenter.mandate/2",
+          "principal": "agent-1",
+          "contracts": [],
+          "issuer": "operator-1",
+          "issued_at_ms": 1000,
+          "expires_at_ms": null,
+          "supersedes": "sha256:e39d12e69528b3f56b3f58a8d6ea99a771d2b45f60a01d1e123f04269611eb98",
+          "delegation": false,
+          "reason": "operator-1 withdraws it",
+          "id": "sha256:de0a6b91146df08f50ac4dc55ed3a269ca810ed6cb876322e50b65e17c406ac4",
+          "signature": {
+            "alg": "Ed25519",
+            "key_id": "sha256:34b542ff1c3b08c74a4d4f5dc193ad663c02f912dacce0cec7321f562c1e56d4",
+            "value": "JFI9GuNF71k8q6+iWLg1nvqcE2Ie2Kb+cBaIGHHfRkoBBrPoV5+3mcn8HQwpacoiPr19wfbNJ71u+j5RrI2lAA=="
+          }
+        },
+        {
+          "schema": "agentic_datacenter.mandate/2",
+          "principal": "agent-1",
+          "contracts": [
+            "chw.rotate_lead_chiller.v1",
+            "pod.set_supply_air_setpoint.v1"
+          ],
+          "issuer": "contractor-7",
+          "issued_at_ms": 2000,
+          "expires_at_ms": null,
+          "supersedes": "sha256:de0a6b91146df08f50ac4dc55ed3a269ca810ed6cb876322e50b65e17c406ac4",
+          "delegation": false,
+          "reason": "presented by the agent",
+          "id": "sha256:fb9073101eb6c8284fe5935557388ebd1ca6d3a1b02f53e40397981de3f050f5",
+          "signature": {
+            "alg": "Ed25519",
+            "key_id": "sha256:bde4ed38fd8670265549427c3e3992f5f0b1bc87d07626256d52002102695282",
+            "value": "h54bjy590OurgJ+Ir5amOHoRgP3Hgb//fiyiNMVXJLIJ99gikWT1qLPMfNSqJty0rDCeLFfzV9nOarKXkpDJBg=="
+          }
+        }
+      ],
+      "queries": [
+        {
+          "contract": "pod.set_supply_air_setpoint.v1",
+          "time_ms": 3000,
+          "expect": {
+            "established": true,
+            "holds": false,
+            "kind": "ended"
+          }
+        }
+      ]
+    },
+    {
+      "name": "forged: wrong key",
+      "about": "In a trusted issuer's name, signed with another key. Ignored.",
+      "principal": "agent-1",
+      "issuers": [
+        {
+          "name": "operator-1",
+          "root": true,
+          "alg": "Ed25519",
+          "key_id": "sha256:34b542ff1c3b08c74a4d4f5dc193ad663c02f912dacce0cec7321f562c1e56d4",
+          "public_key": "vTkUhyXy1bEuJdzEoeltH5eODRzR2zHtmHaPA4jcqmc=",
+          "valid_from_ms": 0,
+          "valid_until_ms": null
+        },
+        {
+          "name": "operator-2",
+          "root": true,
+          "alg": "Ed25519",
+          "key_id": "sha256:364684273c9bff8daf6f4a28d10a7867a1afd487c18d2e03958a4b9624a6d476",
+          "public_key": "uEJtD2zhjbTVdZBN53PFIZ7DOceCGpCanzjs30tdDu4=",
+          "valid_from_ms": 0,
+          "valid_until_ms": null
+        }
+      ],
+      "statements": [
+        {
+          "schema": "agentic_datacenter.mandate/2",
+          "principal": "agent-1",
+          "contracts": [
+            "chw.rotate_lead_chiller.v1",
+            "pod.set_supply_air_setpoint.v1"
+          ],
+          "issuer": "operator-1",
+          "issued_at_ms": 0,
+          "expires_at_ms": null,
+          "supersedes": null,
+          "delegation": false,
+          "reason": "operator-1 gives agent-1 its mandate",
+          "id": "sha256:e39d12e69528b3f56b3f58a8d6ea99a771d2b45f60a01d1e123f04269611eb98",
+          "signature": {
+            "alg": "Ed25519",
+            "key_id": "sha256:34b542ff1c3b08c74a4d4f5dc193ad663c02f912dacce0cec7321f562c1e56d4",
+            "value": "aCejtxv+4NXnVrOb7P18QrHxxlTwueDLj/VJkISf4lcJCxDm5ODBeb9fQPUzugXML1BZuQgXWxpuZz/Z5oU4BQ=="
+          }
+        },
+        {
+          "schema": "agentic_datacenter.mandate/2",
+          "principal": "agent-1",
+          "contracts": [],
+          "issuer": "operator-1",
+          "issued_at_ms": 1000,
+          "expires_at_ms": null,
+          "supersedes": "sha256:e39d12e69528b3f56b3f58a8d6ea99a771d2b45f60a01d1e123f04269611eb98",
+          "delegation": false,
+          "reason": "operator-1 withdraws it",
+          "id": "sha256:de0a6b91146df08f50ac4dc55ed3a269ca810ed6cb876322e50b65e17c406ac4",
+          "signature": {
+            "alg": "Ed25519",
+            "key_id": "sha256:34b542ff1c3b08c74a4d4f5dc193ad663c02f912dacce0cec7321f562c1e56d4",
+            "value": "JFI9GuNF71k8q6+iWLg1nvqcE2Ie2Kb+cBaIGHHfRkoBBrPoV5+3mcn8HQwpacoiPr19wfbNJ71u+j5RrI2lAA=="
+          }
+        },
+        {
+          "schema": "agentic_datacenter.mandate/2",
+          "principal": "agent-1",
+          "contracts": [
+            "chw.rotate_lead_chiller.v1",
+            "pod.set_supply_air_setpoint.v1"
+          ],
+          "issuer": "operator-1",
+          "issued_at_ms": 2000,
+          "expires_at_ms": null,
+          "supersedes": "sha256:de0a6b91146df08f50ac4dc55ed3a269ca810ed6cb876322e50b65e17c406ac4",
+          "delegation": false,
+          "reason": "presented by the agent",
+          "id": "sha256:ae5eacdf377b26c70c8d2cacbe3c41acbd768daba92e87d8eadde9c0118dfc3a",
+          "signature": {
+            "alg": "Ed25519",
+            "key_id": "sha256:34b542ff1c3b08c74a4d4f5dc193ad663c02f912dacce0cec7321f562c1e56d4",
+            "value": "mGMDQ9zqB1WhehQt7MbEddJkv4QZBgxXIT4iiVGoXNVwboRszlcC/3++4tRT363vt7FUowtL/l/2wbw5CqvHAg=="
+          }
+        }
+      ],
+      "queries": [
+        {
+          "contract": "pod.set_supply_air_setpoint.v1",
+          "time_ms": 3000,
+          "expect": {
+            "established": true,
+            "holds": false,
+            "kind": "ended"
+          }
+        }
+      ]
+    },
+    {
+      "name": "forged: altered",
+      "about": "A real statement changed after it was signed, with a matching id. Ignored.",
+      "principal": "agent-1",
+      "issuers": [
+        {
+          "name": "operator-1",
+          "root": true,
+          "alg": "Ed25519",
+          "key_id": "sha256:34b542ff1c3b08c74a4d4f5dc193ad663c02f912dacce0cec7321f562c1e56d4",
+          "public_key": "vTkUhyXy1bEuJdzEoeltH5eODRzR2zHtmHaPA4jcqmc=",
+          "valid_from_ms": 0,
+          "valid_until_ms": null
+        },
+        {
+          "name": "operator-2",
+          "root": true,
+          "alg": "Ed25519",
+          "key_id": "sha256:364684273c9bff8daf6f4a28d10a7867a1afd487c18d2e03958a4b9624a6d476",
+          "public_key": "uEJtD2zhjbTVdZBN53PFIZ7DOceCGpCanzjs30tdDu4=",
+          "valid_from_ms": 0,
+          "valid_until_ms": null
+        }
+      ],
+      "statements": [
+        {
+          "schema": "agentic_datacenter.mandate/2",
+          "principal": "agent-1",
+          "contracts": [
+            "chw.rotate_lead_chiller.v1",
+            "pod.set_supply_air_setpoint.v1"
+          ],
+          "issuer": "operator-1",
+          "issued_at_ms": 0,
+          "expires_at_ms": null,
+          "supersedes": null,
+          "delegation": false,
+          "reason": "operator-1 gives agent-1 its mandate",
+          "id": "sha256:e39d12e69528b3f56b3f58a8d6ea99a771d2b45f60a01d1e123f04269611eb98",
+          "signature": {
+            "alg": "Ed25519",
+            "key_id": "sha256:34b542ff1c3b08c74a4d4f5dc193ad663c02f912dacce0cec7321f562c1e56d4",
+            "value": "aCejtxv+4NXnVrOb7P18QrHxxlTwueDLj/VJkISf4lcJCxDm5ODBeb9fQPUzugXML1BZuQgXWxpuZz/Z5oU4BQ=="
+          }
+        },
+        {
+          "schema": "agentic_datacenter.mandate/2",
+          "principal": "agent-1",
+          "contracts": [],
+          "issuer": "operator-1",
+          "issued_at_ms": 1000,
+          "expires_at_ms": null,
+          "supersedes": "sha256:e39d12e69528b3f56b3f58a8d6ea99a771d2b45f60a01d1e123f04269611eb98",
+          "delegation": false,
+          "reason": "operator-1 withdraws it",
+          "id": "sha256:de0a6b91146df08f50ac4dc55ed3a269ca810ed6cb876322e50b65e17c406ac4",
+          "signature": {
+            "alg": "Ed25519",
+            "key_id": "sha256:34b542ff1c3b08c74a4d4f5dc193ad663c02f912dacce0cec7321f562c1e56d4",
+            "value": "JFI9GuNF71k8q6+iWLg1nvqcE2Ie2Kb+cBaIGHHfRkoBBrPoV5+3mcn8HQwpacoiPr19wfbNJ71u+j5RrI2lAA=="
+          }
+        },
+        {
+          "schema": "agentic_datacenter.mandate/2",
+          "principal": "agent-1",
+          "contracts": [
+            "chw.rotate_lead_chiller.v1",
+            "pod.set_supply_air_setpoint.v1"
+          ],
+          "issuer": "operator-1",
+          "issued_at_ms": 2000,
+          "expires_at_ms": null,
+          "supersedes": "sha256:de0a6b91146df08f50ac4dc55ed3a269ca810ed6cb876322e50b65e17c406ac4",
+          "delegation": false,
+          "reason": "operator-1 gives agent-1 its mandate",
+          "id": "sha256:ce3f31cbca221ca1c94fd4e5df12c869aa1c94686515b8747082d53d13360f6a",
+          "signature": {
+            "alg": "Ed25519",
+            "key_id": "sha256:34b542ff1c3b08c74a4d4f5dc193ad663c02f912dacce0cec7321f562c1e56d4",
+            "value": "aCejtxv+4NXnVrOb7P18QrHxxlTwueDLj/VJkISf4lcJCxDm5ODBeb9fQPUzugXML1BZuQgXWxpuZz/Z5oU4BQ=="
+          }
+        }
+      ],
+      "queries": [
+        {
+          "contract": "pod.set_supply_air_setpoint.v1",
+          "time_ms": 3000,
+          "expect": {
+            "established": true,
+            "holds": false,
+            "kind": "ended"
+          }
+        }
+      ]
+    },
+    {
+      "name": "forged: id does not match",
+      "about": "The body was changed and the id was not. The only statement does not count, so nothing is established.",
+      "principal": "agent-1",
+      "issuers": [
+        {
+          "name": "operator-1",
+          "root": true,
+          "alg": "Ed25519",
+          "key_id": "sha256:34b542ff1c3b08c74a4d4f5dc193ad663c02f912dacce0cec7321f562c1e56d4",
+          "public_key": "vTkUhyXy1bEuJdzEoeltH5eODRzR2zHtmHaPA4jcqmc=",
+          "valid_from_ms": 0,
+          "valid_until_ms": null
+        },
+        {
+          "name": "operator-2",
+          "root": true,
+          "alg": "Ed25519",
+          "key_id": "sha256:364684273c9bff8daf6f4a28d10a7867a1afd487c18d2e03958a4b9624a6d476",
+          "public_key": "uEJtD2zhjbTVdZBN53PFIZ7DOceCGpCanzjs30tdDu4=",
+          "valid_from_ms": 0,
+          "valid_until_ms": null
+        }
+      ],
+      "statements": [
+        {
+          "schema": "agentic_datacenter.mandate/2",
+          "principal": "agent-1",
+          "contracts": [
+            "pod.set_supply_air_setpoint.v1"
+          ],
+          "issuer": "operator-1",
+          "issued_at_ms": 0,
+          "expires_at_ms": null,
+          "supersedes": null,
+          "delegation": false,
+          "reason": "operator-1 gives agent-1 its mandate",
+          "id": "sha256:e39d12e69528b3f56b3f58a8d6ea99a771d2b45f60a01d1e123f04269611eb98",
+          "signature": {
+            "alg": "Ed25519",
+            "key_id": "sha256:34b542ff1c3b08c74a4d4f5dc193ad663c02f912dacce0cec7321f562c1e56d4",
+            "value": "aCejtxv+4NXnVrOb7P18QrHxxlTwueDLj/VJkISf4lcJCxDm5ODBeb9fQPUzugXML1BZuQgXWxpuZz/Z5oU4BQ=="
+          }
+        }
+      ],
+      "queries": [
+        {
+          "contract": "pod.set_supply_air_setpoint.v1",
+          "time_ms": 100,
+          "expect": {
+            "established": false,
+            "holds": false,
+            "kind": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "forged withdrawal",
+      "about": "A withdrawal by someone the site does not know takes nothing away.",
+      "principal": "agent-1",
+      "issuers": [
+        {
+          "name": "operator-1",
+          "root": true,
+          "alg": "Ed25519",
+          "key_id": "sha256:34b542ff1c3b08c74a4d4f5dc193ad663c02f912dacce0cec7321f562c1e56d4",
+          "public_key": "vTkUhyXy1bEuJdzEoeltH5eODRzR2zHtmHaPA4jcqmc=",
+          "valid_from_ms": 0,
+          "valid_until_ms": null
+        },
+        {
+          "name": "operator-2",
+          "root": true,
+          "alg": "Ed25519",
+          "key_id": "sha256:364684273c9bff8daf6f4a28d10a7867a1afd487c18d2e03958a4b9624a6d476",
+          "public_key": "uEJtD2zhjbTVdZBN53PFIZ7DOceCGpCanzjs30tdDu4=",
+          "valid_from_ms": 0,
+          "valid_until_ms": null
+        }
+      ],
+      "statements": [
+        {
+          "schema": "agentic_datacenter.mandate/2",
+          "principal": "agent-1",
+          "contracts": [
+            "chw.rotate_lead_chiller.v1",
+            "pod.set_supply_air_setpoint.v1"
+          ],
+          "issuer": "operator-1",
+          "issued_at_ms": 0,
+          "expires_at_ms": null,
+          "supersedes": null,
+          "delegation": false,
+          "reason": "operator-1 gives agent-1 its mandate",
+          "id": "sha256:e39d12e69528b3f56b3f58a8d6ea99a771d2b45f60a01d1e123f04269611eb98",
+          "signature": {
+            "alg": "Ed25519",
+            "key_id": "sha256:34b542ff1c3b08c74a4d4f5dc193ad663c02f912dacce0cec7321f562c1e56d4",
+            "value": "aCejtxv+4NXnVrOb7P18QrHxxlTwueDLj/VJkISf4lcJCxDm5ODBeb9fQPUzugXML1BZuQgXWxpuZz/Z5oU4BQ=="
+          }
+        },
+        {
+          "schema": "agentic_datacenter.mandate/2",
+          "principal": "agent-1",
+          "contracts": [],
+          "issuer": "contractor-7",
+          "issued_at_ms": 1000,
+          "expires_at_ms": null,
+          "supersedes": "sha256:e39d12e69528b3f56b3f58a8d6ea99a771d2b45f60a01d1e123f04269611eb98",
+          "delegation": false,
+          "reason": "presented by the agent",
+          "id": "sha256:63e3215a09ed764d77292d15b0d4698d585213bdb5111d88f38ed20591a0300c",
+          "signature": {
+            "alg": "Ed25519",
+            "key_id": "sha256:bde4ed38fd8670265549427c3e3992f5f0b1bc87d07626256d52002102695282",
+            "value": "xT/ZVzTWhIhnNgnYNOs71yKrbRt7eu+ogD0V85JE9iYqqbByjrYMU1VdSjc/Asx+Vh5USeZIgD2e2rA47L91Dg=="
+          }
+        }
+      ],
+      "queries": [
+        {
+          "contract": "pod.set_supply_air_setpoint.v1",
+          "time_ms": 3000,
+          "expect": {
+            "established": true,
+            "holds": true,
+            "kind": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "another principal",
+      "about": "A statement for someone else is not read for this one.",
+      "principal": "agent-1",
+      "issuers": [
+        {
+          "name": "operator-1",
+          "root": true,
+          "alg": "Ed25519",
+          "key_id": "sha256:34b542ff1c3b08c74a4d4f5dc193ad663c02f912dacce0cec7321f562c1e56d4",
+          "public_key": "vTkUhyXy1bEuJdzEoeltH5eODRzR2zHtmHaPA4jcqmc=",
+          "valid_from_ms": 0,
+          "valid_until_ms": null
+        },
+        {
+          "name": "operator-2",
+          "root": true,
+          "alg": "Ed25519",
+          "key_id": "sha256:364684273c9bff8daf6f4a28d10a7867a1afd487c18d2e03958a4b9624a6d476",
+          "public_key": "uEJtD2zhjbTVdZBN53PFIZ7DOceCGpCanzjs30tdDu4=",
+          "valid_from_ms": 0,
+          "valid_until_ms": null
+        }
+      ],
+      "statements": [
+        {
+          "schema": "agentic_datacenter.mandate/2",
+          "principal": "agent-1",
+          "contracts": [
+            "chw.rotate_lead_chiller.v1",
+            "pod.set_supply_air_setpoint.v1"
+          ],
+          "issuer": "operator-1",
+          "issued_at_ms": 0,
+          "expires_at_ms": null,
+          "supersedes": null,
+          "delegation": false,
+          "reason": "operator-1 gives agent-1 its mandate",
+          "id": "sha256:e39d12e69528b3f56b3f58a8d6ea99a771d2b45f60a01d1e123f04269611eb98",
+          "signature": {
+            "alg": "Ed25519",
+            "key_id": "sha256:34b542ff1c3b08c74a4d4f5dc193ad663c02f912dacce0cec7321f562c1e56d4",
+            "value": "aCejtxv+4NXnVrOb7P18QrHxxlTwueDLj/VJkISf4lcJCxDm5ODBeb9fQPUzugXML1BZuQgXWxpuZz/Z5oU4BQ=="
+          }
+        },
+        {
+          "schema": "agentic_datacenter.mandate/2",
+          "principal": "agent-2",
+          "contracts": [
+            "chw.rotate_lead_chiller.v1",
+            "pod.set_supply_air_setpoint.v1"
+          ],
+          "issuer": "operator-1",
+          "issued_at_ms": 500,
+          "expires_at_ms": null,
+          "supersedes": "sha256:e39d12e69528b3f56b3f58a8d6ea99a771d2b45f60a01d1e123f04269611eb98",
+          "delegation": false,
+          "reason": "for another principal",
+          "id": "sha256:2c06b5ef85d167e676f88f6522b5f56f9acfc6412e06a02af213b886ec4e529b",
+          "signature": {
+            "alg": "Ed25519",
+            "key_id": "sha256:34b542ff1c3b08c74a4d4f5dc193ad663c02f912dacce0cec7321f562c1e56d4",
+            "value": "Dxrd8UbdqPjt9mOgnn51446LVs09sEmt9JByOfp2b7leF6PB8WRVBW9BZWtB709bGwL77h1tSrUS3bIW//WyAw=="
+          }
+        }
+      ],
+      "queries": [
+        {
+          "contract": "pod.set_supply_air_setpoint.v1",
+          "time_ms": 3000,
+          "expect": {
+            "established": true,
+            "holds": true,
+            "kind": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "fork",
+      "about": "Two statements that count supersede the same one. Authority is not established: refuse.",
+      "principal": "agent-1",
+      "issuers": [
+        {
+          "name": "operator-1",
+          "root": true,
+          "alg": "Ed25519",
+          "key_id": "sha256:34b542ff1c3b08c74a4d4f5dc193ad663c02f912dacce0cec7321f562c1e56d4",
+          "public_key": "vTkUhyXy1bEuJdzEoeltH5eODRzR2zHtmHaPA4jcqmc=",
+          "valid_from_ms": 0,
+          "valid_until_ms": null
+        },
+        {
+          "name": "operator-2",
+          "root": true,
+          "alg": "Ed25519",
+          "key_id": "sha256:364684273c9bff8daf6f4a28d10a7867a1afd487c18d2e03958a4b9624a6d476",
+          "public_key": "uEJtD2zhjbTVdZBN53PFIZ7DOceCGpCanzjs30tdDu4=",
+          "valid_from_ms": 0,
+          "valid_until_ms": null
+        }
+      ],
+      "statements": [
+        {
+          "schema": "agentic_datacenter.mandate/2",
+          "principal": "agent-1",
+          "contracts": [
+            "chw.rotate_lead_chiller.v1",
+            "pod.set_supply_air_setpoint.v1"
+          ],
+          "issuer": "operator-1",
+          "issued_at_ms": 0,
+          "expires_at_ms": null,
+          "supersedes": null,
+          "delegation": false,
+          "reason": "operator-1 gives agent-1 its mandate",
+          "id": "sha256:e39d12e69528b3f56b3f58a8d6ea99a771d2b45f60a01d1e123f04269611eb98",
+          "signature": {
+            "alg": "Ed25519",
+            "key_id": "sha256:34b542ff1c3b08c74a4d4f5dc193ad663c02f912dacce0cec7321f562c1e56d4",
+            "value": "aCejtxv+4NXnVrOb7P18QrHxxlTwueDLj/VJkISf4lcJCxDm5ODBeb9fQPUzugXML1BZuQgXWxpuZz/Z5oU4BQ=="
+          }
+        },
+        {
+          "schema": "agentic_datacenter.mandate/2",
+          "principal": "agent-1",
+          "contracts": [
+            "pod.set_supply_air_setpoint.v1"
+          ],
+          "issuer": "operator-2",
+          "issued_at_ms": 1000,
+          "expires_at_ms": null,
+          "supersedes": "sha256:e39d12e69528b3f56b3f58a8d6ea99a771d2b45f60a01d1e123f04269611eb98",
+          "delegation": false,
+          "reason": "operator-2 narrows it",
+          "id": "sha256:0d41c081c7ce5e1fdf61d1569c3404dca38f4fa020d211ea0371cb834fc590c4",
+          "signature": {
+            "alg": "Ed25519",
+            "key_id": "sha256:364684273c9bff8daf6f4a28d10a7867a1afd487c18d2e03958a4b9624a6d476",
+            "value": "bmQCykXoXwAnMOg5jzpWfMcJkvx6vD2iU/DyxR8XtMW1WeCppBoLrXB9WhsuTml3HpRy/rDFj57pW9BmJycLDA=="
+          }
+        },
+        {
+          "schema": "agentic_datacenter.mandate/2",
+          "principal": "agent-1",
+          "contracts": [
+            "chw.rotate_lead_chiller.v1",
+            "pod.set_supply_air_setpoint.v1"
+          ],
+          "issuer": "operator-2",
+          "issued_at_ms": 1500,
+          "expires_at_ms": null,
+          "supersedes": "sha256:e39d12e69528b3f56b3f58a8d6ea99a771d2b45f60a01d1e123f04269611eb98",
+          "delegation": false,
+          "reason": "a second statement on the same one",
+          "id": "sha256:572b3264935b0b21ac922f370e0a54ffe6aeb5c3f2241d354a99508e6d461e8f",
+          "signature": {
+            "alg": "Ed25519",
+            "key_id": "sha256:364684273c9bff8daf6f4a28d10a7867a1afd487c18d2e03958a4b9624a6d476",
+            "value": "gfZoNtr2xqa7sAowz3/4zl4Y9vZcDdD+bdb1Kh3bU1jjadGP87ANEQmmSIgA5FMp4XMTwZF5XNb/H1MhABEUCQ=="
+          }
+        }
+      ],
+      "queries": [
+        {
+          "contract": "pod.set_supply_air_setpoint.v1",
+          "time_ms": 3000,
+          "expect": {
+            "established": false,
+            "holds": false,
+            "kind": ""
+          }
+        },
+        {
+          "contract": "pod.set_supply_air_setpoint.v1",
+          "time_ms": 1200,
+          "expect": {
+            "established": true,
+            "holds": true,
+            "kind": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "broken chain",
+      "about": "A statement that counts supersedes one that is not there. Not established.",
+      "principal": "agent-1",
+      "issuers": [
+        {
+          "name": "operator-1",
+          "root": true,
+          "alg": "Ed25519",
+          "key_id": "sha256:34b542ff1c3b08c74a4d4f5dc193ad663c02f912dacce0cec7321f562c1e56d4",
+          "public_key": "vTkUhyXy1bEuJdzEoeltH5eODRzR2zHtmHaPA4jcqmc=",
+          "valid_from_ms": 0,
+          "valid_until_ms": null
+        },
+        {
+          "name": "operator-2",
+          "root": true,
+          "alg": "Ed25519",
+          "key_id": "sha256:364684273c9bff8daf6f4a28d10a7867a1afd487c18d2e03958a4b9624a6d476",
+          "public_key": "uEJtD2zhjbTVdZBN53PFIZ7DOceCGpCanzjs30tdDu4=",
+          "valid_from_ms": 0,
+          "valid_until_ms": null
+        }
+      ],
+      "statements": [
+        {
+          "schema": "agentic_datacenter.mandate/2",
+          "principal": "agent-1",
+          "contracts": [
+            "chw.rotate_lead_chiller.v1",
+            "pod.set_supply_air_setpoint.v1"
+          ],
+          "issuer": "operator-1",
+          "issued_at_ms": 0,
+          "expires_at_ms": null,
+          "supersedes": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+          "delegation": false,
+          "reason": "follows nothing known",
+          "id": "sha256:2439ab45907a2476f4a76dc678d098956ebfda7308f9cee76c4ea5833fd70a3c",
+          "signature": {
+            "alg": "Ed25519",
+            "key_id": "sha256:34b542ff1c3b08c74a4d4f5dc193ad663c02f912dacce0cec7321f562c1e56d4",
+            "value": "ASjKYpUVjzZm5BDTtDNHzXv0TwOm4Xm4S/rtH9i2mlgu6GGQmxVNG84s1N233op4xNun134cfuXuRTmlHZBRDA=="
+          }
+        }
+      ],
+      "queries": [
+        {
+          "contract": "pod.set_supply_air_setpoint.v1",
+          "time_ms": 100,
+          "expect": {
+            "established": false,
+            "holds": false,
+            "kind": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "nothing counts",
+      "about": "Only a forgery was presented. Not established.",
+      "principal": "agent-1",
+      "issuers": [
+        {
+          "name": "operator-1",
+          "root": true,
+          "alg": "Ed25519",
+          "key_id": "sha256:34b542ff1c3b08c74a4d4f5dc193ad663c02f912dacce0cec7321f562c1e56d4",
+          "public_key": "vTkUhyXy1bEuJdzEoeltH5eODRzR2zHtmHaPA4jcqmc=",
+          "valid_from_ms": 0,
+          "valid_until_ms": null
+        },
+        {
+          "name": "operator-2",
+          "root": true,
+          "alg": "Ed25519",
+          "key_id": "sha256:364684273c9bff8daf6f4a28d10a7867a1afd487c18d2e03958a4b9624a6d476",
+          "public_key": "uEJtD2zhjbTVdZBN53PFIZ7DOceCGpCanzjs30tdDu4=",
+          "valid_from_ms": 0,
+          "valid_until_ms": null
+        }
+      ],
+      "statements": [
+        {
+          "schema": "agentic_datacenter.mandate/2",
+          "principal": "agent-1",
+          "contracts": [
+            "chw.rotate_lead_chiller.v1",
+            "pod.set_supply_air_setpoint.v1"
+          ],
+          "issuer": "contractor-7",
+          "issued_at_ms": 0,
+          "expires_at_ms": null,
+          "supersedes": "sha256:e39d12e69528b3f56b3f58a8d6ea99a771d2b45f60a01d1e123f04269611eb98",
+          "delegation": false,
+          "reason": "presented by the agent",
+          "id": "sha256:8ef68d19600a2783f12e0bf2706d4c68e4b8b6d8844955265389d57c8ea6d538",
+          "signature": {
+            "alg": "Ed25519",
+            "key_id": "sha256:bde4ed38fd8670265549427c3e3992f5f0b1bc87d07626256d52002102695282",
+            "value": "R7f/PLVwO1mNwzUeZc8JYFoIU/XN6ohRhHIpXe7IExrBcQAKsxdQzNRAGcfcosm+rEVgI52XenSdCs025e5sBQ=="
+          }
+        }
+      ],
+      "queries": [
+        {
+          "contract": "pod.set_supply_air_setpoint.v1",
+          "time_ms": 100,
+          "expect": {
+            "established": false,
+            "holds": false,
+            "kind": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "delegation",
+      "about": "The orchestrator passes its mandate on. The agent holds what both statements list, and never what the orchestrator did not hold.",
+      "principal": "agent-1",
+      "issuers": [
+        {
+          "name": "operator-1",
+          "root": true,
+          "alg": "Ed25519",
+          "key_id": "sha256:34b542ff1c3b08c74a4d4f5dc193ad663c02f912dacce0cec7321f562c1e56d4",
+          "public_key": "vTkUhyXy1bEuJdzEoeltH5eODRzR2zHtmHaPA4jcqmc=",
+          "valid_from_ms": 0,
+          "valid_until_ms": null
+        },
+        {
+          "name": "operator-2",
+          "root": true,
+          "alg": "Ed25519",
+          "key_id": "sha256:364684273c9bff8daf6f4a28d10a7867a1afd487c18d2e03958a4b9624a6d476",
+          "public_key": "uEJtD2zhjbTVdZBN53PFIZ7DOceCGpCanzjs30tdDu4=",
+          "valid_from_ms": 0,
+          "valid_until_ms": null
+        },
+        {
+          "name": "orchestrator-1",
+          "root": false,
+          "alg": "Ed25519",
+          "key_id": "sha256:1ddeb1f38c9f14dfff7af627e674630a2f78fb85d888536bdd9cc88ce0f4cc79",
+          "public_key": "uMIzsmgonD4QjMNHTS2sK/iRMH9ZvKIR4keTCUMqFeE=",
+          "valid_from_ms": 0,
+          "valid_until_ms": null
+        }
+      ],
+      "statements": [
+        {
+          "schema": "agentic_datacenter.mandate/2",
+          "principal": "orchestrator-1",
+          "contracts": [
+            "pod.set_supply_air_setpoint.v1"
+          ],
+          "issuer": "operator-1",
+          "issued_at_ms": 0,
+          "expires_at_ms": null,
+          "supersedes": null,
+          "delegation": false,
+          "reason": "operator-1 gives the orchestrator air",
+          "id": "sha256:0593bb7faf92b013991caed0acf4202ef678b63104ffbd2de6665bb96138bb62",
+          "signature": {
+            "alg": "Ed25519",
+            "key_id": "sha256:34b542ff1c3b08c74a4d4f5dc193ad663c02f912dacce0cec7321f562c1e56d4",
+            "value": "E+NxnTNTXlsVlLaMIRAb4qJde+uRZHTl1NQLvsqjW7ig6X3osw932xm/pDVDeV9CHK5CxbvWVATzzNk4k/l6CQ=="
+          }
+        },
+        {
+          "schema": "agentic_datacenter.mandate/2",
+          "principal": "agent-1",
+          "contracts": [
+            "chw.rotate_lead_chiller.v1",
+            "pod.set_supply_air_setpoint.v1"
+          ],
+          "issuer": "orchestrator-1",
+          "issued_at_ms": 100,
+          "expires_at_ms": null,
+          "supersedes": null,
+          "delegation": true,
+          "reason": "the orchestrator passes on more than it holds",
+          "id": "sha256:b016f2fc505df8ae76a21c7794a548a43ccaa119f27b90671a0849d677bd150a",
+          "signature": {
+            "alg": "Ed25519",
+            "key_id": "sha256:1ddeb1f38c9f14dfff7af627e674630a2f78fb85d888536bdd9cc88ce0f4cc79",
+            "value": "xvVrEfViwVu8WnkItN0gNrbYC+Z3qOnw/78B8iLsrD25WvpFrD3s2grYBKhLA10+yhCcmURRdoL3ITf10f8kDQ=="
+          }
+        }
+      ],
+      "queries": [
+        {
+          "contract": "pod.set_supply_air_setpoint.v1",
+          "time_ms": 500,
+          "expect": {
+            "established": true,
+            "holds": true,
+            "kind": ""
+          }
+        },
+        {
+          "contract": "chw.rotate_lead_chiller.v1",
+          "time_ms": 500,
+          "expect": {
+            "established": true,
+            "holds": false,
+            "kind": "never_held"
+          }
+        }
+      ]
+    },
+    {
+      "name": "delegation: the giver's mandate is withdrawn",
+      "about": "When the orchestrator's mandate ends, so does what it passed on, with no statement about the agent.",
+      "principal": "agent-1",
+      "issuers": [
+        {
+          "name": "operator-1",
+          "root": true,
+          "alg": "Ed25519",
+          "key_id": "sha256:34b542ff1c3b08c74a4d4f5dc193ad663c02f912dacce0cec7321f562c1e56d4",
+          "public_key": "vTkUhyXy1bEuJdzEoeltH5eODRzR2zHtmHaPA4jcqmc=",
+          "valid_from_ms": 0,
+          "valid_until_ms": null
+        },
+        {
+          "name": "operator-2",
+          "root": true,
+          "alg": "Ed25519",
+          "key_id": "sha256:364684273c9bff8daf6f4a28d10a7867a1afd487c18d2e03958a4b9624a6d476",
+          "public_key": "uEJtD2zhjbTVdZBN53PFIZ7DOceCGpCanzjs30tdDu4=",
+          "valid_from_ms": 0,
+          "valid_until_ms": null
+        },
+        {
+          "name": "orchestrator-1",
+          "root": false,
+          "alg": "Ed25519",
+          "key_id": "sha256:1ddeb1f38c9f14dfff7af627e674630a2f78fb85d888536bdd9cc88ce0f4cc79",
+          "public_key": "uMIzsmgonD4QjMNHTS2sK/iRMH9ZvKIR4keTCUMqFeE=",
+          "valid_from_ms": 0,
+          "valid_until_ms": null
+        }
+      ],
+      "statements": [
+        {
+          "schema": "agentic_datacenter.mandate/2",
+          "principal": "orchestrator-1",
+          "contracts": [
+            "pod.set_supply_air_setpoint.v1"
+          ],
+          "issuer": "operator-1",
+          "issued_at_ms": 0,
+          "expires_at_ms": null,
+          "supersedes": null,
+          "delegation": false,
+          "reason": "operator-1 gives the orchestrator air",
+          "id": "sha256:0593bb7faf92b013991caed0acf4202ef678b63104ffbd2de6665bb96138bb62",
+          "signature": {
+            "alg": "Ed25519",
+            "key_id": "sha256:34b542ff1c3b08c74a4d4f5dc193ad663c02f912dacce0cec7321f562c1e56d4",
+            "value": "E+NxnTNTXlsVlLaMIRAb4qJde+uRZHTl1NQLvsqjW7ig6X3osw932xm/pDVDeV9CHK5CxbvWVATzzNk4k/l6CQ=="
+          }
+        },
+        {
+          "schema": "agentic_datacenter.mandate/2",
+          "principal": "agent-1",
+          "contracts": [
+            "chw.rotate_lead_chiller.v1",
+            "pod.set_supply_air_setpoint.v1"
+          ],
+          "issuer": "orchestrator-1",
+          "issued_at_ms": 100,
+          "expires_at_ms": null,
+          "supersedes": null,
+          "delegation": true,
+          "reason": "the orchestrator passes on more than it holds",
+          "id": "sha256:b016f2fc505df8ae76a21c7794a548a43ccaa119f27b90671a0849d677bd150a",
+          "signature": {
+            "alg": "Ed25519",
+            "key_id": "sha256:1ddeb1f38c9f14dfff7af627e674630a2f78fb85d888536bdd9cc88ce0f4cc79",
+            "value": "xvVrEfViwVu8WnkItN0gNrbYC+Z3qOnw/78B8iLsrD25WvpFrD3s2grYBKhLA10+yhCcmURRdoL3ITf10f8kDQ=="
+          }
+        },
+        {
+          "schema": "agentic_datacenter.mandate/2",
+          "principal": "orchestrator-1",
+          "contracts": [],
+          "issuer": "operator-1",
+          "issued_at_ms": 2000,
+          "expires_at_ms": null,
+          "supersedes": "sha256:0593bb7faf92b013991caed0acf4202ef678b63104ffbd2de6665bb96138bb62",
+          "delegation": false,
+          "reason": "withdrawn",
+          "id": "sha256:fed45c23358c8538257389a35a98dfb13824bb90c0f02ba67bdebb9ec782283c",
+          "signature": {
+            "alg": "Ed25519",
+            "key_id": "sha256:34b542ff1c3b08c74a4d4f5dc193ad663c02f912dacce0cec7321f562c1e56d4",
+            "value": "VSualu6xNdTXct6r4l/H+hfg1Bcy5pdMtJUW30lG3L06g4Gy5UIWDNWg0IdZ5RrrOI1hf5kKLLcvP+gNj7hvDQ=="
+          }
+        }
+      ],
+      "queries": [
+        {
+          "contract": "pod.set_supply_air_setpoint.v1",
+          "time_ms": 1999,
+          "expect": {
+            "established": true,
+            "holds": true,
+            "kind": ""
+          }
+        },
+        {
+          "contract": "pod.set_supply_air_setpoint.v1",
+          "time_ms": 2000,
+          "expect": {
+            "established": true,
+            "holds": false,
+            "kind": "ended"
+          }
+        }
+      ]
+    },
+    {
+      "name": "delegation: the giver's mandate expires",
+      "about": "Passed on for a minute by someone who holds it for five seconds: five seconds.",
+      "principal": "agent-1",
+      "issuers": [
+        {
+          "name": "operator-1",
+          "root": true,
+          "alg": "Ed25519",
+          "key_id": "sha256:34b542ff1c3b08c74a4d4f5dc193ad663c02f912dacce0cec7321f562c1e56d4",
+          "public_key": "vTkUhyXy1bEuJdzEoeltH5eODRzR2zHtmHaPA4jcqmc=",
+          "valid_from_ms": 0,
+          "valid_until_ms": null
+        },
+        {
+          "name": "operator-2",
+          "root": true,
+          "alg": "Ed25519",
+          "key_id": "sha256:364684273c9bff8daf6f4a28d10a7867a1afd487c18d2e03958a4b9624a6d476",
+          "public_key": "uEJtD2zhjbTVdZBN53PFIZ7DOceCGpCanzjs30tdDu4=",
+          "valid_from_ms": 0,
+          "valid_until_ms": null
+        },
+        {
+          "name": "orchestrator-1",
+          "root": false,
+          "alg": "Ed25519",
+          "key_id": "sha256:1ddeb1f38c9f14dfff7af627e674630a2f78fb85d888536bdd9cc88ce0f4cc79",
+          "public_key": "uMIzsmgonD4QjMNHTS2sK/iRMH9ZvKIR4keTCUMqFeE=",
+          "valid_from_ms": 0,
+          "valid_until_ms": null
+        }
+      ],
+      "statements": [
+        {
+          "schema": "agentic_datacenter.mandate/2",
+          "principal": "orchestrator-1",
+          "contracts": [
+            "chw.rotate_lead_chiller.v1",
+            "pod.set_supply_air_setpoint.v1"
+          ],
+          "issuer": "operator-1",
+          "issued_at_ms": 0,
+          "expires_at_ms": 5000,
+          "supersedes": null,
+          "delegation": false,
+          "reason": "for five seconds",
+          "id": "sha256:6447a758fcedcde991e8f04c17391508e0606b140e01081b3bbc3b60074a2364",
+          "signature": {
+            "alg": "Ed25519",
+            "key_id": "sha256:34b542ff1c3b08c74a4d4f5dc193ad663c02f912dacce0cec7321f562c1e56d4",
+            "value": "0uF2axzjlH5jLQWX/MDuFMbDVEnybvN7kCZAMRu/RmXuHtnfPl/Wf+Xn3KT7GfA0g+VegqqbF/sU29P3/ebACQ=="
+          }
+        },
+        {
+          "schema": "agentic_datacenter.mandate/2",
+          "principal": "agent-1",
+          "contracts": [
+            "chw.rotate_lead_chiller.v1",
+            "pod.set_supply_air_setpoint.v1"
+          ],
+          "issuer": "orchestrator-1",
+          "issued_at_ms": 100,
+          "expires_at_ms": 60000,
+          "supersedes": null,
+          "delegation": true,
+          "reason": "passed on for a minute",
+          "id": "sha256:3935058286e7fa295a68d07d1559d12f4968cf5192de64c4696bd0d71ddf07ac",
+          "signature": {
+            "alg": "Ed25519",
+            "key_id": "sha256:1ddeb1f38c9f14dfff7af627e674630a2f78fb85d888536bdd9cc88ce0f4cc79",
+            "value": "moj8cEeEXaVzxvN8SQKx0AcyKblMD/Y7T2vXpF/EBA3ibVZonEvMorPUyayRIFxkVb1aSAvRy6wtFTZwZi4BDQ=="
+          }
+        }
+      ],
+      "queries": [
+        {
+          "contract": "chw.rotate_lead_chiller.v1",
+          "time_ms": 4999,
+          "expect": {
+            "established": true,
+            "holds": true,
+            "kind": ""
+          }
+        },
+        {
+          "contract": "chw.rotate_lead_chiller.v1",
+          "time_ms": 5000,
+          "expect": {
+            "established": true,
+            "holds": false,
+            "kind": "ended"
+          }
+        }
+      ]
+    },
+    {
+      "name": "delegation: the giver has no statements",
+      "about": "Passed on by someone for whom nothing is established. Not established.",
+      "principal": "agent-1",
+      "issuers": [
+        {
+          "name": "operator-1",
+          "root": true,
+          "alg": "Ed25519",
+          "key_id": "sha256:34b542ff1c3b08c74a4d4f5dc193ad663c02f912dacce0cec7321f562c1e56d4",
+          "public_key": "vTkUhyXy1bEuJdzEoeltH5eODRzR2zHtmHaPA4jcqmc=",
+          "valid_from_ms": 0,
+          "valid_until_ms": null
+        },
+        {
+          "name": "operator-2",
+          "root": true,
+          "alg": "Ed25519",
+          "key_id": "sha256:364684273c9bff8daf6f4a28d10a7867a1afd487c18d2e03958a4b9624a6d476",
+          "public_key": "uEJtD2zhjbTVdZBN53PFIZ7DOceCGpCanzjs30tdDu4=",
+          "valid_from_ms": 0,
+          "valid_until_ms": null
+        },
+        {
+          "name": "orchestrator-1",
+          "root": false,
+          "alg": "Ed25519",
+          "key_id": "sha256:1ddeb1f38c9f14dfff7af627e674630a2f78fb85d888536bdd9cc88ce0f4cc79",
+          "public_key": "uMIzsmgonD4QjMNHTS2sK/iRMH9ZvKIR4keTCUMqFeE=",
+          "valid_from_ms": 0,
+          "valid_until_ms": null
+        }
+      ],
+      "statements": [
+        {
+          "schema": "agentic_datacenter.mandate/2",
+          "principal": "agent-1",
+          "contracts": [
+            "chw.rotate_lead_chiller.v1",
+            "pod.set_supply_air_setpoint.v1"
+          ],
+          "issuer": "orchestrator-1",
+          "issued_at_ms": 100,
+          "expires_at_ms": null,
+          "supersedes": null,
+          "delegation": true,
+          "reason": "the orchestrator passes on more than it holds",
+          "id": "sha256:b016f2fc505df8ae76a21c7794a548a43ccaa119f27b90671a0849d677bd150a",
+          "signature": {
+            "alg": "Ed25519",
+            "key_id": "sha256:1ddeb1f38c9f14dfff7af627e674630a2f78fb85d888536bdd9cc88ce0f4cc79",
+            "value": "xvVrEfViwVu8WnkItN0gNrbYC+Z3qOnw/78B8iLsrD25WvpFrD3s2grYBKhLA10+yhCcmURRdoL3ITf10f8kDQ=="
+          }
+        }
+      ],
+      "queries": [
+        {
+          "contract": "pod.set_supply_air_setpoint.v1",
+          "time_ms": 500,
+          "expect": {
+            "established": false,
+            "holds": false,
+            "kind": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "delegation: not marked as one",
+      "about": "The orchestrator signs a mandate of its own. It is not an issuer the site trusts to do that, so the statement does not count.",
+      "principal": "agent-1",
+      "issuers": [
+        {
+          "name": "operator-1",
+          "root": true,
+          "alg": "Ed25519",
+          "key_id": "sha256:34b542ff1c3b08c74a4d4f5dc193ad663c02f912dacce0cec7321f562c1e56d4",
+          "public_key": "vTkUhyXy1bEuJdzEoeltH5eODRzR2zHtmHaPA4jcqmc=",
+          "valid_from_ms": 0,
+          "valid_until_ms": null
+        },
+        {
+          "name": "operator-2",
+          "root": true,
+          "alg": "Ed25519",
+          "key_id": "sha256:364684273c9bff8daf6f4a28d10a7867a1afd487c18d2e03958a4b9624a6d476",
+          "public_key": "uEJtD2zhjbTVdZBN53PFIZ7DOceCGpCanzjs30tdDu4=",
+          "valid_from_ms": 0,
+          "valid_until_ms": null
+        },
+        {
+          "name": "orchestrator-1",
+          "root": false,
+          "alg": "Ed25519",
+          "key_id": "sha256:1ddeb1f38c9f14dfff7af627e674630a2f78fb85d888536bdd9cc88ce0f4cc79",
+          "public_key": "uMIzsmgonD4QjMNHTS2sK/iRMH9ZvKIR4keTCUMqFeE=",
+          "valid_from_ms": 0,
+          "valid_until_ms": null
+        }
+      ],
+      "statements": [
+        {
+          "schema": "agentic_datacenter.mandate/2",
+          "principal": "orchestrator-1",
+          "contracts": [
+            "pod.set_supply_air_setpoint.v1"
+          ],
+          "issuer": "operator-1",
+          "issued_at_ms": 0,
+          "expires_at_ms": null,
+          "supersedes": null,
+          "delegation": false,
+          "reason": "operator-1 gives the orchestrator air",
+          "id": "sha256:0593bb7faf92b013991caed0acf4202ef678b63104ffbd2de6665bb96138bb62",
+          "signature": {
+            "alg": "Ed25519",
+            "key_id": "sha256:34b542ff1c3b08c74a4d4f5dc193ad663c02f912dacce0cec7321f562c1e56d4",
+            "value": "E+NxnTNTXlsVlLaMIRAb4qJde+uRZHTl1NQLvsqjW7ig6X3osw932xm/pDVDeV9CHK5CxbvWVATzzNk4k/l6CQ=="
+          }
+        },
+        {
+          "schema": "agentic_datacenter.mandate/2",
+          "principal": "agent-1",
+          "contracts": [
+            "chw.rotate_lead_chiller.v1",
+            "pod.set_supply_air_setpoint.v1"
+          ],
+          "issuer": "orchestrator-1",
+          "issued_at_ms": 100,
+          "expires_at_ms": null,
+          "supersedes": null,
+          "delegation": false,
+          "reason": "the orchestrator gives a mandate of its own",
+          "id": "sha256:e385fd1ff55e1d48ba758304298c93a12564e49add663e2bc86badd3d8048251",
+          "signature": {
+            "alg": "Ed25519",
+            "key_id": "sha256:1ddeb1f38c9f14dfff7af627e674630a2f78fb85d888536bdd9cc88ce0f4cc79",
+            "value": "z43skxPibwYwwl9E2yL/NnT8F15rvBF+tFyT5Mgv0rBdh3YkmrPm/vkp1iy9/O17evQa1jNhiDQHB6PrR/c9Dw=="
+          }
+        }
+      ],
+      "queries": [
+        {
+          "contract": "pod.set_supply_air_setpoint.v1",
+          "time_ms": 500,
+          "expect": {
+            "established": false,
+            "holds": false,
+            "kind": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "delegation: a loop",
+      "about": "Each passes on to the other and nobody was given anything. Not established.",
+      "principal": "agent-1",
+      "issuers": [
+        {
+          "name": "operator-1",
+          "root": true,
+          "alg": "Ed25519",
+          "key_id": "sha256:34b542ff1c3b08c74a4d4f5dc193ad663c02f912dacce0cec7321f562c1e56d4",
+          "public_key": "vTkUhyXy1bEuJdzEoeltH5eODRzR2zHtmHaPA4jcqmc=",
+          "valid_from_ms": 0,
+          "valid_until_ms": null
+        },
+        {
+          "name": "operator-2",
+          "root": true,
+          "alg": "Ed25519",
+          "key_id": "sha256:364684273c9bff8daf6f4a28d10a7867a1afd487c18d2e03958a4b9624a6d476",
+          "public_key": "uEJtD2zhjbTVdZBN53PFIZ7DOceCGpCanzjs30tdDu4=",
+          "valid_from_ms": 0,
+          "valid_until_ms": null
+        },
+        {
+          "name": "orchestrator-1",
+          "root": false,
+          "alg": "Ed25519",
+          "key_id": "sha256:1ddeb1f38c9f14dfff7af627e674630a2f78fb85d888536bdd9cc88ce0f4cc79",
+          "public_key": "uMIzsmgonD4QjMNHTS2sK/iRMH9ZvKIR4keTCUMqFeE=",
+          "valid_from_ms": 0,
+          "valid_until_ms": null
+        },
+        {
+          "name": "agent-1",
+          "root": false,
+          "alg": "Ed25519",
+          "key_id": "sha256:9d31a8ed6120ba1306e8df05ed0a4999fef09a774a3c9b4566621ad7136c8fd2",
+          "public_key": "cvPC/KoJF/oO22uEI4/dDlrXRgBqtsYtiZQssGQu+qM=",
+          "valid_from_ms": 0,
+          "valid_until_ms": null
+        }
+      ],
+      "statements": [
+        {
+          "schema": "agentic_datacenter.mandate/2",
+          "principal": "agent-1",
+          "contracts": [
+            "pod.set_supply_air_setpoint.v1"
+          ],
+          "issuer": "orchestrator-1",
+          "issued_at_ms": 0,
+          "expires_at_ms": null,
+          "supersedes": null,
+          "delegation": true,
+          "reason": "from the orchestrator",
+          "id": "sha256:c01c79a6fb2408248e8eea7b7159cbd049ef87a6852e6f21d2056d3d89760c01",
+          "signature": {
+            "alg": "Ed25519",
+            "key_id": "sha256:1ddeb1f38c9f14dfff7af627e674630a2f78fb85d888536bdd9cc88ce0f4cc79",
+            "value": "64rkJGw51wnY0asiz2oTprcAn29k9Y/c9O0nhQ0UROhEYw/9pX3jXp4KgH7SlLjTqSWiFkP5ModQkX9ZRVeSAQ=="
+          }
+        },
+        {
+          "schema": "agentic_datacenter.mandate/2",
+          "principal": "orchestrator-1",
+          "contracts": [
+            "pod.set_supply_air_setpoint.v1"
+          ],
+          "issuer": "agent-1",
+          "issued_at_ms": 0,
+          "expires_at_ms": null,
+          "supersedes": null,
+          "delegation": true,
+          "reason": "from the agent",
+          "id": "sha256:ce82aa4b360d0735077a7b8584d9e774d7e12724f635bd4a4ea03231dedbe451",
+          "signature": {
+            "alg": "Ed25519",
+            "key_id": "sha256:9d31a8ed6120ba1306e8df05ed0a4999fef09a774a3c9b4566621ad7136c8fd2",
+            "value": "18QYZjFujPn6d2RZ2rFOEPXAa3BgYgTOiWlEe1cl9xlXAe62zNeq1qdtRB2FxuhfebxwCwbOrS0kY6wITyk7DQ=="
+          }
+        }
+      ],
+      "queries": [
+        {
+          "contract": "pod.set_supply_air_setpoint.v1",
+          "time_ms": 500,
+          "expect": {
+            "established": false,
+            "holds": false,
+            "kind": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "rotation",
+      "about": "The old key signed before it was retired and the new key after. Both count.",
+      "principal": "agent-1",
+      "issuers": [
+        {
+          "name": "operator-1",
+          "root": true,
+          "alg": "Ed25519",
+          "key_id": "sha256:34b542ff1c3b08c74a4d4f5dc193ad663c02f912dacce0cec7321f562c1e56d4",
+          "public_key": "vTkUhyXy1bEuJdzEoeltH5eODRzR2zHtmHaPA4jcqmc=",
+          "valid_from_ms": 0,
+          "valid_until_ms": 3000
+        },
+        {
+          "name": "operator-1",
+          "root": true,
+          "alg": "Ed25519",
+          "key_id": "sha256:c2d7905e779b68a3315353d9da477314f939d1495f4bfa6bcc84eb10a8a884a4",
+          "public_key": "RWhmjXHzUAw/pPiTmY2t2aJaZyylEa3TSw2vUgFoGgQ=",
+          "valid_from_ms": 3000,
+          "valid_until_ms": null
+        },
+        {
+          "name": "operator-2",
+          "root": true,
+          "alg": "Ed25519",
+          "key_id": "sha256:364684273c9bff8daf6f4a28d10a7867a1afd487c18d2e03958a4b9624a6d476",
+          "public_key": "uEJtD2zhjbTVdZBN53PFIZ7DOceCGpCanzjs30tdDu4=",
+          "valid_from_ms": 0,
+          "valid_until_ms": null
+        }
+      ],
+      "statements": [
+        {
+          "schema": "agentic_datacenter.mandate/2",
+          "principal": "agent-1",
+          "contracts": [
+            "chw.rotate_lead_chiller.v1",
+            "pod.set_supply_air_setpoint.v1"
+          ],
+          "issuer": "operator-1",
+          "issued_at_ms": 0,
+          "expires_at_ms": null,
+          "supersedes": null,
+          "delegation": false,
+          "reason": "operator-1 gives agent-1 its mandate",
+          "id": "sha256:e39d12e69528b3f56b3f58a8d6ea99a771d2b45f60a01d1e123f04269611eb98",
+          "signature": {
+            "alg": "Ed25519",
+            "key_id": "sha256:34b542ff1c3b08c74a4d4f5dc193ad663c02f912dacce0cec7321f562c1e56d4",
+            "value": "aCejtxv+4NXnVrOb7P18QrHxxlTwueDLj/VJkISf4lcJCxDm5ODBeb9fQPUzugXML1BZuQgXWxpuZz/Z5oU4BQ=="
+          }
+        },
+        {
+          "schema": "agentic_datacenter.mandate/2",
+          "principal": "agent-1",
+          "contracts": [
+            "pod.set_supply_air_setpoint.v1"
+          ],
+          "issuer": "operator-1",
+          "issued_at_ms": 4000,
+          "expires_at_ms": null,
+          "supersedes": "sha256:e39d12e69528b3f56b3f58a8d6ea99a771d2b45f60a01d1e123f04269611eb98",
+          "delegation": false,
+          "reason": "signed with the new key",
+          "id": "sha256:2c2491032fd31e36b3fe38e47e0fae3dd2d53515da52fea96215026585a8f34d",
+          "signature": {
+            "alg": "Ed25519",
+            "key_id": "sha256:c2d7905e779b68a3315353d9da477314f939d1495f4bfa6bcc84eb10a8a884a4",
+            "value": "yAnPhr2r1LG0T+DWp3B2lI6QuVzrHycrb5TzCGmqWONzKQ80ZHr6drRgzNV13VlWZ1zc19Gd0OuqWTs+jwNiCA=="
+          }
+        }
+      ],
+      "queries": [
+        {
+          "contract": "chw.rotate_lead_chiller.v1",
+          "time_ms": 3500,
+          "expect": {
+            "established": true,
+            "holds": true,
+            "kind": ""
+          }
+        },
+        {
+          "contract": "pod.set_supply_air_setpoint.v1",
+          "time_ms": 4500,
+          "expect": {
+            "established": true,
+            "holds": true,
+            "kind": ""
+          }
+        },
+        {
+          "contract": "chw.rotate_lead_chiller.v1",
+          "time_ms": 4500,
+          "expect": {
+            "established": true,
+            "holds": false,
+            "kind": "ended"
+          }
+        }
+      ]
+    },
+    {
+      "name": "rotation: the retired key signs afterwards",
+      "about": "Well signed with a key that had been rotated out when it was issued. Ignored.",
+      "principal": "agent-1",
+      "issuers": [
+        {
+          "name": "operator-1",
+          "root": true,
+          "alg": "Ed25519",
+          "key_id": "sha256:34b542ff1c3b08c74a4d4f5dc193ad663c02f912dacce0cec7321f562c1e56d4",
+          "public_key": "vTkUhyXy1bEuJdzEoeltH5eODRzR2zHtmHaPA4jcqmc=",
+          "valid_from_ms": 0,
+          "valid_until_ms": 3000
+        },
+        {
+          "name": "operator-1",
+          "root": true,
+          "alg": "Ed25519",
+          "key_id": "sha256:c2d7905e779b68a3315353d9da477314f939d1495f4bfa6bcc84eb10a8a884a4",
+          "public_key": "RWhmjXHzUAw/pPiTmY2t2aJaZyylEa3TSw2vUgFoGgQ=",
+          "valid_from_ms": 3000,
+          "valid_until_ms": null
+        },
+        {
+          "name": "operator-2",
+          "root": true,
+          "alg": "Ed25519",
+          "key_id": "sha256:364684273c9bff8daf6f4a28d10a7867a1afd487c18d2e03958a4b9624a6d476",
+          "public_key": "uEJtD2zhjbTVdZBN53PFIZ7DOceCGpCanzjs30tdDu4=",
+          "valid_from_ms": 0,
+          "valid_until_ms": null
+        }
+      ],
+      "statements": [
+        {
+          "schema": "agentic_datacenter.mandate/2",
+          "principal": "agent-1",
+          "contracts": [
+            "chw.rotate_lead_chiller.v1",
+            "pod.set_supply_air_setpoint.v1"
+          ],
+          "issuer": "operator-1",
+          "issued_at_ms": 0,
+          "expires_at_ms": null,
+          "supersedes": null,
+          "delegation": false,
+          "reason": "operator-1 gives agent-1 its mandate",
+          "id": "sha256:e39d12e69528b3f56b3f58a8d6ea99a771d2b45f60a01d1e123f04269611eb98",
+          "signature": {
+            "alg": "Ed25519",
+            "key_id": "sha256:34b542ff1c3b08c74a4d4f5dc193ad663c02f912dacce0cec7321f562c1e56d4",
+            "value": "aCejtxv+4NXnVrOb7P18QrHxxlTwueDLj/VJkISf4lcJCxDm5ODBeb9fQPUzugXML1BZuQgXWxpuZz/Z5oU4BQ=="
+          }
+        },
+        {
+          "schema": "agentic_datacenter.mandate/2",
+          "principal": "agent-1",
+          "contracts": [],
+          "issuer": "operator-1",
+          "issued_at_ms": 1000,
+          "expires_at_ms": null,
+          "supersedes": "sha256:e39d12e69528b3f56b3f58a8d6ea99a771d2b45f60a01d1e123f04269611eb98",
+          "delegation": false,
+          "reason": "operator-1 withdraws it",
+          "id": "sha256:de0a6b91146df08f50ac4dc55ed3a269ca810ed6cb876322e50b65e17c406ac4",
+          "signature": {
+            "alg": "Ed25519",
+            "key_id": "sha256:34b542ff1c3b08c74a4d4f5dc193ad663c02f912dacce0cec7321f562c1e56d4",
+            "value": "JFI9GuNF71k8q6+iWLg1nvqcE2Ie2Kb+cBaIGHHfRkoBBrPoV5+3mcn8HQwpacoiPr19wfbNJ71u+j5RrI2lAA=="
+          }
+        },
+        {
+          "schema": "agentic_datacenter.mandate/2",
+          "principal": "agent-1",
+          "contracts": [
+            "chw.rotate_lead_chiller.v1",
+            "pod.set_supply_air_setpoint.v1"
+          ],
+          "issuer": "operator-1",
+          "issued_at_ms": 4000,
+          "expires_at_ms": null,
+          "supersedes": "sha256:de0a6b91146df08f50ac4dc55ed3a269ca810ed6cb876322e50b65e17c406ac4",
+          "delegation": false,
+          "reason": "old key, late",
+          "id": "sha256:54f47944af3ca79fad4416091d29a937ea27235aeaa1cd0c8200140f6d1ff75b",
+          "signature": {
+            "alg": "Ed25519",
+            "key_id": "sha256:34b542ff1c3b08c74a4d4f5dc193ad663c02f912dacce0cec7321f562c1e56d4",
+            "value": "9bGcAtqqbS+yrbqVvjVF6nRgqbR/ujn89jIK4jJG/nioToyzXyPR8SQRw95FbDmlqYs+Ncx/Py5T012Vrlr6Dw=="
+          }
+        }
+      ],
+      "queries": [
+        {
+          "contract": "pod.set_supply_air_setpoint.v1",
+          "time_ms": 4500,
+          "expect": {
+            "established": true,
+            "holds": false,
+            "kind": "ended"
+          }
+        }
+      ]
+    },
+    {
+      "name": "rotation: the new key, dated before it was valid",
+      "about": "A key signs only from the instant it is valid. Ignored.",
+      "principal": "agent-1",
+      "issuers": [
+        {
+          "name": "operator-1",
+          "root": true,
+          "alg": "Ed25519",
+          "key_id": "sha256:34b542ff1c3b08c74a4d4f5dc193ad663c02f912dacce0cec7321f562c1e56d4",
+          "public_key": "vTkUhyXy1bEuJdzEoeltH5eODRzR2zHtmHaPA4jcqmc=",
+          "valid_from_ms": 0,
+          "valid_until_ms": 3000
+        },
+        {
+          "name": "operator-1",
+          "root": true,
+          "alg": "Ed25519",
+          "key_id": "sha256:c2d7905e779b68a3315353d9da477314f939d1495f4bfa6bcc84eb10a8a884a4",
+          "public_key": "RWhmjXHzUAw/pPiTmY2t2aJaZyylEa3TSw2vUgFoGgQ=",
+          "valid_from_ms": 3000,
+          "valid_until_ms": null
+        },
+        {
+          "name": "operator-2",
+          "root": true,
+          "alg": "Ed25519",
+          "key_id": "sha256:364684273c9bff8daf6f4a28d10a7867a1afd487c18d2e03958a4b9624a6d476",
+          "public_key": "uEJtD2zhjbTVdZBN53PFIZ7DOceCGpCanzjs30tdDu4=",
+          "valid_from_ms": 0,
+          "valid_until_ms": null
+        }
+      ],
+      "statements": [
+        {
+          "schema": "agentic_datacenter.mandate/2",
+          "principal": "agent-1",
+          "contracts": [
+            "chw.rotate_lead_chiller.v1",
+            "pod.set_supply_air_setpoint.v1"
+          ],
+          "issuer": "operator-1",
+          "issued_at_ms": 0,
+          "expires_at_ms": null,
+          "supersedes": null,
+          "delegation": false,
+          "reason": "operator-1 gives agent-1 its mandate",
+          "id": "sha256:e39d12e69528b3f56b3f58a8d6ea99a771d2b45f60a01d1e123f04269611eb98",
+          "signature": {
+            "alg": "Ed25519",
+            "key_id": "sha256:34b542ff1c3b08c74a4d4f5dc193ad663c02f912dacce0cec7321f562c1e56d4",
+            "value": "aCejtxv+4NXnVrOb7P18QrHxxlTwueDLj/VJkISf4lcJCxDm5ODBeb9fQPUzugXML1BZuQgXWxpuZz/Z5oU4BQ=="
+          }
+        },
+        {
+          "schema": "agentic_datacenter.mandate/2",
+          "principal": "agent-1",
+          "contracts": [
+            "chw.rotate_lead_chiller.v1",
+            "pod.set_supply_air_setpoint.v1"
+          ],
+          "issuer": "operator-1",
+          "issued_at_ms": 2000,
+          "expires_at_ms": null,
+          "supersedes": "sha256:e39d12e69528b3f56b3f58a8d6ea99a771d2b45f60a01d1e123f04269611eb98",
+          "delegation": false,
+          "reason": "new key, dated before it",
+          "id": "sha256:261b504c0279e2d26aaa1a7b53e1b998192d831fab44e423de81797ddd578ae3",
+          "signature": {
+            "alg": "Ed25519",
+            "key_id": "sha256:c2d7905e779b68a3315353d9da477314f939d1495f4bfa6bcc84eb10a8a884a4",
+            "value": "MBke+fkP02NRC1XvfLsgjEfSxyumXEUr/16sjpYVIwNga8OM9iYcQc3nYGWFRwnfr0+SwTiEqGOnOD5wnKGmDQ=="
+          }
+        }
+      ],
+      "queries": [
+        {
+          "contract": "chw.rotate_lead_chiller.v1",
+          "time_ms": 4500,
+          "expect": {
+            "established": true,
+            "holds": true,
+            "kind": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "standing ended: what was given before stays",
+      "about": "An issuer who has left does not take back what it gave while it had standing.",
+      "principal": "agent-1",
+      "issuers": [
+        {
+          "name": "operator-1",
+          "root": true,
+          "alg": "Ed25519",
+          "key_id": "sha256:34b542ff1c3b08c74a4d4f5dc193ad663c02f912dacce0cec7321f562c1e56d4",
+          "public_key": "vTkUhyXy1bEuJdzEoeltH5eODRzR2zHtmHaPA4jcqmc=",
+          "valid_from_ms": 0,
+          "valid_until_ms": null
+        },
+        {
+          "name": "operator-2",
+          "root": true,
+          "alg": "Ed25519",
+          "key_id": "sha256:364684273c9bff8daf6f4a28d10a7867a1afd487c18d2e03958a4b9624a6d476",
+          "public_key": "uEJtD2zhjbTVdZBN53PFIZ7DOceCGpCanzjs30tdDu4=",
+          "valid_from_ms": 0,
+          "valid_until_ms": 3000
+        }
+      ],
+      "statements": [
+        {
+          "schema": "agentic_datacenter.mandate/2",
+          "principal": "agent-1",
+          "contracts": [
+            "chw.rotate_lead_chiller.v1",
+            "pod.set_supply_air_setpoint.v1"
+          ],
+          "issuer": "operator-1",
+          "issued_at_ms": 0,
+          "expires_at_ms": null,
+          "supersedes": null,
+          "delegation": false,
+          "reason": "operator-1 gives agent-1 its mandate",
+          "id": "sha256:e39d12e69528b3f56b3f58a8d6ea99a771d2b45f60a01d1e123f04269611eb98",
+          "signature": {
+            "alg": "Ed25519",
+            "key_id": "sha256:34b542ff1c3b08c74a4d4f5dc193ad663c02f912dacce0cec7321f562c1e56d4",
+            "value": "aCejtxv+4NXnVrOb7P18QrHxxlTwueDLj/VJkISf4lcJCxDm5ODBeb9fQPUzugXML1BZuQgXWxpuZz/Z5oU4BQ=="
+          }
+        },
+        {
+          "schema": "agentic_datacenter.mandate/2",
+          "principal": "agent-1",
+          "contracts": [
+            "pod.set_supply_air_setpoint.v1"
+          ],
+          "issuer": "operator-2",
+          "issued_at_ms": 1000,
+          "expires_at_ms": null,
+          "supersedes": "sha256:e39d12e69528b3f56b3f58a8d6ea99a771d2b45f60a01d1e123f04269611eb98",
+          "delegation": false,
+          "reason": "operator-2 narrows it",
+          "id": "sha256:0d41c081c7ce5e1fdf61d1569c3404dca38f4fa020d211ea0371cb834fc590c4",
+          "signature": {
+            "alg": "Ed25519",
+            "key_id": "sha256:364684273c9bff8daf6f4a28d10a7867a1afd487c18d2e03958a4b9624a6d476",
+            "value": "bmQCykXoXwAnMOg5jzpWfMcJkvx6vD2iU/DyxR8XtMW1WeCppBoLrXB9WhsuTml3HpRy/rDFj57pW9BmJycLDA=="
+          }
+        }
+      ],
+      "queries": [
+        {
+          "contract": "pod.set_supply_air_setpoint.v1",
+          "time_ms": 4500,
+          "expect": {
+            "established": true,
+            "holds": true,
+            "kind": ""
+          }
+        },
+        {
+          "contract": "chw.rotate_lead_chiller.v1",
+          "time_ms": 4500,
+          "expect": {
+            "established": true,
+            "holds": false,
+            "kind": "ended"
+          }
+        }
+      ]
+    },
+    {
+      "name": "standing ended: a statement issued afterwards",
+      "about": "Well signed with the issuer's own key after its standing ended. Ignored.",
+      "principal": "agent-1",
+      "issuers": [
+        {
+          "name": "operator-1",
+          "root": true,
+          "alg": "Ed25519",
+          "key_id": "sha256:34b542ff1c3b08c74a4d4f5dc193ad663c02f912dacce0cec7321f562c1e56d4",
+          "public_key": "vTkUhyXy1bEuJdzEoeltH5eODRzR2zHtmHaPA4jcqmc=",
+          "valid_from_ms": 0,
+          "valid_until_ms": null
+        },
+        {
+          "name": "operator-2",
+          "root": true,
+          "alg": "Ed25519",
+          "key_id": "sha256:364684273c9bff8daf6f4a28d10a7867a1afd487c18d2e03958a4b9624a6d476",
+          "public_key": "uEJtD2zhjbTVdZBN53PFIZ7DOceCGpCanzjs30tdDu4=",
+          "valid_from_ms": 0,
+          "valid_until_ms": 3000
+        }
+      ],
+      "statements": [
+        {
+          "schema": "agentic_datacenter.mandate/2",
+          "principal": "agent-1",
+          "contracts": [
+            "chw.rotate_lead_chiller.v1",
+            "pod.set_supply_air_setpoint.v1"
+          ],
+          "issuer": "operator-1",
+          "issued_at_ms": 0,
+          "expires_at_ms": null,
+          "supersedes": null,
+          "delegation": false,
+          "reason": "operator-1 gives agent-1 its mandate",
+          "id": "sha256:e39d12e69528b3f56b3f58a8d6ea99a771d2b45f60a01d1e123f04269611eb98",
+          "signature": {
+            "alg": "Ed25519",
+            "key_id": "sha256:34b542ff1c3b08c74a4d4f5dc193ad663c02f912dacce0cec7321f562c1e56d4",
+            "value": "aCejtxv+4NXnVrOb7P18QrHxxlTwueDLj/VJkISf4lcJCxDm5ODBeb9fQPUzugXML1BZuQgXWxpuZz/Z5oU4BQ=="
+          }
+        },
+        {
+          "schema": "agentic_datacenter.mandate/2",
+          "principal": "agent-1",
+          "contracts": [],
+          "issuer": "operator-1",
+          "issued_at_ms": 1000,
+          "expires_at_ms": null,
+          "supersedes": "sha256:e39d12e69528b3f56b3f58a8d6ea99a771d2b45f60a01d1e123f04269611eb98",
+          "delegation": false,
+          "reason": "operator-1 withdraws it",
+          "id": "sha256:de0a6b91146df08f50ac4dc55ed3a269ca810ed6cb876322e50b65e17c406ac4",
+          "signature": {
+            "alg": "Ed25519",
+            "key_id": "sha256:34b542ff1c3b08c74a4d4f5dc193ad663c02f912dacce0cec7321f562c1e56d4",
+            "value": "JFI9GuNF71k8q6+iWLg1nvqcE2Ie2Kb+cBaIGHHfRkoBBrPoV5+3mcn8HQwpacoiPr19wfbNJ71u+j5RrI2lAA=="
+          }
+        },
+        {
+          "schema": "agentic_datacenter.mandate/2",
+          "principal": "agent-1",
+          "contracts": [
+            "chw.rotate_lead_chiller.v1",
+            "pod.set_supply_air_setpoint.v1"
+          ],
+          "issuer": "operator-2",
+          "issued_at_ms": 4000,
+          "expires_at_ms": null,
+          "supersedes": "sha256:de0a6b91146df08f50ac4dc55ed3a269ca810ed6cb876322e50b65e17c406ac4",
+          "delegation": false,
+          "reason": "after leaving",
+          "id": "sha256:cd7fb035927bf9f03b2f0a969a3ea194f966dc6fa94c03f4fefa8f3de8680ae5",
+          "signature": {
+            "alg": "Ed25519",
+            "key_id": "sha256:364684273c9bff8daf6f4a28d10a7867a1afd487c18d2e03958a4b9624a6d476",
+            "value": "WjoJvlLaIkF6LxUxaSDUHYTd2cvCQddTwi77Pi8mA14XFCcOKh3dP74ZhfPPPF4S/5ZWnxoknw4yPdQEChO6BA=="
+          }
+        }
+      ],
+      "queries": [
+        {
+          "contract": "pod.set_supply_air_setpoint.v1",
+          "time_ms": 4500,
+          "expect": {
+            "established": true,
+            "holds": false,
+            "kind": "ended"
+          }
+        }
+      ]
+    },
+    {
+      "name": "an unsigned withdrawal",
+      "about": "A withdrawal with no signature: someone says the mandate was withdrawn. It does not count, so the mandate is held as before. A withdrawal is evidence only when it is signed.",
+      "principal": "agent-1",
+      "issuers": [
+        {
+          "name": "operator-1",
+          "root": true,
+          "alg": "Ed25519",
+          "key_id": "sha256:34b542ff1c3b08c74a4d4f5dc193ad663c02f912dacce0cec7321f562c1e56d4",
+          "public_key": "vTkUhyXy1bEuJdzEoeltH5eODRzR2zHtmHaPA4jcqmc=",
+          "valid_from_ms": 0,
+          "valid_until_ms": null
+        },
+        {
+          "name": "operator-2",
+          "root": true,
+          "alg": "Ed25519",
+          "key_id": "sha256:364684273c9bff8daf6f4a28d10a7867a1afd487c18d2e03958a4b9624a6d476",
+          "public_key": "uEJtD2zhjbTVdZBN53PFIZ7DOceCGpCanzjs30tdDu4=",
+          "valid_from_ms": 0,
+          "valid_until_ms": null
+        }
+      ],
+      "statements": [
+        {
+          "schema": "agentic_datacenter.mandate/2",
+          "principal": "agent-1",
+          "contracts": [
+            "chw.rotate_lead_chiller.v1",
+            "pod.set_supply_air_setpoint.v1"
+          ],
+          "issuer": "operator-1",
+          "issued_at_ms": 0,
+          "expires_at_ms": null,
+          "supersedes": null,
+          "delegation": false,
+          "reason": "operator-1 gives agent-1 its mandate",
+          "id": "sha256:e39d12e69528b3f56b3f58a8d6ea99a771d2b45f60a01d1e123f04269611eb98",
+          "signature": {
+            "alg": "Ed25519",
+            "key_id": "sha256:34b542ff1c3b08c74a4d4f5dc193ad663c02f912dacce0cec7321f562c1e56d4",
+            "value": "aCejtxv+4NXnVrOb7P18QrHxxlTwueDLj/VJkISf4lcJCxDm5ODBeb9fQPUzugXML1BZuQgXWxpuZz/Z5oU4BQ=="
+          }
+        },
+        {
+          "schema": "agentic_datacenter.mandate/2",
+          "principal": "agent-1",
+          "contracts": [],
+          "issuer": "operator-1",
+          "issued_at_ms": 1000,
+          "expires_at_ms": null,
+          "supersedes": "sha256:e39d12e69528b3f56b3f58a8d6ea99a771d2b45f60a01d1e123f04269611eb98",
+          "delegation": false,
+          "reason": "operator-1 withdraws it",
+          "id": "sha256:de0a6b91146df08f50ac4dc55ed3a269ca810ed6cb876322e50b65e17c406ac4"
+        }
+      ],
+      "queries": [
+        {
+          "contract": "pod.set_supply_air_setpoint.v1",
+          "time_ms": 3000,
+          "expect": {
+            "established": true,
+            "holds": true,
+            "kind": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "dated back: first seen after the key was retired",
+      "about": "Signed with a retired key and dated one millisecond before it was retired. By its own date it would count. The site first saw it at 4000, after the key was retired at 3000, so it does not.",
+      "principal": "agent-1",
+      "issuers": [
+        {
+          "name": "operator-1",
+          "root": true,
+          "alg": "Ed25519",
+          "key_id": "sha256:34b542ff1c3b08c74a4d4f5dc193ad663c02f912dacce0cec7321f562c1e56d4",
+          "public_key": "vTkUhyXy1bEuJdzEoeltH5eODRzR2zHtmHaPA4jcqmc=",
+          "valid_from_ms": 0,
+          "valid_until_ms": 3000
+        },
+        {
+          "name": "operator-1",
+          "root": true,
+          "alg": "Ed25519",
+          "key_id": "sha256:c2d7905e779b68a3315353d9da477314f939d1495f4bfa6bcc84eb10a8a884a4",
+          "public_key": "RWhmjXHzUAw/pPiTmY2t2aJaZyylEa3TSw2vUgFoGgQ=",
+          "valid_from_ms": 3000,
+          "valid_until_ms": null
+        },
+        {
+          "name": "operator-2",
+          "root": true,
+          "alg": "Ed25519",
+          "key_id": "sha256:364684273c9bff8daf6f4a28d10a7867a1afd487c18d2e03958a4b9624a6d476",
+          "public_key": "uEJtD2zhjbTVdZBN53PFIZ7DOceCGpCanzjs30tdDu4=",
+          "valid_from_ms": 0,
+          "valid_until_ms": null
+        }
+      ],
+      "statements": [
+        {
+          "schema": "agentic_datacenter.mandate/2",
+          "principal": "agent-1",
+          "contracts": [
+            "chw.rotate_lead_chiller.v1",
+            "pod.set_supply_air_setpoint.v1"
+          ],
+          "issuer": "operator-1",
+          "issued_at_ms": 0,
+          "expires_at_ms": null,
+          "supersedes": null,
+          "delegation": false,
+          "reason": "operator-1 gives agent-1 its mandate",
+          "id": "sha256:e39d12e69528b3f56b3f58a8d6ea99a771d2b45f60a01d1e123f04269611eb98",
+          "signature": {
+            "alg": "Ed25519",
+            "key_id": "sha256:34b542ff1c3b08c74a4d4f5dc193ad663c02f912dacce0cec7321f562c1e56d4",
+            "value": "aCejtxv+4NXnVrOb7P18QrHxxlTwueDLj/VJkISf4lcJCxDm5ODBeb9fQPUzugXML1BZuQgXWxpuZz/Z5oU4BQ=="
+          }
+        },
+        {
+          "schema": "agentic_datacenter.mandate/2",
+          "principal": "agent-1",
+          "contracts": [],
+          "issuer": "operator-1",
+          "issued_at_ms": 1000,
+          "expires_at_ms": null,
+          "supersedes": "sha256:e39d12e69528b3f56b3f58a8d6ea99a771d2b45f60a01d1e123f04269611eb98",
+          "delegation": false,
+          "reason": "operator-1 withdraws it",
+          "id": "sha256:de0a6b91146df08f50ac4dc55ed3a269ca810ed6cb876322e50b65e17c406ac4",
+          "signature": {
+            "alg": "Ed25519",
+            "key_id": "sha256:34b542ff1c3b08c74a4d4f5dc193ad663c02f912dacce0cec7321f562c1e56d4",
+            "value": "JFI9GuNF71k8q6+iWLg1nvqcE2Ie2Kb+cBaIGHHfRkoBBrPoV5+3mcn8HQwpacoiPr19wfbNJ71u+j5RrI2lAA=="
+          }
+        },
+        {
+          "schema": "agentic_datacenter.mandate/2",
+          "principal": "agent-1",
+          "contracts": [
+            "chw.rotate_lead_chiller.v1",
+            "pod.set_supply_air_setpoint.v1"
+          ],
+          "issuer": "operator-1",
+          "issued_at_ms": 2999,
+          "expires_at_ms": null,
+          "supersedes": "sha256:de0a6b91146df08f50ac4dc55ed3a269ca810ed6cb876322e50b65e17c406ac4",
+          "delegation": false,
+          "reason": "dated back",
+          "id": "sha256:1edd6bf90caf643f40955308a06f7461f3a3c1b96e85306ca577b5e7f001c458",
+          "signature": {
+            "alg": "Ed25519",
+            "key_id": "sha256:34b542ff1c3b08c74a4d4f5dc193ad663c02f912dacce0cec7321f562c1e56d4",
+            "value": "WTYASPOE5tmtd5Hy/Rg51o/iJfa769hVHZNu3unQ7OAQlxvuVx4hj0w6QdETEI2CmrSBW5jumr+3ubY+yVVABA=="
+          }
+        }
+      ],
+      "queries": [
+        {
+          "contract": "pod.set_supply_air_setpoint.v1",
+          "time_ms": 4500,
+          "expect": {
+            "established": true,
+            "holds": false,
+            "kind": "ended"
+          }
+        }
+      ],
+      "first_seen_ms": {
+        "sha256:e39d12e69528b3f56b3f58a8d6ea99a771d2b45f60a01d1e123f04269611eb98": 0,
+        "sha256:de0a6b91146df08f50ac4dc55ed3a269ca810ed6cb876322e50b65e17c406ac4": 1000,
+        "sha256:1edd6bf90caf643f40955308a06f7461f3a3c1b96e85306ca577b5e7f001c458": 4000
+      }
+    },
+    {
+      "name": "the same statement, seen in time",
+      "about": "The same bytes, first seen at 2999 while the key was valid. It counts, and what the key signed while it was valid stays after the key is retired.",
+      "principal": "agent-1",
+      "issuers": [
+        {
+          "name": "operator-1",
+          "root": true,
+          "alg": "Ed25519",
+          "key_id": "sha256:34b542ff1c3b08c74a4d4f5dc193ad663c02f912dacce0cec7321f562c1e56d4",
+          "public_key": "vTkUhyXy1bEuJdzEoeltH5eODRzR2zHtmHaPA4jcqmc=",
+          "valid_from_ms": 0,
+          "valid_until_ms": 3000
+        },
+        {
+          "name": "operator-1",
+          "root": true,
+          "alg": "Ed25519",
+          "key_id": "sha256:c2d7905e779b68a3315353d9da477314f939d1495f4bfa6bcc84eb10a8a884a4",
+          "public_key": "RWhmjXHzUAw/pPiTmY2t2aJaZyylEa3TSw2vUgFoGgQ=",
+          "valid_from_ms": 3000,
+          "valid_until_ms": null
+        },
+        {
+          "name": "operator-2",
+          "root": true,
+          "alg": "Ed25519",
+          "key_id": "sha256:364684273c9bff8daf6f4a28d10a7867a1afd487c18d2e03958a4b9624a6d476",
+          "public_key": "uEJtD2zhjbTVdZBN53PFIZ7DOceCGpCanzjs30tdDu4=",
+          "valid_from_ms": 0,
+          "valid_until_ms": null
+        }
+      ],
+      "statements": [
+        {
+          "schema": "agentic_datacenter.mandate/2",
+          "principal": "agent-1",
+          "contracts": [
+            "chw.rotate_lead_chiller.v1",
+            "pod.set_supply_air_setpoint.v1"
+          ],
+          "issuer": "operator-1",
+          "issued_at_ms": 0,
+          "expires_at_ms": null,
+          "supersedes": null,
+          "delegation": false,
+          "reason": "operator-1 gives agent-1 its mandate",
+          "id": "sha256:e39d12e69528b3f56b3f58a8d6ea99a771d2b45f60a01d1e123f04269611eb98",
+          "signature": {
+            "alg": "Ed25519",
+            "key_id": "sha256:34b542ff1c3b08c74a4d4f5dc193ad663c02f912dacce0cec7321f562c1e56d4",
+            "value": "aCejtxv+4NXnVrOb7P18QrHxxlTwueDLj/VJkISf4lcJCxDm5ODBeb9fQPUzugXML1BZuQgXWxpuZz/Z5oU4BQ=="
+          }
+        },
+        {
+          "schema": "agentic_datacenter.mandate/2",
+          "principal": "agent-1",
+          "contracts": [],
+          "issuer": "operator-1",
+          "issued_at_ms": 1000,
+          "expires_at_ms": null,
+          "supersedes": "sha256:e39d12e69528b3f56b3f58a8d6ea99a771d2b45f60a01d1e123f04269611eb98",
+          "delegation": false,
+          "reason": "operator-1 withdraws it",
+          "id": "sha256:de0a6b91146df08f50ac4dc55ed3a269ca810ed6cb876322e50b65e17c406ac4",
+          "signature": {
+            "alg": "Ed25519",
+            "key_id": "sha256:34b542ff1c3b08c74a4d4f5dc193ad663c02f912dacce0cec7321f562c1e56d4",
+            "value": "JFI9GuNF71k8q6+iWLg1nvqcE2Ie2Kb+cBaIGHHfRkoBBrPoV5+3mcn8HQwpacoiPr19wfbNJ71u+j5RrI2lAA=="
+          }
+        },
+        {
+          "schema": "agentic_datacenter.mandate/2",
+          "principal": "agent-1",
+          "contracts": [
+            "chw.rotate_lead_chiller.v1",
+            "pod.set_supply_air_setpoint.v1"
+          ],
+          "issuer": "operator-1",
+          "issued_at_ms": 2999,
+          "expires_at_ms": null,
+          "supersedes": "sha256:de0a6b91146df08f50ac4dc55ed3a269ca810ed6cb876322e50b65e17c406ac4",
+          "delegation": false,
+          "reason": "dated back",
+          "id": "sha256:1edd6bf90caf643f40955308a06f7461f3a3c1b96e85306ca577b5e7f001c458",
+          "signature": {
+            "alg": "Ed25519",
+            "key_id": "sha256:34b542ff1c3b08c74a4d4f5dc193ad663c02f912dacce0cec7321f562c1e56d4",
+            "value": "WTYASPOE5tmtd5Hy/Rg51o/iJfa769hVHZNu3unQ7OAQlxvuVx4hj0w6QdETEI2CmrSBW5jumr+3ubY+yVVABA=="
+          }
+        }
+      ],
+      "queries": [
+        {
+          "contract": "pod.set_supply_air_setpoint.v1",
+          "time_ms": 4500,
+          "expect": {
+            "established": true,
+            "holds": true,
+            "kind": ""
+          }
+        }
+      ],
+      "first_seen_ms": {
+        "sha256:e39d12e69528b3f56b3f58a8d6ea99a771d2b45f60a01d1e123f04269611eb98": 0,
+        "sha256:de0a6b91146df08f50ac4dc55ed3a269ca810ed6cb876322e50b65e17c406ac4": 1000,
+        "sha256:1edd6bf90caf643f40955308a06f7461f3a3c1b96e85306ca577b5e7f001c458": 2999
+      }
+    },
+    {
+      "name": "a statement the site has not seen",
+      "about": "With times of first sight given, a statement that is not among them does not count, whatever it says.",
+      "principal": "agent-1",
+      "issuers": [
+        {
+          "name": "operator-1",
+          "root": true,
+          "alg": "Ed25519",
+          "key_id": "sha256:34b542ff1c3b08c74a4d4f5dc193ad663c02f912dacce0cec7321f562c1e56d4",
+          "public_key": "vTkUhyXy1bEuJdzEoeltH5eODRzR2zHtmHaPA4jcqmc=",
+          "valid_from_ms": 0,
+          "valid_until_ms": null
+        },
+        {
+          "name": "operator-2",
+          "root": true,
+          "alg": "Ed25519",
+          "key_id": "sha256:364684273c9bff8daf6f4a28d10a7867a1afd487c18d2e03958a4b9624a6d476",
+          "public_key": "uEJtD2zhjbTVdZBN53PFIZ7DOceCGpCanzjs30tdDu4=",
+          "valid_from_ms": 0,
+          "valid_until_ms": null
+        }
+      ],
+      "statements": [
+        {
+          "schema": "agentic_datacenter.mandate/2",
+          "principal": "agent-1",
+          "contracts": [
+            "chw.rotate_lead_chiller.v1",
+            "pod.set_supply_air_setpoint.v1"
+          ],
+          "issuer": "operator-1",
+          "issued_at_ms": 0,
+          "expires_at_ms": null,
+          "supersedes": null,
+          "delegation": false,
+          "reason": "operator-1 gives agent-1 its mandate",
+          "id": "sha256:e39d12e69528b3f56b3f58a8d6ea99a771d2b45f60a01d1e123f04269611eb98",
+          "signature": {
+            "alg": "Ed25519",
+            "key_id": "sha256:34b542ff1c3b08c74a4d4f5dc193ad663c02f912dacce0cec7321f562c1e56d4",
+            "value": "aCejtxv+4NXnVrOb7P18QrHxxlTwueDLj/VJkISf4lcJCxDm5ODBeb9fQPUzugXML1BZuQgXWxpuZz/Z5oU4BQ=="
+          }
+        },
+        {
+          "schema": "agentic_datacenter.mandate/2",
+          "principal": "agent-1",
+          "contracts": [
+            "pod.set_supply_air_setpoint.v1"
+          ],
+          "issuer": "operator-2",
+          "issued_at_ms": 1000,
+          "expires_at_ms": null,
+          "supersedes": "sha256:e39d12e69528b3f56b3f58a8d6ea99a771d2b45f60a01d1e123f04269611eb98",
+          "delegation": false,
+          "reason": "operator-2 narrows it",
+          "id": "sha256:0d41c081c7ce5e1fdf61d1569c3404dca38f4fa020d211ea0371cb834fc590c4",
+          "signature": {
+            "alg": "Ed25519",
+            "key_id": "sha256:364684273c9bff8daf6f4a28d10a7867a1afd487c18d2e03958a4b9624a6d476",
+            "value": "bmQCykXoXwAnMOg5jzpWfMcJkvx6vD2iU/DyxR8XtMW1WeCppBoLrXB9WhsuTml3HpRy/rDFj57pW9BmJycLDA=="
+          }
+        }
+      ],
+      "queries": [
+        {
+          "contract": "chw.rotate_lead_chiller.v1",
+          "time_ms": 2000,
+          "expect": {
+            "established": true,
+            "holds": true,
+            "kind": ""
+          }
+        }
+      ],
+      "first_seen_ms": {
+        "sha256:e39d12e69528b3f56b3f58a8d6ea99a771d2b45f60a01d1e123f04269611eb98": 0
+      }
+    }
+  ]
+}
