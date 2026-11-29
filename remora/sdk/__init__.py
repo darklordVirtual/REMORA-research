@@ -65,6 +65,10 @@ from remora.policy.observation import PolicyObservation
 if (
     TYPE_CHECKING
 ):  # loaded on first use by __getattr__, so ``import remora.sdk`` stays small
+    from remora.governance.action_authorizations import (
+        ActionAuthorizationFinding,
+        evaluate_action_authorization,
+    )
     from remora.governance.mandate_statements import MandateFinding, evaluate_mandate
 from remora.sdk.whatif import EngineOptions, WhatIfReport, what_if
 from remora.sdk.models import (
@@ -91,6 +95,7 @@ from remora.sdk.models import (
 )
 
 __all__ = [
+    "ActionAuthorizationFinding",
     "ApprovalExpiredError",
     "ApprovalResult",
     "AssessmentResult",
@@ -137,6 +142,7 @@ __all__ = [
     "WhatIfReport",
     "build_postcondition",
     "content_digest",
+    "evaluate_action_authorization",
     "evaluate_mandate",
     "evaluate_policy",
     "verdict_for_action",
@@ -162,4 +168,8 @@ def __getattr__(name: str) -> object:
         from remora.governance import mandate_statements
 
         return getattr(mandate_statements, name)
+    if name in ("evaluate_action_authorization", "ActionAuthorizationFinding"):
+        from remora.governance import action_authorizations
+
+        return getattr(action_authorizations, name)
     raise AttributeError(f"module 'remora.sdk' has no attribute {name!r}")

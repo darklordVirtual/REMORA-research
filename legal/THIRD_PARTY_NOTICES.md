@@ -44,9 +44,9 @@ No third-party material is relicensed under the REMORA Business Source
 License unless the rights holder has expressly authorized that
 relicensing.
 
-## Agentic-Datacenter mandate statement vectors
+## Agentic-Datacenter mandate statement and action authorization vectors
 
-`tests/governance/vectors/mandate-vectors.json` and `tests/governance/vectors/mandate-vectors-grant-bound.json` are copied unchanged from https://github.com/agentic-datacenter/agentic-datacenter (`docs/reference/`), where they are published under the following licence. It covers these two files only.
+`tests/governance/vectors/mandate-vectors.json`, `tests/governance/vectors/mandate-vectors-grant-bound.json` and `tests/governance/vectors/action-authorization-vectors.json` are copied unchanged from https://github.com/agentic-datacenter/agentic-datacenter (`docs/reference/`), where they are published under the following licence. It covers these three files only.
 
 ```
 MIT License
