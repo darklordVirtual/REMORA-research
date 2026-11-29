@@ -26,7 +26,10 @@ Typical use::
     if result.action is DecisionAction.ACCEPT:
         ...
 """
+
 from __future__ import annotations
+
+from typing import TYPE_CHECKING
 
 from remora.sdk.errors import (
     ApprovalExpiredError,
@@ -58,6 +61,11 @@ from remora.sdk.gate import (
     verdict_for_action,
 )
 from remora.policy.observation import PolicyObservation
+
+if (
+    TYPE_CHECKING
+):  # loaded on first use by __getattr__, so ``import remora.sdk`` stays small
+    from remora.governance.mandate_statements import MandateFinding, evaluate_mandate
 from remora.sdk.whatif import EngineOptions, WhatIfReport, what_if
 from remora.sdk.models import (
     ApprovalResult,

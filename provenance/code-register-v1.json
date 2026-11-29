@@ -14503,9 +14503,9 @@
     },
     "remora/sdk/__init__.py": {
       "concepts": [],
-      "git_blob": "85bbd7252d5f8aa72fd8f8ecd61e476c8b40d1cc",
+      "git_blob": "0e668d433e7f7678dda86508e138bcad91d9cc1b",
       "mode": "100644",
-      "sha256": "fad19d27b1f81d40b23412e612c768b12015d79e864658d29719aa67d48c5dae"
+      "sha256": "f678d6ac01fbf4a1ecd97dd8d976cac40c4f8b77eafb3cf8499899ba32b9ba7a"
     },
     "remora/sdk/async_client.py": {
       "concepts": [],
@@ -24325,7 +24325,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "1ed8ede1a912ea7be71c4126728bedf7107b0bb89564e967cdbcc0e974b47aa5",
+  "register_sha256": "fdf0574e4b6d780d8cd7620a9ae7b359d3ad89a173486c2efaa25956caa6b49c",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null
