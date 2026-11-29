@@ -149,3 +149,13 @@ def test_the_pilot_verifier_still_reads_back_a_claimed_effect() -> None:
     assert settled({"effect_status": "EFFECT_MISMATCH", "effect_verdict_source": "computed"})
     assert not settled({"effect_status": "EFFECT_VERIFIED", "effect_verdict_source": "claimed"})
     assert not settled({"effect_status": None, "effect_verdict_source": None})
+
+
+def test_the_reference_record_store_names_the_record_it_read(tmp_path) -> None:
+    """Its read-back carries the selector, and an absent record is not an object."""
+    from remora.toolcall.surface_evaluation import LocalRecordStore
+
+    store = LocalRecordStore(tmp_path)
+    assert store.read() is None
+    store.write({"title": "x"})
+    assert store.read() == {"id": LocalRecordStore.RECORD_ID, "title": "x"}
