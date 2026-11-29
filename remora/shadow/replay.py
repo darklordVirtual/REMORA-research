@@ -283,8 +283,11 @@ def _build_envelope(
 def verify_envelope_hash_chain(envelopes: list[DecisionEnvelope]) -> bool:
     """Verify full-payload envelope hash chain integrity.
 
-    Uses the same canonical hash preimage as ``_build_envelope``.
+    Uses the same canonical hash preimage as ``_build_envelope``. An empty
+    list is ``False``: there is no chain, so nothing was verified.
     """
+    if not envelopes:
+        return False
     return not describe_envelope_hash_chain_breaks(envelopes)
 
 

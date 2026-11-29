@@ -1,6 +1,6 @@
 # Vacuous verification review (AUD-VAC, 2026-11-29)
 
-**Status:** findings 1 to 8 fixed on `sec/audit-vacuous-verification`.
+**Status:** findings 1 to 20 fixed on `sec/audit-vacuous-verification`.
 Base: dev `12eca26a`. Author-run review, no external replication.
 **Canonical for:** where a REMORA verifier could report success without
 having examined enough valid evidence, what changed, and what each
@@ -133,22 +133,43 @@ evidence:
   `tests/test_effect_receipt_signing.py`, `tests/test_invocation_evidence_export.py`).
 - `verify_declared_delta` returns `UNSUPPORTED` for an empty postcondition and
   `UNOBSERVABLE` for no observation. A contract of only `absent` rules
-  verifies against an empty observed object. That is the declared meaning of
-  `absent` (a deletion), so it is recorded here as a trust assumption on the
-  reader's projection, not a defect.
-- Chain anchors (`remora/governance/chain_anchor.py`) report a missing anchor
-  as `anchor_absent` for a non-empty chain.
+  verifies against an observed object without those fields, which is what
+  `absent` declares (a deletion). Since finding 20 that object must still
+  carry the selector, so an empty object no longer verifies.
 
-## Not fixed, documented
+## Second round: the library verifiers
 
-| Where | Observation | Why left |
+These were first recorded as left alone and are now fixed as well. Tests:
+`tests/security/test_vacuous_verification_chains.py`, plus updated
+expectations in `tests/security/test_audit_chain_anchor.py`,
+`tests/security/test_aacp_x04_jsonl_reload.py` and the D1 ledger tests.
+
+| # | Where | Observed at baseline | Fix |
+|---|---|---|---|
+| 9 | `AuditHashChain.verify`, `JSONLAudit.verify` | `[]` verified; a chain missing its first entries verified at the chain level | empty fails unless `allow_empty`; genesis required; `expected_head` |
+| 10 | `RemoraAuditChain.verify` | `[]` verified; a signature on a chain loaded without its key, or a forged one on an unkeyed chain, passed | `empty_chain`; `signature_unverifiable`; `expected_head` |
+| 11 | `ChainedEventLog.verify`, `DegradationRecorder.verify_chain`, `ReviewQueue.verify_chain` | `[]` and a cut tail verified | `empty_chain` unless `allow_empty`; `expected_head` |
+| 12 | `checkpoint.verify_checkpoint_chain` | `[]`, a list without its first checkpoint, and an unknown first predecessor verified | `empty_chain`; `unanchored_start_at:0` unless `first_prev_root`; `expected_last_root` |
+| 13 | `scripts/generate_audit_checkpoints.py`, `verify_envelope_hash_chain` | an empty log wrote 0 checkpoints and exited 0; `verify_envelope_hash_chain([])` was `True` | refused; `False` |
+| 14 | `EnforcementGate.verify_ledger` | rows and watermark deleted together read `intact` | the mark row is created with the ledger, so a deleted mark is `watermark_missing`; `expected_high_water_mark`; `empty` |
+| 15 | `chain_anchor.ChainAnchor` | a deleted anchor file, or one cut back to an older head, was not seen | the file is created at construction and the highest head seen is kept, so removal or rollback raises `ChainAnchorInvalid` within the process |
+| 16 | `merkle.verify_signed_root`, `verify_root_record`, `verify_anchor_signature` | a signature under the empty key verified | the empty key verifies nothing |
+| 17 | `ProvenanceDAG.verify_integrity` | node ids bound only hash, parents and time, so an edited outcome kept its id; `[]` verified | every field is hashed and recomputed; empty fails unless `allow_empty` |
+| 18 | `verify_exported_chain` | `[]` returned `(True, [])` | `(False, ["empty_chain"])` |
+| 19 | `scripts/verify_audit_anchor.py` | an unsigned anchor record reported success | refused unless `--allow-unsigned`, which reports consistency only |
+| 20 | `verify_declared_delta` | an observation without the selector field verified, so any object with the expected values counted as the target | `EFFECT_UNOBSERVABLE`, `postcondition_target_unidentified` |
+
+Finding 20 changes what callers must send: the observed object has to carry
+the target's identity. Agentic-Datacenter's binding observes `{"value": …}`
+for a selector `{"tag": …}`, so its pin update carries the tag with the read.
+
+## What code cannot close
+
+| Where | Limit | What closes it |
 |---|---|---|
-| `AuditHashChain`, `RemoraAuditChain`, `ChainedEventLog`, `DegradationRecorder`, `ReviewQueue` `verify` | `[]` and a tail-truncated chain verify | integrity checks by design; no production caller reads them as completeness |
-| `checkpoint.verify_checkpoint_chain` | a list that drops the first checkpoint, or starts with an unknown predecessor, verifies | only `scripts/generate_audit_checkpoints.py` calls it; completeness needs the first checkpoint from elsewhere |
-| `scripts/generate_audit_checkpoints.py` | an empty input writes 0 checkpoints and exits 0 | not a verifier; queued |
-| `EnforcementGate.verify_ledger` | deleting rows and the watermark together reads `intact` | no production caller |
-| `chain_anchor` | a missing anchor with an empty chain, and removal of the anchor file's newest line, are not detected | the anchor is only as complete as its own store |
-| `merkle.verify_signed_root` and `verify_anchor_signature` | accept a signature made with an empty key | callers refuse an empty key first |
+| Any chain checked without `expected_head` (or count) | a cut tail is consistent with itself | an expectation held outside the store; the verifiers now accept one |
+| `chain_anchor` across a restart | a deleted or cut anchor file is read as `anchor_absent` or an older head | append-only placement of the anchor file (WORM, `chattr +a`, another host), as the module already requires |
+| `verify_ledger` | a mark rewritten in place to match deleted rows | `expected_high_water_mark` from outside the store |
 
 ## Remaining trust assumptions
 
@@ -172,8 +193,9 @@ Narrower wording required, and changed in this branch: "both chains valid"
 for the OT-pilot runs (the envelope chain was empty in every run). The
 committed manifests are unchanged. Agentic-Datacenter reads the execution
 route through `RemoraClient.verify_audit_chain` and records `valid` and
-`records_checked`; none of the changed surfaces is on its path, and its
-pin is not moved by this change.
+`records_checked`, which this change leaves as they were. Its effect
+recording is on the path of finding 20, so its pin moves together with a
+binding change that sends the observed tag.
 
 ## Possible Open Evidence Lab fixtures
 
@@ -185,3 +207,5 @@ Each of these is a self-contained input with an expected verdict:
 4. Signed chain checked without a key: `VERIFIED` with signatures not checked.
 5. Chain with a claimed `EFFECT_VERIFIED`: coverage not `COMPLETE`.
 6. Evidence contract with no requirement: refused.
+7. Observation with the expected values but without the selector: `EFFECT_UNOBSERVABLE`.
+8. Checkpoint list without its first checkpoint: `unanchored_start_at:0`.

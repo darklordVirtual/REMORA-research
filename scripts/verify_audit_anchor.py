@@ -37,6 +37,10 @@ def main() -> int:
         default="REMORA_AUDIT_ANCHOR_KEY",
         help="Environment variable containing HMAC signing key",
     )
+    parser.add_argument(
+        "--allow-unsigned", action="store_true",
+        help="Accept an unsigned anchor record. Its authenticity is then not checked.",
+    )
     args = parser.parse_args()
 
     expected = _load_anchor_record(args.anchor_record)
@@ -71,9 +75,17 @@ def main() -> int:
             print("anchor verification failed: signature mismatch")
             return 1
 
-    print(f"anchor verification succeeded ({observed.entry_count} entries)")
     if not expected.signature:
-        print("note: the anchor record is unsigned; its authenticity was not checked")
+        # An unsigned record can be written by anyone who can write the log,
+        # so matching it shows nothing about who anchored what (AUD-VAC).
+        if not args.allow_unsigned:
+            print("anchor verification failed: the anchor record is unsigned "
+                  "(pass --allow-unsigned to check consistency only)")
+            return 1
+        print(f"anchor consistency checked ({observed.entry_count} entries); "
+              "the record is unsigned, so its authenticity was not checked")
+        return 0
+    print(f"anchor verification succeeded ({observed.entry_count} entries)")
     return 0
 
 

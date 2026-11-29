@@ -239,9 +239,12 @@ def test_evidence_about_the_declared_object_verifies() -> None:
     assert _verify({"id": "T-1", "status": "closed"}).status is EffectStatus.VERIFIED
 
 
-def test_a_selector_field_the_reader_does_not_return_is_not_compared() -> None:
-    """The documented limit: binding is as strong as the reader's projection."""
-    assert _verify({"status": "closed"}).status is EffectStatus.VERIFIED
+def test_a_selector_field_the_reader_does_not_return_leaves_the_target_unidentified() -> None:
+    """Binding is as strong as the reader's projection: an observation that
+    does not carry the selector cannot be shown to be the declared target."""
+    result = _verify({"status": "closed"})
+    assert result.status is EffectStatus.UNOBSERVABLE
+    assert result.reason_code == "postcondition_target_unidentified"
 
 
 def test_a_selector_type_difference_is_a_different_object() -> None:

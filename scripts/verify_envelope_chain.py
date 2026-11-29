@@ -139,6 +139,8 @@ def _verify_worker_export(path: str, signing_key: str | None) -> TrailCheck:
         raise InputError(f"{path}: a row has a non-integer sequence_no ({exc})") from exc
     key = (signing_key or os.environ.get("REMORA_AUDIT_SIGNING_KEY", "")).strip()
     _ok, problems = verify_exported_chain(rows, signing_key=key or None)
+    if not rows:
+        problems = []  # reported as EMPTY below, not as a break
     if key:
         signature_status = "CHECKED"
     elif any(r.get("signature") for r in rows):

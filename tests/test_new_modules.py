@@ -134,11 +134,13 @@ class _MockGateway:
 # ===========================================================================
 
 class TestRemoraAuditChain:
-    def test_empty_chain_verifies(self):
+    def test_empty_chain_is_not_verified_unless_expected(self):
+        # AUD-VAC: an empty chain verified nothing, so it no longer reads as ok.
         chain = RemoraAuditChain()
         ok, errors = chain.verify()
-        assert ok
-        assert errors == []
+        assert not ok
+        assert errors == ["empty_chain: no entry to verify"]
+        assert chain.verify(allow_empty=True) == (True, [])
 
     def test_append_returns_envelope_with_hash(self):
         chain = RemoraAuditChain()

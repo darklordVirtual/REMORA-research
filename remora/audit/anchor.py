@@ -237,6 +237,9 @@ def verify_anchor_signature(
     """
     if not record.signature or record.signature_algorithm != "hmac-sha256":
         return False
+    if not isinstance(signing_key, str) or not signing_key.strip():
+        # Anyone can compute an HMAC under the empty key; it proves nothing.
+        return False
     payload = AuditAnchor._signature_payload(record).encode("utf-8")
     expected = hmac.new(
         signing_key.encode("utf-8"),
