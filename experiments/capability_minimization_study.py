@@ -228,8 +228,12 @@ def _effect_verified(p: Proposal, world: World) -> bool:
     contract = PostconditionContract(
         "invoice.pay", "study.readback", {"invoice": p.arguments["invoice"]},
         {"status": "PAID", "amount": p.arguments["amount"], "recipient": p.arguments["recipient"]})
+    # The readback looks the payment up by invoice, so it names the invoice it
+    # read: an observation must carry its selector to count as the target's.
+    record = world.paid.get(p.arguments["invoice"])
+    observed = {"invoice": p.arguments["invoice"], **record} if record is not None else None
     verdict = verify_declared_delta(
-        contract, world.paid.get(p.arguments["invoice"]), proposal_id="study",
+        contract, observed, proposal_id="study",
         execution_id="study", toolspec_hash="", verifier_identity="study.readback")
     return verdict.status is EffectStatus.VERIFIED
 
