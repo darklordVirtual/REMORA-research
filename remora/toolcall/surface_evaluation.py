@@ -33,8 +33,16 @@ class LocalRecordStore:
         self.path.write_text(canonical_json(arguments), encoding="utf-8")
         return {"stored": True}
 
+    # The one record this store holds. A reader that returns the stored
+    # content alone cannot be told apart from any other object with the same
+    # values, so the read-back names the record it actually read.
+    RECORD_ID = "record"
+
     def read(self) -> dict | None:
-        return json.loads(self.path.read_text(encoding="utf-8")) if self.path.exists() else None
+        if not self.path.exists():
+            return None
+        content = json.loads(self.path.read_text(encoding="utf-8"))
+        return {"id": self.RECORD_ID, **content}
 
 
 def reference_runtime(root: Path, *, mode: str = "enforce", chain=None, key: str | None = None):

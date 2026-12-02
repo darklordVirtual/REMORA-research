@@ -84,6 +84,11 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     result = replay_action_log(str(input_path))
+    if not result.envelopes:
+        # Zero envelopes would write zero checkpoints and report success.
+        print(f"[FAIL] {input_path} replayed to 0 envelopes; nothing to checkpoint",
+              file=sys.stderr)
+        return 2
     if not verify_envelope_hash_chain(result.envelopes):
         print("[FAIL] envelope hash chain did not verify — refusing to checkpoint", file=sys.stderr)
         return 2

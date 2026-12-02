@@ -45,8 +45,8 @@ def test_an_exact_delta_that_was_already_true_verifies_like_one_the_dispatch_mad
     ticket the dispatch closed: the observation is the same, and so is the
     verdict."""
     contract = _contract({"status": "closed"})
-    already_closed = verify_declared_delta(contract, {"status": "closed"}, **IDENTITY)
-    closed_by_dispatch = verify_declared_delta(contract, {"status": "closed"}, **IDENTITY)
+    already_closed = verify_declared_delta(contract, {"ticket": "T-1", "status": "closed"}, **IDENTITY)
+    closed_by_dispatch = verify_declared_delta(contract, {"ticket": "T-1", "status": "closed"}, **IDENTITY)
     assert already_closed.status is EffectStatus.VERIFIED
     assert already_closed.status is closed_by_dispatch.status
     assert already_closed.reason_code == closed_by_dispatch.reason_code
@@ -57,8 +57,8 @@ def test_version_increment_compares_against_a_baseline_but_not_a_writer():
     """The one rule that binds to a change. Another writer's increment still
     satisfies it."""
     contract = _contract({"version": 6}, {"version": "version_increment"})
-    unchanged = verify_declared_delta(contract, {"version": 6}, **IDENTITY)
-    advanced = verify_declared_delta(contract, {"version": 7}, **IDENTITY)
+    unchanged = verify_declared_delta(contract, {"ticket": "T-1", "version": 6}, **IDENTITY)
+    advanced = verify_declared_delta(contract, {"ticket": "T-1", "version": 7}, **IDENTITY)
     assert unchanged.status is EffectStatus.MISMATCH
     assert unchanged.reason_code == "postcondition_version_not_advanced"
     assert advanced.status is EffectStatus.VERIFIED

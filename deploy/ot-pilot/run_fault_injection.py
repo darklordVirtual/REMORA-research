@@ -606,12 +606,17 @@ def main() -> int:
     print(f"Writes completed: {operations['completed_writes']}/{operations['intended_writes']}, "
           f"false refusals {operations['false_refusals']}, human steps {operations['human_steps']}")
     print(f"Execution chain valid: {verify.get('valid')} ({verify.get('records_checked')} records); "
-          f"envelope chain valid: {cpv.get('chain_valid')}")
+          f"envelope chain valid: {cpv.get('chain_valid')} ({cpv.get('records_checked')} records)")
     for r in failures:
         print(f"  FAILED {r['name']}: {json.dumps({k: v for k, v in r.items() if k not in ('name',)})[:300]}")
 
     finished_at = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
-    chains_ok = bool(verify.get("valid")) and bool(cpv.get("chain_valid"))
+    # The execution chain must hold records and verify: an empty chain is not
+    # a verified one. The envelope chain is written only by /v1/assess, which
+    # the faults do not drive, so it may be empty; it must not be broken.
+    chains_ok = (verify.get("valid") is True
+                 and int(verify.get("records_checked") or 0) > 0
+                 and cpv.get("chain_valid") is not False)
     bundle = battery.build_evidence_bundle(
         results, verify=verify, control_plane_verify=cpv,
         suite_id="ot-fault-injection-v1", started_at=started_at, finished_at=finished_at,

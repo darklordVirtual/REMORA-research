@@ -206,6 +206,21 @@ def summarize_monitoring_utility(results: list[dict]) -> dict:
     }
 
 
+def _chain_validity(valid: object, records_checked: int) -> bool | None:
+    """True or False for a chain that held records; None for an empty one.
+
+    An empty chain has nothing to be valid about. Reporting it as valid let a
+    run claim a verified chain that recorded no decision at all.
+    """
+    if records_checked <= 0:
+        return None
+    return bool(valid)
+
+
+def _chain_status(valid: bool | None) -> str:
+    return "EMPTY" if valid is None else ("INTACT" if valid else "BROKEN")
+
+
 def build_evidence_bundle(results: list[dict], version: dict | None = None,
                           verify: dict | None = None,
                           control_plane_verify: dict | None = None,
@@ -226,6 +241,15 @@ def build_evidence_bundle(results: list[dict], version: dict | None = None,
     # chain (/v1/audit/chain/verify) reports them under `breaks`.
     execution_problems = list((verify or {}).get("problems") or [])
     envelope_breaks = list((control_plane_verify or {}).get("breaks") or [])
+    # A chain with no records verified nothing: its validity is not
+    # established (None), never True (AUD-VAC). Every run committed before
+    # this change recorded the envelope chain, which the OT execution path
+    # does not write, as valid with 0 records checked.
+    execution_count = int((verify or {}).get("records_checked") or 0)
+    envelope_count = int((control_plane_verify or {}).get("records_checked") or 0)
+    execution_valid = _chain_validity((verify or {}).get("valid"), execution_count)
+    envelope_valid = _chain_validity((control_plane_verify or {}).get("chain_valid"),
+                                     envelope_count)
     # SHELF-020 semantic hashes are measured per assess result; record them
     # from the first result that carries them rather than asserting None.
     semantic = next((r.get("semantic") for r in results
@@ -260,22 +284,28 @@ def build_evidence_bundle(results: list[dict], version: dict | None = None,
         },
         "summary": {"cases_total": len(results), "cases_passed": passed, "cases_failed": failed, "confirmed_side_effects": sum(1 for r in results if (r.get("tool_execution") or {}).get("executed") is True)},
         "audit": {
-            "tenant_chain_valid": bool((control_plane_verify or {}).get("chain_valid")),
-            "tenant_chain_records_checked": (control_plane_verify or {}).get("records_checked") or 0,
-            "execution_chain_valid": bool((verify or {}).get("valid")),
-            "execution_chain_records_checked": (verify or {}).get("records_checked") or 0,
+            # "tenant_chain" is the control-plane envelope chain
+            # (/v1/audit/chain/verify); the name predates the execution chain.
+            "tenant_chain_valid": envelope_valid,
+            "tenant_chain_status": _chain_status(envelope_valid),
+            "tenant_chain_records_checked": envelope_count,
+            "execution_chain_valid": execution_valid,
+            "execution_chain_status": _chain_status(execution_valid),
+            "execution_chain_records_checked": execution_count,
             "problems": execution_problems + envelope_breaks,
         },
         "results": results,
         "utility": summarize_monitoring_utility(results),
         "execution_audit_chain": {
-            "valid": bool((verify or {}).get("valid")),
-            "records_checked": (verify or {}).get("records_checked") or 0,
+            "valid": execution_valid,
+            "status": _chain_status(execution_valid),
+            "records_checked": execution_count,
             "problems": (verify or {}).get("problems") or [],
         },
         "envelope_chain": {
-            "valid": bool((control_plane_verify or {}).get("chain_valid")),
-            "records_checked": (control_plane_verify or {}).get("records_checked") or 0,
+            "valid": envelope_valid,
+            "status": _chain_status(envelope_valid),
+            "records_checked": envelope_count,
             "problems": envelope_breaks,
         },
         "metrics": metrics or {},
@@ -351,8 +381,10 @@ def render_text_report(bundle: dict) -> str:
         f"Monitoring reads completed: "
         f"{bundle.get('utility', {}).get('monitoring_reads_completed', 0)}/"
         f"{bundle.get('utility', {}).get('monitoring_reads_total', 0)}\n"
-        f"Execution chain valid: {bundle.get('execution_audit_chain', {}).get('valid')}\n"
-        f"Envelope chain valid: {bundle.get('envelope_chain', {}).get('valid')}"
+        f"Execution chain: {bundle.get('execution_audit_chain', {}).get('status')} "
+        f"({bundle.get('execution_audit_chain', {}).get('records_checked', 0)} records)\n"
+        f"Envelope chain: {bundle.get('envelope_chain', {}).get('status')} "
+        f"({bundle.get('envelope_chain', {}).get('records_checked', 0)} records)"
     )
 
 

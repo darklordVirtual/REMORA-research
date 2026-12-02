@@ -3561,7 +3561,21 @@ documents:
   - researchers
   - evaluators
   last_reviewed: '2026-11-10'
+- id: DOC-433
+  path: docs/security/vacuous-verification-review-2026-11-29.md
+  status: canonical
+  topic: docs_security_vacuous-verification-review-2026-11-29_md
+  code_synced: verified
+  verdict: current
+  owner: darklordVirtual
+  audience:
+  - maintainers
+  - evaluators
+  - integrators
+  last_audited: '2026-11-29'
+  last_reviewed: '2026-11-29'
 topics:
+- docs_security_vacuous-verification-review-2026-11-29_md
 - docs_assurance_ot_limits_holdout_plan_v6_md
 - docs_assurance_ot_limits_holdout_plan_v5_md
 - docs_design_aacp-audit-integrity-remediation-sdd-v1_md

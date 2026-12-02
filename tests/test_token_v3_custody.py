@@ -339,6 +339,77 @@ def test_the_v3_vector_verifies_with_the_production_code(_clean: pytest.MonkeyPa
     assert not evidence.verify_grant_signature(grant.to_dict(), public_key="00" * 32)
 
 
+def test_the_shared_payload_builder_matches_the_token_byte_for_byte() -> None:
+    """remora.sdk.evidence rebuilds the signed bytes without importing token.py;
+    the key-free builder and the token must agree on the conformance vector."""
+    from remora.crypto.grant_payload import canonical_grant_payload, grant_payload_from_mapping
+
+    vector = json.loads((ROOT / "vectors" / "v3" / "policy_grant.json").read_text(encoding="utf-8"))
+    (case,) = vector["cases"]
+    grant = PolicyDecisionToken(**json.loads(case["payload"]),
+                                signature=case["signature"], is_signed=True)
+    expected = case["payload"].encode()
+    assert grant.signed_payload() == expected
+    assert grant_payload_from_mapping(grant.to_dict()) == expected
+    assert canonical_grant_payload(**json.loads(case["payload"])) == expected
+
+
+@pytest.mark.parametrize("change", [
+    {"unexpected": "field"}, {"action": 1}, {"expires_at": 5}, {"kid": None},
+])
+def test_the_shared_payload_builder_refuses_a_malformed_grant(change: dict) -> None:
+    from remora.crypto.grant_payload import grant_payload_from_mapping
+
+    grant = {**_issue_vector_grant().to_dict(), **change}
+    with pytest.raises(ValueError):
+        grant_payload_from_mapping(grant)
+
+
+def _issue_vector_grant() -> PolicyDecisionToken:
+    vector = json.loads((ROOT / "vectors" / "v3" / "policy_grant.json").read_text(encoding="utf-8"))
+    (case,) = vector["cases"]
+    return PolicyDecisionToken(**json.loads(case["payload"]),
+                               signature=case["signature"], is_signed=True)
+
+
+def test_offline_grant_verification_honours_revoked_kids() -> None:
+    from remora.sdk import evidence
+
+    vector = json.loads((ROOT / "vectors" / "v3" / "policy_grant.json").read_text(encoding="utf-8"))
+    public = vector["keys"]["ed25519_public_hex"]
+    grant = _issue_vector_grant().to_dict()
+    assert evidence.verify_grant_signature(grant, public_key=public, revoked=["ed25519-other"])
+    assert not evidence.verify_grant_signature(grant, public_key=public, revoked=[grant["kid"]])
+    assert not evidence.verify_grant_signature(
+        {**grant, "format": "v2"}, public_key=public)
+    assert not evidence.verify_grant_signature(
+        {**grant, "is_signed": False}, public_key=public)
+    assert not evidence.verify_grant_signature(
+        {**grant, "unexpected": "field"}, public_key=public)
+
+
+def test_offline_grant_verification_does_not_load_the_pdp_key_readers() -> None:
+    """remora.sdk is an agent-zone root: verifying a grant there must not import
+    remora.enforcement (token.py, lease.py, custody.py read the PDP and lease
+    keys), RMR-CR-002."""
+    import subprocess
+    import sys
+
+    vector = ROOT / "vectors" / "v3" / "policy_grant.json"
+    code = (
+        "import json, sys\n"
+        "from remora.sdk import evidence\n"
+        f"v = json.loads(open({str(vector)!r}, encoding='utf-8').read())\n"
+        "c = v['cases'][0]\n"
+        "g = {**json.loads(c['payload']), 'signature': c['signature'], 'is_signed': True}\n"
+        "assert evidence.verify_grant_signature(g, public_key=v['keys']['ed25519_public_hex'])\n"
+        "print(','.join(sorted(m for m in sys.modules if m.startswith('remora.enforcement'))))\n"
+    )
+    out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True,
+                         check=True, cwd=ROOT)
+    assert out.stdout.strip() == ""
+
+
 # ── the split on the API ───────────────────────────────────────────────────
 
 def _api_client(mp: pytest.MonkeyPatch, tmp_path: Path):

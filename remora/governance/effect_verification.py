@@ -354,14 +354,21 @@ def verify_declared_delta(
     # values verified. An observed selector field that differs means the
     # evidence is about a different object: the target was not observed, so
     # the status is UNOBSERVABLE, not MISMATCH, and nothing is compensated.
-    # A selector field the reader does not return cannot be compared; the
-    # binding is only as strong as the reader's projection. A selector field
+    # A selector field the reader does not return leaves the object
+    # unidentified (AUD-VAC): before, such an observation verified, so any
+    # object with the expected values counted as the target. A selector field
     # that is also a declared expected field is left to the field comparison
     # below, which reports it as a MISMATCH as it always has.
     for name, selected in contract.target_selector.items():
         if name in contract.expected_fields:
             continue
-        if name in observed and not frozen_json.strict_equal(selected, observed[name]):
+        if name not in observed:
+            return _build(
+                EffectStatus.UNOBSERVABLE, "postcondition_target_unidentified",
+                f"the observed object does not carry the selector field {name!r}; "
+                "it cannot be shown to be the declared target",
+            )
+        if not frozen_json.strict_equal(selected, observed[name]):
             return _build(
                 EffectStatus.UNOBSERVABLE, "postcondition_target_mismatch",
                 f"the observed object has {name}={observed[name]!r}, not the "

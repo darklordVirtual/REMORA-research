@@ -65,6 +65,8 @@ class FakeD1:
                 results.append([])
             elif sql.startswith("SELECT 1 FROM pep_consumed"):
                 results.append([{"1": 1}] if params[0] in self.spent else [])
+            elif "pep_ledger_watermark" in sql and "DO NOTHING" in sql:
+                results.append([])  # the mark row created with the ledger
             elif "pep_ledger_watermark" in sql and sql.startswith("INSERT"):
                 self.watermark += 1
                 results.append([])

@@ -4523,9 +4523,18 @@ def list_dispatches(request: Request, after_sequence: int = 0,
     api_mod._require_tenant_capability(role, tenant, "verify_effect")
     after_sequence = max(0, int(after_sequence))
     limit = max(1, min(int(limit), 500))
+    from remora.execution.projections import (
+        EFFECT_CLAIMED,
+        EFFECT_STATE,
+        is_claimed_verdict,
+    )
+    from remora.execution.projections import _verdict_source as verdict_source
+
     entries = _CHAIN.entries(tenant)
     tools: dict[str, str] = {}
     verdicts: dict[str, str] = {}
+    claimed: dict[str, bool] = {}
+    sources: dict[str, str] = {}
     for entry in entries:
         payload = entry.payload
         pid = str(payload.get("proposal_id") or "")
@@ -4533,6 +4542,11 @@ def list_dispatches(request: Request, after_sequence: int = 0,
             tools[pid] = str(payload.get("tool_name") or "")
         elif payload.get("event") == "effect_verified" and pid:
             verdicts[pid] = str(payload.get("status") or "")
+            # SDD L7: a reported EFFECT_VERIFIED that REMORA did not compute
+            # is a claim. effect_status keeps the reported value for clients
+            # that parse it; effect_state is what REMORA stands behind.
+            claimed[pid] = is_claimed_verdict(payload)
+            sources[pid] = verdict_source(payload)
     rows: list[dict[str, Any]] = []
     last = after_sequence
     for entry in entries:
@@ -4552,6 +4566,10 @@ def list_dispatches(request: Request, after_sequence: int = 0,
             "grant_jti": str(payload.get("grant_jti") or ""),
             "tool_call_hash": str(payload.get("tool_call_hash") or ""),
             "effect_status": verdicts.get(pid),
+            "effect_state": (None if pid not in verdicts
+                             else EFFECT_CLAIMED if claimed.get(pid)
+                             else EFFECT_STATE.get(verdicts[pid], verdicts[pid])),
+            "effect_verdict_source": sources.get(pid),
         })
         last = entry.sequence_no
         if len(rows) >= limit:
