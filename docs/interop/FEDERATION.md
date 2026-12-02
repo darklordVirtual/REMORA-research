@@ -569,6 +569,28 @@ The record is opaque to authority semantics. Merely attaching a foreign
 attestation, verifier result or receipt does not authorize a tool call and
 cannot promote a REMORA gate outcome.
 
+## Tested as a subject in other projects
+
+Two projects test REMORA from outside, each at a pinned REMORA commit:
+
+- **Agentic-Datacenter** runs REMORA's gate on a simulated data center through
+  its `agentic-datacenter-remora` binding, pinned in that repository's
+  `REMORA_PIN`. It is one enrolled system among several and gets no different
+  treatment.
+- **AACP** binds its control catalog to REMORA under
+  `controls/bindings/remora-<commit>/` and records probe results there.
+
+Agentic-Datacenter proposes to describe its scenarios in AACP's vocabulary
+(`docs/design/SDD-ADC-AACP-001.md` in that repository, not accepted). Under that
+proposal a scenario REMORA holds is never an AACP `PASS`, and a property is
+never summed with another.
+
+Neither project's result is a REMORA claim. A result card or an AACP report
+about REMORA enters REMORA only as `external-evidence-ref-v1`, with its native
+claim and vocabulary, and moves no row of the claim or capability registers
+here. A weakness either project finds goes to `NEGATIVE_RESULTS.md` and an
+issue, like any other finding.
+
 ## Action lineage and attribution
 
 `action-lineage-v1` provides join references across the existing REMORA action
