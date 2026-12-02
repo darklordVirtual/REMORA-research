@@ -428,14 +428,14 @@ recorded in the index's `freeze_record`, outside the package.
 | `REPRODUCED` | a run record with `REPRODUCTION` or `SECOND_IMPLEMENTATION` over this `package_digest` | an external run record |
 | `EXTERNALLY_VERIFIED` | a run record that meets the independence contract and covers every claim | an independent run record |
 
-`artifacts/interop/index.json` is the authoritative current lifecycle record.
+`artifacts/interop/index.json` records the current lifecycle state.
 Producer-side freeze and pin transitions also update the manifest. After the
 pin is handed to a verifier, the manifest may retain `EXTERNAL_RUN_PENDING`
 while the index advances to `REPRODUCED` or `EXTERNALLY_VERIFIED` on retained
 external run records. This is intentional: the publication gate permits this
 specific historical-label exception only when external run records exist.
 For E7, the manifest retains that historical label; the index records
-`EXTERNALLY_VERIFIED` under REMORA's narrower independence definition.
+`EXTERNALLY_VERIFIED` under REMORA's local independence definition, not the Federation rule.
 Neither label raises the claim ceiling or establishes live runtime verification.
 The package files carry no state label, so a freeze changes no package bytes.
 An author run advances nothing. A test refuses an index whose state exceeds

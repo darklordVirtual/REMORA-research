@@ -8382,9 +8382,9 @@
     },
     "docs/interop/FEDERATION.md": {
       "concepts": [],
-      "git_blob": "6ff57995a8ea00c01747835ad45f7f862a45d1dd",
+      "git_blob": "8f651853ba6ab62c917a9473723ee48bc49d4702",
       "mode": "100644",
-      "sha256": "37224565636fb29e9ea0a518399e6fc04f328b9f5723a31184aea808a3e83bf1"
+      "sha256": "dec13b6fe33a903acefcded853b91659e7612b5abafa3128da8dde7b088580ae"
     },
     "docs/interop/FEDERATION_BRIDGE.md": {
       "concepts": [],
@@ -21040,9 +21040,9 @@
       "concepts": [
         "PROV-09"
       ],
-      "git_blob": "6342bcd82b74ded499046f5f59493b40cf0ec950",
+      "git_blob": "9318d75452f30bd2d96f3b5826f3ccaf4f64bd1b",
       "mode": "100644",
-      "sha256": "22dd61b7d613428b1d9f313099302eee118b38a6ee28e5295ed699d41a9c4880"
+      "sha256": "9b20d608322f34473426c72345f2d68d66580cc014a8f1ed3ec96f08dfc2f2b7"
     },
     "tests/test_federation_port_contract_coverage.py": {
       "concepts": [],
@@ -24367,7 +24367,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "dc925443bc54f7d8be9fd808a09f682f435f316dcac006c73c6a9fe6be4ac5bf",
+  "register_sha256": "2e0a153542687af0c4683d3c206fd9c9a011285f5cb6e53e1d4e0f85cf52fa79",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null

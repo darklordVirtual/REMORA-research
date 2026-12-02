@@ -519,9 +519,9 @@ def test_lifecycle_is_stated_once_and_repeated_consistently(e7: dict[str, Any]) 
     assert "status" not in manifest, "the old free-text status field contradicted the index"
     assert e7["external_runs"], "the historical-label exception requires external run records"
     docs = (ROOT / "docs/interop/FEDERATION.md").read_text(encoding="utf-8")
-    assert "`artifacts/interop/index.json` is the authoritative current lifecycle record." in docs
+    assert "`artifacts/interop/index.json` records the current lifecycle state." in docs
     assert "manifest may retain `EXTERNAL_RUN_PENDING`" in docs
-    assert "under REMORA's narrower independence definition" in docs
+    assert "under REMORA's local independence definition, not the Federation rule" in docs
     readme = (E7 / "README.md").read_text(encoding="utf-8")
     assert "Lifecycle: recorded in the contract entry" in readme
     assert "Lifecycle: **`" not in readme, "a state label in a package file would change its bytes on freeze"
