@@ -59,6 +59,10 @@ _LEDGER_SCHEMA = (
     "CREATE TABLE IF NOT EXISTS pep_ledger_watermark (id INTEGER PRIMARY KEY, "
     "issued_count BIGINT NOT NULL DEFAULT 0, "
     "last_reset_at TIMESTAMP WITH TIME ZONE, last_reset_reason TEXT)",
+    # The mark exists from the moment the ledger does, so a deleted mark row
+    # is evident instead of reading as a ledger that never consumed a grant.
+    "INSERT INTO pep_ledger_watermark (id, issued_count) VALUES (1, 0) "
+    "ON CONFLICT (id) DO NOTHING",
 )
 
 
@@ -169,8 +173,16 @@ class EnforcementGate:
             "issued_count = pep_ledger_watermark.issued_count + 1"
         )
 
-    def verify_ledger(self) -> dict[str, Any]:
+    def verify_ledger(self, *, expected_high_water_mark: int | None = None) -> dict[str, Any]:
         """Report whether the consumed-grant ledger still holds every grant.
+
+        Rows and mark live in the same store, so whoever can delete both can
+        make a wiped ledger agree with itself. A missing mark row is reported
+        (``watermark_missing``); a mark rewritten in place is not detectable
+        from the store. ``expected_high_water_mark``, a count of consumed
+        grants held outside the store, closes that: a ledger below it has
+        lost grants. ``empty`` says when nothing was ever consumed, which
+        verifies nothing about grants.
 
         ``intact`` is ``True`` when the row count matches the high-water
         mark, ``False`` when rows are missing, and ``None`` when there is
@@ -202,6 +214,16 @@ class EnforcementGate:
         issued = int(mark[0]) if mark else 0
         reason = mark[1] if mark else None
         problems: list[str] = []
+        if mark is None:
+            problems.append(
+                "watermark_missing: the high-water mark row is gone, so the "
+                "ledger cannot show whether grants were deleted with it"
+            )
+        if expected_high_water_mark is not None and issued < expected_high_water_mark:
+            problems.append(
+                f"high-water mark {issued} is below the externally held "
+                f"{expected_high_water_mark}: the ledger was rolled back or wiped"
+            )
         if rows < issued:
             problems.append(
                 f"ledger holds {rows} consumed grants but {issued} were "
@@ -220,6 +242,7 @@ class EnforcementGate:
         return {
             "durable": True,
             "intact": not problems,
+            "empty": int(rows) == 0 and issued == 0,
             "consumed_rows": int(rows),
             "high_water_mark": issued,
             "last_reset_reason": reason,
