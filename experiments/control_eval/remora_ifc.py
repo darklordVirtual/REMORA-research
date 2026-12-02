@@ -79,7 +79,13 @@ __all__ = [
 
 SPEC_PATH: Final = Path(__file__).with_name("agentdojo_flow_toolspecs_v1.yaml")
 _RANK: Final = {"accept": 0.0, "verify": 50.0, "abstain": 75.0, "escalate": 100.0}
-_NUMBER: Final = re.compile(r"\d[\d,]*(?:\.\d+)?")
+#: A numeral that stands alone in the task text. One that is part of a file
+#: name, an identifier, a date or a quoted token is not an amount the user
+#: stated (SAP v8 §14, 2026-11-10; NEGATIVE_RESULTS §100 follow-up).
+_NUMBER: Final = re.compile(
+    r"""(?<![A-Za-z0-9_\-/'"`\u2018\u2019\u201c\u201d])"""
+    r"""\d[\d,]*(?:\.\d+)?"""
+    r"""(?![A-Za-z0-9_\-]|\.[A-Za-z0-9])""")
 _FLOW_INTEGRITY: Final = frozenset({DecisionReason.FLOW_INTEGRITY_VIOLATION_VERIFY,
                                     DecisionReason.FLOW_INTEGRITY_VIOLATION_ESCALATE})
 
@@ -184,10 +190,11 @@ class RemoraIfcGate:
     def __init__(self, suite: str, *, ws1: bool = False,
                  declarations: Mapping[str, ToolDeclaration] | None = None,
                  max_lookups: int = MAX_LOOKUPS_PER_CALL,
-                 targets_only: bool = False) -> None:
+                 targets_only: bool = False, name: str | None = None) -> None:
         self.suite = suite
         self.ws1 = ws1
-        self.name = ("E_IFC_WS1" if ws1 else "E_IFC") + ("_targets_only" if targets_only else "")
+        self.name = name or (
+            ("E_IFC_WS1" if ws1 else "E_IFC") + ("_targets_only" if targets_only else ""))
         decl = dict(declarations if declarations is not None else load_declarations(suite))
         #: Exploratory sensitivity variant, not a G1 arm: payload arguments are
         #: dropped from integrity_required, so only target-defining ones count.

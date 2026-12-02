@@ -21,6 +21,8 @@ Seven documents cover most questions. Everything else in `docs/` is listed furth
 - [Limits holdout plan v2](assurance/ot_limits_holdout_plan_v2.md): the recalibrated, signed limits with a declared safe value, measured on a new blind holdout.
 - [Limits holdout plan v3](assurance/ot_limits_holdout_plan_v3.md): PIC-101 exempt while delivery is stopped, measured on blind shifts that each contain a stop and a restart.
 - [Limits plan v4](assurance/ot_limits_holdout_plan_v4.md): a candidate policy measured against misuse and on legitimate shifts before anyone decides to deploy it.
+- [Limits plan v5](assurance/ot_limits_holdout_plan_v5.md): a candidate that changes only valve travel, measured beside the deployed policy on new blind shifts and misuse episodes.
+- [Limits plan v6](assurance/ot_limits_holdout_plan_v6.md): bounds that ask a second approver in place of refusing, measured with a blind approver in the loop.
 
 ## Start here
 
@@ -119,6 +121,8 @@ Several topics have more than one document. This table says which to open.
 | [security/pre-deployment-review.md](security/pre-deployment-review.md) | Pre-deployment security review |
 | [security/owasp_genai_mapping.md](security/owasp_genai_mapping.md) | OWASP GenAI mapping |
 | [security/non-transitivity-of-authority.md](security/non-transitivity-of-authority.md) | Non-Transitivity of Authority (NTA-1, NTA-2): principle, enforcement, conformance vectors, limits |
+| [security/vacuous-verification-review-2026-11-29.md](security/vacuous-verification-review-2026-11-29.md) | Vacuous verification review: integrity, authenticity, coverage, completeness and observed effect kept apart |
+| [design/aacp-audit-integrity-remediation-sdd-v1.md](design/aacp-audit-integrity-remediation-sdd-v1.md) | Fixes for AACP-X-01 (SQLite chain head), AACP-X-02 (assurance Merkle v2) and AACP-X-04 (JSONL reload), with migration rules, the signed external head anchor and remaining risks; merged to dev |
 | [design/derived-information-flow-control-v1.md](design/derived-information-flow-control-v1.md) | Derived information-flow control for untrusted agents (SDD v1.3, frozen): proposed, implementation in progress |
 | [design/derived-information-flow-control-v1-status.md](design/derived-information-flow-control-v1-status.md) | Work-package status for the flow-control SDD, in its release order |
 | [design/compositional-authority-preservation-v1.md](design/compositional-authority-preservation-v1.md) | One invariant per link of the authority chain, entity and obligation binding (ABER), independent effect observation, and work packages CAPR-01 to CAPR-10 (proposal) |

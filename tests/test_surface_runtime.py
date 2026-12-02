@@ -117,7 +117,7 @@ def test_runtime_records_and_rechecks_real_effect(runtime):
     assert outcome.runtime_outcome == "SUCCEEDED"
     evidence = runtime.record_effect(assessment.assessment_id, tenant="t",
                                     principal="read-principal", verifier_identity="reader",
-                                    observed=dict(state))
+                                    observed={"id": "row", **state})
     assert evidence["property_verdict"] == "EFFECT_VERIFIED"
     assert runtime.recheck_effect(assessment.assessment_id, tenant="t") == evidence
     assert runtime.audit_valid("t")

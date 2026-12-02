@@ -30,12 +30,13 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import os
 import sqlite3
 import threading
 from collections.abc import Callable, Sequence
 from dataclasses import asdict, dataclass
-from datetime import UTC, datetime
+from datetime import datetime
 from typing import Any
 
 from remora.governance.audit_signing import (
@@ -44,6 +45,7 @@ from remora.governance.audit_signing import (
     signature_problems,
     transition_payload,
 )
+from remora.timebase import utc_now
 
 _GENESIS = "0" * 64
 _ENV_KEY = "REMORA_AUDIT_SIGNING_KEY"
@@ -174,7 +176,7 @@ class TenantAuditChain:
         #: Tenants whose chain has entered signature format v2.
         self._v2: set[str] = set()
         self._lock = threading.Lock()
-        self._now_fn = now_fn or (lambda: datetime.now(UTC))
+        self._now_fn = now_fn or utc_now
 
     def append(self, tenant_id: str, payload: dict[str, Any]) -> ChainEntry:
         """Atomic read-predecessor + insert: fork-free by construction."""
@@ -275,6 +277,45 @@ CREATE TABLE IF NOT EXISTS tenant_chain_idempotency (
 );
 """
 
+#: AACP-X-01: per-tenant head, written in the entry's transaction. Kept as
+#: separate statements so ``SQLiteTenantChain`` can create them and run the
+#: one-time migration inside a single ``BEGIN IMMEDIATE``.
+_SQLITE_HEAD_DDL = (
+    """CREATE TABLE IF NOT EXISTS tenant_chain_head (
+    tenant_id         TEXT    PRIMARY KEY,
+    head_hash         TEXT    NOT NULL,
+    head_sequence     INTEGER NOT NULL,
+    head_origin       TEXT    NOT NULL,
+    baseline_sequence INTEGER NOT NULL
+)""",
+    """CREATE TABLE IF NOT EXISTS tenant_chain_schema (
+    key   TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+)""",
+)
+
+#: The head has been written with every entry since the tenant's first one.
+HEAD_ORIGIN_APPEND = "append"
+#: The head was set at migration from history found in the file. Entries up to
+#: ``baseline_sequence`` were never head-tracked: truncation before the
+#: upgrade is not detectable from the database, and nothing about that
+#: history is verified by this baseline.
+HEAD_ORIGIN_LEGACY = "legacy_unanchored_baseline"
+_HEAD_ORIGINS = frozenset({HEAD_ORIGIN_APPEND, HEAD_ORIGIN_LEGACY})
+
+#: What a verification compared the chain against. A head stored in the same
+#: database is defeated by anyone who can rewrite the database; only an
+#: ``expected_head`` kept elsewhere makes truncation detectable against them.
+INTEGRITY_SCOPE_LOCAL = "LOCAL_DATABASE_CONSISTENCY"
+INTEGRITY_SCOPE_ANCHORED = "EXTERNALLY_ANCHORED"
+
+_HEAD_TRACKING_KEY = "head_tracking"
+_HEX64 = frozenset("0123456789abcdef")
+
+
+class ChainHeadInconsistent(RuntimeError):
+    """The stored head cannot be extended without hiding or forking history."""
+
 
 def compute_entry_hash_from_canonical(
     previous_hash: str,
@@ -358,9 +399,12 @@ def verify_exported_chain(
     Each row needs ``sequence_no``, ``created_at``, ``envelope_canonical``,
     ``previous_hash``, ``entry_hash`` and (optionally) ``signature``. Rows
     must be in ascending sequence order. Returns ``(ok, problems)`` listing
-    every failure, not just the first.
+    every failure, not just the first. An export with no rows fails with
+    ``empty_chain``: nothing was verified (AUD-VAC).
     """
     problems: list[str] = []
+    if not rows:
+        return False, ["empty_chain"]
     previous_hash = _GENESIS
     key = (signing_key or os.environ.get(_ENV_KEY, "")).strip().encode()
 
@@ -434,16 +478,118 @@ def _verify_generic(
     return (not problems, problems)
 
 
-class SQLiteTenantChain:
+_LOG = logging.getLogger("remora.governance.tenant_chain")
+#: chain_id the durable adapters anchor under unless told otherwise.
+DEFAULT_ANCHOR_CHAIN_ID = "tenant_chain"
+
+
+class _Anchored:
+    """External head anchoring shared by the durable adapters (SDD R1).
+
+    With a :class:`~remora.governance.chain_anchor.ChainAnchor`, every commit
+    is followed by a signed anchor line, and ``verify`` checks the chain
+    against the newest anchor for the tenant. The anchor is written after the
+    commit: a failed write is logged and leaves the anchor behind (reported
+    as ``anchor_lag``), never ahead of what was committed.
+    """
+
+    _anchor: Any = None
+    _anchor_chain_id: str = DEFAULT_ANCHOR_CHAIN_ID
+
+    def _set_anchor(self, anchor: Any, chain_id: str | None) -> None:
+        self._anchor = anchor
+        self._anchor_chain_id = chain_id or DEFAULT_ANCHOR_CHAIN_ID
+
+    def _anchor_after_commit(self, entry: ChainEntry | None) -> None:
+        if self._anchor is None or entry is None:
+            return
+        try:
+            self._anchor.record(self._anchor_chain_id, entry.tenant_id,
+                                entry.sequence_no, entry.entry_hash)
+        except Exception:  # the entry is committed; the anchor only lags
+            _LOG.exception("chain anchor write failed for tenant %r at %d; the entry is "
+                           "committed and protected only locally until the next anchor",
+                           entry.tenant_id, entry.sequence_no)
+
+    def anchor_head(self, tenant_id: str) -> tuple[int, str] | None:
+        """Record the tenant's current last entry as an anchor (operator step).
+
+        Used once when anchoring is enabled on an existing chain. The anchor
+        covers the history as found: it detects later rollback, and verifies
+        nothing that happened before it.
+        """
+        if self._anchor is None:
+            raise RuntimeError("no chain anchor is configured")
+        entries = self.entries(tenant_id)  # type: ignore[attr-defined]
+        if not entries:
+            return None
+        last = entries[-1]
+        self._anchor.record(self._anchor_chain_id, tenant_id, last.sequence_no, last.entry_hash)
+        return (last.sequence_no, last.entry_hash)
+
+    def _anchor_fetch(self, tenant_id: str) -> tuple[Any, str | None]:
+        """The newest anchor, read BEFORE the entries.
+
+        An anchor is written only after its entry commits, so an anchor read
+        first can never be ahead of entries read afterwards; read the other
+        way round, a concurrent append could look like a truncation.
+        """
+        if self._anchor is None:
+            return (None, None)
+        from remora.governance.chain_anchor import ChainAnchorInvalid
+        try:
+            return (self._anchor.latest(self._anchor_chain_id, tenant_id), None)
+        except (ChainAnchorInvalid, OSError) as exc:
+            return (None, f"anchor_invalid:{type(exc).__name__}")
+
+    def _anchor_report(self, fetched: tuple[Any, str | None],
+                       entries: Sequence[ChainEntry]) -> dict[str, Any]:
+        """Problems and status from a fetched anchor; empty when none is configured."""
+        if self._anchor is None:
+            return {"problems": [], "checked": False,
+                    "anchored_sequence": None, "anchor_lag": None}
+        from remora.governance.chain_anchor import anchor_problems, anchor_status
+        latest, error = fetched
+        if error is not None:
+            return {"problems": [error], "checked": True,
+                    "anchored_sequence": None, "anchor_lag": None}
+        return {"problems": anchor_problems(entries, latest), "checked": True,
+                **anchor_status(entries, latest)}
+
+
+class SQLiteTenantChain(_Anchored):
     """Durable single-node adapter: same hash contract, atomic via
     ``BEGIN IMMEDIATE`` (the write lock covers predecessor read + insert),
-    so concurrent appends serialise and can never fork. Survives restart."""
+    so concurrent appends serialise and can never fork. Survives restart.
 
-    def __init__(self, db_path: str, now_fn: Callable[[], datetime] | None = None) -> None:
+    Head (AACP-X-01). ``tenant_chain_head`` holds each tenant's newest
+    ``(sequence_no, entry_hash)``, written in the same transaction as the
+    entry, and :meth:`verify` compares it with the last entry, so deleting the
+    newest entries is reported as ``stored_head_mismatch``. A missing or
+    malformed head row is reported, and refuses further appends, rather than
+    being rebuilt from the entries.
+
+    Migration. The first open of a database written before head tracking
+    sets each existing tenant's head to its last entry, marked
+    ``HEAD_ORIGIN_LEGACY`` with that entry as ``baseline_sequence``. This
+    records the history as found; it is not a trusted head and does not
+    verify that history. It runs once (``tenant_chain_schema`` records it).
+
+    Limit. A head in the same file is local consistency only: whoever can
+    rewrite both tables can truncate undetected. Pass an ``expected_head``
+    held outside the database to :meth:`verify` for that;
+    :meth:`verify_report` states which was checked.
+    """
+
+    def __init__(self, db_path: str, now_fn: Callable[[], datetime] | None = None, *,
+                 anchor: Any = None, anchor_chain_id: str | None = None) -> None:
         self._db_path = db_path
-        self._now_fn = now_fn or (lambda: datetime.now(UTC))
+        self._now_fn = now_fn or utc_now
         self._local = threading.local()
-        self._conn().executescript(_SQLITE_DDL)
+        self._set_anchor(anchor, anchor_chain_id)
+        conn = self._conn()
+        conn.executescript(_SQLITE_DDL)
+        self._migrate_head_tracking(conn)
 
     def _conn(self) -> sqlite3.Connection:
         conn = getattr(self._local, "conn", None)
@@ -451,6 +597,72 @@ class SQLiteTenantChain:
             conn = sqlite3.connect(self._db_path, timeout=30, isolation_level=None)
             self._local.conn = conn
         return conn
+
+    def _migrate_head_tracking(self, conn: sqlite3.Connection) -> None:
+        """Create the head tables and baseline pre-existing tenants, once.
+
+        A database that has migrated is recognised by a plain read, so an
+        ordinary open takes no write lock (RMR-SEC-0023: another connection
+        to the same file may hold one while this adapter is constructed).
+        """
+        try:
+            if conn.execute(
+                "SELECT 1 FROM tenant_chain_schema WHERE key = ?", (_HEAD_TRACKING_KEY,)
+            ).fetchone() is not None:
+                return
+        except sqlite3.OperationalError:
+            pass  # no schema table yet: migrate below
+        conn.execute("BEGIN IMMEDIATE")
+        try:
+            for statement in _SQLITE_HEAD_DDL:
+                conn.execute(statement)
+            done = conn.execute(
+                "SELECT value FROM tenant_chain_schema WHERE key = ?", (_HEAD_TRACKING_KEY,)
+            ).fetchone()
+            if done is None:
+                conn.execute(
+                    "INSERT OR IGNORE INTO tenant_chain_head "
+                    "(tenant_id, head_hash, head_sequence, head_origin, baseline_sequence) "
+                    "SELECT e.tenant_id, e.entry_hash, e.sequence_no, ?, e.sequence_no "
+                    "FROM tenant_chain_entry e WHERE e.sequence_no = "
+                    "(SELECT MAX(sequence_no) FROM tenant_chain_entry m "
+                    " WHERE m.tenant_id = e.tenant_id)",
+                    (HEAD_ORIGIN_LEGACY,),
+                )
+                conn.execute(
+                    "INSERT INTO tenant_chain_schema (key, value) VALUES (?, ?)",
+                    (_HEAD_TRACKING_KEY, self._now_fn().isoformat()),
+                )
+            conn.execute("COMMIT")
+        except BaseException:
+            conn.execute("ROLLBACK")
+            raise
+
+    @staticmethod
+    def _head_row(conn: sqlite3.Connection, tenant_id: str) -> tuple[str, Any]:
+        """``("none", None)``, ``("malformed", None)`` or ``("ok", row)``.
+
+        ``row`` is ``(head_sequence, head_hash, head_origin, baseline_sequence)``
+        and has been type-checked; nothing read here is trusted unchecked.
+        """
+        try:
+            row = conn.execute(
+                "SELECT head_sequence, head_hash, head_origin, baseline_sequence "
+                "FROM tenant_chain_head WHERE tenant_id = ?", (tenant_id,),
+            ).fetchone()
+        except sqlite3.DatabaseError:
+            return ("malformed", None)
+        if row is None:
+            return ("none", None)
+        seq, head_hash, origin, baseline = row
+        well_formed = (
+            type(seq) is int and seq >= 0
+            and isinstance(head_hash, str) and len(head_hash) == 64
+            and set(head_hash) <= _HEX64
+            and origin in _HEAD_ORIGINS
+            and type(baseline) is int and baseline >= -1
+        )
+        return ("ok", row) if well_formed else ("malformed", None)
 
     def append(self, tenant_id: str, payload: dict[str, Any]) -> ChainEntry:
         conn = self._conn()
@@ -461,6 +673,7 @@ class SQLiteTenantChain:
         except BaseException:
             conn.execute("ROLLBACK")
             raise
+        self._anchor_after_commit(entry)
         return entry
 
     def append_once(
@@ -490,6 +703,7 @@ class SQLiteTenantChain:
         except BaseException:
             conn.execute("ROLLBACK")
             raise
+        self._anchor_after_commit(entry)
         return entry
 
     def _append_in_transaction(
@@ -507,14 +721,38 @@ class SQLiteTenantChain:
             in_v2 = True
         return self._insert(conn, tenant_id, lambda _prev, _seq: payload, key, v2=in_v2)
 
+    def _predecessor(self, conn: sqlite3.Connection, tenant_id: str) -> tuple[str, int]:
+        """``(previous_hash, sequence_no)`` for the next entry, from the head.
+
+        Like Postgres, the head row is the predecessor. After a truncation the
+        next entry links to the head, not to the surviving last entry, so the
+        gap stays visible in verify() instead of being covered by a new head.
+        """
+        status, head = self._head_row(conn, tenant_id)
+        last = conn.execute(
+            "SELECT sequence_no FROM tenant_chain_entry WHERE tenant_id = ? "
+            "ORDER BY sequence_no DESC LIMIT 1", (tenant_id,),
+        ).fetchone()
+        if status == "malformed":
+            raise ChainHeadInconsistent(
+                f"tenant_chain_head row for tenant {tenant_id!r} is malformed; "
+                "refusing to append")
+        if status == "none":
+            if last is not None:
+                raise ChainHeadInconsistent(
+                    f"tenant {tenant_id!r} has entries but no tenant_chain_head row; "
+                    "refusing to append rather than rebuild the head from entries")
+            return (_GENESIS, 0)
+        head_seq, head_hash = int(head[0]), str(head[1])
+        if last is not None and int(last[0]) > head_seq:
+            raise ChainHeadInconsistent(
+                f"tenant {tenant_id!r} has entries past its stored head "
+                f"({last[0]} > {head_seq}); refusing to append")
+        return (head_hash, head_seq + 1)
+
     def _insert(self, conn: sqlite3.Connection, tenant_id: str, payload_at: _PayloadAt,
                 key: bytes, *, v2: bool) -> ChainEntry:
-        row = conn.execute(
-            "SELECT entry_hash, sequence_no FROM tenant_chain_entry "
-            "WHERE tenant_id = ? ORDER BY sequence_no DESC LIMIT 1",
-            (tenant_id,),
-        ).fetchone()
-        previous_hash, sequence_no = (row[0], row[1] + 1) if row else (_GENESIS, 0)
+        previous_hash, sequence_no = self._predecessor(conn, tenant_id)
         payload = payload_at(previous_hash, sequence_no)
         timestamp = self._now_fn().isoformat()
         entry_hash = compute_entry_hash(
@@ -525,6 +763,14 @@ class SQLiteTenantChain:
             "INSERT INTO tenant_chain_entry VALUES (?,?,?,?,?,?,?)",
             (tenant_id, sequence_no, timestamp, _canonical(payload),
              previous_hash, entry_hash, signature),
+        )
+        # Same transaction as the entry: both commit or neither does.
+        conn.execute(
+            "INSERT INTO tenant_chain_head "
+            "(tenant_id, head_hash, head_sequence, head_origin, baseline_sequence) "
+            "VALUES (?, ?, ?, ?, -1) ON CONFLICT (tenant_id) DO UPDATE SET "
+            "head_hash = excluded.head_hash, head_sequence = excluded.head_sequence",
+            (tenant_id, entry_hash, sequence_no, HEAD_ORIGIN_APPEND),
         )
         return ChainEntry(tenant_id, sequence_no, timestamp, payload,
                           previous_hash, entry_hash, signature)
@@ -540,24 +786,77 @@ class SQLiteTenantChain:
             for r in rows
         )
 
+    def stored_head(self, tenant_id: str) -> tuple[int, str] | None:
+        """The per-tenant head row, or None when it is absent or malformed.
+
+        ``verify`` reports which of the two it was; this accessor only
+        returns a head that passed its type checks.
+        """
+        status, head = self._head_row(self._conn(), tenant_id)
+        return (int(head[0]), str(head[1])) if status == "ok" else None
+
     def verify(
         self, tenant_id: str, expected_head: tuple[int, str] | None = None
     ) -> tuple[bool, list[str]]:
-        return _verify_generic(self, tenant_id, expected_head)
+        report = self.verify_report(tenant_id, expected_head)
+        return (report["ok"], report["problems"])
+
+    def verify_report(
+        self, tenant_id: str, expected_head: tuple[int, str] | None = None
+    ) -> dict[str, Any]:
+        """``verify`` plus what it was checked against.
+
+        ``integrity_scope`` is ``INTEGRITY_SCOPE_ANCHORED`` only when an
+        ``expected_head`` from outside the database was compared, else
+        ``INTEGRITY_SCOPE_LOCAL``. ``head_origin`` and ``baseline_sequence``
+        say whether the head has tracked every entry or was baselined at
+        migration. Reads run in one transaction so a concurrent append cannot
+        appear as a head mismatch.
+        """
+        fetched = self._anchor_fetch(tenant_id)
+        conn = self._conn()
+        conn.execute("BEGIN")
+        try:
+            status, head = self._head_row(conn, tenant_id)
+            _ok, problems = _verify_generic(self, tenant_id, expected_head)
+            anchored = self._anchor_report(fetched, self.entries(tenant_id))
+            head_problems: list[str] = []
+            if status == "malformed":
+                head_problems.append("stored_head_malformed")
+            elif status == "none" and conn.execute(
+                "SELECT 1 FROM tenant_chain_entry WHERE tenant_id = ? LIMIT 1", (tenant_id,),
+            ).fetchone() is not None:
+                head_problems.append("stored_head_missing")
+        finally:
+            conn.execute("COMMIT")
+        problems = head_problems + problems + anchored["problems"]
+        return {
+            "ok": not problems,
+            "problems": problems,
+            "integrity_scope": (INTEGRITY_SCOPE_ANCHORED
+                                if expected_head is not None or anchored["checked"]
+                                else INTEGRITY_SCOPE_LOCAL),
+            "head_origin": head[2] if status == "ok" else None,
+            "baseline_sequence": int(head[3]) if status == "ok" else None,
+            "anchored_sequence": anchored["anchored_sequence"],
+            "anchor_lag": anchored["anchor_lag"],
+        }
 
 
-class PostgresTenantChain:
+class PostgresTenantChain(_Anchored):
     """Multi-node durable adapter: implements the POSTGRES_DDL contract with
     ``SELECT ... FOR UPDATE`` on the per-tenant head row inside one
     transaction. Requires ``psycopg`` and a DSN; contract-tested when
     REMORA_PG_DSN is set (skipped otherwise)."""
 
-    def __init__(self, dsn: str, now_fn: Callable[[], datetime] | None = None) -> None:
+    def __init__(self, dsn: str, now_fn: Callable[[], datetime] | None = None, *,
+                 anchor: Any = None, anchor_chain_id: str | None = None) -> None:
         import psycopg  # type: ignore[import-not-found]
 
+        self._set_anchor(anchor, anchor_chain_id)
         self._psycopg = psycopg
         self._dsn = dsn
-        self._now_fn = now_fn or (lambda: datetime.now(UTC))
+        self._now_fn = now_fn or utc_now
         with psycopg.connect(dsn) as conn:
             conn.execute(POSTGRES_DDL)
             conn.commit()
@@ -566,6 +865,7 @@ class PostgresTenantChain:
         with self._psycopg.connect(self._dsn) as conn:
             with conn.transaction():
                 entry = self._append_in_transaction(conn, tenant_id, payload)
+        self._anchor_after_commit(entry)
         return entry
 
     def append_once(
@@ -586,6 +886,7 @@ class PostgresTenantChain:
                 if claimed is None:
                     return None
                 entry = self._append_in_transaction(conn, tenant_id, payload)
+        self._anchor_after_commit(entry)
         return entry
 
     def _append_in_transaction(
@@ -667,4 +968,10 @@ class PostgresTenantChain:
     def verify(
         self, tenant_id: str, expected_head: tuple[int, str] | None = None
     ) -> tuple[bool, list[str]]:
-        return _verify_generic(self, tenant_id, expected_head)
+        fetched = self._anchor_fetch(tenant_id)
+        entries = self.entries(tenant_id)
+        _ok, problems = _verify_generic(self, tenant_id, expected_head)
+        # Anchor checked against the entries read after it (see _anchor_fetch);
+        # _verify_generic re-reads, which can only see more.
+        problems = problems + self._anchor_report(fetched, entries)["problems"]
+        return (not problems, problems)

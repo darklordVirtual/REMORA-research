@@ -3526,7 +3526,59 @@ documents:
   - researchers
   - evaluators
   last_reviewed: '2026-11-06'
+- id: DOC-430
+  path: docs/design/aacp-audit-integrity-remediation-sdd-v1.md
+  status: proposal
+  topic: docs_design_aacp-audit-integrity-remediation-sdd-v1_md
+  code_synced: unreviewed
+  verdict: pending
+  owner: darklordVirtual
+  audience:
+  - maintainers
+  - evaluators
+  last_reviewed: null
+  validates_against: []
+  claims: []
+- id: DOC-431
+  path: docs/assurance/ot_limits_holdout_plan_v5.md
+  status: proposal
+  topic: docs_assurance_ot_limits_holdout_plan_v5_md
+  code_synced: unreviewed
+  verdict: pending
+  owner: darklordVirtual
+  audience:
+  - researchers
+  - evaluators
+  last_reviewed: '2026-11-10'
+- id: DOC-432
+  path: docs/assurance/ot_limits_holdout_plan_v6.md
+  status: proposal
+  topic: docs_assurance_ot_limits_holdout_plan_v6_md
+  code_synced: unreviewed
+  verdict: pending
+  owner: darklordVirtual
+  audience:
+  - researchers
+  - evaluators
+  last_reviewed: '2026-11-10'
+- id: DOC-433
+  path: docs/security/vacuous-verification-review-2026-11-29.md
+  status: canonical
+  topic: docs_security_vacuous-verification-review-2026-11-29_md
+  code_synced: verified
+  verdict: current
+  owner: darklordVirtual
+  audience:
+  - maintainers
+  - evaluators
+  - integrators
+  last_audited: '2026-11-29'
+  last_reviewed: '2026-11-29'
 topics:
+- docs_security_vacuous-verification-review-2026-11-29_md
+- docs_assurance_ot_limits_holdout_plan_v6_md
+- docs_assurance_ot_limits_holdout_plan_v5_md
+- docs_design_aacp-audit-integrity-remediation-sdd-v1_md
 - docs_assurance_ot_limits_holdout_plan_v4_md
 - docs_assurance_ot_limits_holdout_plan_v3_md
 - docs_assurance_ot_limits_holdout_plan_v2_md

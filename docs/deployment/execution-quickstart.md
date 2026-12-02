@@ -149,9 +149,11 @@ metadata unless these trust prerequisites are present:
 | `REMORA_BINDING_POLICY` | BindingPolicy for the v2 contract (a bare `review`/`controlled_pilot` is v2): every binding REQUIRED, NOT_APPLICABLE or UNVERIFIABLE, each REQUIRED comparator present at startup ([design](../design/binding-policy-v1.md)) | **required (v2)** |
 | `REMORA_EFFECT_REGISTRY_MODULE` | Closed effect registry (`build_resolver()`); required when `resolved_effect` is REQUIRED, and a missing one is never NOT_APPLICABLE | **required (v2)** |
 | `REMORA_PG_DSN` or `REMORA_CHAIN_DB` | Durable execution state: tenant chain, review state and one-time-grant ledger | **required** |
+| `REMORA_AUDIT_ANCHOR_PATH` and `REMORA_AUDIT_ANCHOR_KEY` | Signed head anchor for the tenant chain, written after every commit and checked by `/audit/verify` (`integrity_scope: EXTERNALLY_ANCHORED`). Without it, someone who can rewrite the chain store, head included, leaves a chain that verifies. Put the path on append-only storage the chain's writer cannot rewrite; the key needs at least 32 bytes. A path without a key is refused at startup. On an existing chain, record a first anchor with `anchor_head(tenant)`; it covers history as found ([SDD §8](../design/aacp-audit-integrity-remediation-sdd-v1.md)) | optional |
 | `REMORA_PDP_SIGNING_KEY` | Signs the short-lived PDP → PEP grant | **required** |
 | `REMORA_ENVELOPE_SIGNING_KEY` | Signs each envelope's audit hash; without it every audit record is written with `signature: null` and the chain is tamper-evident in name only | **required** |
 | `REMORA_EXECUTION_DOMAIN_ROLE` | `authority` or `executor`: which half of the custody split this process is (property E). An unset role is refused, because one process being both halves is what the split removes | **required** |
+| `REMORA_EXECUTION_ISOLATION` | How the process holding the effect credentials is isolated from agent code: `os_user` (checked against `REMORA_AGENT_OS_UIDS`, the agent's uid list; not root), `container` or `host` (declared), or `same_user` (no custody claim; `review` only). Another process of the same OS user reads this process's environment, credential included ([SDD §10](../design/aacp-audit-integrity-remediation-sdd-v1.md)) | **required** on the credential holder |
 | `REMORA_EFFECT_CREDENTIAL_ENV_NAMES` | Comma-separated names of the environment variables that hold downstream effect credentials. The authority domain must not hold them; the executor must. Empty is refused as vacuous | **required** |
 | `REMORA_SEMANTIC_BUNDLE_MODULE` | Module exposing `resolve_intent` (or `resolve_intent_detailed`). Strict profiles require a resolver (property D): without one every call would hard-abstain, so startup refuses instead | **required** |
 
@@ -311,6 +313,48 @@ reads completed". Remove the second variable to restore the production
 exclusion, and the same reads go to review again. Writes are unaffected either
 way. `REMORA_PILOT_TARGET_ENVIRONMENT` lets the battery name another
 environment than `prod`; the report says which one ran.
+
+### Bounded writes without a person (opt-in, issue #1233)
+
+By default every write on `/v1/execution` needs a person: the two
+deterministic ACCEPT paths above accept reads only. A deployment whose own
+contract allows a small, reversible write without approval can turn on a third
+path. It is off unless set, and with it off every decision is unchanged.
+
+| Variable | Default | Effect |
+|---|---|---|
+| `REMORA_BOUNDED_WRITE_ACCEPT` | off | `1` turns on `bounded_write_accept`. |
+| `REMORA_BOUNDED_WRITE_MAX_TIER` | `low` | The highest risk tier the path accepts: `low` or `medium`. Any other value refuses to start. |
+| `REMORA_BOUNDED_WRITE_REQUIRE_INTENT` | on | The path needs a server-resolved intent authority (`intent_ref` resolved by the semantic bundle's `resolve_intent`). `0` drops this one clause for a host that declares no intent source; an `intent_ref` that was presented and did not resolve still refuses. |
+
+The path accepts only when all of these hold; anything else decides exactly
+as it would without the flag. The decision carries reason
+`bounded_write_accept`.
+
+- `action_type` is exactly `write` (not `destructive_write`,
+  `production_write`, `delete` or any other kind);
+- the risk tier is at or below the ceiling;
+- `rollback_available` and `schema_valid` are both declared `true` in
+  `REMORA_TOOL_METADATA_FILE` (a request can lower them, never raise them);
+- no negative signal the low-consequence path checks (taint, forbidden tool,
+  adversarial, coercion, blackmail, distribution shift, failed counterfactual,
+  contradicted evidence, unsatisfiable or unsupported arguments), no uncertain
+  state transition, no environment mismatch, nothing missing or unvalidated;
+- the target environment is named and is not `prod`, `production` or `live`;
+- a signed ToolSpec bundle (`REMORA_TOOLSPEC_BUNDLE`) is enforced for the tool
+  and its spec declares the same `action_type` and `risk_tier`;
+- the cumulative-limit policy in force (`REMORA_LIMITS_FILE`) has a meter for
+  the tool.
+
+The last two are set by the server from its configuration; a request field
+cannot set them. Downstream nothing changes: an ACCEPT whose total would pass
+a limit's `dual_control_above` becomes ESCALATE for two approvers, and the
+reservation at dispatch still charges the limit and refuses
+`limit_exceeded`. The three settings are part of the policy identity when on.
+
+When both `REMORA_TOOL_METADATA_FILE` and `REMORA_TOOLSPEC_BUNDLE` are set,
+the server refuses to start if the two disagree on `action_type` or
+`risk_tier` for any tool both name. The error names the tool and the field.
 
 The pilot runs with a signed ToolSpec bundle
 (`deploy/ot-pilot/build_toolspec.py`, RMR-CR-001). The six specs are authored

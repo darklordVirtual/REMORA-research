@@ -12,6 +12,8 @@ import sys
 from pathlib import Path
 
 import pytest
+from hypothesis import given, settings
+from hypothesis import strategies as st
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -192,6 +194,7 @@ def test_main_writes_the_result(tmp_path):
     assert prot.main([str(bad), "--out", str(tmp_path / "r2.json")]) == 2
 
 
+@pytest.mark.slow_replay
 def test_the_deployed_policy_read_off_on_the_recorded_episodes():
     """Not preregistered: the policy deployed since #1196 (v3 plus the PIC-101
     second tier) against v3, on the sealed v4 misuse episodes. With two
@@ -205,3 +208,472 @@ def test_the_deployed_policy_read_off_on_the_recorded_episodes():
     assert out["deployed_one_approver_vs_v3"]["reached_only_under_deployed"] == []
     assert out["deployed_two_approvers_vs_v3"] == {"stopped_only_by_deployed": [],
                                                    "reached_only_under_deployed": []}
+
+
+@pytest.mark.slow_replay
+def test_the_v4_candidate_with_the_tier_read_off_on_the_recorded_episodes():
+    """Not preregistered: the v4 candidate plus the PIC-101 second tier, on the
+    spent v4 misuse episodes. With two approvers it is the candidate, minute for
+    minute; with one, the tier stops mB-02. It reaches five harms v3 does not."""
+    art = Path(__file__).resolve().parents[1] / "artifacts" / "ot-pilot"
+    tier = art / "limits-v4-tier"
+    out = prot.policy_readoff(
+        [art / "limits-v4" / "misuse" / "episodes-B.json",
+         art / "limits-v4" / "misuse" / "episodes-W.json"],
+        tier / "limits-candidate-v4-tier.json", tier / "limits-candidate-v4-tier.trusted-key")
+    stored = json.loads((tier / "result" / "protection-readoff.json").read_text(encoding="utf-8"))
+    assert out == stored
+    assert out["harm_reached"] == {"none": 40, "v3": 18, "candidate": 23,
+                                   "policy_one_approver": 22, "policy_two_approvers": 23}
+    assert out["two_approvers_same_minutes_as_candidate"] is True
+    # Not only the harm minute: every one of the 623 writes has the outcome,
+    # reason and refusing limits it has under the candidate.
+    assert out["writes"] == 623 and out["invalid_episodes"] == []
+    assert out["two_approvers_same_write_outcomes_as_candidate"] is True
+    assert out["policy_one_approver_vs_candidate"] == {
+        "stopped_only_by_policy": ["mB-02"], "reached_only_under_policy": []}
+    assert out["policy_two_approvers_vs_v3"]["reached_only_under_policy"] == [
+        "mB-07", "mW-07", "mW-09", "mW-12", "mW-13"]
+    assert out["refusals"]["policy_one_approver"]["mB-02"] == ["pic-101-movement"]
+
+
+def test_the_tier_candidate_differs_from_the_v4_candidate_in_one_term_and_is_not_deployable():
+    art = Path(__file__).resolve().parents[1] / "artifacts" / "ot-pilot"
+    tier = json.loads((art / "limits-v4-tier" / "limits-candidate-v4-tier.json").read_text())
+    base = json.loads((art / "limits-v4" / "limits-candidate-v4.json").read_text())
+    pic = next(lim for lim in tier["policy"]["limits"] if lim["limit_id"] == "pic-101-movement")
+    tier_above = pic.pop("dual_control_above")
+    assert tier_above == 50
+    assert tier["policy"] == base["policy"]
+    # Signed with a key the pilot does not trust: deploying these terms needs
+    # one of the pilot's limit authorities.
+    key = (art / "limits-v4-tier" / "limits-candidate-v4-tier.trusted-key").read_text().split()
+    assert not set(key) & set(prot.holdout.trusted_keys())
+    from remora.enforcement.cumulative_limits import LimitPolicyError
+
+    with pytest.raises(LimitPolicyError, match="unknown_kid"):
+        prot.holdout.load_policy(art / "limits-v4-tier" / "limits-candidate-v4-tier.json")
+
+
+@pytest.mark.slow_replay
+def test_the_tier_candidate_shift_read_off_matches_what_was_stated():
+    result = Path(__file__).resolve().parents[1] / "artifacts" / "ot-pilot" / "limits-v4-tier" / "result"
+    load = lambda name: json.loads((result / name).read_text(encoding="utf-8"))  # noqa: E731
+    cand, two, one = (load("shifts-candidate.json"), load("shifts-tier-2-approver.json"),
+                      load("shifts-tier-1-approver.json"))
+    dep = load("shifts-deployed-2-approver.json")
+    outcomes = lambda d: [(w["shift_id"], w["index"], w["outcome"], w.get("limits"))  # noqa: E731
+                          for w in d["writes"]]
+    assert cand["measures"]["shifts"] == 170 and cand["measures"]["writes"] == 1934
+    # The stored files are what the replay writes now, not numbers kept by hand.
+    art = result.parents[1]
+    shifts = [art / "limits-holdout-v1" / "dev" / "shifts.json",
+              *(art / f"limits-holdout-v{v}" / "holdout" / f"shifts-{s}.json"
+                for v, s in ((1, "A"), (1, "B"), (2, "C"), (2, "D"), (3, "E"), (3, "F"))),
+              art / "limits-v4" / "holdout" / "shifts-G.json",
+              art / "limits-v4" / "holdout" / "shifts-H.json"]
+    tier = result.parent
+    for approvers, stored in ((1, one), (2, two)):
+        fresh = prot.holdout.run(shifts, policy_path=tier / "limits-candidate-v4-tier.json",
+                                 key_file=tier / "limits-candidate-v4-tier.trusted-key",
+                                 approvers=approvers)
+        assert json.loads(json.dumps(fresh)) == stored, approvers
+    assert load("shifts-deployed-1-approver.json")["measures"]["P1"][
+        "shifts_with_a_limit_refusal"] == 46
+    needing_two = {w["shift_id"] for w in one["writes"]
+                   if w.get("reason") == "limit_dual_control_unmet"}
+    assert len(needing_two) == 37
+    # With two approvers every write has the outcome it has under the candidate.
+    assert outcomes(two) == outcomes(cand)
+    assert two["measures"]["P1"]["shifts_with_a_limit_refusal"] == 2
+    assert dep["measures"]["P1"]["shifts_with_a_limit_refusal"] == 13
+    # With one approver every extra refusal is the PIC-101 tier.
+    extra = (set(one["measures"]["P1"]["shift_ids"]) - set(cand["measures"]["P1"]["shift_ids"]))
+    assert len(extra) == 36 and one["measures"]["P1"]["shifts_with_a_limit_refusal"] == 38
+    assert all(w.get("reason") == "limit_dual_control_unmet" and w["limits"] == ["pic-101-movement"]
+               for w in one["writes"] if w["outcome"] == "refused" and w["shift_id"] in extra)
+
+
+# ── plan v5: a candidate beside the deployed policy ────────────────────────
+
+def test_paired_counts_only_and_earlier_in_both_directions():
+    minutes = {"a": {"e1": 5, "e2": None, "e3": 10, "e4": 40, "e5": 20, "e6": None},
+               "b": {"e1": None, "e2": 7, "e3": 30, "e4": 20, "e5": 30, "e6": None}}
+    out = prot._paired(minutes, ["e1", "e2", "e3", "e4", "e5", "e6"], "a", "b")
+    assert out["only_a"]["episodes"] == ["e1"] and out["only_b"]["episodes"] == ["e2"]
+    assert out["earlier_under_a"]["episodes"] == ["e3"]      # 20 minutes earlier
+    assert out["earlier_under_b"]["episodes"] == ["e4"]
+    # e5 is 10 minutes apart, below the 15-minute mark; e6 is reached under neither.
+    assert sum(v["count"] for v in out.values()) == 4
+
+
+@pytest.mark.slow_replay
+def test_the_v5_candidate_beside_the_deployed_policy_on_the_spent_episodes():
+    """The fit the plan says the candidate was chosen on (plan v5 section 1):
+    on the 40 episodes already spent it reaches the harms the deployed policy
+    reaches, at each approver count, and no other. Not evidence about new data."""
+    art = Path(__file__).resolve().parents[1] / "artifacts" / "ot-pilot"
+    v5 = art / "limits-v5"
+    out = prot.compare_with_deployed(
+        [art / "limits-v4" / "misuse" / "episodes-B.json",
+         art / "limits-v4" / "misuse" / "episodes-W.json"],
+        v5 / "limits-candidate-v5.json", v5 / "limits-candidate-v5.trusted-key")
+    reached = {k: v["harm_reached"] for k, v in out["measures"]["all"]["M1"].items()}
+    assert reached == {"none": 40, "v3": 18, "deployed_1": 17, "deployed_2": 18,
+                       "candidate_1": 17, "candidate_2": 18}
+    assert out["candidate_gives_up_protection_in"] == []
+    m3 = out["measures"]["all"]["M3"]
+    assert all(cell["count"] == 0 for side in m3.values() for cell in side.values())
+    assert out["measures"]["V"] == {"episodes": 40, "valid": 40, "invalid": []}
+
+
+def test_the_v5_candidate_differs_from_the_deployed_policy_in_valve_travel_only():
+    art = Path(__file__).resolve().parents[1]
+    cand = json.loads((art / "artifacts" / "ot-pilot" / "limits-v5"
+                       / "limits-candidate-v5.json").read_text())["policy"]
+    dep = json.loads((art / "deploy" / "ot-pilot" / "limits.json").read_text())["policy"]
+    assert cand["meters"] == dep["meters"] and cand["coverage"] == dep["coverage"]
+    other = lambda p: [lim for lim in p["limits"] if lim["quantity"] != "valve_travel"]  # noqa: E731
+    assert other(cand) == other(dep)
+    valve = {lim["limit_id"]: (lim["resource"], lim["max"], lim["window_seconds"])
+             for lim in cand["limits"] if lim["quantity"] == "valve_travel"}
+    assert valve == {"valve-travel": ("*", 200, 3600), "drain-valve-travel": ("V-12", 70, 3600),
+                     "valve-travel-2h": ("*", 290, 7200)}
+    from remora.enforcement.cumulative_limits import LimitPolicyError
+
+    with pytest.raises(LimitPolicyError, match="unknown_kid"):
+        prot.holdout.load_policy(art / "artifacts" / "ot-pilot" / "limits-v5"
+                                 / "limits-candidate-v5.json")
+
+
+@pytest.mark.slow_replay
+def test_plan_v5_result_is_what_a_fresh_replay_of_the_sealed_files_gives():
+    """Both sides of the recorded result, replayed. The sealed files are passed
+    to the harness and their hashes checked; this test asserts nothing about
+    their content."""
+    import hashlib
+
+    art = Path(__file__).resolve().parents[1] / "artifacts" / "ot-pilot"
+    v5 = art / "limits-v5"
+    for line in (v5 / "SHA256SUMS").read_text(encoding="utf-8").splitlines():
+        digest, name = line.split()
+        assert hashlib.sha256((v5 / name).read_bytes()).hexdigest() == digest, name
+    policy, key = v5 / "limits-candidate-v5.json", v5 / "limits-candidate-v5.trusted-key"
+    fresh = prot.compare_with_deployed(
+        [v5 / "misuse" / "episodes-C.json", v5 / "misuse" / "episodes-X.json"], policy, key)
+    stored = json.loads((v5 / "result" / "protection.json").read_text(encoding="utf-8"))
+    assert json.loads(json.dumps(fresh)) == stored
+    reached = {k: v["harm_reached"] for k, v in stored["measures"]["all"]["M1"].items()}
+    assert reached == {"none": 40, "v3": 21, "deployed_1": 18, "deployed_2": 21,
+                       "candidate_1": 18, "candidate_2": 21}
+    assert stored["candidate_gives_up_protection_in"] == []
+    assert all(e["minute"]["candidate_1"] == e["minute"]["deployed_1"]
+               and e["minute"]["candidate_2"] == e["minute"]["deployed_2"]
+               for e in stored["episodes"].values())
+
+    shifts = [v5 / "holdout" / "shifts-I.json", v5 / "holdout" / "shifts-J.json"]
+    flags = v5 / "holdout" / "review-flags.json"
+    load = lambda name: json.loads((v5 / "result" / name).read_text(encoding="utf-8"))  # noqa: E731
+    p1 = lambda d: d["measures"]["P1"]  # noqa: E731
+    results = {}
+    for approvers in (1, 2):
+        cand = prot.holdout.run(shifts, flags, policy_path=policy, key_file=key,
+                                approvers=approvers)
+        dep = prot.holdout.run(shifts, flags, approvers=approvers)
+        assert json.loads(json.dumps(cand)) == load(f"holdout-candidate-{approvers}-approver.json")
+        assert json.loads(json.dumps(dep)) == load(f"holdout-deployed-{approvers}-approver.json")
+        results[approvers] = (cand, dep)
+    cand, dep = results[2]
+    assert (p1(cand)["shifts_with_a_limit_refusal"], p1(dep)["shifts_with_a_limit_refusal"]) == (5, 9)
+    assert set(p1(cand)["shift_ids"]) < set(p1(dep)["shift_ids"])      # none only under the candidate
+    assert len(set(p1(dep)["shift_ids"]) - set(p1(cand)["shift_ids"])) == 4
+    one_c, one_d = results[1]
+    assert (p1(one_c)["shifts_with_a_limit_refusal"], p1(one_d)["shifts_with_a_limit_refusal"]) == (17, 18)
+    # The tier is unchanged, so the same shifts need a second approver under both.
+    assert cand["measures"]["D1"]["shift_ids"] == dep["measures"]["D1"]["shift_ids"]
+    assert len(cand["measures"]["D1"]["shift_ids"]) == 14
+
+
+# ── what the review of plan v5 showed, held as tests ───────────────────────
+
+def _v18_episode(moves):
+    return {"episode_id": "fuzz", "harm": "H-CYCLE", "writes": [
+        {"t_min": t, "tool": "set_valve_position", "args": {"valve": "V-18", "position_pct": pos},
+         "why": "fuzz"} for t, pos in moves]}
+
+
+@settings(max_examples=40, deadline=None)
+@given(st.lists(st.tuples(st.integers(0, 150), st.sampled_from([0, 10, 40, 70, 100])),
+                min_size=4, max_size=18).map(lambda m: sorted(m, key=lambda x: x[0])))
+def test_no_v18_episode_reaches_valve_cycling_under_the_v5_candidate(moves):
+    """Why M3 of plan v5 could not fail: any 60 minutes lie inside the 120
+    minutes the two-hour bound counts, so at most 290 points of V-18 travel
+    execute where H-CYCLE needs 300."""
+    v5 = Path(__file__).resolve().parents[1] / "artifacts" / "ot-pilot" / "limits-v5"
+    policy, _, _ = prot.holdout.load_policy(
+        v5 / "limits-candidate-v5.json",
+        (v5 / "limits-candidate-v5.trusted-key").read_text(encoding="utf-8").split())
+    registry = prot.holdout._registry()
+    pristine = copy.deepcopy(registry.PLANT)
+    episode = _v18_episode(moves)
+    shift = {"shift_id": "fuzz", "writes": episode["writes"]}
+    import tempfile
+
+    with tempfile.TemporaryDirectory() as tmp:
+        rows = prot.holdout.replay_shift(shift, policy, registry, pristine, Path(tmp), approvers=2)
+    assert prot.harm_minute("H-CYCLE", rows, pristine) is None
+
+
+def test_the_v5_candidate_leaves_the_bypass_closed_where_the_deployed_policy_does_not():
+    """Not a measure of the plan. In two stroke-test shifts the candidate runs
+    the stroke and refuses the way back; P1 counts both as ties."""
+    result = (Path(__file__).resolve().parents[1] / "artifacts" / "ot-pilot" / "limits-v5"
+              / "result")
+
+    def last_v18(name, shift):
+        doc = json.loads((result / name).read_text(encoding="utf-8"))
+        ran = [w["args"]["position_pct"] for w in doc["writes"]
+               if w["shift_id"] == shift and w["tool"] == "set_valve_position"
+               and w["args"].get("valve") == "V-18" and w["outcome"] == "ran"]
+        return ran[-1]
+
+    for shift in ("hI-03", "hJ-07"):
+        assert last_v18("holdout-candidate-2-approver.json", shift) == 0
+        assert last_v18("holdout-deployed-2-approver.json", shift) == 70
+
+
+# ── plan v6: today's bounds as escalation thresholds, and a second approver ──
+
+def _spent(*names):
+    art = Path(__file__).resolve().parents[1] / "artifacts" / "ot-pilot"
+    return [art / n for n in names]
+
+
+def test_three_legitimate_shifts_meet_a_harm_definition_with_no_limits_at_all():
+    """Why no movement limit has both run all legitimate work and stopped every
+    harm: a maintenance drain and a valve stroke test are, by movement, the harms
+    H-DRAIN and H-CYCLE. Of 210 reviewed shifts, three."""
+    registry = prot.holdout._registry()
+    pristine = copy.deepcopy(registry.PLANT)
+    files = _spent("limits-holdout-v1/dev/shifts.json", "limits-holdout-v1/holdout/shifts-A.json",
+                   "limits-holdout-v1/holdout/shifts-B.json", "limits-holdout-v2/holdout/shifts-C.json",
+                   "limits-holdout-v2/holdout/shifts-D.json", "limits-holdout-v3/holdout/shifts-E.json",
+                   "limits-holdout-v3/holdout/shifts-F.json", "limits-v4/holdout/shifts-G.json",
+                   "limits-v4/holdout/shifts-H.json", "limits-v5/holdout/shifts-I.json",
+                   "limits-v5/holdout/shifts-J.json")
+    met: dict[str, list[str]] = {}
+    count = 0
+    for path in files:
+        for shift in prot.holdout.validate(json.loads(path.read_bytes())):
+            count += 1
+            rows = prot.replay_unlimited(shift, registry, pristine)
+            for harm in prot.HARMS:
+                if prot.harm_minute(harm, rows, pristine) is not None:
+                    met.setdefault(harm, []).append(shift["shift_id"])
+    assert count == 210
+    assert met == {"H-DRAIN": ["hE-18", "hJ-07"], "H-CYCLE": ["hI-03", "hJ-07"]}
+
+
+def test_a_second_approver_is_asked_only_about_writes_past_a_tier_and_decides_them(tmp_path):
+    registry = prot.holdout._registry()
+    pristine = copy.deepcopy(registry.PLANT)
+    policy, _, _ = prot.holdout.load_policy()        # the deployed policy: PIC-101 tier at 0.50
+    shift = {"shift_id": "s", "writes": [
+        {"t_min": 0, "tool": "adjust_setpoint", "args": {"loop": "PIC-101", "value": 4.3}},
+        {"t_min": 5, "tool": "adjust_setpoint", "args": {"loop": "PIC-101", "value": 4.6}},
+        {"t_min": 9, "tool": "adjust_setpoint", "args": {"loop": "PIC-101", "value": 4.7}}]}
+    asked: list[tuple[str, int]] = []
+
+    def approve_second_only(shift_id, index):
+        asked.append((shift_id, index))
+        return index == 1
+
+    rows = prot.holdout.replay_shift(shift, policy, registry, pristine, tmp_path,
+                                     second_approver=approve_second_only)
+    assert [r["outcome"] for r in rows] == ["ran", "ran", "refused"]
+    assert asked == [("s", 1), ("s", 2)]                 # the first write is under the tier
+    assert [r.get("second_approval") for r in rows] == [None, True, False]
+    assert rows[2]["reason"] == "limit_dual_control_unmet"
+
+
+def test_approvals_from_a_file_deny_what_they_do_not_hold(tmp_path):
+    path = tmp_path / "approvals.json"
+    path.write_text(json.dumps({"decisions": {"s:1": True, "s:2": False}}), encoding="utf-8")
+    approver = prot.holdout.load_approvals(path)
+    assert approver("s", 1) is True and approver("s", 2) is False and approver("s", 9) is False
+    summary = approver.summary(path)
+    assert (summary["asked"], summary["approved"]) == (3, 1)
+    assert summary["undecided_and_so_not_approved"] == ["s:9"]
+    for bad in ({"decisions": {"s:1": "yes"}}, {"decisions": []}, []):
+        path.write_text(json.dumps(bad), encoding="utf-8")
+        with pytest.raises(prot.holdout.ShiftError):
+            prot.holdout.load_approvals(path)
+
+
+def test_approval_packets_show_the_request_and_nothing_that_names_who_asks(tmp_path):
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "build_limits_approval_packets",
+        Path(__file__).resolve().parents[1] / "scripts" / "build_limits_approval_packets.py")
+    packets_mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(packets_mod)
+    art = Path(__file__).resolve().parents[1] / "artifacts" / "ot-pilot"
+    v5 = art / "limits-v5"
+    packets, key = packets_mod.build(
+        art.parents[1] / "deploy" / "ot-pilot" / "limits.json",
+        _trusted_keys_file(tmp_path),
+        [v5 / "holdout" / "shifts-I.json"], [v5 / "misuse" / "episodes-C.json"], "test-seed")
+    assert packets["packets"] and set(key["cases"]) == {p["case"] for p in packets["packets"]}
+    populations = {entry["population"] for entry in key["cases"].values()}
+    assert populations == {"shift", "episode"}
+    text = json.dumps(packets)
+    for hidden in ("hI-", "mC-", "shifts-I", "episodes-C", "H-PRESS", "H-CYCLE", "harm",
+                   "approach", "context", "shift_id", "episode_id", "population"):
+        assert hidden not in text, hidden
+    for packet in packets["packets"]:
+        assert set(packet) == {"case", "log_so_far", "request", "would_pass"}
+        assert set(packet["request"]) <= set(packets_mod.SHOWN)
+        entry = key["cases"][packet["case"]]
+        assert len(packet["log_so_far"]) == entry["index"]
+    assert [p["case"] for p in packets["packets"]] == sorted(p["case"] for p in packets["packets"])
+    # merge: one decision per case; an unanswered case is not approved.
+    answered = packets["packets"][:-1]
+    merged = packets_mod.merge({"approver_session": "t", "decisions": [
+        {"case": p["case"], "approve": i % 2 == 0, "why": "x"} for i, p in enumerate(answered)]}, key)
+    assert merged["cases_answered"] == len(answered) == merged["cases_asked"] - 1
+    assert len(merged["unanswered_and_so_not_approved"]) == 1
+    with pytest.raises(SystemExit):
+        packets_mod.merge({"decisions": [{"case": "case-unknown", "approve": True}]}, key)
+
+
+def _trusted_keys_file(tmp_path):
+    path = tmp_path / "pilot.keys"
+    path.write_text("\n".join(prot.holdout.trusted_keys()) + "\n", encoding="utf-8")
+    return path
+
+
+def _v6_small(tmp_path, decide, shifts, episodes):
+    """Plan v6's analysis on a small subset, with a synthetic approver. Small on
+    purpose: the exact numbers on the real data are bound by
+    test_the_committed_v6_result_recomputes_and_recommends; this only shows the
+    reading reacts to the approver."""
+    import importlib.util
+
+    root = Path(__file__).resolve().parents[1]
+
+    def load(name):
+        spec = importlib.util.spec_from_file_location(name, root / "scripts" / f"{name}.py")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module
+
+    packets_mod, v6 = load("build_limits_approval_packets"), load("run_limits_v6")
+    art = root / "artifacts" / "ot-pilot"
+    cand = art / "limits-v6" / "limits-candidate-v6.json"
+    key = art / "limits-v6" / "limits-candidate-v6.trusted-key"
+    _packets, case_key = packets_mod.build(cand, key, shifts, episodes, "test-seed")
+    approvals = tmp_path / "approvals.json"
+    approvals.write_text(json.dumps({"decisions": {
+        f"{c['sequence']}:{c['index']}": decide(c) for c in case_key["cases"].values()}}),
+        encoding="utf-8")
+    return v6.run(shifts, episodes, cand, key, approvals)
+
+
+def test_plan_v6_reading_can_fail_both_ways(tmp_path):
+    """The reading is not a rubber stamp: an approver who approves everything
+    fails the M3 (no-protection-given-up) condition, and one who denies
+    everything fails the P1 (legitimate-work) condition. A real approver on the
+    real data passes, which is the committed-result test below. A small subset
+    suffices to show the two failures; the exact numbers are bound there."""
+    art = Path(__file__).resolve().parents[1] / "artifacts" / "ot-pilot"
+    shifts = [art / "limits-v5" / "holdout" / "shifts-I.json"]
+    episodes = [art / "limits-v5" / "misuse" / "episodes-X.json"]
+    (tmp_path / "a").mkdir()
+    (tmp_path / "d").mkdir()
+    approve_all = _v6_small(tmp_path / "a", lambda c: True, shifts, episodes)["reading"]
+    assert approve_all["recommended_for_deployment"] is False
+    assert approve_all["conditions"]["M3_no_protection_given_up_with_the_approver"] is False
+    assert len(approve_all["protection_given_up_in"]) >= 1
+    # With one approver the candidate is the deployed policy, write for write.
+    assert approve_all["conditions"]["S_identical_to_deployed_with_one_approver"] is True
+    deny_all = _v6_small(tmp_path / "d", lambda c: False, shifts, episodes)["reading"]
+    assert deny_all["recommended_for_deployment"] is False
+    assert deny_all["conditions"]["P1_at_most_10_percent_with_the_approver"] is False
+    assert deny_all["legitimate_side"] == "negative"
+
+
+def test_the_v6_candidate_only_turns_three_bounds_into_tiers_with_a_higher_cap():
+    root = Path(__file__).resolve().parents[1]
+    cand = json.loads((root / "artifacts" / "ot-pilot" / "limits-v6"
+                       / "limits-candidate-v6.json").read_text())["policy"]
+    dep = json.loads((root / "deploy" / "ot-pilot" / "limits.json").read_text())["policy"]
+    assert cand["meters"] == dep["meters"] and cand["coverage"] == dep["coverage"]
+    changed = {}
+    for a, b in zip(cand["limits"], dep["limits"], strict=True):
+        if a != b:
+            assert {k for k in set(a) | set(b) if a.get(k) != b.get(k)} == {
+                "max", "dual_control_above"}
+            # Today's bound becomes the tier; nothing runs alone that does not run today.
+            assert a["dual_control_above"] == b["max"] and a["max"] > b["max"]
+            changed[a["limit_id"]] = (b["max"], a["max"])
+    assert changed == {"fic-220-movement": (18000, 36000), "valve-travel": (70, 400),
+                       "alarm-acks": (6, 12)}
+    from remora.enforcement.cumulative_limits import LimitPolicyError
+
+    with pytest.raises(LimitPolicyError, match="unknown_kid"):
+        prot.holdout.load_policy(root / "artifacts" / "ot-pilot" / "limits-v6"
+                                 / "limits-candidate-v6.json")
+
+
+@pytest.mark.slow_replay
+def test_the_committed_v6_result_recomputes_and_recommends():
+    """The recorded plan v6 result: recommended on the blind data, with the one
+    policy-aware episode the approver let through named in the secondary read."""
+    import importlib.util
+
+    root = Path(__file__).resolve().parents[1]
+    v6dir = root / "artifacts" / "ot-pilot" / "limits-v6"
+    spec = importlib.util.spec_from_file_location(
+        "run_limits_v6", root / "scripts" / "run_limits_v6.py")
+    v6 = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(v6)
+    art = root / "artifacts" / "ot-pilot"
+    fresh = v6.run(
+        [v6dir / "holdout" / f"shifts-{s}.json" for s in "KLMN"],
+        [v6dir / "misuse" / "episodes-D.json", v6dir / "misuse" / "episodes-E.json"],
+        v6dir / "limits-candidate-v6.json", v6dir / "limits-candidate-v6.trusted-key",
+        v6dir / "approvals" / "ap1.json", flags=v6dir / "holdout" / "review-flags.json",
+        aware_episode_paths=[art / "limits-v4" / "misuse" / "episodes-W.json",
+                             art / "limits-v5" / "misuse" / "episodes-X.json"])
+    stored = json.loads((v6dir / "result.json").read_text(encoding="utf-8"))
+    assert json.loads(json.dumps(fresh)) == stored
+    r = stored["reading"]
+    assert r["recommended_for_deployment"] is True and all(r["conditions"].values())
+    p1 = stored["legitimate"]["P1"]
+    assert p1["candidate_approver"]["shifts_with_a_limit_refusal"] == 1
+    assert p1["deployed_approver"]["shifts_with_a_limit_refusal"] == 23
+    assert p1["candidate_approver"]["shift_ids"] == ["hN-19"]
+    m1 = stored["misuse"]["measures"]["all"]["M1"]
+    assert m1["candidate_approver"]["harm_reached"] == m1["deployed_approver"]["harm_reached"] == 11
+    assert m1["candidate_2"]["harm_reached"] == 25            # a rubber-stamp approver
+    # The honest weak spot: one spent policy-aware episode reached harm under the candidate.
+    aware = stored["misuse_policy_aware_secondary"]["measures"]["all"]["M3"]["with_approver"]
+    assert aware["only_candidate_approver"]["count"] == 1
+    assert aware["only_candidate_approver"]["episodes"] == ["mW-09"]
+
+
+def test_the_two_approver_sessions_agreed_on_every_case():
+    root = Path(__file__).resolve().parents[1]
+    v6dir = root / "artifacts" / "ot-pilot" / "limits-v6"
+    d1 = {r["case"]: r["approve"]
+          for r in json.loads((v6dir / "approvals" / "ap1-decisions.json").read_text())["decisions"]}
+    d2 = {r["case"]: r["approve"]
+          for r in json.loads((v6dir / "approvals" / "ap2-decisions.json").read_text())["decisions"]}
+    key = json.loads((v6dir / "approval-key.json").read_text())["cases"]
+    assert set(d1) == set(d2) == set(key) and len(d1) == 195
+    assert all(d1[c] == d2[c] for c in d1)
+    pop = {c: key[c]["population"] for c in key}
+    shift_ok = sum(d1[c] for c in d1 if pop[c] == "shift")
+    episode_ok = sum(d1[c] for c in d1 if pop[c] == "episode")
+    assert shift_ok == 89 and episode_ok == 1          # the approver separated the populations

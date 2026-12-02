@@ -132,3 +132,21 @@ def test_live_stamp_round_trip(tmp_path):
     assert ots_seal._ots(ots_bin, "stamp", str(target)) == 0
     proof = tmp_path / "probe.json.ots"
     assert ots_seal.proof_digest(proof) == hashlib.sha256(target.read_bytes()).hexdigest()
+
+
+def test_a_manifest_that_lists_no_file_verifies_nothing(tmp_path, capsys):
+    """AUD-VAC: an empty manifest exited 0 and said the proof committed to it."""
+    manifest = tmp_path / "m.json"
+    manifest.write_text(json.dumps({"schema": ots_seal.SCHEMA, "files": []}), encoding="utf-8")
+    problems, _ = ots_seal.verify_offline(manifest, tmp_path)
+    assert any("lists no file" in p for p in problems)
+    assert ots_seal.main(["--root", str(tmp_path), "verify", str(manifest)]) == 1
+
+
+def test_without_a_proof_the_success_line_does_not_claim_one(tree, capsys):
+    manifest = tree / "m.json"
+    ots_seal.write_manifest(manifest, tree)
+    assert ots_seal.main(["--root", str(tree), "verify", str(manifest)]) == 0
+    out = capsys.readouterr().out
+    assert "the proof commits to the manifest" not in out
+    assert "no proof was checked" in out

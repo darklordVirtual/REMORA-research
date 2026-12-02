@@ -52,6 +52,26 @@ def test_sdk_import_stays_small() -> None:
     )
 
 
+def test_sdk_evidence_loads_the_evidence_package_only_on_use() -> None:
+    """``remora.sdk.evidence`` is exposed lazily: neither ``import remora.sdk``
+    nor importing the evidence helper itself loads ``remora.evidence``."""
+    for statement in ("import remora.sdk", "from remora.sdk import evidence"):
+        code = (
+            f"{statement}\n"
+            "import sys\n"
+            "print(','.join(sorted(m for m in sys.modules\n"
+            "    if m == 'remora.evidence' or m.startswith('remora.evidence.'))))\n"
+        )
+        out = subprocess.run(
+            [sys.executable, "-c", code], capture_output=True, text=True, check=True
+        )
+        assert out.stdout.strip() == "", f"{statement!r} loaded {out.stdout.strip()}"
+    from remora.sdk import evidence
+
+    unresolved = [name for name in evidence.__all__ if not hasattr(evidence, name)]
+    assert unresolved == [], f"lazy remora.sdk.evidence dropped {unresolved}"
+
+
 def test_importing_the_engine_does_not_pull_the_servers_or_evidence_stack() -> None:
     """The embeddability claim: a decision engine, not a product."""
     code = (

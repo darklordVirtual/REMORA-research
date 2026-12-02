@@ -34,8 +34,8 @@ def test_success_and_bound_receipt_without_readback_does_not_prove_effect():
     assert evidence["property_verdict"] == "NOT_ESTABLISHED"
 
 
-@pytest.mark.parametrize("observation,verdict", [({"value": 1}, "EFFECT_VERIFIED"),
-                                                ({"value": 2}, "EFFECT_MISMATCH")])
+@pytest.mark.parametrize("observation,verdict", [({"id": "row", "value": 1}, "EFFECT_VERIFIED"),
+                                                ({"id": "row", "value": 2}, "EFFECT_MISMATCH")])
 def test_positive_and_negative_verdicts_recheck_with_same_evidence_burden(observation, verdict):
     evidence = build(observation)
     assert evidence["property_verdict"] == verdict
@@ -81,4 +81,4 @@ def test_empty_contract_unknown_rules_and_late_observations_refuse():
 
 def test_missing_null_is_mismatch_and_extra_observed_fields_are_allowed():
     assert build({}, contract=PostconditionContract("write", "reader", {}, {"value": None}))["property_verdict"] == "EFFECT_MISMATCH"
-    assert build({"value": 1, "unrelated": 2})["property_verdict"] == "EFFECT_VERIFIED"
+    assert build({"id": "row", "value": 1, "unrelated": 2})["property_verdict"] == "EFFECT_VERIFIED"

@@ -165,7 +165,12 @@ function EvidenceRow({
   const a = run.audit ?? {};
   const chainRecords =
     (a.tenant_chain_records_checked ?? 0) + (a.execution_chain_records_checked ?? 0);
-  const chainsOk = Boolean(a.tenant_chain_valid && a.execution_chain_valid);
+  // A chain with no records has validity null: not established, not broken.
+  // Valid needs the execution chain verified over records and no chain broken.
+  const chainsOk =
+    a.execution_chain_valid === true &&
+    (a.execution_chain_records_checked ?? 0) > 0 &&
+    a.tenant_chain_valid !== false;
   return (
     <TableRow>
       <TableCell title={run.run_id} className="font-mono text-xs">

@@ -94,7 +94,6 @@ import json
 import math
 import re
 import sqlite3
-import time
 from collections.abc import Callable, Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -103,6 +102,8 @@ from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
+
+from remora.timebase import unix_now
 
 SCHEMA = "remora-cumulative-limits/v1"
 MAX_UNITS = 10**12  # bound on any scaled amount, limit or baseline
@@ -914,7 +915,7 @@ _OPERATION_SELECT = ",".join(_OPERATION_FIELDS)
 
 def _epoch(now: str | float | None) -> float:
     if now is None:
-        return time.time()
+        return unix_now()
     if isinstance(now, int | float):
         return float(now)
     parsed = datetime.fromisoformat(now)
@@ -950,8 +951,9 @@ class LimitGuard:
         authoritative source (the rail, the plant) whether the operation a
         reviewer wants to resolve ran, and returns a mapping whose
         ``executed`` is True or False. :meth:`resolve` refuses without one,
-        when it fails or cannot tell, and when it disagrees with the
-        reviewer. ``require_keys`` refuses a metered write tool that
+        when it fails or cannot tell, when the mapping carries ``final`` and
+        it is not True (the source's answer may still change), and when it
+        disagrees with the reviewer. ``require_keys`` refuses a metered write tool that
         declares no idempotency key.
         """
         if policy.observed_quantities and observer is None:
@@ -1392,6 +1394,11 @@ class LimitGuard:
         answer = verdict.get("executed") if isinstance(verdict, Mapping) else None
         if not isinstance(answer, bool):
             return EVIDENCE_UNAVAILABLE
+        if "final" in verdict and verdict["final"] is not True:
+            # The source says itself that this is not its last word (a lookup
+            # that has not found the payment yet): not evidence to release or
+            # settle on. An answer without ``final`` is read as before.
+            return EVIDENCE_UNAVAILABLE
         return None if answer is executed else EVIDENCE_DISPUTED
 
     def resolve(self, *, tenant: str, operation_id: str, executed: bool,
@@ -1447,7 +1454,7 @@ class LimitGuard:
                 conn.execute("UPDATE limit_operation SET resolved_by=?, resolution=?, "
                              "evidence_ref=?, reason=?, resolved_at=?, audit_recorded=0 "
                              "WHERE operation_id=?",
-                             (resolved_by, resolution, evidence_ref, reason, time.time(),
+                             (resolved_by, resolution, evidence_ref, reason, unix_now(),
                               operation_id))
         except Exception:
             return LEDGER_UNAVAILABLE

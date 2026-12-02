@@ -69,6 +69,15 @@ from dataclasses import dataclass
 from datetime import UTC
 from typing import TYPE_CHECKING, Any
 
+from remora.crypto.grant_payload import (
+    FORMAT_V1,
+    FORMAT_V2,
+    FORMAT_V3,
+    GRANT_FIELDS,
+    canonical_grant_payload,
+)
+from remora.timebase import utc_now
+
 if TYPE_CHECKING:
     from remora.governance.task_identity import TaskIdentity
 
@@ -231,6 +240,14 @@ class AuthorizationContext:
     #: recomputes it from a fresh WS1 re-gate, so a moved requirement or a
     #: precondition no longer proved refuses as context_mismatch.
     ws1_binding_hash: str = ""
+    #: Digest of the plan premises a call carried (Q7.5,
+    #: :meth:`remora.governance.plan_binding.PlanBinding.digest`). Bound only
+    #: on the ACCEPT path, where no approval envelope covers the plan
+    #: (AACP-F-01): a token decided while a plan read one revision is refused,
+    #: unspent, when its call is presented with a plan rewritten to read
+    #: another. Omitted from the hash when empty, so a call without a plan
+    #: hashes exactly as before.
+    plan_hash: str = ""
 
     def hash(self) -> str:
         # The optional fields are omitted rather than defaulted to "" (see
@@ -273,6 +290,7 @@ class AuthorizationContext:
                 "request_ref_hash",
                 "delegated_executor",
                 "ws1_binding_hash",
+                "plan_hash",
             )
             if (getattr(self, name) or "") != (getattr(other, name) or "")
         ]
@@ -292,62 +310,19 @@ class AuthorizationContext:
             "toolspec_hash": self.toolspec_hash or "",
         }
         for name in ("context_id", "task_id", "execution_context_hash",
-                     "request_ref_hash", "delegated_executor", "ws1_binding_hash"):
+                     "request_ref_hash", "delegated_executor", "ws1_binding_hash",
+                     "plan_hash"):
             if getattr(self, name):
                 out[name] = getattr(self, name)
         return out
 
 
-def _canonical_payload(
-    action: str,
-    observation_hash: str,
-    request_id: str,
-    issued_at: str,
-    expires_at: str | None = None,
-    jti: str = "",
-    audience: str = "",
-    kid: str = "",
-    issuer: str = "",
-    context_hash: str = "",
-    format: str = "",
-) -> bytes:
-    """Stable canonical serialization for signing (sorted keys, no whitespace).
-
-    ``expires_at`` is included in the signed payload only when set, so tokens
-    issued before expiry support remain verifiable, while an expiring token
-    cannot have its ``expires_at`` stripped without invalidating the signature.
-    ``kid`` and ``issuer`` follow the same included-only-when-set discipline:
-    pre-lifecycle tokens verify unchanged, and a token carrying a key id
-    cannot have it stripped or swapped without invalidating the signature.
-    """
-    payload = {
-        "action": action,
-        "issued_at": issued_at,
-        "observation_hash": observation_hash,
-        "request_id": request_id,
-    }
-    if expires_at is not None:
-        payload["expires_at"] = expires_at
-    if jti:
-        payload["jti"] = jti
-    if audience:
-        payload["audience"] = audience
-    if kid:
-        payload["kid"] = kid
-    if issuer:
-        payload["issuer"] = issuer
-    if context_hash:
-        payload["context_hash"] = context_hash
-    if format:
-        payload["format"] = format
-    return json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()
+#: The canonical payload and the format tags live in a key-free module, so
+#: offline verifiers (remora.sdk.evidence) rebuild the signed bytes without
+#: importing this module and the PDP key readers with it (RMR-CR-002).
+_canonical_payload = canonical_grant_payload
 
 
-#: The token formats. "" is v1, frozen: no format field, untagged preimage.
-FORMAT_V1 = ""
-FORMAT_V2 = "v2"
-#: Ed25519 in REMORA/POLICY-GRANT/v3, with a derived kid (RMR-CR-002).
-FORMAT_V3 = "v3"
 _FORMATS = (FORMAT_V1, FORMAT_V2, FORMAT_V3)
 
 
@@ -773,7 +748,7 @@ class PolicyDecisionToken:
                 current = (
                     datetime.fromisoformat(now)
                     if now is not None
-                    else datetime.now(UTC)
+                    else utc_now()
                 )
                 # Coerce naive timestamps to UTC so a naive expires_at / now
                 # cannot raise TypeError on comparison (fail-closed: an
@@ -846,11 +821,7 @@ class PolicyDecisionToken:
             out["format"] = self.format
         return out
 
-    _FIELDS = frozenset({
-        "action", "observation_hash", "request_id", "issued_at",
-        "expires_at", "jti", "audience", "kid", "issuer",
-        "context_hash", "signature", "is_signed", "format",
-    })
+    _FIELDS = GRANT_FIELDS
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> PolicyDecisionToken:

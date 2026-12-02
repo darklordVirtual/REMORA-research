@@ -303,8 +303,13 @@ step follow @aeoess's
 E7 has two pinned external Probity run records (2026-10-08 self-service and
 2026-10-09 pip), each matching the five frozen fixture outcomes. The Federation
 boundary map still lists field mappings as unrecorded and independence under
-its stricter rule as not established. These records do not establish runtime
-completeness, production enforcement, or external effects. E8 still needs counterpart agreement on
+its stricter rule as not established. The bounded E7 claim is:
+The supplied complete agent-runtime observation matches the supplied governed tool set under the frozen fixture contract.
+This is snapshot matching, not evidence that a recorded tool invocation
+occurred. The alternative-effect-path fixture concerns the separate
+`exclusive_effect_path` claim and must not be folded into the surface claim.
+These records do not establish runtime completeness, production enforcement,
+or external effects. E8 still needs counterpart agreement on
 the signed field and digest semantics: an aggregate
 `scan.toolManifestDigest` is not assumed equivalent to a per-tool
 `toolspec_hash`. Identity continuity, downstream idempotency and hardware
@@ -423,11 +428,18 @@ recorded in the index's `freeze_record`, outside the package.
 | `REPRODUCED` | a run record with `REPRODUCTION` or `SECOND_IMPLEMENTATION` over this `package_digest` | an external run record |
 | `EXTERNALLY_VERIFIED` | a run record that meets the independence contract and covers every claim | an independent run record |
 
-The state is written once, in `artifacts/interop/index.json`, and repeated in
-the contract's manifest. The package files carry no state label, so a freeze
-changes no bytes. An author run advances nothing. A test
-refuses an index whose state exceeds its records, so a contract cannot be
-marked verified before the record exists.
+`artifacts/interop/index.json` records the current lifecycle state.
+Producer-side freeze and pin transitions also update the manifest. After the
+pin is handed to a verifier, the manifest may retain `EXTERNAL_RUN_PENDING`
+while the index advances to `REPRODUCED` or `EXTERNALLY_VERIFIED` on retained
+external run records. This is intentional: the publication gate permits this
+specific historical-label exception only when external run records exist.
+For E7, the manifest retains that historical label; the index records
+`EXTERNALLY_VERIFIED` under REMORA's local independence definition, not the Federation rule.
+Neither label raises the claim ceiling or establishes live runtime verification.
+The package files carry no state label, so a freeze changes no package bytes.
+An author run advances nothing. A test refuses an index whose state exceeds
+its records, so a contract cannot be marked verified before the record exists.
 
 ### Freezing a package and giving the pin
 
@@ -489,6 +501,66 @@ answers before writing the reader, and a lint diagnostic later exposed
 portions of the retained reference verifier. The reader neither imported nor
 executed it. Both records establish fixture premises only;
 `runtime_capability_surface_completeness` stays `NOT_ESTABLISHED`.
+
+### Federation standing under NOSAI #218
+
+The Federation adopted its claim-scoped independent-run rule on 28 November
+2026 in [#218](https://github.com/NOSAI-Federation/agent-governance-vocabulary/pull/218)
+([adopted text](https://github.com/NOSAI-Federation/agent-governance-vocabulary/blob/038b9a99f501eed055ec13aaf627528609d5aac5/SHARED-DECISIONS.md#independently-reproduced)).
+This is separate from REMORA's local lifecycle and L0–L4 classifications.
+An external operator can run the claim owner's pinned verifier and qualify
+under the Federation rule if that operator did not author the claim inputs
+or substantive check. Conversely, a second implementation with no REMORA
+imports does not by itself meet the Federation's authorship and reporting
+requirements. An invocation-only harness does not change authorship;
+a harness that constructs or decides the result does.
+
+#### Record review (dev at efd28048, 28 November 2026)
+
+Reviewed the eight contracts in the
+[then-current index](https://github.com/darklordVirtual/REMORA-research/blob/efd28048bc46b83d909b442e7e5dbe59295520d7/artifacts/interop/index.json)
+and the 24 L0 records. This is a review of the committed metadata, not an
+independent reproduction or an audit of every linked external artifact.
+
+| Scope | Existing local status | #218 assessment |
+|---|---|---|
+| E7 runtime-surface | Two external Probity records; locally EXTERNALLY_VERIFIED | Five cases match in each; Federation eligibility not established from existing records alone. |
+| Three original boundary contracts | Three contract-level external records from one Probity workflow; locally REPRODUCED | Keep their recorded NOT_INDEPENDENT classifications; no new Federation standing inferred. |
+| Four draft successor/E8 contracts | No external run records in the index | DRAFT; no change. |
+| L0 author records | Self-tests | Not independent; no change. |
+
+The legacy external records identify consumed revision, verifier revision,
+per-file digests, environment, case results and run reference. Their
+operator field distinguishes AUTHOR from EXTERNAL but does not explicitly
+name the runner and attest their claim-specific authorship of the inputs
+and substantive check. The records pin the case set and its expected
+outcomes only through the `fixtures.json` digest, without a named case-set
+version. They do not state the actual run time and reproduction
+conditions, or declare whether the verifier was written
+without reading the owner's implementation. Some of this may be documented
+in the linked evidence; it must be confirmed, not inferred or backfilled.
+
+For future Federation submissions, attach a separate public run record
+that names:
+
+- Claim owner, claim identifier, versioned published case set and all
+  expected outcomes, input commit and each input file's SHA-256.
+- Verifier project and pinned commit or released version, runner project
+  and identity, environment, run time, and claim-specific authorship
+  declarations for the fixtures, substantive check and harness role.
+- Observed per-case outcomes in the verifier's own terms, missing cases
+  and reproduction conditions or discrepancies; state whether the
+  verifier was written without reading the owner's implementation.
+- Public evidence location; preserve the existing claim ceiling and
+  non-claims. Record unknowns explicitly and obtain the runner's confirmation.
+
+Only complete, matching coverage of the published case set can support a
+Federation standing change. Partial or differing results remain useful
+records. Neither a local PASS nor an externally operated run automatically
+changes standing; independence is decided per claim, not per run. The
+adopted process governs review and has no retroactive effect on prior
+decisions. This review changes no old record, frozen bytes, runtime
+semantics, lifecycle or claim status.
 
 ## Foreign evidence
 

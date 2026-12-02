@@ -21,9 +21,27 @@
     "measured_with_python": "3.13.7 (macOS arm64, venv with the dev extras)",
     "requirements_lock": {
       "path": "requirements-lock.txt",
-      "sha256_lf": "0663a9c9665a579c3d1c8f2cf5a7160bed465b9425a5e28157ebfd839699efee"
+      "sha256_lf": "0be278e80ab9ebf0e176a2da586fce6dbfa707e523a414b60e3847099fd8126c"
     },
     "requirements_lock_history": [
+      {
+        "path": "requirements-lock.txt",
+        "git_revision": "10c5ec03c54f91f28aecd91d5cf2e08cd1c7258a",
+        "sha256_lf": "0ca8f6eef8a9c5c37cd22d99817324605b0b546189b1230cdeec19e7db711285",
+        "reason": "Dependabot updates of 2026-12-02 integrated on dev (#1240, #1241, #1247): sentence-transformers 6.3.0, transformers 5.23.0, fastapi 0.163.1, pydantic-settings 2.16.3, langchain 1.5.2, langchain-core 1.8.4, langchain-protocol 0.0.22, langsmith 0.16.1, openai 3.58.0"
+      },
+      {
+        "path": "requirements-lock.txt",
+        "git_revision": "f311ac589da4f4f4e4ef12bb77bb5d33bd79ab66",
+        "sha256_lf": "8a1349ebf36649d61e5faf9b051a8b7e5cc85e6e9f45ffd2263d7fb8359f561e",
+        "reason": "Dependabot updates of 2026-11-12 integrated on dev (#1225, #1227, #1230, #1235): fastapi 0.162.2, pydantic 2.14.3 with pydantic_core 2.50.4, transformers 5.22.2, openai 3.48.0, langchain 1.4.9, langchain-core 1.7.6, langchain-protocol 0.0.21, soupsieve 4.0"
+      },
+      {
+        "path": "requirements-lock.txt",
+        "git_revision": "2137f7f218a7eff5902c32fd1f572356c052dba6",
+        "sha256_lf": "0663a9c9665a579c3d1c8f2cf5a7160bed465b9425a5e28157ebfd839699efee",
+        "reason": "opentelemetry 1.45.2 / 0.66b2 for CVE-2026-126360 (GHSA-mf5v-w3w3-f6cg) in opentelemetry-api 1.45.1"
+      },
       {
         "path": "requirements-lock.txt",
         "git_revision": "c1ccaf69f3fec2c73e6a98500c9c00a64020d944",

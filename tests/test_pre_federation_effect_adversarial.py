@@ -38,8 +38,8 @@ def test_exact_null_requires_field_presence_in_core_verifier():
         expected_fields={"deleted_at": None},
         comparison_rules={"deleted_at": "exact"},
     )
-    missing = _core(contract, {})
-    explicit_null = _core(contract, {"deleted_at": None})
+    missing = _core(contract, {"id": "1"})
+    explicit_null = _core(contract, {"id": "1", "deleted_at": None})
 
     assert missing.status is EffectStatus.MISMATCH
     assert explicit_null.status is EffectStatus.VERIFIED
@@ -56,7 +56,7 @@ def test_exact_null_requires_field_presence_through_public_sdk():
     )
     result = verify_effect(
         spec,
-        {},
+        {"id": "1"},
         proposal_id="p-1",
         execution_id="e-1",
         toolspec_hash="d" * 64,
@@ -75,7 +75,7 @@ def test_unknown_comparison_rule_cannot_silently_become_exact():
         comparison_rules={"status": "excat"},
     )
     with pytest.raises(ValueError):
-        _core(contract, {"status": "closed"})
+        _core(contract, {"id": "1", "status": "closed"})
 
 
 def test_public_sdk_rejects_unknown_comparison_rule():
