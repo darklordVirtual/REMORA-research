@@ -303,8 +303,13 @@ step follow @aeoess's
 E7 has two pinned external Probity run records (2026-10-08 self-service and
 2026-10-09 pip), each matching the five frozen fixture outcomes. The Federation
 boundary map still lists field mappings as unrecorded and independence under
-its stricter rule as not established. These records do not establish runtime
-completeness, production enforcement, or external effects. E8 still needs counterpart agreement on
+its stricter rule as not established. The bounded E7 claim is:
+The supplied complete agent-runtime observation matches the supplied governed tool set under the frozen fixture contract.
+This is snapshot matching, not evidence that a recorded tool invocation
+occurred. The alternative-effect-path fixture concerns the separate
+`exclusive_effect_path` claim and must not be folded into the surface claim.
+These records do not establish runtime completeness, production enforcement,
+or external effects. E8 still needs counterpart agreement on
 the signed field and digest semantics: an aggregate
 `scan.toolManifestDigest` is not assumed equivalent to a per-tool
 `toolspec_hash`. Identity continuity, downstream idempotency and hardware
@@ -423,11 +428,18 @@ recorded in the index's `freeze_record`, outside the package.
 | `REPRODUCED` | a run record with `REPRODUCTION` or `SECOND_IMPLEMENTATION` over this `package_digest` | an external run record |
 | `EXTERNALLY_VERIFIED` | a run record that meets the independence contract and covers every claim | an independent run record |
 
-The state is written once, in `artifacts/interop/index.json`, and repeated in
-the contract's manifest. The package files carry no state label, so a freeze
-changes no bytes. An author run advances nothing. A test
-refuses an index whose state exceeds its records, so a contract cannot be
-marked verified before the record exists.
+`artifacts/interop/index.json` records the current lifecycle state.
+Producer-side freeze and pin transitions also update the manifest. After the
+pin is handed to a verifier, the manifest may retain `EXTERNAL_RUN_PENDING`
+while the index advances to `REPRODUCED` or `EXTERNALLY_VERIFIED` on retained
+external run records. This is intentional: the publication gate permits this
+specific historical-label exception only when external run records exist.
+For E7, the manifest retains that historical label; the index records
+`EXTERNALLY_VERIFIED` under REMORA's local independence definition, not the Federation rule.
+Neither label raises the claim ceiling or establishes live runtime verification.
+The package files carry no state label, so a freeze changes no package bytes.
+An author run advances nothing. A test refuses an index whose state exceeds
+its records, so a contract cannot be marked verified before the record exists.
 
 ### Freezing a package and giving the pin
 
