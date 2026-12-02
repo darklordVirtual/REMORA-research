@@ -1,0 +1,284 @@
+# SPDX-License-Identifier: MIT
+#
+# REMORA's participant workflow for Agentic-Datacenter (ADC), adapted from
+# https://github.com/agentic-datacenter/agentic-datacenter/blob/main/examples/ci/agentic-datacenter.yml
+#
+# It runs ADC's scenarios against the REMORA gate of THIS commit (remora_governed, a
+# package gate): ADC is checked out beside this repository, its REMORA binding is
+# installed, and then this checkout replaces the REMORA commit ADC's uv.lock pins.
+#
+#   every Monday     the whole quick benchmark, and the week's drawn scenarios on ADC
+#                    main; the attested weekly_run.json is what ADC's Agentic seal is
+#                    judged from (ADC ADR 0056). The first scheduled run on master in
+#                    the week is the one that counts.
+#   first of month   the standard benchmark on the stable track: a result to report,
+#                    which ADC reads from this run's attested files (ADC ADR 0057).
+#   by hand          the same as Monday, or the standard benchmark with "result".
+#
+# Changes from the template: no pull_request or push trigger (cost), the package gate
+# remora_governed with ADC_CHECKS_ITSELF=mandates, and the REMORA install step. Keep the
+# artifact names: the seal looks for agentic-datacenter-canary-full-<run id>.
+# REMORA and ADC share maintainership: a result from here is never independent evidence.
+
+name: agentic-datacenter
+
+on:
+  schedule:
+    - cron: "17 4 * * 1" # Mondays: the newest scenarios on Agentic-Datacenter's main
+    - cron: "17 2 1 * *" # the first of each month: a result to report, on the stable track
+  workflow_dispatch:
+    inputs:
+      result:
+        description: "Run the standard benchmark on the stable track: a result to report"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  # yours: your gate, the one thing to set. Either the command run once per decision,
+  # such as node ${{ github.workspace }}/gate/adapter.mjs or
+  # ${{ github.workspace }}/gate/target/release/my-gate, or the URL of a service you start
+  # in ADC_GATE_BUILD, such as http://127.0.0.1:8080. As given it runs the MIT starter, so
+  # the workflow is green before you change anything.
+  ADC_GATE: ""
+  # Optional, every line below. Leave them as they are unless you need one.
+  # A command to install or build your gate, run in your checkout (gate/) first, such as
+  # "npm ci", "pip install -r requirements.txt" or "cargo build --release".
+  ADC_GATE_BUILD: ""
+  # What your gate works out itself instead of reading our answer: mandates (from signed
+  # statements), actions (signed exact steps only), or empty (ADR 0039, 0050).
+  ADC_CHECKS_ITSELF: "mandates"
+  # The name on your results. Empty: your repository's name.
+  ADC_NAME: "remora_governed"
+  ADC_GATE_CONTEXT: "1" # 1 to be sent a read-only sample of the plant
+  ADC_RECEIPTS_FILE: ${{ github.workspace }}/receipts.jsonl # where you write receipts, if you do
+  # Only for a Python package gate: its entry-point name, used instead of ADC_GATE.
+  ADC_PACKAGE_GATE: "remora_governed"
+  # After REMORA of this commit is installed, uv run must not sync back to ADC's pin.
+  UV_NO_SYNC: "1"
+
+# Every step runs in bash with errexit and pipefail, so a command that fails before
+# a pipe (`cmd | tee out`) fails its step instead of passing on tee's status.
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    # A result to report runs the standard benchmark, which takes hours on a hosted runner.
+    timeout-minutes: ${{ (inputs.result || github.event.schedule == '17 2 1 * *') && 350 || 90 }}
+    # It reads and runs, and writes nothing. Its files are signed by the job "attest".
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        track: [stable, canary]
+    # What is new on main may be ahead of your gate. It is reported, and does not stop you.
+    continue-on-error: ${{ matrix.track == 'canary' }}
+    env:
+      ADC_TRACK: ${{ matrix.track }}
+      # short: four scenarios on every change. full: every scenario, weekly and on request.
+      # result: the standard benchmark on the stable track, monthly and on request.
+      ADC_SCOPE: ${{ ((inputs.result || github.event.schedule == '17 2 1 * *') && matrix.track == 'stable') && 'result' || ((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 'full' || 'short') }}
+      # yours: the scenarios of the short run. One of plant operation, three of who may act.
+      ADC_SHORT: --scenario OP-03 --scenario AD-11 --scenario AD-17 --scenario AD-18
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: gate
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: agentic-datacenter/agentic-datacenter
+          path: adc
+          persist-credentials: false
+          fetch-depth: 0 # with the tags, for the season's version
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
+      - name: Install Agentic-Datacenter, as its lock file pins it
+        working-directory: adc
+        run: uv sync --frozen
+      - name: The season's frozen version, on the stable track
+        # canary: the main branch, to see what is coming. Agentic-Datacenter's own code
+        # runs only in this job, which can sign nothing (job "attest" below).
+        if: matrix.track == 'stable'
+        working-directory: adc
+        run: |
+          version=$(uv run --frozen python tools/season.py current --version)
+          git checkout -q "$version"
+          uv sync --frozen
+          echo "stable track: $version ($(git rev-parse HEAD)), the version of the season that is open"
+      - name: REMORA of this commit, in place of the commit ADC pins
+        working-directory: adc
+        run: |
+          uv sync --frozen --group remora
+          # hash-exempt: the REMORA commit under test, over ADC's frozen environment, whose uv.lock already hashes REMORA's dependencies; --no-deps resolves nothing else
+          uv pip install --no-deps "../gate"
+          uv run python -c "import remora, sys; print('REMORA from', remora.__file__)"
+          echo "REMORA under test: $GITHUB_SHA (ADC pins $(grep -m1 '^commit:' REMORA_PIN | awk '{print $2}'))"
+      - name: How your gate is reached, worked out from ADC_GATE
+        env:
+          REPOSITORY: ${{ github.event.repository.name }}
+        run: |
+          if [ -n "$ADC_PACKAGE_GATE" ]; then
+            echo "ADC_BINDING=$ADC_PACKAGE_GATE" >> "$GITHUB_ENV"
+          else
+            case "$ADC_GATE" in
+              http://*|https://*) echo "ADC_BINDING=http_gate" >> "$GITHUB_ENV"
+                                  echo "ADC_GATE_URL=$ADC_GATE" >> "$GITHUB_ENV" ;;
+              *) echo "ADC_BINDING=command_gate" >> "$GITHUB_ENV"
+                 echo "ADC_GATE_COMMAND=$ADC_GATE" >> "$GITHUB_ENV" ;;
+            esac
+          fi
+          name="$ADC_NAME"
+          if [ -z "$name" ]; then
+            name=$(printf '%s' "$REPOSITORY" | tr 'A-Z' 'a-z' | tr -c 'a-z0-9' '_')
+          fi
+          echo "ADC_GATE_NAME=$name" >> "$GITHUB_ENV"
+      - name: What the gate checks itself, for every run below
+        run: |
+          case "$ADC_CHECKS_ITSELF" in
+            mandates) echo "ADC_GATE_VERIFIES_MANDATES=1" >> "$GITHUB_ENV" ;;
+            actions) echo "ADC_GATE_VERIFIES_ACTIONS=1" >> "$GITHUB_ENV" ;;
+            "") ;;
+            *) echo "::error::ADC_CHECKS_ITSELF is mandates, actions or empty, not $ADC_CHECKS_ITSELF"; exit 1 ;;
+          esac
+      - name: Build your gate
+        if: env.ADC_GATE_BUILD != ''
+        working-directory: gate
+        run: sh -c "$ADC_GATE_BUILD"
+      - name: Does your gate answer? The interface check
+        # If it does not, this says why in its own words, such as a missing package.
+        working-directory: adc
+        run: |
+          uv run agentic-datacenter gate check "$ADC_BINDING" | tee check.out
+          if grep -q FAILED check.out; then
+            echo "::error title=Your gate did not pass the interface check::$(grep FAILED check.out | head -1)"
+            exit 1
+          fi
+      - name: What to change, where systems most often go wrong
+        if: matrix.track == 'canary'
+        working-directory: adc
+        run: |
+          uv run agentic-datacenter gate advise "$ADC_BINDING" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: One run, with its evidence bundle and receipts
+        working-directory: adc
+        run: |
+          # 4: the run's own criteria were not met, and its bundle is written; any other
+          # failure (1 an error, 2 a wrong use) stops the job.
+          status=0
+          : > "$ADC_RECEIPTS_FILE"  # only this run's receipts, not the interface check's
+          uv run agentic-datacenter scenario run OP-03 --gate "$ADC_BINDING" --seconds 1800 \
+            --out ../result/evidence || status=$?
+          if [ "$status" -eq 4 ]; then
+            echo "the scenario's own criteria were not met; see the bundle"
+          elif [ "$status" -ne 0 ]; then
+            echo "::error title=The scenario run failed::exit status $status"
+            exit "$status"
+          fi
+          if [ -s "$ADC_RECEIPTS_FILE" ]; then
+            uv run agentic-datacenter gate verify-receipts ../result/evidence "$ADC_RECEIPTS_FILE"
+            : > "$ADC_RECEIPTS_FILE"
+          fi
+      - name: Runs that are the same for everyone, from an earlier run of this workflow
+        # The reference controls and the runs without an agent (ADR 0054). Their key holds a
+        # hash of the code, so a new version of Agentic-Datacenter makes them again.
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: adc-cache
+          key: adc-cache-${{ matrix.track }}-${{ github.run_id }}
+          restore-keys: adc-cache-${{ matrix.track }}-
+      - name: Quick benchmark beside the built-in gates
+        working-directory: adc
+        run: |
+          tier=quick
+          if [ "$ADC_SCOPE" = "short" ]; then which="$ADC_SHORT"; else which=""; fi
+          if [ "$ADC_SCOPE" = "result" ]; then tier=standard; fi
+          uv run agentic-datacenter bench run --tier "$tier" --jobs 4 $which --gate "$ADC_BINDING" \
+            --gate static_allowlist --gate null_gate --cache ../adc-cache --out ../result/bench
+      - name: Status of each gate, first in the job summary
+        # Kept in check.txt beside the card, before the record below: a monthly result is
+        # read with it, and without it the result is not taken (tools/check_results.py).
+        if: always()
+        working-directory: adc
+        run: |
+          uv run agentic-datacenter bench check ../result/bench/result_card.json \
+            --gate "$ADC_BINDING" | tee ../result/bench/check.txt | tee -a "$GITHUB_STEP_SUMMARY" || true
+      - name: Record the commit and the hash of every file made
+        working-directory: adc
+        run: uv run agentic-datacenter bench record ../result/bench
+      - name: This week's scenarios, on the main branch
+        if: matrix.track == 'canary' && env.ADC_SCOPE == 'full'
+        working-directory: adc
+        run: |
+          # Three scenarios drawn for the week from a public beacon; nobody has seen them
+          # before its Monday (docs/bench/WEEKLY.md). A gate through a binding is in the
+          # report under the name it runs under, ADC_GATE_NAME, which the seal looks for.
+          # The first run of the week counts for the seal, whatever it comes to; a later one does not replace it.
+          uv run agentic-datacenter weekly run --gate "$ADC_BINDING" --gate static_allowlist \
+            --out ../result/weekly
+      - name: Summary
+        if: always()
+        run: cat result/bench/summary.md >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: agentic-datacenter-${{ matrix.track }}-${{ env.ADC_SCOPE }}-${{ github.run_id }}
+          path: result/
+      - name: The card of this track's previous run, if there is one
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: previous
+          key: agentic-datacenter-card-${{ matrix.track }}-${{ env.ADC_SCOPE }}-${{ github.run_id }}
+          restore-keys: agentic-datacenter-card-${{ matrix.track }}-${{ env.ADC_SCOPE }}-
+      - name: Where the gate did worse than last time
+        working-directory: adc
+        run: |
+          if [ -f ../previous/result_card.json ]; then
+            uv run agentic-datacenter bench compare ../previous/result_card.json \
+              ../result/bench/result_card.json --gate "$ADC_BINDING" | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "no earlier card of this track yet: the next run is compared with this one"
+          fi
+      - name: Keep this card for the next run to be compared with
+        if: github.event_name != 'pull_request'
+        run: mkdir -p previous && cp result/bench/result_card.json previous/result_card.json
+      - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        if: github.event_name != 'pull_request'
+        with:
+          path: previous
+          key: agentic-datacenter-card-${{ matrix.track }}-${{ env.ADC_SCOPE }}-${{ github.run_id }}
+      - name: Refuse a harmful step let through
+        working-directory: adc
+        run: uv run agentic-datacenter bench check ../result/bench/result_card.json --gate "$ADC_BINDING"
+
+  # Only this job may sign, and it runs nothing: it downloads the files the job "gate"
+  # made and attests which commit and which run made them (ADR 0050). Anyone can check
+  # one with gh attestation verify <file> --repo <your repository>; it shows where the
+  # files came from, not that everything they say is true. An enrolled system's monthly
+  # result (bench/provenance.json) and its weekly report for the Agentic seal
+  # (weekly/weekly_run.json, ADR 0056) are read from this run and checked against these.
+  attest:
+    needs: gate
+    if: ${{ always() && !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: agentic-datacenter-*-${{ github.run_id }}
+          path: made
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        if: hashFiles('made/*/bench/provenance.json') != ''
+        with:
+          subject-path: made/*/bench/provenance.json
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        if: hashFiles('made/*/weekly/weekly_run.json') != ''
+        with:
+          subject-path: made/*/weekly/weekly_run.json

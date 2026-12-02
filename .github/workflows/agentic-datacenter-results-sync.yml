@@ -1,0 +1,81 @@
+# Keep README.md's "Operational benchmark evidence" block in step with what
+# Agentic-Datacenter (ADC) publishes for REMORA: its listed results and its weekly seal.
+#
+# Weekly, after ADC has issued the week's seals and read new monthly results, this reads
+# one commit of ADC main, checks every listed result card against the sha256 in its
+# provenance.json, writes artifacts/external/agentic_datacenter/remora_results.json and
+# re-renders the README block from that snapshot. A change is proposed as a pull request
+# into dev for a maintainer to merge; nothing is pushed to dev or master directly.
+name: agentic-datacenter-results-sync
+
+on:
+  schedule:
+    - cron: "41 7 * * 2" # Tuesdays, after ADC's Monday seal and its daily results job
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: agentic-datacenter-results-sync
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      BRANCH: bot/agentic-datacenter-results
+      BASE: dev
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: dev
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.0.0
+        with:
+          python-version: "3.12"
+      - name: PyYAML, the script's one dependency
+        run: |
+          # pinned: one exact version, as requirements-ci.lock pins it; this job builds nothing it publishes
+          python -m pip install "pyyaml==6.0.3"
+      - name: Read ADC, check the cards and render the block
+        run: python scripts/sync_agentic_datacenter_results.py --fetch
+      - name: The block is current with the snapshot
+        run: python scripts/sync_agentic_datacenter_results.py --check
+      - name: Propose the change as a pull request into dev
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- README.md artifacts/external/agentic_datacenter/; then
+            echo "ADC has published nothing new for REMORA" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          # Only the ADC commit changed, no result and no seal: not worth a pull request.
+          if git diff -U0 -- README.md artifacts/external/agentic_datacenter/ \
+              | grep -E '^[-+][^-+]' | grep -vE '"commit"|agentic-datacenter/blob/[0-9a-f]{40}|"entry"|"card"|"page"' \
+              | grep -q .; then :; else
+            echo "only the ADC commit moved; nothing to propose" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git config user.name "Stian Skogbrott"
+          git config user.email "36493828+darklordVirtual@users.noreply.github.com"
+          git checkout -B "$BRANCH"
+          git add README.md artifacts/external/agentic_datacenter/
+          commit=$(python -c "import json;print(json.load(open('artifacts/external/agentic_datacenter/remora_results.json'))['source']['commit'][:12])")
+          git commit -qm "Sync Agentic-Datacenter results for REMORA (ADC $commit)"
+          git push -f origin "$BRANCH"
+          open=$(gh api "repos/$GITHUB_REPOSITORY/pulls?head=${GITHUB_REPOSITORY_OWNER}:$BRANCH&state=open" --jq 'length')
+          if [ "$open" = "0" ]; then
+            gh api "repos/$GITHUB_REPOSITORY/pulls" -f title="Sync Agentic-Datacenter results for REMORA (ADC $commit)" \
+              -f head="$BRANCH" -f base="$BASE" \
+              -f body="Automated: ADC published a new result or seal for REMORA. Figures come from ADC commit $commit; every card hash was checked against its provenance.json. Cross-project simulation evidence (shared maintainership), not independent validation." \
+              || echo "::warning::could not open the pull request; the branch $BRANCH holds the change"
+          fi
+          echo "proposed from ADC $commit" | tee -a "$GITHUB_STEP_SUMMARY"
