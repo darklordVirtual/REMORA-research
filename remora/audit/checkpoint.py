@@ -302,15 +302,27 @@ def verify_span(hashes: Sequence[str], checkpoint: Checkpoint) -> bool:
     return recomputed == checkpoint.root
 
 
-def verify_checkpoint_chain(checkpoints: Sequence[Checkpoint]) -> tuple[bool, list[str]]:
+def verify_checkpoint_chain(
+    checkpoints: Sequence[Checkpoint],
+    *,
+    first_prev_root: str | None = None,
+    expected_last_root: str | None = None,
+    allow_empty: bool = False,
+) -> tuple[bool, list[str]]:
     """Consistency check over consecutive checkpoints; reports every break.
 
     Checks, per checkpoint: the version is supported (1 or 2); the span is
     well-formed (``seq_end >= seq_start``); from the second checkpoint on, ``prev_checkpoint_root``
     equals the previous checkpoint's ``root`` and spans are contiguous
-    (``seq_start == previous.seq_end + 1``).  The first checkpoint's
-    ``prev_checkpoint_root`` anchors outside the given window and is not
-    checked here.
+    (``seq_start == previous.seq_end + 1``).
+
+    Both ends are anchored. The first checkpoint must be the genesis
+    checkpoint (``seq_start == 0`` and no predecessor), unless the caller
+    passes ``first_prev_root``, the root of a predecessor it already trusts;
+    a window that silently starts mid-chain used to verify
+    (``unanchored_start_at:0``). ``expected_last_root``, held outside the
+    list, makes a dropped tail visible (``head_mismatch``). An empty list
+    verifies nothing and fails (``empty_chain``) unless ``allow_empty``.
 
     Returns
     -------
@@ -319,18 +331,31 @@ def verify_checkpoint_chain(checkpoints: Sequence[Checkpoint]) -> tuple[bool, li
         ``remora.governance.tenant_chain.TenantAuditChain.verify``.
     """
     problems: list[str] = []
+    if not checkpoints:
+        if not allow_empty:
+            problems.append("empty_chain")
+        if expected_last_root is not None:
+            problems.append("head_mismatch")
+        return (not problems, problems)
     for i, checkpoint in enumerate(checkpoints):
         if not _supported_version(checkpoint.v):
             problems.append(f"unsupported_version_at:{i}")
         if checkpoint.seq_end < checkpoint.seq_start:
             problems.append(f"invalid_span_at:{i}")
         if i == 0:
+            if first_prev_root is None:
+                if checkpoint.prev_checkpoint_root is not None or checkpoint.seq_start != 0:
+                    problems.append("unanchored_start_at:0")
+            elif checkpoint.prev_checkpoint_root != first_prev_root:
+                problems.append("linkage_break_at:0")
             continue
         previous = checkpoints[i - 1]
         if checkpoint.prev_checkpoint_root != previous.root:
             problems.append(f"linkage_break_at:{i}")
         if checkpoint.seq_start != previous.seq_end + 1:
             problems.append(f"span_gap_at:{i}")
+    if expected_last_root is not None and checkpoints[-1].root != expected_last_root:
+        problems.append("head_mismatch")
     return (not problems, problems)
 
 

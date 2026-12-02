@@ -168,13 +168,25 @@ class AuditHashChain:
             self._entries.append(entry)
             return entry
 
-    def verify(self) -> bool:
-        """Verify the entire chain.  Returns ``False`` on any break."""
+    def verify(self, *, expected_head: str | None = None, allow_empty: bool = False) -> bool:
+        """Verify the entire chain.  Returns ``False`` on any break.
+
+        Also ``False`` for an empty chain unless ``allow_empty``: nothing
+        checked is not a verified chain. The first entry must be a genesis
+        entry (no predecessor), so removing the oldest entries shows.
+        Removing the newest entries leaves a consistent chain; only
+        ``expected_head``, the last ``entry_hash`` held outside the chain,
+        makes that visible.
+        """
+        if not self._entries:
+            return allow_empty and expected_head is None
+        if self._entries[0].previous_hash is not None:
+            return False
         for i, entry in enumerate(self._entries):
             prev = self._entries[i - 1] if i > 0 else None
             if not entry.verify(previous=prev):
                 return False
-        return True
+        return expected_head is None or self._entries[-1].entry_hash == expected_head
 
     def entries(self) -> list[HashChainEntry]:
         """Return an immutable view of the chain."""

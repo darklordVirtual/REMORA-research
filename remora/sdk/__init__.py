@@ -26,7 +26,10 @@ Typical use::
     if result.action is DecisionAction.ACCEPT:
         ...
 """
+
 from __future__ import annotations
+
+from typing import TYPE_CHECKING
 
 from remora.sdk.errors import (
     ApprovalExpiredError,
@@ -58,6 +61,15 @@ from remora.sdk.gate import (
     verdict_for_action,
 )
 from remora.policy.observation import PolicyObservation
+
+if (
+    TYPE_CHECKING
+):  # loaded on first use by __getattr__, so ``import remora.sdk`` stays small
+    from remora.governance.action_authorizations import (
+        ActionAuthorizationFinding,
+        evaluate_action_authorization,
+    )
+    from remora.governance.mandate_statements import MandateFinding, evaluate_mandate
 from remora.sdk.whatif import EngineOptions, WhatIfReport, what_if
 from remora.sdk.models import (
     ApprovalResult,
@@ -83,6 +95,7 @@ from remora.sdk.models import (
 )
 
 __all__ = [
+    "ActionAuthorizationFinding",
     "ApprovalExpiredError",
     "ApprovalResult",
     "AssessmentResult",
@@ -105,6 +118,7 @@ __all__ = [
     "LifecycleTrail",
     "LimitCharge",
     "LimitResolution",
+    "MandateFinding",
     "NotFoundError",
     "PendingExecution",
     "PolicyObservation",
@@ -128,6 +142,8 @@ __all__ = [
     "WhatIfReport",
     "build_postcondition",
     "content_digest",
+    "evaluate_action_authorization",
+    "evaluate_mandate",
     "evaluate_policy",
     "verdict_for_action",
     "verify_effect",
@@ -146,4 +162,14 @@ def __getattr__(name: str) -> object:
         from remora.sdk.async_client import AsyncRemoraClient
 
         return AsyncRemoraClient
+    # The mandate check lives in remora.governance, which is not loaded until it is asked
+    # for, so ``import remora.sdk`` stays small (tests/test_import_cost.py).
+    if name in ("evaluate_mandate", "MandateFinding"):
+        from remora.governance import mandate_statements
+
+        return getattr(mandate_statements, name)
+    if name in ("evaluate_action_authorization", "ActionAuthorizationFinding"):
+        from remora.governance import action_authorizations
+
+        return getattr(action_authorizations, name)
     raise AttributeError(f"module 'remora.sdk' has no attribute {name!r}")

@@ -177,10 +177,20 @@ class ChainedEventLog:
             sink(event)
         return event
 
-    def verify(self) -> tuple[bool, list[str]]:
-        """Recompute the chain; every break is reported (complete defect set)."""
+    def verify(
+        self, *, expected_head: str | None = None, allow_empty: bool = False
+    ) -> tuple[bool, list[str]]:
+        """Recompute the chain; every break is reported (complete defect set).
+
+        An empty log fails with ``empty_chain`` unless ``allow_empty``.
+        Removing the newest events leaves a consistent chain; only
+        ``expected_head`` (the last ``entry_hash``, held outside the log)
+        makes that visible.
+        """
         problems: list[str] = []
         prev_hash = _GENESIS
+        if not self._events and not allow_empty:
+            problems.append("empty_chain")
         for i, event in enumerate(self._events):
             if event.sequence != i:
                 problems.append(f"sequence_gap_at:{i}")
@@ -198,6 +208,8 @@ class ChainedEventLog:
             if expected != event.entry_hash:
                 problems.append(f"hash_mismatch_at:{i}")
             prev_hash = event.entry_hash
+        if expected_head is not None and prev_hash != expected_head:
+            problems.append("head_mismatch")
         return (not problems, problems)
 
     def export_jsonl(self, path: str | Path) -> None:
@@ -242,8 +254,12 @@ class DegradationRecorder:
     def events(self) -> tuple[ChainedEvent, ...]:
         return self._log.events
 
-    def verify_chain(self) -> tuple[bool, list[str]]:
-        return self._log.verify()
+    def verify_chain(
+        self, *, expected_head: str | None = None, allow_empty: bool = False
+    ) -> tuple[bool, list[str]]:
+        """See :meth:`ChainedEventLog.verify`. A recorder that saw no
+        transition has an empty log; pass ``allow_empty`` to accept that."""
+        return self._log.verify(expected_head=expected_head, allow_empty=allow_empty)
 
     def export_jsonl(self, path: str | Path) -> None:
         self._log.export_jsonl(path)

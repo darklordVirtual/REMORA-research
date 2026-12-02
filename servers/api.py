@@ -3032,8 +3032,8 @@ def verify_audit_chain(request: Request, mode: str = "links") -> dict:
         "tenant_id": tenant_id,
         "records_checked": len(records),
         "chain_valid": chain.valid,
-        # SR-10 / SEC-02: both ends anchored — genesis on the first record,
-        # and head/count so an external anchor detects tail truncation.
+        # SR-10/SEC-02 anchor both ends (genesis, head/count). No record is no chain.
+        "empty": not records,
         "genesis_ok": chain.genesis_ok,
         "head_hash": chain.head_hash,
         # RMR-CR-007: in links mode this check follows each record's link to
@@ -3118,7 +3118,7 @@ def verify_audit_chain(request: Request, mode: str = "links") -> dict:
             "downgraded": downgraded,
             # True only when every record was recomputed: links-only v2
             # records mean chain_valid does not cover their field content.
-            "fully_recomputed": links_only_v2 == 0,
+            "fully_recomputed": links_only_v2 == 0 and recomputed > 0,
         }
         if links_only_v2:
             response["verification_scope"] = "recompute_partial"

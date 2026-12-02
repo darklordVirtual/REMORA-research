@@ -27,6 +27,13 @@ Checking a chain against its anchor (:func:`anchor_problems`):
   anchoring is configured. An operator records a first anchor with
   ``record`` when enabling it on an existing chain; that anchor covers the
   history as found and verifies nothing before it.
+
+Removing the anchor file, or its newest lines, is the one rollback the file
+cannot show by itself. Within a process it is detected: the anchor creates
+its file when constructed and remembers the highest head it has read or
+written for each chain, so a file that disappears or moves a head back
+raises ``ChainAnchorInvalid``. Across a restart only append-only placement
+of the file prevents it; that remains a deployment assumption.
 """
 from __future__ import annotations
 
@@ -74,6 +81,11 @@ class ChainAnchor:
         self._path = Path(path)
         self._key = raw.strip()
         self._lock = threading.Lock()
+        #: Highest head read or written per (chain_id, tenant_id) by this
+        #: process; a later read below it is a rolled-back anchor file.
+        self._seen: dict[tuple[str, str], int] = {}
+        self._path.parent.mkdir(parents=True, exist_ok=True)
+        os.close(os.open(self._path, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o600))
 
     @property
     def path(self) -> Path:
@@ -107,7 +119,6 @@ class ChainAnchor:
                 "recorded_at": utc_now().isoformat(),
             }
             record["signature"] = self._sign(record)
-            self._path.parent.mkdir(parents=True, exist_ok=True)
             line = json.dumps(record, sort_keys=True, separators=(",", ":")) + "\n"
             fd = os.open(self._path, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o600)
             try:
@@ -115,10 +126,13 @@ class ChainAnchor:
                 os.fsync(fd)
             finally:
                 os.close(fd)
+            key = (chain_id, tenant_id)
+            self._seen[key] = max(sequence_no, self._seen.get(key, -1))
 
     def _records(self) -> list[dict[str, Any]]:
         if not self._path.exists():
-            return []
+            # Created in __init__: a missing file was removed while in use.
+            raise ChainAnchorInvalid(f"{self._path}: the anchor file was removed")
         out: list[dict[str, Any]] = []
         heads: dict[tuple[str, str], tuple[int, str]] = {}
         with open(self._path, encoding="utf-8") as f:
@@ -154,6 +168,13 @@ class ChainAnchor:
                                              f"hash at {prev[0]}")
                 heads[key] = (rec["sequence_no"], rec["entry_hash"])
                 out.append(rec)
+        for key, seen in self._seen.items():
+            if heads.get(key, (-1, ""))[0] < seen:
+                raise ChainAnchorInvalid(
+                    f"{self._path}: {key} was anchored at {seen} in this process and "
+                    f"now reads {heads.get(key, (None,))[0]}; the file was rolled back")
+        for key, (seq, _hash) in heads.items():
+            self._seen[key] = max(seq, self._seen.get(key, -1))
         return out
 
     def latest(self, chain_id: str, tenant_id: str) -> tuple[int, str] | None:

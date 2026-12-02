@@ -67,6 +67,9 @@ class ProvenanceDAG:
         self._children: dict[str, list[str]] = {}  # parent_id -> [child_ids]
         self._roots: set[str] = set()  # nodes with no parents
         self._merkle_cache: dict[str, str] = {}
+        #: For an extracted subtree: the full parent and edge lists a node was
+        #: hashed with, before parents outside the subtree were dropped.
+        self._hashed_as: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {}
 
     @property
     def size(self) -> int:
@@ -76,13 +79,28 @@ class ProvenanceDAG:
     def roots(self) -> list[str]:
         return sorted(self._roots)
 
-    def _content_hash(self, envelope_hash: str, parent_ids: tuple[str, ...], timestamp: float) -> str:
+    def _content_hash(self, envelope_hash: str, parent_ids: tuple[str, ...], timestamp: float,
+                      *, edge_types: tuple[str, ...] = (), domain: str = "",
+                      outcome: str = "", metadata: dict[str, Any] | None = None) -> str:
+        # Every field is bound: before AUD-VAC the id covered only the
+        # envelope hash, parents and time, so an edited outcome or domain
+        # kept its id and verified.
         content = json.dumps({
             "envelope_hash": envelope_hash,
             "parent_ids": list(parent_ids),
             "timestamp": timestamp,
-        }, sort_keys=True, separators=(",", ":"))
+            "edge_types": list(edge_types),
+            "domain": domain,
+            "outcome": outcome,
+            "metadata": metadata or {},
+        }, sort_keys=True, separators=(",", ":"), default=str)
         return hashlib.sha256(content.encode()).hexdigest()
+
+    def _node_hash(self, node: ProvenanceNode) -> str:
+        parents, edges = self._hashed_as.get(node.node_id, (node.parent_ids, node.edge_types))
+        return self._content_hash(node.envelope_hash, parents, node.timestamp,
+                                  edge_types=edges, domain=node.domain,
+                                  outcome=node.outcome, metadata=node.metadata)
 
     def _merkle_hash(self, node_id: str) -> str:
         """Compute Merkle hash for a node (hash of self + children)."""
@@ -123,7 +141,8 @@ class ProvenanceDAG:
                 raise ValueError(f"Parent node {pid!r} not found in DAG")
 
         ts = time.time()
-        node_id = self._content_hash(envelope_hash, parent_ids, ts)
+        node_id = self._content_hash(envelope_hash, parent_ids, ts, edge_types=edge_types,
+                                     domain=domain, outcome=outcome, metadata=metadata)
 
         node = ProvenanceNode(
             node_id=node_id,
@@ -210,13 +229,21 @@ class ProvenanceDAG:
 
         return proof
 
-    def verify_integrity(self) -> tuple[bool, list[str]]:
+    def verify_integrity(self, *, allow_empty: bool = False) -> tuple[bool, list[str]]:
         """Verify full DAG integrity.
+
+        Recomputes every node's content hash, so an edited node no longer
+        keeps its id. An empty DAG verifies nothing and fails unless
+        ``allow_empty``.
 
         Returns (is_valid, list_of_errors).
         """
         errors: list[str] = []
+        if not self._nodes and not allow_empty:
+            errors.append("empty DAG: nothing to verify")
         for nid, node in self._nodes.items():
+            if node.node_id != nid or self._node_hash(node) != nid:
+                errors.append(f"Node {nid}: content does not match its id")
             # Verify parent references exist
             for pid in node.parent_ids:
                 if pid not in self._nodes:
@@ -252,6 +279,9 @@ class ProvenanceDAG:
                 metadata=d.metadata,
             )
             sub._nodes[node.node_id] = node
+            if filtered_parents != d.parent_ids or filtered_edges != d.edge_types:
+                sub._hashed_as[node.node_id] = self._hashed_as.get(
+                    d.node_id, (d.parent_ids, d.edge_types))
             if not filtered_parents:
                 sub._roots.add(node.node_id)
             for pid in filtered_parents:

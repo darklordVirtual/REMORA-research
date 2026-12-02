@@ -133,7 +133,7 @@ def test_postgres_peek_never_spends_and_reports_a_spent_grant() -> None:
 def test_postgres_watermark_counts_every_spend_and_exposes_a_deletion() -> None:
     gate = EnforcementGate(dsn=DSN)
     fresh = gate.verify_ledger()
-    assert fresh == {"durable": True, "intact": True, "consumed_rows": 0,
+    assert fresh == {"durable": True, "intact": True, "empty": True, "consumed_rows": 0,
                      "high_water_mark": 0, "last_reset_reason": None, "problems": []}
     grants = [_grant(f"w{i}") for i in range(3)]
     for g in grants:

@@ -260,7 +260,8 @@ class JSONLAudit(AuditAdapter):
         entries.sort(key=lambda e: e.timestamp, reverse=True)
         return entries[:limit]
 
-    def verify(self, expected_head: tuple[int, str] | None = None) -> bool:
+    def verify(self, expected_head: tuple[int, str] | None = None, *,
+               allow_empty: bool = False) -> bool:
         """Verify the tamper-evident integrity of the entire audit trail.
 
         False when any record failed to load, the first record is not a
@@ -268,7 +269,8 @@ class JSONLAudit(AuditAdapter):
         records shows), any link or hash breaks, or ``expected_head`` is given
         and the newest record is not that ``(index, entry_hash)``. Without
         ``expected_head`` a log cut short at its tail still verifies: this is
-        local consistency, not an externally anchored check.
+        local consistency, not an externally anchored check. An empty log is
+        ``False`` unless ``allow_empty``: nothing was verified.
         """
         if self._load_problems:
             return False
@@ -278,7 +280,7 @@ class JSONLAudit(AuditAdapter):
         entries = self._chain.entries()
         if entries and entries[0].previous_hash is not None:
             return False
-        if not self._chain.verify():
+        if not self._chain.verify(allow_empty=allow_empty):
             return False
         if expected_head is not None:
             head = self.head()

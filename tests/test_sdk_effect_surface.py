@@ -51,7 +51,9 @@ def test_the_effect_surface_needs_no_internal_imports() -> None:
         expected_fields={"title": "Valve drift", "state": "open"},
     )
     result = sdk.verify_effect(
-        spec, {"title": "Valve drift", "state": "open", "updated_at": "now"},
+        spec,
+        {"repository": "acme/ops", "title": "Valve drift", "state": "open",
+         "updated_at": "now"},
         proposal_id="p-1", execution_id="e-1", toolspec_hash="d" * 64,
         verifier_identity="acme.reader/v1",
     )
@@ -96,7 +98,7 @@ def test_a_declared_field_that_differs_is_a_mismatch() -> None:
         expected_fields={"title": "approved"},
     )
     result = sdk.verify_effect(
-        spec, {"title": "something else"}, proposal_id="p-1",
+        spec, {"repository": "a/b", "title": "something else"}, proposal_id="p-1",
         execution_id="e-1", toolspec_hash="d" * 64,
         verifier_identity="acme.reader/v1",
     )

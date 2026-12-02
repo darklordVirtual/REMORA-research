@@ -279,6 +279,18 @@ state:
       it came from. The SDD puts handles on the durable backends with values
       encrypted under the deployment data key; that backend is not built.
       Not wired into any route yet.
+  - id: AST-018
+    symbol: "remora/governance/chain_anchor.py::ChainAnchor"
+    gates: "Detection, within one process, of an anchor file removed or rolled back while in use (AUD-VAC)."
+    on_loss: loses_evidence
+    durable_adapter: none
+    tracking: "docs/security/vacuous-verification-review-2026-11-29.md, section What code cannot close"
+    note: >-
+      The highest anchored head per chain seen by this process. Losing it,
+      on a restart, removes only the in-process check: a removed or cut
+      anchor file then reads as anchor_absent or as an older head, as before
+      this change. Nothing becomes executable. The anchor file itself is the
+      durable record and must sit on append-only storage.
 
 # THE SWITCHES
 #

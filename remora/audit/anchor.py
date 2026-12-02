@@ -156,7 +156,14 @@ class AuditAnchor:
             ))
 
         if not entries:
-            return self._sign_record(AnchorRecord(root_hash="", entry_count=0, chain_valid=True))
+            # Nothing was read, so nothing was verified. Reporting an empty log
+            # as a valid chain let a wiped audit log anchor as intact (AUD-VAC).
+            return self._sign_record(AnchorRecord(
+                root_hash="",
+                entry_count=0,
+                chain_valid=False,
+                error_message="empty_chain",
+            ))
 
         root_hash = entries[0].get("entry_hash", "")
 
@@ -229,6 +236,9 @@ def verify_anchor_signature(
     Returns False when the record is unsigned or uses an unsupported algorithm.
     """
     if not record.signature or record.signature_algorithm != "hmac-sha256":
+        return False
+    if not isinstance(signing_key, str) or not signing_key.strip():
+        # Anyone can compute an HMAC under the empty key; it proves nothing.
         return False
     payload = AuditAnchor._signature_payload(record).encode("utf-8")
     expected = hmac.new(
