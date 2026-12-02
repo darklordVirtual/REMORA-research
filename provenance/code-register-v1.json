@@ -2889,9 +2889,9 @@
     },
     "artifacts/interop/remora-boundary-summary-v1.json": {
       "concepts": [],
-      "git_blob": "ecf2b661149238109d55c2e1507bcb112a4d0e5c",
+      "git_blob": "c7c0d4330f6d08c121044df3ad0246d4e1ab5070",
       "mode": "100644",
-      "sha256": "dc24992be05312dd05fbd2821f77526249f092e26bd50f70b1d7c73b851ba439"
+      "sha256": "e69bfafca34f8d58470277c6813c967fa75e22db9a8e3d0e9f98bb9f6aa5c67e"
     },
     "artifacts/interop/runs/README.md": {
       "concepts": [],
@@ -8412,9 +8412,9 @@
     },
     "docs/interop/remora-boundaries-v1.yaml": {
       "concepts": [],
-      "git_blob": "b20ff6c7057472ae9d4cd242b221b073e68bbc26",
+      "git_blob": "05ceab75ea71f07d844fbeeb9fb892770fade749",
       "mode": "100644",
-      "sha256": "f700998cbdf3efabaccb8ac9f11f26d75d5d045da706957c353c627bd9fb7e5c"
+      "sha256": "d8c6755cf838742379edbaf4091e663e9c6ad2b21d7ddfcc05eaa20921e32b4f"
     },
     "docs/interop/remora-capabilities-v1.schema.json": {
       "concepts": [],
@@ -18585,9 +18585,9 @@
     },
     "tests/limits/test_limits_cumulative_matrix.py": {
       "concepts": [],
-      "git_blob": "53fd068c4f36f3e2007690a7870d7ce525dcfa98",
+      "git_blob": "a54b9a705342dcb5a49d7a6ab1624553294b3bd9",
       "mode": "100644",
-      "sha256": "47f52f71f1a385906a41ae74d3297f459f9eda387153103f02af026c137c4cf2"
+      "sha256": "cc087e0dba330e823c3f607243780da0d80a5d161dc1f6eae54603125517d32e"
     },
     "tests/limits/test_limits_dual_control.py": {
       "concepts": [],
@@ -24373,7 +24373,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "b1b26136a6068bb98eab74c10163923ac6926d0f191e89b3b4ee23a3c77ae667",
+  "register_sha256": "93ba85f5098f75b26e645972ebb0ee612557af880aed7aabd53174f858386ae9",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null

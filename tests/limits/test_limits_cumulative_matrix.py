@@ -275,6 +275,11 @@ def test_06_a_negative_lookup_that_is_not_final_does_not_release(ledger_path):
         assert guard.resolve(tenant="t", operation_id="A", executed=False,
                              resolved_by="reviewer-1", evidence_ref="rail:lookup-1") == \
             cl.EVIDENCE_UNAVAILABLE, not_final
+    # Nor can a reviewer settle on an answer that says it is not final.
+    RAIL["A"] = {"executed": True, "final": False}
+    assert guard.resolve(tenant="t", operation_id="A", executed=True,
+                         resolved_by="reviewer-1", evidence_ref="rail:lookup-1") == \
+        cl.EVIDENCE_UNAVAILABLE
     # The payment lands late: the charge is still held, the budget is not overspent.
     assert _held(guard, "A") == PRICE
     assert _pay(guard, "B", "order-B") == cl.EXCEEDED
