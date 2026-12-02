@@ -4,6 +4,12 @@ This file lists externally relevant changes by release. Fine-grained development
 
 ## Unreleased
 
+### Limits: an evidence answer that says it is not final no longer frees a budget; twelve cases of a shared budget pinned (2026-11-30)
+
+- `remora/enforcement/cumulative_limits.py`, `LimitGuard.resolve`: when the deployment's evidence checker answers with a `final` field that is not `True` (a payment lookup that has not found the payment yet, and may), the resolution refuses `limit_evidence_unavailable` and the reservation stays held, whatever `executed` says. Before, `{"executed": false, "final": false}` released it, so a late payment could land after its budget had been given to another. An answer without `final` is read as before. Nothing else changes: no decision, token, lease, nonce, policy-floor, dispatch or audit path.
+- Prompted by a finding reported to VATE (Poke-nushi/Verifiable-Agent-Trust-Envelope issue 2, with AlgoVoi Agent Guard's `examples/vate_cumulative_cap.py`): ten distinct payments of USD 24.50 under a USD 25.00 per-request limit. `tests/limits/test_limits_cumulative_matrix.py` states what REMORA's cumulative limits do in each of twelve cases of one shared budget, in integer cents: two payments over a shared limit, eight concurrent reservations for one remaining capacity, a restart between reservation and dispatch, duplicate dispatch, a lost response after the payment, a non-final negative lookup, an expired lease with an unknown outcome, confirmed non-execution, a budget changed after a reservation, independent tenants and principals, the exact limit, and tampered or missing evidence. Case 6 is red at dev `d66abb17` for `{"executed": false, "final": false}`; every other case passes there unchanged.
+- Not covered by REMORA, and stated in the file: the ledger is trusted storage, so a row changed directly in the ledger file is not detected; a revoked mandate is the lease's matter (revocation epochs at dispatch), not the ledger's; and issuing a lease reserves nothing, the reservation is made at dispatch before the nonce is spent.
+
 ### Security: a verifier that examined nothing no longer reports success (AUD-VAC, 2026-11-29)
 
 - Review: `docs/security/vacuous-verification-review-2026-11-29.md` (baseline dev `12eca26a`, the revision Agentic-Datacenter pins). It keeps integrity, authenticity, coverage, completeness and observed effect apart, and lists what was checked and left as it is.
