@@ -299,8 +299,9 @@ markers = [
 
 [tool.mutmut]
 # Issue #280: mutation testing over the grant/lease/PEP consumption paths.
-# Scoped deliberately: these five files carry the one-time-consumption,
-# exact-call-binding and cumulative-limit guarantees, and the selected tests
+# Scoped deliberately: these files carry the one-time-consumption,
+# exact-call-binding and cumulative-limit guarantees (grant_payload.py holds
+# the grant's canonical signed bytes, moved out of token.py), and the selected tests
 # are the suites that exercise them (about 60 s for the selection, 2026-11-04),
 # so a full mutant sweep stays tractable (about 75 minutes on four cores).
 # Run from WSL/Linux (mutmut has no native Windows support):
@@ -308,6 +309,7 @@ markers = [
 source_paths = ["remora"]
 only_mutate = [
     "remora/enforcement/token.py",
+    "remora/crypto/grant_payload.py",
     "remora/enforcement/gate.py",
     "remora/enforcement/lease.py",
     "remora/enforcement/nonce_store.py",

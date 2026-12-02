@@ -51,6 +51,7 @@
     "evaluate_action_authorization": "function",
     "evaluate_mandate": "function",
     "evaluate_policy": "function",
+    "evidence": "object",
     "verdict_for_action": "function",
     "verify_effect": "function",
     "what_if": "function"

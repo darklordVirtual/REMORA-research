@@ -69,6 +69,13 @@ from dataclasses import dataclass
 from datetime import UTC
 from typing import TYPE_CHECKING, Any
 
+from remora.crypto.grant_payload import (
+    FORMAT_V1,
+    FORMAT_V2,
+    FORMAT_V3,
+    GRANT_FIELDS,
+    canonical_grant_payload,
+)
 from remora.timebase import utc_now
 
 if TYPE_CHECKING:
@@ -310,56 +317,12 @@ class AuthorizationContext:
         return out
 
 
-def _canonical_payload(
-    action: str,
-    observation_hash: str,
-    request_id: str,
-    issued_at: str,
-    expires_at: str | None = None,
-    jti: str = "",
-    audience: str = "",
-    kid: str = "",
-    issuer: str = "",
-    context_hash: str = "",
-    format: str = "",
-) -> bytes:
-    """Stable canonical serialization for signing (sorted keys, no whitespace).
-
-    ``expires_at`` is included in the signed payload only when set, so tokens
-    issued before expiry support remain verifiable, while an expiring token
-    cannot have its ``expires_at`` stripped without invalidating the signature.
-    ``kid`` and ``issuer`` follow the same included-only-when-set discipline:
-    pre-lifecycle tokens verify unchanged, and a token carrying a key id
-    cannot have it stripped or swapped without invalidating the signature.
-    """
-    payload = {
-        "action": action,
-        "issued_at": issued_at,
-        "observation_hash": observation_hash,
-        "request_id": request_id,
-    }
-    if expires_at is not None:
-        payload["expires_at"] = expires_at
-    if jti:
-        payload["jti"] = jti
-    if audience:
-        payload["audience"] = audience
-    if kid:
-        payload["kid"] = kid
-    if issuer:
-        payload["issuer"] = issuer
-    if context_hash:
-        payload["context_hash"] = context_hash
-    if format:
-        payload["format"] = format
-    return json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()
+#: The canonical payload and the format tags live in a key-free module, so
+#: offline verifiers (remora.sdk.evidence) rebuild the signed bytes without
+#: importing this module and the PDP key readers with it (RMR-CR-002).
+_canonical_payload = canonical_grant_payload
 
 
-#: The token formats. "" is v1, frozen: no format field, untagged preimage.
-FORMAT_V1 = ""
-FORMAT_V2 = "v2"
-#: Ed25519 in REMORA/POLICY-GRANT/v3, with a derived kid (RMR-CR-002).
-FORMAT_V3 = "v3"
 _FORMATS = (FORMAT_V1, FORMAT_V2, FORMAT_V3)
 
 
@@ -858,11 +821,7 @@ class PolicyDecisionToken:
             out["format"] = self.format
         return out
 
-    _FIELDS = frozenset({
-        "action", "observation_hash", "request_id", "issued_at",
-        "expires_at", "jti", "audience", "kid", "issuer",
-        "context_hash", "signature", "is_signed", "format",
-    })
+    _FIELDS = GRANT_FIELDS
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> PolicyDecisionToken:
