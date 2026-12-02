@@ -60,6 +60,8 @@ jobs:
         with:
           add-paths: paper/remora_paper.pdf
           branch: ci/paper-pdf
+          # master takes only dev -> master promotions (ci.yml guard); the PDF goes in through dev.
+          base: dev
           delete-branch: true
           commit-message: "ci: compile remora_paper.pdf from LaTeX source"
           committer: "github-actions[bot] <github-actions[bot]@users.noreply.github.com>"

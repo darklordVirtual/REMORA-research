@@ -153,9 +153,9 @@
     },
     ".github/workflows/compile-paper.yml": {
       "concepts": [],
-      "git_blob": "2948acd902c9fdf0c7aa7ac68f9dc39b4a315e81",
+      "git_blob": "21d35280cf5f885718e3f2ba521561184d58efeb",
       "mode": "100644",
-      "sha256": "ed8e49d8fce2031e6230f892382a02a549c65cdf005e30d34fbaa5b1b76c980c"
+      "sha256": "d905ccf4f4dc1b15881d881893a9898fe3c85d47a5d46c864c52dc535efad498"
     },
     ".github/workflows/deploy-aromer-worker.yml": {
       "concepts": [],
@@ -11690,9 +11690,9 @@
     },
     "paper/remora_paper.pdf": {
       "concepts": [],
-      "git_blob": "18e7b442f0981157f7aeb9c63e6a517b52f09d49",
+      "git_blob": "e3aca79082489d67a0e9a5483c7b2529a0ed7af6",
       "mode": "100644",
-      "sha256": "d36a6487adae737de998622dd516f8d906f911062d3da74bb06fcb7228f0f7fc"
+      "sha256": "3ae62de3c01122e69f13b369f369cbec82b7d8e18d32947d4db833dab72b657b"
     },
     "paper/remora_paper.tex": {
       "concepts": [],
@@ -24367,7 +24367,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "dc925443bc54f7d8be9fd808a09f682f435f316dcac006c73c6a9fe6be4ac5bf",
+  "register_sha256": "05c1a6b9aa6a81851a962f34686006ce3f6ee2e3085a023bb1d03c9367177420",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null
