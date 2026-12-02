@@ -590,9 +590,9 @@ and not yet on its main branch). A scenario
 REMORA holds is never an AACP `PASS`, and a property is never summed with
 another. Its first review package is about REMORA on `benchmark-v1.7`
 (`interop/aacp/review/remora-benchmark-v1.7/` there, received in AACP as
-`interop/fixtures/adc-remora-benchmark-v1.7/`): every mapped scenario that
-ran on that version held (seven came after it and did not run), and each
-property is `UNTESTED` or `NOT_ESTABLISHED`. AACP's review of it
+`interop/fixtures/adc-remora-benchmark-v1.7/`). Every mapped scenario that
+ran on that version held; seven came after it and did not run. Each property
+is `UNTESTED` or `NOT_ESTABLISHED`. AACP's review of it
 (`interop/reviews/adc-remora-benchmark-v1.7.review.json` there) is
 `CONSISTENT` and `AUTHOR_RUN`: one maintainer owns REMORA, the producer and
 the reviewer, so it is not independent. It is not a REMORA claim.
