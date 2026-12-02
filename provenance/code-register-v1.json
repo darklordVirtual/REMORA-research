@@ -11924,9 +11924,9 @@
     },
     "pyproject.toml": {
       "concepts": [],
-      "git_blob": "0b99b8c515efdfc7e770443c8fd9a051949a2e98",
+      "git_blob": "3db8e3b249c73d9fa3e7e14083a09f90d542033c",
       "mode": "100644",
-      "sha256": "a12a0d082b4870b22d955fe64617aad1cc5b150d17400f4c3f48c8ea698acb88"
+      "sha256": "951a7c1b5fbbd7e6075b53e1ca81a20631a31fad2f60e76e5c26e8d9e9845cd0"
     },
     "remora/README.md": {
       "concepts": [],
@@ -19801,9 +19801,9 @@
     },
     "tests/test_ci_dependency_pinning.py": {
       "concepts": [],
-      "git_blob": "7a0aaa34447398f43d5eccc73fe1e9f7cfd9e5a1",
+      "git_blob": "aa22ce58403d62c31640e2c4ec92aa98e99cdc27",
       "mode": "100644",
-      "sha256": "3f4397293928d13209810817bf70da86ef660ac4a2923cf61837e55d193a440a"
+      "sha256": "032ccf077d3b03bebdf7e1356b3e2f9a90ecb2b7bab60b57f5b197a2710713a3"
     },
     "tests/test_citation_existence.py": {
       "concepts": [],
@@ -24367,7 +24367,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "dc925443bc54f7d8be9fd808a09f682f435f316dcac006c73c6a9fe6be4ac5bf",
+  "register_sha256": "bab59d999d90d6001b1f58af35eb60a4edb68f3cfcd78e84c329a527944aaff4",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null
