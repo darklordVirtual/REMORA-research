@@ -21,6 +21,9 @@
     "wrangler": "^4.163.0"
   },
   "overrides": {
-    "sharp": "0.35.5"
+    "sharp": "0.35.5",
+    "miniflare": {
+      "ws": "8.23.1"
+    }
   }
 }

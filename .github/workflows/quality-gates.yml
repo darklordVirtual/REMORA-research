@@ -34,7 +34,10 @@ jobs:
     # package coverage floors, then was cancelled during documentation gates
     # at the job limit (run 39338734083). Leave room for setup, the Postgres
     # coverage pass and downstream gates after the main suite.
-    timeout-minutes: 45
+    # 60, not 45 (2026-12-02): promotion #1260 was cancelled at 45 minutes in
+    # the documentation gates (run 46870951933); its rerun passed in 41:40
+    # with about 14,600 tests.
+    timeout-minutes: 60
 
     # Real Postgres alongside the coverage run (2026-08-26, external review):
     # the Postgres adapters in enforcement/gate.py and enforcement/outbox.py
