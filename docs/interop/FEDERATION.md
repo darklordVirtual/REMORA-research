@@ -577,9 +577,9 @@ Two projects test REMORA from outside:
   its `agentic-datacenter-remora` binding, at the commit in that repository's
   `REMORA_PIN` or, in REMORA's participant workflow
   (`.github/workflows/agentic-datacenter.yml`), at the commit under test. It is
-  one enrolled system among several and gets no different treatment, but
-  REMORA's maintainer owns and co-authors Agentic-Datacenter
-  (`relation: benchmark_authors`): its results are cross-project simulation
+  one enrolled system among several and gets no different treatment. REMORA's
+  maintainer owns and co-authors Agentic-Datacenter
+  (`relation: benchmark_authors`), so its results are cross-project simulation
   evidence, not independent validation.
 - **AACP** binds its control catalog to REMORA under
   `controls/bindings/remora-<commit>/` and records probe results there.
@@ -598,11 +598,11 @@ property is `UNTESTED` or `NOT_ESTABLISHED`. AACP's review of it
 the reviewer, so it is not independent. It is not a REMORA claim.
 
 Neither project's result is a REMORA claim. A result card or an AACP report
-about REMORA enters REMORA only as an `external-evidence-ref-v1` record or,
-for Agentic-Datacenter's cards, as the generated snapshot
+about REMORA enters REMORA only as an `external-evidence-ref-v1` record. For
+Agentic-Datacenter's cards it enters as the generated snapshot
 `artifacts/external/agentic_datacenter/remora_results.json` behind the README
-row, with its native claim and vocabulary, and moves no row of the claim or
-capability registers here. A weakness either project finds is recorded in
+row. Either keeps its native claim and vocabulary and moves no row of the claim
+or capability registers here. A weakness either project finds is recorded in
 `NEGATIVE_RESULTS.md` and an issue. Agentic-Datacenter's F-001 (AD-11) and the
 AD-23 finding are so far recorded only in `CHANGELOG.md`.
 
