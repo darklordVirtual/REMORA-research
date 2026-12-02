@@ -109,6 +109,9 @@
     "@emnapi/runtime": "1.11.3",
     "@emnapi/wasi-threads": "1.2.3",
     "sharp": "0.35.5",
-    "minimatch@^10": "^11.0.5"
+    "minimatch@^10": "^11.0.10",
+    "miniflare": {
+      "ws": "8.23.1"
+    }
   }
 }
