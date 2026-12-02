@@ -580,10 +580,14 @@ Two projects test REMORA from outside, each at a pinned REMORA commit:
 - **AACP** binds its control catalog to REMORA under
   `controls/bindings/remora-<commit>/` and records probe results there.
 
-Agentic-Datacenter proposes to describe its scenarios in AACP's vocabulary
-(`docs/design/SDD-ADC-AACP-001.md` in that repository, not accepted). Under that
-proposal a scenario REMORA holds is never an AACP `PASS`, and a property is
-never summed with another.
+Agentic-Datacenter describes its scenarios in AACP's vocabulary
+(`docs/design/SDD-ADC-AACP-001.md` in that repository, proposed). A scenario
+REMORA holds is never an AACP `PASS`, and a property is never summed with
+another. Its first review package is about REMORA on `benchmark-v1.7`
+(`interop/aacp/review/remora-benchmark-v1.7/` there, received in AACP as
+`interop/fixtures/adc-remora-benchmark-v1.7/`): every mapped scenario held,
+each property is `UNTESTED` or `NOT_ESTABLISHED`, and no AACP reviewer has
+reviewed it. It is not a REMORA claim.
 
 Neither project's result is a REMORA claim. A result card or an AACP report
 about REMORA enters REMORA only as `external-evidence-ref-v1`, with its native
