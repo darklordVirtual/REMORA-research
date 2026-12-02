@@ -112,12 +112,18 @@ jobs:
           uv sync --frozen
           echo "stable track: $version ($(git rev-parse HEAD)), the version of the season that is open"
       - name: REMORA of this commit, in place of the commit ADC pins
+        # ADC's remora_governed gate refuses to start unless the installed REMORA commit is
+        # the pin it is given. It is given this commit through ADC_REMORA_PIN, a file in the
+        # runner's temp folder: ADC's own REMORA_PIN and uv.lock are not changed. Installing
+        # from git records the commit in direct_url.json, so bundles name the commit tested.
         working-directory: adc
         run: |
           uv sync --frozen --group remora
           # hash-exempt: the REMORA commit under test, over ADC's frozen environment, whose uv.lock already hashes REMORA's dependencies; --no-deps resolves nothing else
-          uv pip install --no-deps "../gate"
-          uv run python -c "import remora, sys; print('REMORA from', remora.__file__)"
+          uv pip install --no-deps "remora-assurance @ git+file://$GITHUB_WORKSPACE/gate@$GITHUB_SHA"
+          printf 'commit: %s\n' "$GITHUB_SHA" > "$RUNNER_TEMP/REMORA_PIN"
+          echo "ADC_REMORA_PIN=$RUNNER_TEMP/REMORA_PIN" >> "$GITHUB_ENV"
+          uv run python -c "import os, sys; from agentic_datacenter_remora.binding import installed_commit as c; sys.exit(c() != os.environ['GITHUB_SHA'])"
           echo "REMORA under test: $GITHUB_SHA (ADC pins $(grep -m1 '^commit:' REMORA_PIN | awk '{print $2}'))"
       - name: How your gate is reached, worked out from ADC_GATE
         env:

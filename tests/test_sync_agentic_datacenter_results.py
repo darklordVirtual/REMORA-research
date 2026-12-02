@@ -5,11 +5,16 @@ from __future__ import annotations
 
 import hashlib
 import importlib.util
+import io
 import json
+import urllib.error
 from pathlib import Path
 from typing import Any
 
 import pytest
+
+# Asserts on README.md and artifacts/external/agentic_datacenter/remora_results.json.
+pytestmark = pytest.mark.docgate
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -46,8 +51,9 @@ PAGE = """| **Status** | **PASS** (ADR 0050) |
 class ADC:
     """ADC as GitHub serves it: one commit of main, REMORA's entry, a card, and seals."""
 
-    def __init__(self, seal: dict[str, Any] | None = None, digest: str | None = None) -> None:
-        self.seal, self.digest = seal, digest
+    def __init__(self, seal: dict[str, Any] | None = None, digest: str | None = None,
+                 registry_error: int = 404, cards: int = 1) -> None:
+        self.seal, self.digest, self.registry_error, self.cards = seal, digest, registry_error, cards
         self.asked: list[str] = []
 
     def __call__(self, url: str) -> bytes:
@@ -62,7 +68,10 @@ class ADC:
                      "results": [{"card": "results/remora/benchmark-v1.7-statements-only/result_card.json",
                                   "agentic_datacenter": "benchmark-v1.7", "kind": "attested",
                                   "made": "2026-11-29", "run": "https://x/runs/1",
-                                  "version": "b" * 40}]}
+                                  "version": "b" * 40},
+                                 {"card": "results/remora/benchmark-v1.9/result_card.json",
+                                  "agentic_datacenter": "benchmark-v1.9", "kind": "attested",
+                                  "made": "2026-12-01", "run": "", "version": "c" * 40}][: self.cards]}
             return yaml.safe_dump(entry).encode()
         if url.endswith("result_card.json"):
             return CARD
@@ -71,12 +80,15 @@ class ADC:
             return json.dumps({"files": {"result_card.json": digest}}).encode()
         if url.endswith(".md"):
             return PAGE.encode()
-        if "/contents/seals/remora" in url:
+        if url.endswith("/branches/weekly-registry") or "/contents/seals/remora" in url:
             if self.seal is None:
-                raise OSError("404")
+                raise urllib.error.HTTPError(url, self.registry_error, "x", {}, io.BytesIO())  # type: ignore[arg-type]
+            if url.endswith("/branches/weekly-registry"):
+                return json.dumps({"commit": {"sha": "d" * 40}}).encode()
+            assert url.endswith("?ref=" + "d" * 40), "the listing is read at one registry commit"
             return json.dumps([{"name": "2026-W49.json"}, {"name": "2026-W50.json"},
                                {"name": "latest.svg"}]).encode()
-        if url.endswith("seals/remora/2026-W50.json"):
+        if url.endswith("d" * 40 + "/seals/remora/2026-W50.json"):
             return json.dumps(self.seal).encode()
         raise AssertionError(url)
 
@@ -121,6 +133,36 @@ def test_the_newest_seal_is_shown_with_its_badge() -> None:
     text = sync.splice(README, snapshot)
     assert "seals/remora/latest-badge.svg" in text.splitlines()[0]
     assert "Weekly seal 2026-W50: GREEN, 6 of 6 runs passed." in text
+
+
+@pytest.mark.parametrize("code", [403, 500])
+def test_a_registry_that_cannot_be_read_never_removes_a_seal(code: int) -> None:
+    with pytest.raises(sync.SyncError, match=f"HTTP {code}"):
+        sync.fetch(ADC(registry_error=code))
+
+
+@pytest.mark.parametrize(("value", "shown"), [(0.0, "0%"), (0.004, "<1%"), (0.0049, "<1%"),
+                                              (0.1226, "12%"), (0.996, ">99%"), (1.0, "100%")])
+def test_a_share_never_rounds_to_a_better_bound(value: float, shown: str) -> None:
+    assert sync._pct(value) == shown
+
+
+def test_results_of_two_versions_are_told_apart() -> None:
+    row = sync.render_row(sync.fetch(ADC(cards=2)))
+    assert "`benchmark-v1.7 / benchmark-v1.9`" in row
+    assert "statements only benchmark-v1.7 (PASS" in row and "[statements only benchmark-v1.9](" in row
+
+
+def test_a_page_without_a_status_or_a_card_without_its_figures_is_refused(monkeypatch) -> None:
+    with pytest.raises(sync.SyncError, match="no status"):
+        sync._status("| **Status** | pending |")
+    with pytest.raises(sync.SyncError, match="lacks"):
+        sync._figures({"results": [{"gate": "g", "agent": sync.AGENT}]}, "g")
+
+
+def test_an_entry_that_is_not_remoras_or_lists_nothing_is_refused() -> None:
+    with pytest.raises(sync.SyncError, match="lists no results"):
+        sync.fetch(ADC(cards=0))
 
 
 def test_an_unknown_seal_status_is_refused() -> None:

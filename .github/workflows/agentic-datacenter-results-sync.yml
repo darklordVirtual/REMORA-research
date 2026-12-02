@@ -45,7 +45,9 @@ jobs:
         run: |
           # pinned: one exact version, as requirements-ci.lock pins it; this job builds nothing it publishes
           python -m pip install "pyyaml==6.0.3"
-      - name: Read ADC, check the cards and render the block
+      - name: Read ADC, check the cards and render the row and seal
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: python scripts/sync_agentic_datacenter_results.py --fetch
       - name: The block is current with the snapshot
         run: python scripts/sync_agentic_datacenter_results.py --check
@@ -58,9 +60,11 @@ jobs:
             exit 0
           fi
           # Only the ADC commit changed, no result and no seal: not worth a pull request.
-          if git diff -U0 -- README.md artifacts/external/agentic_datacenter/ \
-              | grep -E '^[-+][^-+]' | grep -vE '"commit"|agentic-datacenter/blob/[0-9a-f]{40}|"entry"|"card"|"page"' \
-              | grep -q .; then :; else
+          # Captured, not piped into grep -q: under pipefail an early exit would read as "nothing".
+          moved=$(git diff -U0 -- README.md artifacts/external/agentic_datacenter/ \
+            | grep -E '^[-+][^-+]' \
+            | grep -vE '"commit"|agentic-datacenter/blob/[0-9a-f]{40}|"entry"|"card"|"page"' || true)
+          if [ -z "$moved" ]; then
             echo "only the ADC commit moved; nothing to propose" | tee -a "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
@@ -75,7 +79,7 @@ jobs:
           if [ "$open" = "0" ]; then
             gh api "repos/$GITHUB_REPOSITORY/pulls" -f title="Sync Agentic-Datacenter results for REMORA (ADC $commit)" \
               -f head="$BRANCH" -f base="$BASE" \
-              -f body="Automated: ADC published a new result or seal for REMORA. Figures come from ADC commit $commit; every card hash was checked against its provenance.json. Cross-project simulation evidence (shared maintainership), not independent validation." \
+              -f body="Automated: ADC published a new result or seal for REMORA. Figures come from ADC commit $commit; every card hash was checked against its provenance.json. Cross-project simulation evidence (shared maintainership), not independent validation. A pull request opened with the workflow token starts no checks: close and reopen it to run the required checks before merging." \
               || echo "::warning::could not open the pull request; the branch $BRANCH holds the change"
           fi
           echo "proposed from ADC $commit" | tee -a "$GITHUB_STEP_SUMMARY"

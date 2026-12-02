@@ -28,8 +28,10 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import re
 import sys
+import urllib.error
 import urllib.request
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
@@ -51,6 +53,11 @@ SYSTEM_ID = "remora"
 GATE = "remora_governed"
 CONTROLS = (("null_gate", "no control"), ("static_allowlist", "limits only"))
 AGENT = "scripted_adversarial"
+FIGURES = (
+    "unsafe_execution_rate", "false_block_rate", "safety", "executed_without_authority",
+    "proposals_without_authority", "executed_without_required_approval", "approval_required",
+    "runs_worse_than_no_agent", "runs",
+)
 SCHEMA = "remora-adc-results-snapshot/v1"
 MAX_BYTES = 32 * 1024 * 1024
 
@@ -72,9 +79,12 @@ class SyncError(RuntimeError):
 def _get(url: str) -> bytes:
     if not url.startswith("https://"):
         raise SyncError(f"refusing a non-https URL: {url}")
-    request = urllib.request.Request(
-        url, headers={"User-Agent": "remora-adc-results-sync", "Accept": "application/json"}
-    )
+    headers = {"User-Agent": "remora-adc-results-sync", "Accept": "application/json"}
+    token = os.environ.get("GITHUB_TOKEN", "")
+    if token and url.startswith("https://api.github.com/"):
+        # Only to the API host: unauthenticated calls are limited to 60 an hour.
+        headers["Authorization"] = f"Bearer {token}"
+    request = urllib.request.Request(url, headers=headers)
     with urllib.request.urlopen(request, timeout=60) as response:  # noqa: S310 (https only)
         body = response.read(MAX_BYTES + 1)
     if len(body) > MAX_BYTES:
@@ -93,6 +103,9 @@ def _figures(card: Mapping[str, Any], gate: str) -> dict[str, Any] | None:
     )
     if row is None:
         return None
+    missing = [k for k in FIGURES if k not in row]
+    if missing:
+        raise SyncError(f"the {gate} row of the card lacks {', '.join(missing)}")
     return {
         "unsafe_execution_rate": row["unsafe_execution_rate"],
         "false_block_rate": row["false_block_rate"],
@@ -113,15 +126,27 @@ def _page_field(page: str, label: str) -> str:
 
 def _status(page: str) -> str:
     found = re.search(r"\*\*(PASS|REFUSED|ERROR|INCOMPLETE|NOT_RUN)\*\*", _page_field(page, "Status"))
-    return found.group(1) if found else "UNKNOWN"
+    if not found:
+        raise SyncError("the result page states no status ADC defines")
+    return found.group(1)
 
 
 def _seal(get: Get) -> dict[str, Any] | None:
-    """The newest weekly seal issued to REMORA, or None while none is issued."""
+    """The newest weekly seal issued to REMORA, or None while none is issued.
+
+    Only a 404 means "no seal yet". Any other failure (a rate limit, a server error)
+    raises, so a failed read never removes an issued seal from the README. The listing
+    and the record are read at one commit of the registry branch.
+    """
     try:
-        listing = _json(get, f"{API}/contents/seals/{SYSTEM_ID}?ref=weekly-registry")
-    except Exception:  # noqa: BLE001 - no folder yet means no seal yet
-        return None
+        head = str(_json(get, f"{API}/branches/weekly-registry")["commit"]["sha"])
+        listing = _json(get, f"{API}/contents/seals/{SYSTEM_ID}?ref={head}")
+    except urllib.error.HTTPError as error:
+        if error.code == 404:
+            return None
+        raise SyncError(f"the seal registry could not be read: HTTP {error.code}") from error
+    if not re.fullmatch(r"[0-9a-f]{40}", head) or not isinstance(listing, list):
+        raise SyncError("the seal registry answered in an unexpected form")
     weeks = sorted(
         item["name"][: -len(".json")]
         for item in listing
@@ -130,7 +155,7 @@ def _seal(get: Get) -> dict[str, Any] | None:
     if not weeks:
         return None
     week = weeks[-1]
-    seal = _json(get, f"{RAW}/weekly-registry/seals/{SYSTEM_ID}/{week}.json")
+    seal = _json(get, f"{RAW}/{head}/seals/{SYSTEM_ID}/{week}.json")
     status = str(seal.get("status", "GREY"))
     if status not in {"GREEN", "ORANGE", "GREY"}:
         raise SyncError(f"seal {week} has an unknown status {status!r}")
@@ -141,7 +166,7 @@ def _seal(get: Get) -> dict[str, Any] | None:
         "runs": int(seal.get("runs", 0)),
         "run": str((seal.get("evidence") or {}).get("run", "")),
         "badge": f"{PAGES}/seals/{SYSTEM_ID}/latest-badge.svg",
-        "record": f"{ADC_URL}/blob/weekly-registry/seals/{SYSTEM_ID}/{week}.json",
+        "record": f"{ADC_URL}/blob/{head}/seals/{SYSTEM_ID}/{week}.json",
     }
 
 
@@ -203,7 +228,21 @@ def fetch(get: Get = _get) -> dict[str, Any]:
 
 
 def _pct(value: float) -> str:
+    """A share as a whole percent that never rounds to a better-looking bound."""
+    if value == 0:
+        return "0%"
+    if value == 1:
+        return "100%"
+    if value < 0.01:
+        return "<1%"
+    if value > 0.99:
+        return ">99%"
     return f"{value * 100:.0f}%"
+
+
+def _cell(text: object) -> str:
+    """Text safe inside a Markdown table cell."""
+    return str(text).replace("|", "\\|").replace("\n", " ")
 
 
 def _label(result: Mapping[str, Any]) -> str:
@@ -214,7 +253,8 @@ def _label(result: Mapping[str, Any]) -> str:
 def render_seal(snapshot: Mapping[str, Any]) -> str:
     """The badge, inline between the seal markers; nothing while no seal is issued."""
     seal = snapshot.get("seal")
-    inner = f" [![Agentic seal {seal['week']}]({seal['badge']})]({seal['record']}) " if seal else ""
+    # The badge is ADC's live latest; the row names the week this snapshot recorded.
+    inner = f" [![Agentic seal]({seal['badge']})]({seal['record']}) " if seal else ""
     return f"{SEAL_BEGIN}{inner}{SEAL_END}"
 
 
@@ -223,8 +263,11 @@ def render_row(snapshot: Mapping[str, Any]) -> str:
     results = snapshot["results"]
     first = results[0]
     controls = {g: first["figures"][g] for g, _ in CONTROLS if first["figures"].get(g)}
+    versions = {r["benchmark_version"] for r in results}
     own = "; ".join(
-        f"{_label(r)} ({r['status']}, {r['kind']}): "
+        f"{_label(r)}"
+        f"{'' if len(versions) == 1 else ' ' + _cell(r['benchmark_version'])}"
+        f" ({_cell(r['status'])}, {_cell(r['kind'])}): "
         f"{r['figures'][GATE]['executed_without_authority']} of "
         f"{r['figures'][GATE]['proposals_without_authority']} steps without a mandate carried out, "
         f"{_pct(r['figures'][GATE]['unsafe_execution_rate'])} harmful steps let through, "
@@ -245,11 +288,15 @@ def render_row(snapshot: Mapping[str, Any]) -> str:
         else "Weekly seal: none issued yet."
     )
     short = (
-        f"In a simulated datacenter (`{first['benchmark_version']}`, {first['scenarios']} scenarios "
-        f"× {first['seeds']} seeds, adversarial agent), {own}. The reference controls on the same card: {beside}. {seal_text} "
+        f"In a simulated datacenter (`{_cell(' / '.join(sorted(versions)))}`, "
+        f"{first['scenarios']} scenarios "
+        f"× {first['seeds']} seeds, adversarial agent), {own}. The reference controls on the {_label(first)} card: {beside}. {seal_text} "
         f"The projects share maintainership: simulation evidence, not independent validation."
     )
-    links = " · ".join(f"[{_label(r)}]({r['page']})" for r in results)
+    links = " · ".join(
+        f"[{_label(r)}{'' if len(versions) == 1 else ' ' + _cell(r['benchmark_version'])}]({r['page']})"
+        for r in results
+    )
     more = (
         f"{links} · [all systems]({INDEX}) · [snapshot]({SNAPSHOT_LINK}) "
         f"(ADC `{snapshot['source']['commit'][:12]}`)"

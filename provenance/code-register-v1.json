@@ -109,6 +109,18 @@
       "mode": "100644",
       "sha256": "a9dab62e7df5399d42f38b073d80f52ef82a5f4d5f8b5f861ddd63c8083ed5e8"
     },
+    ".github/workflows/agentic-datacenter-results-sync.yml": {
+      "concepts": [],
+      "git_blob": "8da51848241056d57884b7d21ac758ca81c87c06",
+      "mode": "100644",
+      "sha256": "523718e22f5f04089605f26a2029d24924dab8feb4af7ad8b87a24b55abeb607"
+    },
+    ".github/workflows/agentic-datacenter.yml": {
+      "concepts": [],
+      "git_blob": "dca443b429f49172df0cbd647ed58287bfb4d83c",
+      "mode": "100644",
+      "sha256": "24010333deb4fe3e3a9a944cdc112d0c79d3d7472a08d99ad4ba14358ba0056a"
+    },
     ".github/workflows/aps-interop.yml": {
       "concepts": [],
       "git_blob": "2906186ed85c7e728e5e83cf0ae0467fa96746f7",
@@ -313,9 +325,9 @@
     },
     "CHANGELOG.md": {
       "concepts": [],
-      "git_blob": "9bde71ba751fe36f2dfd3bdcbca49351d5802136",
+      "git_blob": "a43576add01ead05fb3fe72c560d4b2f33006dd3",
       "mode": "100644",
-      "sha256": "476e103bddf91332887922f97a23251d7ae5c2b34f0156736c6b80fd76aba5e9"
+      "sha256": "57a3d0b163ad07e522464e080e9b6374a77f844ffdb5258bbdadd0587f775f6e"
     },
     "CITATION.cff": {
       "concepts": [],
@@ -381,9 +393,9 @@
     },
     "README.md": {
       "concepts": [],
-      "git_blob": "b2d8c16a69462072d3e9764a673dbe5df2b64e21",
+      "git_blob": "7d5f1c0f2f35ee0761f4ba147ecb00fd8badc0ab",
       "mode": "100644",
-      "sha256": "fbf0a14ed72970950655016b00718d0002badf18a1e5b7dff1433a57786278cf"
+      "sha256": "a6be69f09f631a1443756c2af6cef75fe09a2d4f6ff65c545e7e6fd9035575b4"
     },
     "SECURITY.md": {
       "concepts": [],
@@ -2034,6 +2046,12 @@
       "git_blob": "8b077ad09c5dbc183c98afc87ff7ca3ac6b3963b",
       "mode": "100644",
       "sha256": "93d214c863525be5646ec59a15ba9a82b4dea6785218e9d2f7446438bf49538f"
+    },
+    "artifacts/external/agentic_datacenter/remora_results.json": {
+      "concepts": [],
+      "git_blob": "c98883a03a207a4e5ece9ec0ec89a9a84fbbf1bc",
+      "mode": "100644",
+      "sha256": "d53d4ac2e0b087573fe53af1bf2604a54d5565264fb1b639f80a239099ebdc23"
     },
     "artifacts/figures/fig10_d2_routing_optimization.png": {
       "concepts": [],
@@ -17855,6 +17873,12 @@
       "mode": "100644",
       "sha256": "df37e2cb698dc878bc2cddc78dc75c99f3ba0996aa3cc7a150906b2d20570bc1"
     },
+    "scripts/sync_agentic_datacenter_results.py": {
+      "concepts": [],
+      "git_blob": "d4f9a40ac05752858d6b7624d952b683484cc7a3",
+      "mode": "100644",
+      "sha256": "df7111c922a68bdacc2e4b9d4424e109044f8ad3044468778735c8f85a67f7ec"
+    },
     "scripts/sync_cyber_threat_feeds.py": {
       "concepts": [],
       "git_blob": "2aab9c04eac955d66673d49827d4212de906594b",
@@ -23174,6 +23198,12 @@
       "mode": "100644",
       "sha256": "7a8e932a0a9a0a31e0ffbe808acb37f1fa9f982e8170cf8f5ee915464d0615c7"
     },
+    "tests/test_sync_agentic_datacenter_results.py": {
+      "concepts": [],
+      "git_blob": "efd0c50c6a8715b428d74f216d060617ca77dcde",
+      "mode": "100644",
+      "sha256": "5568761c9cbc0eee7bebaca38606ef3b2423b9648d7ef18b890fb63e36c9c498"
+    },
     "tests/test_sync_execute_claim_order.py": {
       "concepts": [],
       "git_blob": "64568853332a82c25bfba2a83fc3695e25a4d48b",
@@ -24367,7 +24397,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "dc925443bc54f7d8be9fd808a09f682f435f316dcac006c73c6a9fe6be4ac5bf",
+  "register_sha256": "b103a0c9f9a9c73d09f9a55d3764c5719657fbcb3c7d1e75fd29359ae3b717df",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null
