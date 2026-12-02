@@ -585,8 +585,8 @@ Two projects test REMORA from outside:
   `controls/bindings/remora-<commit>/` and records probe results there.
 
 Agentic-Datacenter describes its scenarios in AACP's vocabulary
-(`docs/design/SDD-ADC-AACP-001.md`, proposed in Agentic-Datacenter PR #173
-and not yet on its main branch). A scenario
+(`docs/design/SDD-ADC-AACP-001.md` in that repository, proposed; its phases
+under ADR 0063 and 0064 there are accepted). A scenario
 REMORA holds is never an AACP `PASS`, and a property is never summed with
 another. Its first review package is about REMORA on `benchmark-v1.7`
 (`interop/aacp/review/remora-benchmark-v1.7/` there, received in AACP as
