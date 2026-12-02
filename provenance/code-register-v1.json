@@ -11708,9 +11708,9 @@
     },
     "paper/remora_paper.pdf": {
       "concepts": [],
-      "git_blob": "e3aca79082489d67a0e9a5483c7b2529a0ed7af6",
+      "git_blob": "07e26fcda56d35e34012e124ce69f51206e9e761",
       "mode": "100644",
-      "sha256": "3ae62de3c01122e69f13b369f369cbec82b7d8e18d32947d4db833dab72b657b"
+      "sha256": "2a539bb9368550e3e97dcba85b4e00c6712caafc0330310103f7ba15e0a20ddb"
     },
     "paper/remora_paper.tex": {
       "concepts": [],
@@ -24415,7 +24415,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "431c06dd51dbd0b33cff9b282d20d68b2d2964073d06f81531c7368a25bb3007",
+  "register_sha256": "d47fb8dec92c91b04426b0b29e8e9166359cb98f6fb5584953f2dae32bcb8121",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null
