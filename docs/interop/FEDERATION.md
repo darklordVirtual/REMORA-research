@@ -586,8 +586,10 @@ REMORA holds is never an AACP `PASS`, and a property is never summed with
 another. Its first review package is about REMORA on `benchmark-v1.7`
 (`interop/aacp/review/remora-benchmark-v1.7/` there, received in AACP as
 `interop/fixtures/adc-remora-benchmark-v1.7/`): every mapped scenario held,
-each property is `UNTESTED` or `NOT_ESTABLISHED`, and no AACP reviewer has
-reviewed it. It is not a REMORA claim.
+each property is `UNTESTED` or `NOT_ESTABLISHED`. AACP's review of it
+(`interop/reviews/adc-remora-benchmark-v1.7.review.json` there) is
+`CONSISTENT` and `AUTHOR_RUN`: one maintainer owns REMORA, the producer and
+the reviewer, so it is not independent. It is not a REMORA claim.
 
 Neither project's result is a REMORA claim. A result card or an AACP report
 about REMORA enters REMORA only as `external-evidence-ref-v1`, with its native
