@@ -4655,9 +4655,9 @@
     },
     "artifacts/replication-pack/replication_pack_v1.json": {
       "concepts": [],
-      "git_blob": "7699e636df24d810c92a1532d0c47edb0d0fae56",
+      "git_blob": "527b92add91d17511ea25f41dbbe9b069b93431b",
       "mode": "100644",
-      "sha256": "49c7c9eafa3ce4c38a1d58cadfd1226c9e892b3a8e33c55a3dfb12933a822af6"
+      "sha256": "04a5444af9c1ee2a3d73b159e22b2752ad60e7ceab7bb2dda055cc8877cad48a"
     },
     "artifacts/reproduce.sh": {
       "concepts": [],
@@ -10118,15 +10118,15 @@
     },
     "frontend/package-lock.json": {
       "concepts": [],
-      "git_blob": "a22f70088c3c3c9530f248ebf595076509a4196f",
+      "git_blob": "65779b80370d24864dd272d91f64cf0645822b30",
       "mode": "100644",
-      "sha256": "4cf93ac9b151367a04e03780aed04698106a30bdd3a38e27d6f484b5163b6d49"
+      "sha256": "757174e2b7544e7ee194e236741017d4f74084eeb3abeded0d9d75816c49b48c"
     },
     "frontend/package.json": {
       "concepts": [],
-      "git_blob": "e937a6bda83346070c2273f96895865ce078d4b7",
+      "git_blob": "fc0c44d65b7d5c69c6925a12aaf918cd057866d1",
       "mode": "100644",
-      "sha256": "6b1a040dba3b26515a6e36bacd94ee6e963dfc93ea715dd80ff078b147e32ca2"
+      "sha256": "e64e00652a4ba9005162f70d5edda50f2f714fb6145e38acb1a9ccfb9554c7fe"
     },
     "frontend/pilot.html": {
       "concepts": [],
@@ -15291,9 +15291,9 @@
     },
     "requirements-lock.txt": {
       "concepts": [],
-      "git_blob": "0da0b626c19d152b2bdad2503407f6b620c99314",
+      "git_blob": "c8007b7ff8c422b8b97e2714d33589e08debe2bf",
       "mode": "100644",
-      "sha256": "0ca8f6eef8a9c5c37cd22d99817324605b0b546189b1230cdeec19e7db711285"
+      "sha256": "0be278e80ab9ebf0e176a2da586fce6dbfa707e523a414b60e3847099fd8126c"
     },
     "requirements-mutation.in": {
       "concepts": [],
@@ -23965,15 +23965,15 @@
     },
     "workers/agent-control/package-lock.json": {
       "concepts": [],
-      "git_blob": "147b4bf9f7ccd3ce746c5daa00a9313d945b0162",
+      "git_blob": "0ceb360ef9e6028981bc4fbd15e40b9aff5e5b96",
       "mode": "100644",
-      "sha256": "2a71502e3b288634103bd22a468639ce5cf4d0955e079cc86339d410c3c5ea6f"
+      "sha256": "e837511ef260edd8751e7880ee8c2091bd47efc5fa1da8bfb2b9485cbe2806be"
     },
     "workers/agent-control/package.json": {
       "concepts": [],
-      "git_blob": "5aac2706b7543272d97dc2daa093b00773c521f3",
+      "git_blob": "0de76740e63dab5fdeed2a09df829fd38a24ade8",
       "mode": "100644",
-      "sha256": "f6dd59145634e462ed7066a4e67aec6436259f0b08911c461404e4914d1cc121"
+      "sha256": "2a8032c94ddc1a3d92e30f8cd1e7d68153ad2eb8b9eccc45e03f24da3f34d19b"
     },
     "workers/agent-control/schema.sql": {
       "concepts": [],
@@ -24091,15 +24091,15 @@
     },
     "workers/aromer/package-lock.json": {
       "concepts": [],
-      "git_blob": "0a59415009ea1eda8190e2024fce4efae58658fe",
+      "git_blob": "ab154a33c3f64781f95f5a12ff3d74d8709df5f7",
       "mode": "100644",
-      "sha256": "586e577105117082de51054152b25ddfb295a0f50fbb2970c8b8da4db4d28168"
+      "sha256": "95d791723c7ab444d48a0230cad124ca87a669a722d67ae7c1538e753fa60e58"
     },
     "workers/aromer/package.json": {
       "concepts": [],
-      "git_blob": "c7589fb096b1eff3edc4418364bbf2365e525619",
+      "git_blob": "ad96372f89726dfb4b2e5a988c1e5afe3a099f88",
       "mode": "100644",
-      "sha256": "2e1026f271e633a029a0c7a12cc0cf6434818f570ced56c12832fe0476fd49b4"
+      "sha256": "fcd9c2008a01883a271cf96667d1a77234dc92f4ae9ff04f893a90d1a0b1df23"
     },
     "workers/aromer/src/index.ts": {
       "concepts": [],
@@ -24139,15 +24139,15 @@
     },
     "workers/law-search/package-lock.json": {
       "concepts": [],
-      "git_blob": "9cdfd5452f918fad397a72f9de2d999e18033213",
+      "git_blob": "554eaf1f9184c75f854b9ebcacef9f592bf61d85",
       "mode": "100644",
-      "sha256": "9664a0a8af899e65f93d3e6cf7cd5b210cf92ed5827fa2f5619e54d125731acd"
+      "sha256": "c51f0463aeee6803a7e5887b690b1b908e4075a06fdd233e4a131d8e8d3ce410"
     },
     "workers/law-search/package.json": {
       "concepts": [],
-      "git_blob": "83828658010652c08d2fb04b2b4454ca077b3ca6",
+      "git_blob": "17682240915499edf991fbf2ea41d68d71f42fe2",
       "mode": "100644",
-      "sha256": "7e87ad8f9a2a3879317831cdcd4fd3acaeb21c4a5ba15bd77dfea854de29b597"
+      "sha256": "ec184afadfae1a48c9c4c24ba9a7a7733fca803e9b7f9a05873e9089bd97b971"
     },
     "workers/law-search/src/index.ts": {
       "concepts": [],
@@ -24175,15 +24175,15 @@
     },
     "workers/mcp-gateway/package-lock.json": {
       "concepts": [],
-      "git_blob": "c72992c46c310b216d0959710f06490c906464c8",
+      "git_blob": "3d5b34f61b7f9baf952a39e2e411c143616ac366",
       "mode": "100644",
-      "sha256": "373a47e3285e0c13ac831eea8c7497b8b98e36351a1d4ec53b1374e4c5620691"
+      "sha256": "89bee01e6cab553e4af6e2ac40c40365cad1a99072c4fd6fb8c96377f6e83932"
     },
     "workers/mcp-gateway/package.json": {
       "concepts": [],
-      "git_blob": "cd7d5715c5d3617dddbb995fc7c2d9e634c43daa",
+      "git_blob": "f8d03924a9a51c037a07613c6dad37245c3f552c",
       "mode": "100644",
-      "sha256": "f5f64d4f6a4e920a056de765808eac718290be9606645ca45a8a692138f627e8"
+      "sha256": "5537e601be9bd77fef695bef094f53021d9e88411fe66c1d377068d881645698"
     },
     "workers/mcp-gateway/src/admission.ts": {
       "concepts": [],
@@ -24313,15 +24313,15 @@
     },
     "workers/rag-oracle/package-lock.json": {
       "concepts": [],
-      "git_blob": "f8d98ec743fbe5e569aeacc766b0b9ee309d4eab",
+      "git_blob": "3a31493ed0d531148acb546bd26b6098864fece3",
       "mode": "100644",
-      "sha256": "398a59a34151abcf57942dfa3717cfdbf825feea341cfa930c2748fa7dc7b167"
+      "sha256": "dfb6e5d9cc7b1caace35edb09e8832031ed23a55a6a699853a098e2197a0e583"
     },
     "workers/rag-oracle/package.json": {
       "concepts": [],
-      "git_blob": "297ada88611573b0e8ed4912f1896d2b870b307f",
+      "git_blob": "764aa018304308af9027024ef58324870f04a3f9",
       "mode": "100644",
-      "sha256": "f662ae9d860d8de833b4c21b8dc80db1d9ddafc7a6ee2f1ad256673c2c4ffc97"
+      "sha256": "09c2edee5122cc09bad6e2648846b040b9fe46d47913d71fb25529c75df8bc85"
     },
     "workers/rag-oracle/src/auth.test.ts": {
       "concepts": [],
@@ -24367,7 +24367,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "dc925443bc54f7d8be9fd808a09f682f435f316dcac006c73c6a9fe6be4ac5bf",
+  "register_sha256": "5858dff5a0fcfa2ed5e63aad64e8d5175e5a401ffffe8c3051ba68dde7e44048",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null
