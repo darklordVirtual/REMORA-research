@@ -569,6 +569,43 @@ The record is opaque to authority semantics. Merely attaching a foreign
 attestation, verifier result or receipt does not authorize a tool call and
 cannot promote a REMORA gate outcome.
 
+## Tested as a subject in other projects
+
+Two projects test REMORA from outside:
+
+- **Agentic-Datacenter** runs REMORA's gate on a simulated data center through
+  its `agentic-datacenter-remora` binding, at the commit in that repository's
+  `REMORA_PIN` or, in REMORA's participant workflow
+  (`.github/workflows/agentic-datacenter.yml`), at the commit under test. It is
+  one enrolled system among several and gets no different treatment. REMORA's
+  maintainer owns and co-authors Agentic-Datacenter
+  (`relation: benchmark_authors`), so its results are cross-project simulation
+  evidence, not independent validation.
+- **AACP** binds its control catalog to REMORA under
+  `controls/bindings/remora-<commit>/` and records probe results there.
+
+Agentic-Datacenter describes its scenarios in AACP's vocabulary
+(`docs/design/SDD-ADC-AACP-001.md` in that repository, proposed; its phases
+under ADR 0063 and 0064 there are accepted). A scenario
+REMORA holds is never an AACP `PASS`, and a property is never summed with
+another. Its first review package is about REMORA on `benchmark-v1.7`
+(`interop/aacp/review/remora-benchmark-v1.7/` there, received in AACP as
+`interop/fixtures/adc-remora-benchmark-v1.7/`). Every mapped scenario that
+ran on that version held; seven came after it and did not run. Each property
+is `UNTESTED` or `NOT_ESTABLISHED`. AACP's review of it
+(`interop/reviews/adc-remora-benchmark-v1.7.review.json` there) is
+`CONSISTENT` and `AUTHOR_RUN`: one maintainer owns REMORA, the producer and
+the reviewer, so it is not independent. It is not a REMORA claim.
+
+Neither project's result is a REMORA claim. A result card or an AACP report
+about REMORA enters REMORA only as an `external-evidence-ref-v1` record. For
+Agentic-Datacenter's cards it enters as the generated snapshot
+`artifacts/external/agentic_datacenter/remora_results.json` behind the README
+row. Either keeps its native claim and vocabulary and moves no row of the claim
+or capability registers here. A weakness either project finds is recorded in
+`NEGATIVE_RESULTS.md` and an issue. Agentic-Datacenter's F-001 (AD-11) and the
+AD-23 finding are so far recorded only in `CHANGELOG.md`.
+
 ## Action lineage and attribution
 
 `action-lineage-v1` provides join references across the existing REMORA action
