@@ -243,9 +243,9 @@
     },
     ".github/workflows/quality-gates.yml": {
       "concepts": [],
-      "git_blob": "1dc6081b002eb9610d82ca4d9b84b58099d42eb4",
+      "git_blob": "d949e6fdc6495b92aee544e95f7eede54935427c",
       "mode": "100644",
-      "sha256": "935708a03b6d207a4f772a1be88e39fb482ab82955a8ca5fa24a2eace2092c81"
+      "sha256": "f5f7345ea5cc23b9537aa392800390b16ef40579a1756b59371e42b6839653e4"
     },
     ".github/workflows/release.yml": {
       "concepts": [],
@@ -24415,7 +24415,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "c9c7f25fc433bf87ee1a0a48d89c99f3e1411a0f15b93398e7dee5ae366bee5d",
+  "register_sha256": "3b3ff70b1e7c89d202235aff5b9f7b7944226b58a428760ff33fa74b3170e011",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null
