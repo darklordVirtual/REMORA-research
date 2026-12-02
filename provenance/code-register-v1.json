@@ -8400,9 +8400,9 @@
     },
     "docs/interop/FEDERATION.md": {
       "concepts": [],
-      "git_blob": "16472b14360c9f44226c47a67ed64863bac526f2",
+      "git_blob": "ce5d99279cfd723e828803a0218160eb6c74ae7b",
       "mode": "100644",
-      "sha256": "01faeae513791868e6124b3c2d888acb32a9b575c92dd5a9a093a5cfd6909367"
+      "sha256": "0d9c23027486cf7258ad4f462869db6dc886ceb3660c4875ee32f90908362763"
     },
     "docs/interop/FEDERATION_BRIDGE.md": {
       "concepts": [],
@@ -24415,7 +24415,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "d80d7949f1988c3da95bb66f772657016e4fec7b4e095d16561c4041d6510c75",
+  "register_sha256": "d1209eaa34325bf0fb5cb82f231fc81c2c32c63662bce0d755e48463dc73e78a",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null
