@@ -82,6 +82,6 @@ def test_version_increment_accepts_integers_only(observed):
     kwargs = dict(proposal_id="p", execution_id="e", toolspec_hash="d" * 64,
                   verifier_identity="r")
     assert verify_declared_delta(
-        contract, {"version": observed}, **kwargs).status is EffectStatus.MISMATCH
+        contract, {"id": "1", "version": observed}, **kwargs).status is EffectStatus.MISMATCH
     assert verify_declared_delta(
-        contract, {"version": 6}, **kwargs).status is EffectStatus.VERIFIED
+        contract, {"id": "1", "version": 6}, **kwargs).status is EffectStatus.VERIFIED

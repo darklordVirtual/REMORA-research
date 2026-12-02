@@ -89,6 +89,8 @@ reason_codes:
     meaning: the target object does not exist after execution
   - code: postcondition_target_mismatch
     meaning: the reader returned an object whose target_selector field differs, so the declared target was not observed
+  - code: postcondition_target_unidentified
+    meaning: the reader returned an object that does not carry the target_selector field, so it cannot be shown to be the declared target
   - code: postcondition_version_not_advanced
     meaning: the object exists but its version did not advance as declared
   - code: postcondition_read_timeout

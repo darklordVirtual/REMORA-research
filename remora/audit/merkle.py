@@ -162,6 +162,9 @@ def verify_signed_root(root_hash: str, signature: str, *, key: str,
         ``False`` for an unsupported version or a v2 call without a valid
         ``n_entries`` (never a fallback to another construction).
     """
+    if not isinstance(key, str) or not key.strip():
+        # Anyone can compute an HMAC under the empty key; it proves nothing.
+        return False
     try:
         expected = sign_root(root_hash, key=key, n_entries=n_entries, version=version)
     except ValueError:

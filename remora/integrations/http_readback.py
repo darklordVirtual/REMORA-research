@@ -130,6 +130,17 @@ def verify_http_effect(
             detail=str(exc),
             now=now,
         )
+    if (
+        observed is not None
+        and "url" in contract.target_selector
+        and "url" not in observed
+    ):
+        # The one identity this reader knows first-hand is the URL it fetched.
+        # Carry it so a contract selecting by ``url`` can tell whether the
+        # object read is the declared target; a body that states its own
+        # ``url`` is left as the object reported it. Any other selector field
+        # must come from the body, or the target stays unidentified.
+        observed = {**observed, "url": url}
     return verify_declared_delta(
         contract,
         observed,

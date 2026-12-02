@@ -144,7 +144,10 @@ async def diagnostics() -> JSONResponse:
         "ready": bool(out.get("health", {}).get("status") == "ok"),
         "mode": out.get("policy", {}).get("runtime_mode", "unknown"),
         "assess_total": out.get("metrics", {}).get("assess_total", 0),
-        "chain_valid": bool(out.get("chain", {}).get("chain_valid")),
+        # An empty chain verified nothing; the console must not show it as valid.
+        "chain_valid": bool(out.get("chain", {}).get("chain_valid"))
+        and int(out.get("chain", {}).get("records_checked") or 0) > 0,
+        "chain_records_checked": int(out.get("chain", {}).get("records_checked") or 0),
     }
     out["summary"] = summary
     out["trace"] = {

@@ -173,7 +173,10 @@ def verify_offline(manifest_path: Path, root: Path = ROOT) -> tuple[list[str], l
     if manifest.get("schema") != SCHEMA:
         problems.append(f"schema is {manifest.get('schema')!r}, expected {SCHEMA!r}")
     listed = set()
-    for entry in manifest.get("files", []):
+    if not manifest.get("files"):
+        # Zero files compared is not "every listed file matches" (AUD-VAC).
+        problems.append("manifest lists no file; nothing was verified")
+    for entry in manifest.get("files") or []:
         rel = entry["path"]
         listed.add(rel)
         path = root / rel
@@ -256,9 +259,13 @@ def main(argv: list[str] | None = None) -> int:
         print(f"FAIL: {problem}", file=sys.stderr)
     if problems:
         return 1
-    print(f"{args.manifest}: every listed file matches; the proof commits to the manifest")
+    proof = args.manifest.with_name(args.manifest.name + ".ots")
+    if proof.is_file():
+        print(f"{args.manifest}: every listed file matches; the proof commits to the manifest")
+    else:
+        print(f"{args.manifest}: every listed file matches; no proof was checked "
+              f"({proof.name} is absent), so the time of the stamp is not established")
     if args.network:
-        proof = args.manifest.with_name(args.manifest.name + ".ots")
         return _ots(args.ots_bin, "verify", "-f", str(args.manifest), str(proof))
     return 0
 

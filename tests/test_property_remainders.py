@@ -140,13 +140,13 @@ def readback_server():
         server.shutdown()
 
 
-def _contract():
+def _contract(url: str = "/ok"):
     from remora.governance.effect_verification import PostconditionContract
 
     return PostconditionContract(
         tool_id="send_mail",
         reader="http",
-        target_selector={"url": "/ok"},
+        target_selector={"url": url},
         expected_fields={"state": "sent"},
     )
 
@@ -155,7 +155,7 @@ def _verify(url: str):
     from remora.integrations.http_readback import verify_http_effect
 
     return verify_http_effect(
-        _contract(), url, proposal_id="p1", execution_id="e1", toolspec_hash="t" * 64
+        _contract(url), url, proposal_id="p1", execution_id="e1", toolspec_hash="t" * 64
     )
 
 

@@ -191,8 +191,17 @@ class RemoraAuditChain:
         )
         return dataclasses.replace(envelope, audit=sealed_audit)
 
-    def verify(self) -> tuple[bool, list[str]]:
+    def verify(
+        self, *, expected_head: str | None = None, allow_empty: bool = False
+    ) -> tuple[bool, list[str]]:
         """Verify integrity of the entire chain.
+
+        An empty chain is not a verified one: it fails with ``empty_chain``
+        unless the caller says an empty chain is expected (``allow_empty``).
+        A signature that cannot be checked, because the chain was loaded
+        without its key, is a violation, never a pass. Removing the newest
+        entries leaves a consistent chain; only ``expected_head`` (the hash of
+        the last entry, held outside the chain) makes that visible.
 
         Returns
         -------
@@ -209,6 +218,8 @@ class RemoraAuditChain:
         """
         violations: list[str] = []
         running_hash = GENESIS_HASH
+        if not self._entries and not allow_empty:
+            violations.append("empty_chain: no entry to verify")
 
         for entry in self._entries:
             # Check previous_hash linkage
@@ -243,8 +254,17 @@ class RemoraAuditChain:
                     violations.append(
                         f"[{entry.index}] HMAC signature invalid"
                     )
+            elif entry.signature is not None:
+                violations.append(
+                    f"[{entry.index}] signature_unverifiable: the chain has no key"
+                )
 
             running_hash = entry.hash
+
+        if expected_head is not None and running_hash != expected_head:
+            violations.append(
+                f"head_mismatch: expected {expected_head[:16]}… got {running_hash[:16]}…"
+            )
 
         return len(violations) == 0, violations
 

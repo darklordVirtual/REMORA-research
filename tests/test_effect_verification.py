@@ -48,7 +48,7 @@ def _verify(contract, observed):
 
 
 def test_matching_declared_delta_verifies() -> None:
-    r = _verify(_contract(), {"status": "IN_PROGRESS", "version": 2})
+    r = _verify(_contract(), {"id": "WO-1", "status": "IN_PROGRESS", "version": 2})
     assert r.status is EffectStatus.VERIFIED
     assert r.reason_code == "postcondition_verified"
     assert r.status.is_terminal
@@ -57,7 +57,8 @@ def test_matching_declared_delta_verifies() -> None:
 def test_unrelated_concurrent_change_is_not_a_mismatch() -> None:
     """Another writer touched updated_at. Not this action's problem."""
     r = _verify(_contract(), {
-        "status": "IN_PROGRESS", "updated_at": "later", "assignee": "someone",
+        "id": "WO-1", "status": "IN_PROGRESS", "updated_at": "later",
+        "assignee": "someone",
     })
     assert r.status is EffectStatus.VERIFIED, (
         "checking global unchangedness would drown the signal in noise"
@@ -65,10 +66,20 @@ def test_unrelated_concurrent_change_is_not_a_mismatch() -> None:
 
 
 def test_wrong_declared_value_is_a_mismatch() -> None:
-    r = _verify(_contract(), {"status": "CLOSED"})
+    r = _verify(_contract(), {"id": "WO-1", "status": "CLOSED"})
     assert r.status is EffectStatus.MISMATCH
     assert r.reason_code == "postcondition_field_mismatch"
     assert "CLOSED" in r.detail
+
+
+def test_observation_without_the_selector_field_leaves_the_target_unidentified() -> None:
+    """Expected values on an object that does not say which object it is
+    prove nothing: any unrelated object with those values would verify."""
+    bare = _verify(_contract(), {"status": "IN_PROGRESS"})
+    assert bare.status is EffectStatus.UNOBSERVABLE
+    assert bare.reason_code == "postcondition_target_unidentified"
+    named = _verify(_contract(), {"id": "WO-1", "status": "IN_PROGRESS"})
+    assert named.status is EffectStatus.VERIFIED
 
 
 def test_absent_object_is_unobservable_not_mismatch() -> None:
@@ -84,8 +95,8 @@ def test_version_increment_rule() -> None:
         expected_fields={"version": 3},
         comparison_rules={"version": "version_increment"},
     )
-    assert _verify(contract, {"version": 4}).status is EffectStatus.VERIFIED
-    stale = _verify(contract, {"version": 3})
+    assert _verify(contract, {"id": "WO-1", "version": 4}).status is EffectStatus.VERIFIED
+    stale = _verify(contract, {"id": "WO-1", "version": 3})
     assert stale.status is EffectStatus.MISMATCH
     assert stale.reason_code == "postcondition_version_not_advanced"
 
@@ -98,8 +109,8 @@ def test_hash_rule_compares_content_not_identity() -> None:
         expected_fields={"body": _digest(body)},
         comparison_rules={"body": "hash"},
     )
-    assert _verify(contract, {"body": body}).status is EffectStatus.VERIFIED
-    assert _verify(contract, {"body": {"text": "different"}}).status is (
+    assert _verify(contract, {"id": "WO-1", "body": body}).status is EffectStatus.VERIFIED
+    assert _verify(contract, {"id": "WO-1", "body": {"text": "different"}}).status is (
         EffectStatus.MISMATCH
     )
 
@@ -124,7 +135,7 @@ def test_both_sides_are_hashed_for_independent_recheck() -> None:
     assert matched.expected_sha256 == matched.observed_sha256
 
     # On a mismatch they must differ, or the hashes would not witness it.
-    diverged = _verify(_contract(), {"status": "CLOSED"})
+    diverged = _verify(_contract(), {"id": "WO-1", "status": "CLOSED"})
     assert diverged.expected_sha256 != diverged.observed_sha256
 
 
@@ -163,7 +174,7 @@ def test_every_reason_code_used_is_published() -> None:
     published = {e["code"] for e in contract_file["reason_codes"]}
     used = {
         _verify(_contract(), {"status": "IN_PROGRESS"}).reason_code,
-        _verify(_contract(), {"status": "CLOSED"}).reason_code,
+        _verify(_contract(), {"id": "WO-1", "status": "CLOSED"}).reason_code,
         _verify(_contract(), None).reason_code,
         _verify(_contract(expected_fields={"version": 3},
                           comparison_rules={"version": "version_increment"}),
@@ -193,7 +204,7 @@ def test_empty_expected_fields_never_verifies() -> None:
 
 
 def test_bool_and_int_are_not_interchangeable() -> None:
-    assert _verify(_contract(expected_fields={"flag": True}), {"flag": 1}).status is EffectStatus.MISMATCH
-    assert _verify(_contract(expected_fields={"n": 1}), {"n": True}).status is EffectStatus.MISMATCH
-    assert _verify(_contract(expected_fields={"flag": True}), {"flag": True}).status is EffectStatus.VERIFIED
-    assert _verify(_contract(expected_fields={"n": 1}), {"n": 1}).status is EffectStatus.VERIFIED
+    assert _verify(_contract(expected_fields={"flag": True}), {"id": "WO-1", "flag": 1}).status is EffectStatus.MISMATCH
+    assert _verify(_contract(expected_fields={"n": 1}), {"id": "WO-1", "n": True}).status is EffectStatus.MISMATCH
+    assert _verify(_contract(expected_fields={"flag": True}), {"id": "WO-1", "flag": True}).status is EffectStatus.VERIFIED
+    assert _verify(_contract(expected_fields={"n": 1}), {"id": "WO-1", "n": 1}).status is EffectStatus.VERIFIED

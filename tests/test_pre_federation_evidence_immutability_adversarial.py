@@ -51,7 +51,7 @@ def test_postcondition_contract_cannot_be_rewritten_through_nested_alias():
 
     result = verify_declared_delta(
         contract,
-        {"config": {"mode": "unsafe"}},
+        {"id": "1", "config": {"mode": "unsafe"}},
         proposal_id="p-1",
         execution_id="e-1",
         toolspec_hash="d" * 64,
