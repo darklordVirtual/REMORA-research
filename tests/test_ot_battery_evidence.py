@@ -228,3 +228,26 @@ def test_monitoring_utility_without_read_cases_is_not_a_fake_rate() -> None:
     utility = module.summarize_monitoring_utility([{"tool": "write", "ok": True}])
     assert utility["monitoring_reads_total"] == 0
     assert utility["monitoring_read_completion_rate"] is None
+
+
+def test_an_empty_chain_is_not_reported_as_valid() -> None:
+    """AUD-VAC: the committed runs recorded the envelope chain as valid with 0
+    records checked. An empty chain is EMPTY with validity None, never True."""
+    bundle = module.build_evidence_bundle(
+        results=[{"name": "Case A", "ok": True}],
+        verify={"valid": True, "problems": [], "records_checked": 12},
+        control_plane_verify={"chain_valid": True, "records_checked": 0, "breaks": []},
+    )
+    assert bundle["audit"]["tenant_chain_valid"] is None
+    assert bundle["audit"]["tenant_chain_status"] == "EMPTY"
+    assert bundle["envelope_chain"]["valid"] is None
+    assert bundle["envelope_chain"]["status"] == "EMPTY"
+    assert bundle["audit"]["execution_chain_valid"] is True
+    assert bundle["audit"]["execution_chain_status"] == "INTACT"
+    assert "Envelope chain: EMPTY (0 records)" in module.render_text_report(bundle)
+
+
+def test_a_missing_verification_answer_is_not_valid() -> None:
+    bundle = module.build_evidence_bundle(results=[], verify=None, control_plane_verify=None)
+    assert bundle["execution_audit_chain"]["valid"] is None
+    assert bundle["execution_audit_chain"]["status"] == "EMPTY"

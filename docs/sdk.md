@@ -92,6 +92,13 @@ if plan and plan.type == "human_approval":
     print(plan.required_role, plan.requirements, plan.expires_at)
 ```
 
+`get_review_packet(proposal_id)` returns the basis a human approver
+reads before `approve` or `reject`: the decision and its reasons, the
+intent resolution and scope, and the `dual_control` block when a
+cumulative limit's second tier was passed. REMORA does not retain the raw
+tool arguments, so the packet carries `tool_call_hash` and the deployment
+joins the request body from it; `arguments_available` is always False.
+
 `reject(review_item_id, reason=...)` records a reviewer's refusal
 terminally; the reason is mandatory, because an unexplained refusal
 cannot be reviewed afterwards, and a rejected item can never be approved
@@ -130,6 +137,63 @@ break independent verification. The manifest makes editing **evident**,
 not impossible: a party who rewrites bundle *and* manifest produces a
 self-consistent forgery, which is why the audit chain's own verification
 travels inside the bundle rather than being replaced by it.
+
+## Deciding in-process (embedding REMORA)
+
+A host that drives REMORA in one process (a simulator, a benchmark, a
+shadow comparison) can read the gate's verdict without a server:
+
+```python
+from remora.sdk import PolicyObservation, evaluate_policy, GateVerdict
+
+decision = evaluate_policy(PolicyObservation.minimal(
+    "Raise chilled water supply setpoint by 0.5 C",
+    risk_tier="medium", domain="ot"))
+if decision.verdict is GateVerdict.ALLOW:
+    ...
+```
+
+`evaluate_policy` is the policy decision point as a **pure function** of the
+observation: the engine reads no wall clock and no random source, so the same
+observation always yields the same `GateDecision`. That is what lets an
+embedding host be reproducible. The four-way `GateVerdict` is
+ALLOW / VERIFY / ABSTAIN from the decision, plus DENY, which a host maps from a
+governed refusal with no approvable path (`GateDecision.deny(...)`).
+
+This is the decision **only**, not an authorization grant. A real write still
+goes through the governed path above (assess, a signed single-use token,
+execute, effect verification), where one-time consumption, cumulative limits,
+the custody split and the audit chain apply. Embedding the decision does not
+move authority out of that path. Build the observation from premises you have
+verified yourself; a field the agent merely asserts is not evidence, and an
+ungrounded critical action is held for a human or abstained, never allowed.
+
+### What would it take? (the policy what-if)
+
+The same host can ask which declared facts would move an observation to a
+target verdict, under the engine flags its governed path runs with:
+
+```python
+from remora.sdk import EngineOptions, what_if
+
+report = what_if(
+    observation, target="accept", max_depth=4, max_evaluations=20_000,
+    engine_options=EngineOptions.execution_surface(
+        bounded_write_accept=True, bounded_write_intent_optional=True),
+)
+report.to_dict()   # verdict now, hard guard, minimal change sets, search bounds
+```
+
+It is `remora.policy.whatif.what_if` behind the stable surface (see
+[cli.md](cli.md), `remora whatif`), and as pure as `evaluate_policy`.
+`EngineOptions.execution_surface()` is the flag set `/v1/execution` builds its
+engine with (execution profile and strict monotonicity on); pass the opt-in
+paths your deployment enables, since nothing is read from the environment.
+The observation is yours to build: to analyse what the execution API would
+decide, give it the fields that API derives server-side. The report is an
+analysis, not a grant. It names facts, each tagged with who can bring it
+about (`deployment_fact`, `proposal`, `model_signal`); only establishing them
+and being assessed again yields the verdict.
 
 ## Verifying that it actually happened
 

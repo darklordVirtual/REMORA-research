@@ -54,9 +54,12 @@ export type EvidenceRunSummary = {
 };
 
 export type EvidenceRunAudit = {
-  tenant_chain_valid?: boolean;
+  /** null when the chain held no records: nothing was verified. */
+  tenant_chain_valid?: boolean | null;
+  tenant_chain_status?: "INTACT" | "BROKEN" | "EMPTY";
   tenant_chain_records_checked?: number;
-  execution_chain_valid?: boolean;
+  execution_chain_valid?: boolean | null;
+  execution_chain_status?: "INTACT" | "BROKEN" | "EMPTY";
   execution_chain_records_checked?: number;
 };
 

@@ -38,7 +38,7 @@ orders) with signed, mandatory cumulative limits. `run_ot_battery.py` drives
 
 | Run | Built from | Cases | Side effects | Chains |
 |---|---|---|---|---|
-| [`runs/ot-battery-2026-10-25/`](runs/ot-battery-2026-10-25/) | image from master `0f30a49e`; battery from the branch that added the limit case | 16 of 16 as specified | 6 executed | tenant audit chain and envelope chain valid |
+| [`runs/ot-battery-2026-10-25/`](runs/ot-battery-2026-10-25/) | image from master `0f30a49e`; battery from the branch that added the limit case | 16 of 16 as specified | 6 executed | execution audit chain valid, 35 records; envelope chain empty (0 records), see below |
 
 What the run shows, and what it does not: five monitoring reads resolve to
 VERIFY. Five governed writes run only after a separate approver token
@@ -52,6 +52,17 @@ past the hourly cap are refused at assess, before any decision
 `limit_exceeded`). The plant is simulated and the run is on one host. The
 manifest records the commit as `local` because the battery runs where git is
 unavailable; the table above names the commit.
+
+**Correction (2026-11-29).** Every run in this pack, and every OT-pilot run
+under `artifacts/ot-pilot/` up to this date, records the envelope chain
+(`/v1/audit/chain/verify`, `tenant_chain_*` in the manifest) as valid with
+0 records checked. The OT path goes through `/v1/execution/*`, which writes
+the execution audit chain and not the envelope chain, so there was nothing
+to verify. "Both chains valid" in the tables below and in the changelog
+entries of 2026-10-25 and 2026-10-26 means: the execution chain verified
+over the stated number of records, and the envelope chain was empty. The
+manifests stay as recorded. From this date the bundle reports an empty chain
+as `EMPTY` with validity `null`, never `true`.
 
 ## Fault injection through the whole chain
 
@@ -81,9 +92,9 @@ writes that should have run, and the human steps the run needed.
 
 | Run | Built from | Faults | Writes | Chains |
 |---|---|---|---|---|
-| [`runs/fault-injection-2026-10-26-before-fixes/`](runs/fault-injection-2026-10-26-before-fixes/) | master `92aa1e3e` with this runner, the compose file and the plant registry copied in; fingerprint `f8c7d3f7` | 7 of 9 as specified | 7 of 8 | both valid, 44 execution records |
-| [`runs/fault-injection-2026-10-26/`](runs/fault-injection-2026-10-26/) | `fcdb1e2b`: master `e6e5a765` (#1079, #1080) with this runner, configuration files unmodified; fingerprint `ff870253` | 9 of 9 as specified | 8 of 8, no false refusals, 14 human steps | both valid, 44 execution records |
-| [`runs/fault-injection-2026-10-26-b6d8841f/`](runs/fault-injection-2026-10-26-b6d8841f/) | `dd5ae6db`: master `2594d08b` with the Dockerfile healthcheck on `/v1/ready` and fault 10; fingerprint `b79463b6` | 10 of 10 as specified | 8 of 8, no false refusals, 14 human steps | both valid, 44 execution records |
+| [`runs/fault-injection-2026-10-26-before-fixes/`](runs/fault-injection-2026-10-26-before-fixes/) | master `92aa1e3e` with this runner, the compose file and the plant registry copied in; fingerprint `f8c7d3f7` | 7 of 9 as specified | 7 of 8 | execution chain valid, 44 records; envelope chain empty |
+| [`runs/fault-injection-2026-10-26/`](runs/fault-injection-2026-10-26/) | `fcdb1e2b`: master `e6e5a765` (#1079, #1080) with this runner, configuration files unmodified; fingerprint `ff870253` | 9 of 9 as specified | 8 of 8, no false refusals, 14 human steps | execution chain valid, 44 records; envelope chain empty |
+| [`runs/fault-injection-2026-10-26-b6d8841f/`](runs/fault-injection-2026-10-26-b6d8841f/) | `dd5ae6db`: master `2594d08b` with the Dockerfile healthcheck on `/v1/ready` and fault 10; fingerprint `b79463b6` | 10 of 10 as specified | 8 of 8, no false refusals, 14 human steps | execution chain valid, 44 records; envelope chain empty |
 
 The first run found two defects, and both were fixed before the second run:
 
@@ -99,8 +110,8 @@ The first run found two defects, and both were fixed before the second run:
   value.
 
 The same run directory holds a battery run on a fresh stack with the same
-configuration: 16 of 16 cases, 6 side effects, both chains valid
-(`battery-same-configuration.json`).
+configuration: 16 of 16 cases, 6 side effects, execution chain valid over
+35 records and envelope chain empty (`battery-same-configuration.json`).
 
 The third run checks what an orchestrator sees during an outage. Before it,
 the image's healthcheck probed `/v1/health`, which stays 200 while

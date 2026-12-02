@@ -32,7 +32,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from contextlib import AbstractContextManager
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta
 from types import SimpleNamespace
 from typing import Any
 
@@ -91,6 +91,7 @@ from remora.governance.tenant_chain import TenantAuditChain
 from remora.policy.decision_engine import RemoraDecisionEngine
 from remora.policy.observation import PolicyObservation, canonical_tool_call_hash
 from remora.policy.report import DecisionAction
+from remora.timebase import utc_now as _utc_now
 from remora.toolcall.deployment_registry import resolve_tool_metadata
 from remora.toolcall.intent_scope import (
     UNBOUND,
@@ -198,6 +199,7 @@ MEDIATION_NO_TOOL_RESULT = frozenset({
     # identities and hashes of executed dispatches, for the effect verifier
     ("GET", "/v1/execution/dispatches"),
     ("GET", "/v1/execution/proposals/{proposal_id}"),
+    ("GET", "/v1/execution/proposals/{proposal_id}/review-packet"),
     ("GET", "/v1/execution/proposals/{proposal_id}/semantic-assessment"),
     ("POST", "/v1/execution/proposals/{proposal_id}/effect"),
     ("POST", "/v1/execution/proposals/{proposal_id}/effect-receipt"),
@@ -299,6 +301,15 @@ def _engine_from_env() -> RemoraDecisionEngine:
         # without a line-pinned exception that moves with every edit.
         return value.strip().lower() in {"1", "true", "yes", "on"}
 
+    # Issue #1233: the bounded-write path's tier ceiling. Only low (the
+    # default) or medium; anything else refuses to start rather than quietly
+    # running under a ceiling the operator did not write.
+    max_tier = _env.environ.get("REMORA_BOUNDED_WRITE_MAX_TIER", "").strip().lower() or "low"
+    if max_tier not in {"low", "medium"}:
+        raise ValueError(
+            f"REMORA_BOUNDED_WRITE_MAX_TIER={max_tier!r}: the bounded-write ACCEPT "
+            "path accepts at most 'low' or 'medium'")
+
     return RemoraDecisionEngine(
         low_consequence_accept=_on(_env.environ.get("REMORA_LOW_CONSEQUENCE_ACCEPT", "")),
         grounded_read_accept=_on(_env.environ.get("REMORA_GROUNDED_READ_ACCEPT", "")),
@@ -307,6 +318,15 @@ def _engine_from_env() -> RemoraDecisionEngine:
         # without REMORA_GROUNDED_READ_ACCEPT it changes nothing.
         grounded_read_in_production=_on(
             _env.environ.get("REMORA_GROUNDED_READ_IN_PRODUCTION", "")),
+        # Opt-in (issue #1233): a write bounded by a signed ToolSpec and a
+        # cumulative-limit meter may ACCEPT; see _is_bounded_write. A resolved
+        # intent authority is required unless REMORA_BOUNDED_WRITE_REQUIRE_INTENT
+        # is explicitly off, for a host that declares no intent source.
+        bounded_write_accept=_on(_env.environ.get("REMORA_BOUNDED_WRITE_ACCEPT", "")),
+        bounded_write_medium_tier=max_tier == "medium",
+        bounded_write_intent_optional=_env.environ.get(
+            "REMORA_BOUNDED_WRITE_REQUIRE_INTENT", "1").strip().lower()
+        in {"0", "false", "no", "off"},
         # ON by default on the enforcing surface, stricter only: no risk
         # signal and no higher production-write tier makes a call more
         # approvable (RMR-AUD-001/003; NEGATIVE_RESULTS §90). The library
@@ -420,19 +440,28 @@ TOOL_REGISTRY: dict[str, dict[str, Any]] = {
 
 def _build_chain() -> Any:
     """Durable chain when configured (REM-034): REMORA_PG_DSN -> Postgres,
-    REMORA_CHAIN_DB -> SQLite file; otherwise the in-process reference."""
+    REMORA_CHAIN_DB -> SQLite file; otherwise the in-process reference.
+
+    REMORA_AUDIT_ANCHOR_PATH with REMORA_AUDIT_ANCHOR_KEY adds a signed
+    external head anchor to a durable chain (remora.governance.chain_anchor);
+    a path without a key refuses to start. The in-process chain is never
+    anchored: it does not survive a restart, so there is nothing to anchor.
+    """
     import os as _os
 
+    from remora.governance.chain_anchor import anchor_from_env
     from remora.governance.tenant_chain import (
         PostgresTenantChain,
         SQLiteTenantChain,
     )
+    anchor = anchor_from_env()
+    chain_id = _os.environ.get("REMORA_AUDIT_ANCHOR_CHAIN_ID", "").strip() or None
     dsn = _os.environ.get("REMORA_PG_DSN", "").strip()
     if dsn:
-        return PostgresTenantChain(dsn)
+        return PostgresTenantChain(dsn, anchor=anchor, anchor_chain_id=chain_id)
     db = _os.environ.get("REMORA_CHAIN_DB", "").strip()
     if db:
-        return SQLiteTenantChain(db)
+        return SQLiteTenantChain(db, anchor=anchor, anchor_chain_id=chain_id)
     return TenantAuditChain()
 
 
@@ -1603,8 +1632,37 @@ def _with_flow(obs: PolicyObservation, req: ToolCallRequest, tenant: str) -> Pol
         contexts=_flow_contexts(), handles=_flow_handles(), tenant=tenant,
         principal=_FLOW_PRINCIPAL.get(), context_id=req.context_id,
         flow=_flow_spec(req.tool_name), arguments=req.arguments,
-        strict=custody_is_enforced())
+        strict=custody_is_enforced(), resource_acl=_flow_resource_acl(tenant))
     return dataclasses.replace(obs, **fields)
+
+
+def _with_bounded_write_facts(obs: PolicyObservation, req: ToolCallRequest) -> PolicyObservation:
+    """Add the two facts the bounded-write path needs (issue #1233).
+
+    The only writer of ``toolspec_enforced`` and ``cumulative_limit_metered``;
+    no request field can set either. With the path off the observation is
+    returned unchanged, so nothing else sees a difference.
+
+    ``toolspec_enforced`` is True only when a signed bundle is configured, it
+    signs this tool, and its action type and risk tier are the ones the
+    observation carries: a metadata file that relabels a signed write cannot
+    make it bounded (the startup cross-check refuses that file too).
+    ``cumulative_limit_metered`` is True only when the limit policy in force
+    names a meter for this tool, so the reservation at dispatch charges it.
+    """
+    if not getattr(_ENGINE, "bounded_write_accept", False):
+        return obs
+    enforced = False
+    bundle = _toolspec_bundle()
+    if bundle is not None and req.tool_name in bundle:
+        spec = bundle.get(req.tool_name)
+        enforced = (
+            spec.action_type.strip().lower() == (obs.action_type or "").strip().lower()
+            and spec.risk_tier.strip().lower() == (obs.risk_tier or "").strip().lower())
+    guard = _limit_guard()
+    metered = guard is not None and req.tool_name in guard.policy.meters
+    return dataclasses.replace(obs, toolspec_enforced=enforced,
+                               cumulative_limit_metered=metered)
 
 
 def _flow_spec(tool_name: str) -> Any:
@@ -1623,6 +1681,42 @@ def _flow_spec(tool_name: str) -> Any:
 
 
 _EFFECT_RESOLVER: Any = None
+_FLOW_RESOURCE_ACL: Any = None
+
+
+def _flow_resource_acl(tenant: str) -> Any:
+    """Who may read a resource, for the flow check and the result labeller, or None.
+
+    ``REMORA_FLOW_RESOURCE_ACL_MODULE`` names a module exposing
+    ``resource_acl(tenant, resource)``. It returns the canonical principals
+    that may read the canonical resource, or ``remora.flow.label.PUBLIC`` for
+    one anyone may read. ``remora.flow.acl_registry`` is such a module, read
+    from the file in ``REMORA_FLOW_RESOURCE_ACL_FILE``. Unset means no
+    registry: a recipients rule of kind ``resource_of`` is then unresolved
+    and a readers rule of kind ``resource_acl`` gives no readers, which is
+    the behaviour before this setting. A module that also exposes
+    ``validate()`` is validated when it is bound, so a registry that cannot
+    load fails the first flow decision with an error, and is not mistaken
+    for one that refuses everything. A lookup that fails later, or names no
+    reader, is refused by ``remora.flow.check.resource_readers``. The lookup
+    is the deployment's statement about its own resources; REMORA does not
+    check it against the system that holds them.
+    """
+    global _FLOW_RESOURCE_ACL
+    if _FLOW_RESOURCE_ACL is None:
+        with _LAZY_INIT_LOCK:
+            if _FLOW_RESOURCE_ACL is None:
+                module = _deployment_module(
+                    _os.environ.get("REMORA_FLOW_RESOURCE_ACL_MODULE", ""))
+                if module is None:
+                    return None
+                lookup = module.resource_acl
+                check = getattr(module, "validate", None)
+                if callable(check):
+                    check()
+                _FLOW_RESOURCE_ACL = lookup
+    lookup = _FLOW_RESOURCE_ACL
+    return lambda resource: lookup(tenant, resource)
 
 
 def _deployment_module(spec: str) -> Any:
@@ -1741,7 +1835,7 @@ def _resolve_capability(tool_call: Any, principal: str, tenant: str,
         # A call that names no task type gets one the policy never names, so
         # it resolves to no tools: default deny, not an error.
         task_type=getattr(tool_call, "task_type", None) or "unspecified",
-        now=now or _dt.datetime.now(_dt.UTC))
+        now=now or _utc_now())
 
 
 def _capability_epoch_source() -> Any:
@@ -1773,7 +1867,7 @@ def _capability_block(tool_call: Any, principal: str, tenant: str) -> dict[str, 
     refusal = capability_set.check(
         tool_call.tool_name, principal_id=principal, tenant_id=tenant,
         environment=tool_call.target_environment or "",
-        now=_dt.datetime.now(_dt.UTC)) or capability_set.check_arguments(
+        now=_utc_now()) or capability_set.check_arguments(
         tool_call.tool_name, tool_call.arguments, _capability_state_reader())
     return {
         "capability_set_id": capability_set.capability_set_id,
@@ -2371,7 +2465,8 @@ def _observation_with_context(
         ),
     )
     if full is None:
-        return _with_flow(_registry_only_observation(req, tenant, registry_entry),
+        return _with_flow(_with_bounded_write_facts(
+            _registry_only_observation(req, tenant, registry_entry), req),
                           req, tenant), context
 
     target_environment = _effective_target_environment(
@@ -2408,7 +2503,7 @@ def _observation_with_context(
             target=target_environment,
         ),
     )
-    return _with_flow(obs, req, tenant), context
+    return _with_flow(_with_bounded_write_facts(obs, req), req, tenant), context
 
 
 def semantic_call_context(
@@ -3470,18 +3565,28 @@ def _flow_at_dispatch(tenant: str, tool_call: ToolCallRequest, expected: tuple[i
     if flow is None or not principal or not context_id:
         return "flow_state_unavailable", None, None, None, None
     contexts, handles = _flow_contexts(), _flow_handles()
+    # One registry answer per resource for this whole dispatch: the check, the
+    # recipients it approves and the label of the result must not be three
+    # different answers from a registry that changed in between.
+    from remora.flow.check import memoised_acl
+    from remora.flow.check import recipients as _recipients_of
+
+    acl = memoised_acl(_flow_resource_acl(tenant))
     ok, reason, resolved, checked_seq = verify_flow_at_dispatch(
         contexts=contexts, handles=handles, tenant_id=tenant, principal=principal,
         context_id=context_id, flow=flow, arguments=tool_call.arguments,
-        expected_epoch=expected[0], expected_digest=expected[1])
+        expected_epoch=expected[0], expected_digest=expected[1],
+        resource_acl=acl)
     if not ok:
         return reason, None, None, None, None
     # IFC-12: the recipients the clean verdict approved for this call, for
     # the lease (signed as a digest) and for the mediator, which admits a
     # network effect only on a host among them.
-    from remora.flow.check import recipients as _recipients_of
-
-    approved, _unresolved = _recipients_of(flow, resolved)
+    approved, unresolved = _recipients_of(flow, resolved, resource_acl=acl)
+    if unresolved:
+        # The check above read the same answers and passed, so this cannot
+        # happen. If it does, no recipient set exists to approve.
+        return "flow_state_unavailable", None, None, None, None
     now = _time.time()
     try:
         dispatch_id = contexts.begin_dispatch(
@@ -3533,7 +3638,8 @@ def _flow_at_dispatch(tenant: str, tool_call: ToolCallRequest, expected: tuple[i
     def commit(raw: Any) -> tuple[Any, dict[str, Any]]:
         try:
             done = commit_labeled_result(
-                FlowLabeler(), flow, contexts=contexts, handles=handles, tenant_id=tenant,
+                FlowLabeler(resource_acl=acl), flow,
+                contexts=contexts, handles=handles, tenant_id=tenant,
                 principal=principal, context_id=context_id, proposal_id=proposal_id,
                 arguments=tool_call.arguments, raw_result=raw, expected_epoch=expected[0],
                 dispatch_id=dispatch_id)
@@ -4002,7 +4108,7 @@ def dispatch_leased(req: DispatchLeasedRequest, request: Request) -> dict[str, A
                 "tool_execution": {"executed": False, "refusal_reason": "lease_unlinked",
                                    "proposal_id": lease.proposal_id}}
 
-    now = _dt.datetime.now(_dt.UTC)
+    now = _utc_now()
     semantic = {"tool_contract_bundle_hash": lease.tool_contract_bundle_hash,
                 "intent_authority_hash": lease.intent_authority_hash}
     if req.execution_context is not None:
@@ -4417,9 +4523,18 @@ def list_dispatches(request: Request, after_sequence: int = 0,
     api_mod._require_tenant_capability(role, tenant, "verify_effect")
     after_sequence = max(0, int(after_sequence))
     limit = max(1, min(int(limit), 500))
+    from remora.execution.projections import (
+        EFFECT_CLAIMED,
+        EFFECT_STATE,
+        is_claimed_verdict,
+    )
+    from remora.execution.projections import _verdict_source as verdict_source
+
     entries = _CHAIN.entries(tenant)
     tools: dict[str, str] = {}
     verdicts: dict[str, str] = {}
+    claimed: dict[str, bool] = {}
+    sources: dict[str, str] = {}
     for entry in entries:
         payload = entry.payload
         pid = str(payload.get("proposal_id") or "")
@@ -4427,6 +4542,11 @@ def list_dispatches(request: Request, after_sequence: int = 0,
             tools[pid] = str(payload.get("tool_name") or "")
         elif payload.get("event") == "effect_verified" and pid:
             verdicts[pid] = str(payload.get("status") or "")
+            # SDD L7: a reported EFFECT_VERIFIED that REMORA did not compute
+            # is a claim. effect_status keeps the reported value for clients
+            # that parse it; effect_state is what REMORA stands behind.
+            claimed[pid] = is_claimed_verdict(payload)
+            sources[pid] = verdict_source(payload)
     rows: list[dict[str, Any]] = []
     last = after_sequence
     for entry in entries:
@@ -4446,6 +4566,10 @@ def list_dispatches(request: Request, after_sequence: int = 0,
             "grant_jti": str(payload.get("grant_jti") or ""),
             "tool_call_hash": str(payload.get("tool_call_hash") or ""),
             "effect_status": verdicts.get(pid),
+            "effect_state": (None if pid not in verdicts
+                             else EFFECT_CLAIMED if claimed.get(pid)
+                             else EFFECT_STATE.get(verdicts[pid], verdicts[pid])),
+            "effect_verdict_source": sources.get(pid),
         })
         last = entry.sequence_no
         if len(rows) >= limit:
@@ -4493,6 +4617,76 @@ def get_proposal(proposal_id: str, request: Request) -> dict[str, Any]:
         "event_count": len(events),
         "dispatch": dispatch,
         "effect": _effect_projection(events),
+    }
+
+
+@router.get("/proposals/{proposal_id}/review-packet", responses={
+    200: {"description": "The basis a human approver reads before resolving a proposal."},
+    **_AUTH_RESPONSES,
+    404: {"model": ErrorDetail, "description": "No such proposal for this tenant."},
+})
+def get_review_packet(proposal_id: str, request: Request) -> dict[str, Any]:
+    """The decision basis a human needs to resolve a proposal, as REMORA holds it.
+
+    REMORA governs by labels and hashes. The observation, the audit chain and
+    the review item carry the call's ``tool_call_hash``, never its raw
+    arguments, so this packet cannot and does not invent the request body. It
+    returns what REMORA computed: the tool, the decision and its reasons, how
+    the intent resolved and whether it stayed in scope, and, when the write
+    passes a cumulative limit's ``dual_control_above`` second tier, the
+    ``dual_control`` block naming the limits and how many distinct approvers
+    are required.
+
+    ``arguments_available`` is always false. The human-readable request and
+    the work order's prior accepted writes are joined by the approver console
+    from the deployment, keyed by ``tool_call_hash``; this keeps REMORA's
+    argument-minimisation invariant intact while still giving the approver a
+    single place to read why the call stopped. Tenant-scoped like
+    :func:`get_proposal`: a proposal for another tenant is a 404.
+    """
+    _note_proposal_id(proposal_id)
+    tenant, role, _principal = _auth(request)
+    from servers import api as api_mod
+
+    api_mod._require_tenant_capability(role, tenant, "read")
+    events = _proposal_events(tenant, proposal_id)
+    if not events:
+        raise HTTPException(status_code=404, detail="proposal not found")
+
+    assessed: dict[str, Any] = next(
+        (e["payload"] for e in events if e["event"] == "assessed"), {}
+    )
+    dispatch = _dispatch_projection(tenant, proposal_id)
+    state = _current_state(events, dispatch)
+    return {
+        "proposal_id": proposal_id,
+        "review_item_id": assessed.get("review_item_id"),
+        "tool_name": assessed.get("tool_name"),
+        "tool_call_hash": assessed.get("tool_call_hash"),
+        "decision": assessed.get("decision"),
+        "reasons": assessed.get("reasons", []),
+        # REVIEW_PENDING is the only lifecycle state in which a human decision
+        # is still outstanding; every other state has already resolved it.
+        "pending_human_decision": state == "REVIEW_PENDING",
+        "current_state": state,
+        "intent": {
+            "resolution_status": assessed.get("intent_resolution_status"),
+            "scope_status": assessed.get("intent_scope_status"),
+            "scope_violations": assessed.get("intent_scope_violations", []),
+            "authority_hash": assessed.get("intent_authority_hash"),
+            # The work-order reference descriptor REMORA resolved against, when
+            # the deployment declares one; None otherwise.
+            "request_ref": assessed.get("request_ref"),
+        },
+        # Present only when the write passed a limit's second tier; None means
+        # the item escalated for another reason and single approval resolves it.
+        "dual_control": assessed.get("dual_control"),
+        "delegated_executor": assessed.get("delegated_executor"),
+        "arguments_available": False,
+        "arguments_note": (
+            "REMORA does not retain raw tool arguments; the approver console "
+            "joins the request body from the deployment by tool_call_hash."
+        ),
     }
 
 
@@ -5099,7 +5293,7 @@ def export_evidence(proposal_id: str, request: Request) -> dict[str, Any]:
         "tenant": tenant,
         "remora_version": api_mod.__dict__.get("__version__")
         or _remora_version(),
-        "exported_at": datetime.now(UTC).isoformat(),
+        "exported_at": _utc_now().isoformat(),
         "event_count": len(events),
         "section_sha256": {name: _digest(v) for name, v in sections.items()},
     }
@@ -5206,8 +5400,13 @@ def audit_verify(request: Request) -> dict[str, Any]:
     ok, problems = _CHAIN.verify(tenant)
     entries = _CHAIN.entries(tenant)
     records_checked = len(entries)
-    from remora.governance.tenant_chain import verification_statuses
+    from remora.governance.tenant_chain import (
+        INTEGRITY_SCOPE_ANCHORED,
+        INTEGRITY_SCOPE_LOCAL,
+        verification_statuses,
+    )
 
+    anchored = getattr(_CHAIN, "_anchor", None) is not None
     return {
         "tenant": tenant,
         "valid": ok,
@@ -5216,6 +5415,9 @@ def audit_verify(request: Request) -> dict[str, Any]:
         # must be able to tell "verified history" from "nothing to verify".
         "records_checked": records_checked,
         "empty": records_checked == 0,
+        # SDD-RMR-AACP-X R1: whether the chain was compared with a signed
+        # anchor kept outside its store, or only with itself.
+        "integrity_scope": INTEGRITY_SCOPE_ANCHORED if anchored else INTEGRITY_SCOPE_LOCAL,
         # RMR-CR-007: "valid" alone read as intact even when no signature was
         # compared. These say which checks ran.
         **verification_statuses(entries, problems),

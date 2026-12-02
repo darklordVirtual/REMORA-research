@@ -120,6 +120,12 @@ class EvidenceContract:
     claim: str
     requirements: tuple[EvidenceRequirement, ...]
 
+    def __post_init__(self) -> None:
+        # A contract that requires nothing is COMPLETE for any item set,
+        # including none: a claim it would "establish" from no evidence.
+        if not self.requirements:
+            raise ValueError(f"evidence contract {self.contract_id!r} has no requirement")
+
 
 @dataclass(frozen=True)
 class CoverageVerdict:
@@ -221,7 +227,14 @@ def chain_event_items(events: Sequence[Mapping[str, Any]],
     An entry at a reported index is TAMPERED; an entry after the first
     reported break is UNVERIFIABLE; the rest are AUTHENTIC. A problem that
     names no index makes every entry UNVERIFIABLE.
+
+    An ``effect_verified`` entry whose ``EFFECT_VERIFIED`` REMORA did not
+    compute (a claim, SDD L7) becomes an ``effect_claimed`` item. The entry is
+    an authentic record that someone claimed the effect, and it is not an
+    observation of the effect, so it never satisfies a requirement for one.
     """
+    from remora.execution.projections import is_claimed_verdict
+
     indices = {int(m.group(1)) for p in chain_problems if (m := _PROBLEM_INDEX.search(p))}
     unindexed = any(not _PROBLEM_INDEX.search(p) for p in chain_problems)
     first_break = min(indices) if indices else None
@@ -234,9 +247,13 @@ def chain_event_items(events: Sequence[Mapping[str, Any]],
             authenticity = Authenticity.UNVERIFIABLE
         else:
             authenticity = Authenticity.AUTHENTIC
+        kind = str(event.get("event") or "")
+        payload = dict(event.get("payload") or {})
+        if kind == "effect_verified" and is_claimed_verdict(payload):
+            kind = "effect_claimed"
         items.append(EvidenceItem(
-            kind=str(event.get("event") or ""),
-            payload=dict(event.get("payload") or {}),
+            kind=kind,
+            payload=payload,
             ref=f"chain:{seq}",
             authenticity=authenticity,
         ))
