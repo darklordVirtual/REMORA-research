@@ -68,7 +68,8 @@ identity = ["PyJWT[crypto]>=2.10"]
 # the tracer is a no-op without the API, by design. The extra gives the
 # documented install a lock-pinned path and lets the pytest job run
 # tests/test_tracing_structural.py, which needs the SDK's in-memory exporter.
-otel = ["opentelemetry-api>=1.45.1", "opentelemetry-sdk>=1.45.1", "opentelemetry-exporter-otlp-proto-http>=1.45.1"]
+# Unlocked installs require the patched API (CVE-2026-126360, fixed in 1.45.2).
+otel = ["opentelemetry-api>=1.45.2", "opentelemetry-sdk>=1.45.2", "opentelemetry-exporter-otlp-proto-http>=1.45.2"]
 # Opt-in error reporting (remora/observability/sentry.py, SENTRY_DSN). Not in the
 # lock: no CI install set uses it, and the API runs without it.
 sentry = ["sentry-sdk>=2.20"]
@@ -298,8 +299,9 @@ markers = [
 
 [tool.mutmut]
 # Issue #280: mutation testing over the grant/lease/PEP consumption paths.
-# Scoped deliberately: these five files carry the one-time-consumption,
-# exact-call-binding and cumulative-limit guarantees, and the selected tests
+# Scoped deliberately: these files carry the one-time-consumption,
+# exact-call-binding and cumulative-limit guarantees (grant_payload.py holds
+# the grant's canonical signed bytes, moved out of token.py), and the selected tests
 # are the suites that exercise them (about 60 s for the selection, 2026-11-04),
 # so a full mutant sweep stays tractable (about 75 minutes on four cores).
 # Run from WSL/Linux (mutmut has no native Windows support):
@@ -307,6 +309,7 @@ markers = [
 source_paths = ["remora"]
 only_mutate = [
     "remora/enforcement/token.py",
+    "remora/crypto/grant_payload.py",
     "remora/enforcement/gate.py",
     "remora/enforcement/lease.py",
     "remora/enforcement/nonce_store.py",
@@ -548,6 +551,7 @@ pytest_add_cli_args_test_selection = [
     "tests/limits/test_limits_free_toward_safe.py",
     "tests/limits/test_limits_mutation_contract.py",
     "tests/limits/test_limits_idempotency.py",
+    "tests/limits/test_limits_cumulative_matrix.py",
     "tests/limits/test_limits_ledger_topology.py",
     "tests/limits/test_limits_observed_ventilation.py",
     "tests/limits/test_limits_ot_pilot.py",

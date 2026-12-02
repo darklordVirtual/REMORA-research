@@ -70,6 +70,7 @@ if (
         evaluate_action_authorization,
     )
     from remora.governance.mandate_statements import MandateFinding, evaluate_mandate
+    from remora.sdk import evidence
 from remora.sdk.whatif import EngineOptions, WhatIfReport, what_if
 from remora.sdk.models import (
     ApprovalResult,
@@ -145,6 +146,7 @@ __all__ = [
     "evaluate_action_authorization",
     "evaluate_mandate",
     "evaluate_policy",
+    "evidence",
     "verdict_for_action",
     "verify_effect",
     "what_if",
@@ -172,4 +174,11 @@ def __getattr__(name: str) -> object:
         from remora.governance import action_authorizations
 
         return getattr(action_authorizations, name)
+    # Evidence admission pulls in the remora.evidence package; load it on first use.
+    if name == "evidence":
+        import importlib
+
+        # import_module, not ``from remora.sdk import evidence``: the from-form
+        # probes this __getattr__ first and recurses.
+        return importlib.import_module("remora.sdk.evidence")
     raise AttributeError(f"module 'remora.sdk' has no attribute {name!r}")
