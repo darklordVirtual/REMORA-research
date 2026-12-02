@@ -521,9 +521,10 @@ The legacy external records identify consumed revision, verifier revision,
 per-file digests, environment, case results and run reference. Their
 operator field distinguishes AUTHOR from EXTERNAL but does not explicitly
 name the runner and attest their claim-specific authorship of the inputs
-and substantive check. The records do not separately pin the published
-case-set version and expected outcomes, state the actual run time and
-reproduction conditions, or declare whether the verifier was written
+and substantive check. The records pin the case set and its expected
+outcomes only through the `fixtures.json` digest, without a named case-set
+version. They do not state the actual run time and reproduction
+conditions, or declare whether the verifier was written
 without reading the owner's implementation. Some of this may be documented
 in the linked evidence; it must be confirmed, not inferred or backfilled.
 
