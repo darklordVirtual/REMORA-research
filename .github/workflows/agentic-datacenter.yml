@@ -9,8 +9,9 @@
 #
 #   every Monday     the whole quick benchmark, and the week's drawn scenarios on ADC
 #                    main; the attested weekly_run.json is what ADC's Agentic seal is
-#                    judged from (ADC ADR 0056). The first scheduled run on master in
-#                    the week is the one that counts.
+#                    judged from (ADC ADR 0056). ADC counts the first run on dev in the
+#                    week (ci.branch: dev). GitHub runs a schedule only on the default
+#                    branch, master, so there the job relay starts this workflow on dev.
 #   first of month   the standard benchmark on the stable track: a result to report,
 #                    which ADC reads from this run's attested files (ADC ADR 0057).
 #   by hand          the same as Monday, or the standard benchmark with "result".
@@ -66,7 +67,22 @@ defaults:
     shell: bash
 
 jobs:
+  # A schedule runs on the default branch (master); the seal counts runs on dev, REMORA's
+  # newest. Started on master by the schedule, this job starts the same run on dev.
+  relay:
+    if: github.event_name == 'schedule' && github.ref_name != 'dev'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Start this workflow on dev
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESULT: ${{ github.event.schedule == '17 2 1 * *' }}
+        run: gh workflow run agentic-datacenter.yml --repo "$GITHUB_REPOSITORY" --ref dev -f result="$RESULT"
+
   gate:
+    if: github.event_name != 'schedule' || github.ref_name == 'dev'
     runs-on: ubuntu-latest
     # A result to report runs the standard benchmark, which takes hours on a hosted runner.
     timeout-minutes: ${{ (inputs.result || github.event.schedule == '17 2 1 * *') && 350 || 90 }}
@@ -280,7 +296,7 @@ jobs:
   # (weekly/weekly_run.json, ADR 0056) are read from this run and checked against these.
   attest:
     needs: gate
-    if: ${{ always() && !github.event.repository.private }}
+    if: ${{ always() && needs.gate.result != 'skipped' && !github.event.repository.private }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
