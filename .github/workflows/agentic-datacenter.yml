@@ -169,7 +169,14 @@ jobs:
         if: matrix.track == 'canary'
         working-directory: adc
         run: |
-          uv run agentic-datacenter gate advise "$ADC_BINDING" | tee -a "$GITHUB_STEP_SUMMARY"
+          # A package gate is not reached by ADC_GATE_VERIFIES_*: told with --checks-itself
+          # where this Agentic-Datacenter has it (agentic-datacenter#196), or advise says
+          # "not tried" for the signed statements.
+          checks=()
+          if [ -n "$ADC_CHECKS_ITSELF" ] && uv run agentic-datacenter gate advise --help | grep -- --checks-itself >/dev/null; then
+            checks=(--checks-itself "$ADC_CHECKS_ITSELF")
+          fi
+          uv run agentic-datacenter gate advise "$ADC_BINDING" "${checks[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: One run, with its evidence bundle and receipts
         working-directory: adc
         run: |
@@ -224,8 +231,12 @@ jobs:
           # before its Monday (docs/bench/WEEKLY.md). A gate through a binding is in the
           # report under the name it runs under, ADC_GATE_NAME, which the seal looks for.
           # The first run of the week counts for the seal, whatever it comes to; a later one does not replace it.
+          # A package gate is given what it checks itself with --checks-itself; the
+          # ADC_GATE_VERIFIES_* variables reach only a gate through a binding (ADC #185).
+          checks=()
+          if [ -n "$ADC_CHECKS_ITSELF" ]; then checks=(--checks-itself "$ADC_BINDING=$ADC_CHECKS_ITSELF"); fi
           uv run agentic-datacenter weekly run --gate "$ADC_BINDING" --gate static_allowlist \
-            --out ../result/weekly
+            "${checks[@]}" --out ../result/weekly
       - name: Summary
         if: always()
         run: cat result/bench/summary.md >> "$GITHUB_STEP_SUMMARY" || true
