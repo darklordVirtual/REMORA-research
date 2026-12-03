@@ -18,7 +18,7 @@
     "typescript": "^7.0.2",
     "vitest": "^4.1.12",
     "wrangler": "^4.163.0",
-    "@types/node": "^26.6.6"
+    "@types/node": "^26.6.11"
   },
   "overrides": {
     "sharp": "0.35.5",
