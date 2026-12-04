@@ -18711,9 +18711,9 @@
     },
     "tests/limits/test_limits_shared_operator_agent.py": {
       "concepts": [],
-      "git_blob": "50f7e9cf87b126a0d356de9a460dd79e71143dd5",
+      "git_blob": "11536cc2c3c0225a3f455f2718e927fda170742b",
       "mode": "100644",
-      "sha256": "7aa5066683d021009abcf7647dc8a33bf46f6ea7c5253a696cdaa3adf4d39b1d"
+      "sha256": "cfe13d67f1c441b1877f155d22f2d59cce18092749b3c4072be92eceb26c96fe"
     },
     "tests/limits/test_limits_unit.py": {
       "concepts": [],
@@ -24421,7 +24421,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "5e9e3c64280ce0acd4402771df6cac0203e0dcb6adb387922fe75528230ee95e",
+  "register_sha256": "4b76f7393bf5b68b515ff185b585f254ec74415f0259a4255d4863f45460881a",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null
