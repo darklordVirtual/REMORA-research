@@ -4,6 +4,11 @@ This file lists externally relevant changes by release. Fine-grained development
 
 ## Unreleased
 
+### Limits: a point's budget shared by a person and an agent, pinned (2026-12-04)
+
+- `tests/limits/test_limits_shared_operator_agent.py`: under the shared principal `"*"`, one `LimitGuard` charges a person's write and an agent's step against one cumulative budget per point. The lawful total passes exactly to the limit and no further. The agent gets only what the person left, and the budget of one point is not spent by another. Written for Agentic-Datacenter's shared budget (agentic-datacenter ADR 0072); no behaviour of REMORA changes.
+- `docs/01-architecture.md` says so, and the test is in the mutation sweep's test selection.
+
 ### Agentic Datacenter: the weekly run and gate advise are told that REMORA checks mandates itself (2026-12-03)
 
 - `.github/workflows/agentic-datacenter.yml`: `weekly run` passes `--checks-itself remora_governed=mandates`, and `gate advise` passes `--checks-itself mandates` where the installed Agentic-Datacenter has that option (agentic-datacenter#196). `ADC_GATE_VERIFIES_MANDATES` reaches only a gate through a binding, so for the package gate `remora_governed` the weekly report did not say that REMORA checked the statements itself, and `gate advise` reported "not tried".

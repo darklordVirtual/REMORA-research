@@ -325,9 +325,9 @@
     },
     "CHANGELOG.md": {
       "concepts": [],
-      "git_blob": "df94a71b41b15262e44f5d7b416d9135dced8ca7",
+      "git_blob": "91cceb9ab549639230924054d89d1c6eb1366e94",
       "mode": "100644",
-      "sha256": "b4ced421bceab03274b1ab4db6b372040a8b74ceb451a52c428497041fbac312"
+      "sha256": "c6797a923ebc5f2738dd1b1801d75a683715aa72fb6c31c3eafbeb93ed04201b"
     },
     "CITATION.cff": {
       "concepts": [],
@@ -24421,7 +24421,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "85b02667b0e36704229a2c256a82add676fefaf43b2b2aaf6ea39566605c8afe",
+  "register_sha256": "0c70b8a2a7548e81dd2cd8eb547a6ce43f819eda0f4e2c58485db7773ec269f2",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null
