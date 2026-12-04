@@ -128,7 +128,10 @@ was granted for: approval to run `{"motor": "M1", "mode": "read"}` cannot be reu
 the instant before the tool runs, and the permission expires and is single-use. Where
 a deployment declares cumulative limits (`REMORA_LIMITS_FILE`), the call's amount,
 count or movement is also reserved against them in that instant, so a running total
-cannot pass a limit by many small calls. Tools
+cannot pass a limit by many small calls. The guarantee covers only writes that reserve
+through the same guard. A person's write that reaches the plant another way is not in
+the total. A person and an agent who share a point's budget must both write through
+it (`tests/limits/test_limits_shared_operator_agent.py`, Agentic-Datacenter issue #156). Tools
 come **only** from deployment configuration (`REMORA_TOOL_REGISTRY_MODULE`), never from
 the request, so an agent cannot introduce a tool or the credentials behind it. With no
 registry configured, dispatch reports `executed: false` and nothing happens.
