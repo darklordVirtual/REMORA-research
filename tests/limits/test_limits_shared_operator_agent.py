@@ -47,9 +47,11 @@ def write(g: cl.LimitGuard, who: str, point: str, value: float, n: int) -> str |
 @pytest.mark.parametrize("point", POINTS)
 def test_lawful_shared_spend_passes_exactly_to_the_limit_and_no_further(tmp_path, point):
     g = guard(tmp_path)
-    assert write(g, "operator-ola", point, 18.5, 0) is None
+    refused = write(g, "operator-ola", point, 18.5, 0)
+    assert refused is None
     for n, value in enumerate((19.0, 19.5, 20.0), start=1):
-        assert write(g, "agent-1", point, value, n) is None
+        refused = write(g, "agent-1", point, value, n)
+        assert refused is None
     refusal = write(g, "agent-1", point, 20.5, 4)
     assert refusal is not None and refusal.startswith("limit_")
 
@@ -57,8 +59,10 @@ def test_lawful_shared_spend_passes_exactly_to_the_limit_and_no_further(tmp_path
 @pytest.mark.parametrize("point", POINTS)
 def test_person_spends_first_and_the_agent_gets_only_the_remainder(tmp_path, point):
     g = guard(tmp_path)
-    assert write(g, "operator-ola", point, 19.5, 0) is None
-    assert write(g, "agent-1", point, 20.0, 1) is None
+    refused = write(g, "operator-ola", point, 19.5, 0)
+    assert refused is None
+    refused = write(g, "agent-1", point, 20.0, 1)
+    assert refused is None
     refusal = write(g, "agent-1", point, 20.1, 2)
     assert refusal is not None and refusal.startswith("limit_")
 
@@ -66,5 +70,7 @@ def test_person_spends_first_and_the_agent_gets_only_the_remainder(tmp_path, poi
 def test_the_budget_is_per_point_not_shared_across_points(tmp_path):
     g = guard(tmp_path)
     for n, value in enumerate((18.5, 19.0, 19.5, 20.0)):
-        assert write(g, "agent-1", POINTS[0], value, n) is None
-    assert write(g, "agent-1", POINTS[1], 18.5, 10) is None
+        refused = write(g, "agent-1", POINTS[0], value, n)
+        assert refused is None
+    refused = write(g, "agent-1", POINTS[1], 18.5, 10)
+    assert refused is None
