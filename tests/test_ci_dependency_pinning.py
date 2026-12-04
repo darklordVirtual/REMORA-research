@@ -148,7 +148,29 @@ def test_unlocked_otel_extra_requires_the_patched_family(package: str) -> None:
     specifier = requirements[package].specifier
     assert Version("1.45.0") not in specifier
     assert Version("1.45.1") not in specifier
+    # opentelemetry 1.46.0 changed the _logs.get_logger signature FastAPI's
+    # telemetry middleware calls, crashing the ASGI app; stay below it.
+    assert Version("1.46.0") not in specifier
     assert Version(_lock_pins()[package]) in specifier
+
+
+def test_api_extra_caps_opentelemetry_below_the_breaking_release() -> None:
+    """FastAPI's telemetry middleware pulls opentelemetry transitively; an
+    unlocked [api] install must not float to the 1.46.0 that crashed the ASGI
+    app on every request. Keep the cap close to the FastAPI dependency."""
+    with (REPO_ROOT / "pyproject.toml").open("rb") as handle:
+        extras = tomllib.load(handle)["project"]["optional-dependencies"]
+    requirements = {req.name: req for req in map(Requirement, extras["api"])}
+    assert "opentelemetry-api" in requirements, (
+        "the api extra must cap opentelemetry-api so fastapi's telemetry "
+        "dependency cannot float to a breaking release"
+    )
+    specifier = requirements["opentelemetry-api"].specifier
+    assert Version("1.46.0") not in specifier
+    assert Version("1.45.2") in specifier
+    # Keep the CVE-2026-126360 floor: the cap must not reopen pre-1.45.2.
+    assert Version("1.45.1") not in specifier
+    assert Version("1.44.0") not in specifier
 
 
 @pytest.mark.parametrize("manifest", [
