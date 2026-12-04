@@ -14,11 +14,11 @@
     "@cloudflare/containers": "^0.3.0"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^5.20261116.1",
+    "@cloudflare/workers-types": "^5.20261129.1",
     "typescript": "^7.0.2",
     "vitest": "^4.1.12",
-    "wrangler": "^4.163.0",
-    "@types/node": "^26.6.6"
+    "wrangler": "^4.169.1",
+    "@types/node": "^26.6.11"
   },
   "overrides": {
     "sharp": "0.35.5",
