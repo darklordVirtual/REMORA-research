@@ -117,9 +117,9 @@
     },
     ".github/workflows/agentic-datacenter.yml": {
       "concepts": [],
-      "git_blob": "ab1840a760d1ce4b27c3c7fd54ef59e2984ac280",
+      "git_blob": "bb283e02a3d15f9cceccc8258adcaef2755d80d0",
       "mode": "100644",
-      "sha256": "94b7567dad39c533b40cbcfad3d8536ba330dfaa25e9a79bfb9ba7fdc111605a"
+      "sha256": "8cbddce4d4a2381043363a28b2be889617416bf1977daeecc9083082e73a3c4b"
     },
     ".github/workflows/aps-interop.yml": {
       "concepts": [],
@@ -24421,7 +24421,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "e31b65f1bafe5cd9b09e7d9dff3e5fb54975490200838d47e34d53f87bbe59f0",
+  "register_sha256": "5c8135a228ccceefe77a3bab6c8572f6934775a544b5b9c1ce257a431812c073",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null

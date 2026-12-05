@@ -179,6 +179,9 @@ jobs:
           # fix to a check reaches the stable track without a new season (ADC #234).
           verifier=$(git rev-parse HEAD)
           git worktree add -q --detach ../adc-verifier "$verifier"
+          # An environment of its own, made here: UV_NO_SYNC=1 (above) keeps REMORA's
+          # install in adc, and would leave the verifier with none (review in dot#33).
+          uv sync --frozen --project ../adc-verifier
           echo "ADC_VERIFIER=$GITHUB_WORKSPACE/adc-verifier" >> "$GITHUB_ENV"
           version=$(uv run --frozen python tools/season.py current --version)
           git checkout -q "$version"
