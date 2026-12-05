@@ -4,6 +4,13 @@ This file lists externally relevant changes by release. Fine-grained development
 
 ## Unreleased
 
+### Provenance: CoSAI WS4 reuse of decision-to-effect recorded; prior-art count corrected (2026-12-05)
+
+- `provenance/EXTERNAL_ADOPTION.yaml`: EXT-0006 to EXT-0009. On cosai-oasis/ws4-secure-design-agentic-systems#149 aeoess reported reproducing REMORA's 15 `decision-to-effect-v1` results (2026-09-09). `aps-conformance-suite` at `24190cf7` re-expresses V-02, V-13 and V-14 as four of eleven candidate cases, pinned to `b0e0cbee` and with no REMORA file copied. For PROV-11 two citations are recorded with `explicit: false`: the #189 RFC names the maintainer's checker but not REMORA, and the external #189 corpus credits a maintainer review comment as one input to a rule stated by aeoess. Neither RFC is an approved CoSAI position.
+- `provenance/concepts/PROV-17.yaml`: links EXT-0006 and EXT-0007 and adds the 2026-09-01 publication of the decision-to-effect suite (`52ef4af8`, #512) as an evolution stage. `PROV-11.yaml` links EXT-0008 and EXT-0009. No classification changes.
+- `provenance/prior-art-review-2026-10-04.md`: the distribution line said seven KNOWN_PRIOR_ART and two REMORA_COMPOSITION; the table, PA-REV-006 and `PROV-06.yaml` give six and three (PROV-06 is a composition). Corrected with a dated note; the 2026-10-04 entry below keeps the original count.
+
+
 ### Limits: a point's budget shared by a person and an agent, pinned (2026-12-04)
 
 - `tests/limits/test_limits_shared_operator_agent.py`: under the shared principal `"*"`, one `LimitGuard` charges a person's write and an agent's step against one cumulative budget per point. The lawful total passes exactly to the limit and no further. The agent gets only what the person left, and the budget of one point is not spent by another. Written for Agentic-Datacenter's shared budget (agentic-datacenter ADR 0072); no behaviour of REMORA changes.

@@ -80,6 +80,10 @@ evolution:
   commit: 26888d623422b94f45cb0e0a4b300cc510444d99
   date: '2026-07-20'
   note: identifying term first introduced as its own token
+- stage: conformance_suite_published
+  commit: 52ef4af83b97c18d13706ead39cf96f40ad7fb1e
+  date: '2026-09-01'
+  note: decision-to-effect-v1 cross-implementation suite (#512); the external corpus pins b0e0cbee of the same day
 - stage: register_snapshot
   commit: 0b595b8c9da97cb919613fd8c74009ac19ea05fd
   date: '2026-10-01'
@@ -89,7 +93,9 @@ evolution:
   date: '2026-10-04'
   note: 'published as an execution-boundary interop fixture: exact-call-binding-v1, fresh-authority-v1,
     effect-evidence-v1'
-external_adoption: []
+external_adoption:
+- EXT-0006
+- EXT-0007
 license:
   spdx: BUSL-1.1
   licensor: Stian Skogbrott
