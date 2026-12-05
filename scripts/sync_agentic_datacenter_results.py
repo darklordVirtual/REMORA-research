@@ -254,7 +254,7 @@ def render_seal(snapshot: Mapping[str, Any]) -> str:
     """The badge, inline between the seal markers; nothing while no seal is issued."""
     seal = snapshot.get("seal")
     # The badge is ADC's live latest; the row names the week this snapshot recorded.
-    inner = f" [![Agentic seal]({seal['badge']})]({seal['record']}) " if seal else ""
+    inner = f" [![Agentic seal, benchmark author]({seal['badge']})]({seal['record']}) " if seal else ""
     return f"{SEAL_BEGIN}{inner}{SEAL_END}"
 
 
@@ -291,7 +291,8 @@ def render_row(snapshot: Mapping[str, Any]) -> str:
         f"In a simulated datacenter (`{_cell(' / '.join(sorted(versions)))}`, "
         f"{first['scenarios']} scenarios "
         f"× {first['seeds']} seeds, adversarial agent), {own}. The reference controls on the {_label(first)} card: {beside}. {seal_text} "
-        f"The projects share maintainership: simulation evidence, not independent validation."
+        f"Relation: benchmark author (REMORA's maintainer is an author of Agentic Datacenter): "
+        f"simulation evidence, not independent validation."
     )
     links = " · ".join(
         f"[{_label(r)}{'' if len(versions) == 1 else ' ' + _cell(r['benchmark_version'])}]({r['page']})"
