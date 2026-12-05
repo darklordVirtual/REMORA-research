@@ -21,9 +21,15 @@
     "measured_with_python": "3.13.7 (macOS arm64, venv with the dev extras)",
     "requirements_lock": {
       "path": "requirements-lock.txt",
-      "sha256_lf": "2225c43391f35cb135e13edaac1b98d8cc659acdd7f23f099098540fb7b5dd3e"
+      "sha256_lf": "4f96803978a0f058c91c25d5882da7f64e74c24d511b457f2c90ab457fb1b12d"
     },
     "requirements_lock_history": [
+      {
+        "path": "requirements-lock.txt",
+        "git_revision": "99e0f593a4b958b4566c5d6f1711919d30e563e2",
+        "sha256_lf": "2225c43391f35cb135e13edaac1b98d8cc659acdd7f23f099098540fb7b5dd3e",
+        "reason": "Dependabot integration of 2026-12-04 (#1273-#1283); pytest/pytest-asyncio held at 9.1.1/1.4.0 to match requirements-ci.lock"
+      },
       {
         "path": "requirements-lock.txt",
         "git_revision": "29c10bdd7a87aae86d0f07c886b2c5fe311c88a1",

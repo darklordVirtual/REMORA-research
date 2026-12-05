@@ -77,3 +77,65 @@ events:
       claimed_by_external_source: "the Federation vocabulary repository lists REMORA's E7 package as a producer-side contract awaiting an external run"
       maintainer_overlap: false
     recorded_in: docs/interop/FEDERATION.md
+  - id: EXT-0006
+    date: '2026-09-09'
+    project: aeoess (cosai-oasis/ws4-secure-design-agentic-systems#149)
+    event_type: independent_reproduction
+    concepts: [PROV-17]
+    source:
+      url: https://github.com/cosai-oasis/ws4-secure-design-agentic-systems/issues/149#issuecomment-5608392565
+    attribution:
+      explicit: true
+      wording: "reports reproducing REMORA's 15 decision-to-effect-v1 results and zero passes from the empty skeleton adapter; treats the REMORA set as prior art to cite"
+    relationship:
+      claimed_by_external_source: "an external maintainer ran REMORA's published decision-to-effect-v1 package (first committed 52ef4af8, 2026-09-01) and reported the same results"
+      maintainer_overlap: false
+    recorded_in: conformance/decision-to-effect-v1/README.md
+    note: "Context, not derivation: darklordVirtual proposed the exact-call / execution-boundary / effect split on #149 on 2026-08-27 (issuecomment-5443926273); aeoess offered a vendor-neutral decision-to-effect vector set on the same day (issuecomment-5444943107), before REMORA's package was published. The reproduction is a comment, not a pinned run record."
+  - id: EXT-0007
+    date: '2026-09-23'
+    project: Agent-Authority-Conformance/aps-conformance-suite
+    event_type: independent_implementation
+    concepts: [PROV-17]
+    source:
+      url: https://github.com/Agent-Authority-Conformance/aps-conformance-suite/blob/24190cf7bef7677415989936c23d650b47d95fc0/interop/cosai-ws4-149-decision-to-effect/PROVENANCE.md
+      commit: 24190cf7bef7677415989936c23d650b47d95fc0
+    attribution:
+      explicit: true
+      wording: "section 'REMORA prior art', pinned to decision-to-effect-v1 at b0e0cbee: V-02, V-13 and V-14 re-expressed as CAND-COSAI-149-D2E-EXACT-01, EXACT-02, EFFECT-01 and EFFECT-03; no REMORA code or fixture file copied"
+    relationship:
+      claimed_by_external_source: "four of the corpus's eleven candidate cases re-express REMORA vectors, as agreed on #149 on 2026-09-09; the two non_bypassability cases, EFFECT-02 and the four positive controls are stated to have no REMORA source"
+      maintainer_overlap: false
+    recorded_in: conformance/decision-to-effect-v1/README.md
+    note: "The corpus is candidate_against_proposed under an open, unapproved CoSAI RFC, not a conformance suite. Apache-2.0 there does not relicense REMORA Core."
+  - id: EXT-0008
+    date: '2026-09-11'
+    project: imran-siddique (cosai-oasis/ws4-secure-design-agentic-systems#189)
+    event_type: citation
+    concepts: [PROV-11]
+    source:
+      url: https://github.com/cosai-oasis/ws4-secure-design-agentic-systems/issues/189
+    attribution:
+      explicit: false
+      wording: "the RFC body names an executable checker and regression artifact by darklordVirtual encoding the inference boundary; it does not name or link REMORA"
+    relationship:
+      claimed_by_external_source: "the RFC opening #189 cites the maintainer's checker as existing work on the evidence-absence boundary, beside trace-spec's receipt_gap_disclosed outcome"
+      maintainer_overlap: false
+    recorded_in: docs/design/evidence-admission-v1.md
+    note: "The link to REMORA rests on darklordVirtual's #149 comment of 2026-09-10T20:41Z (issuecomment-5625149558), which shared the evidence-sufficiency checker committed as f10ca2a4 the same evening. The RFC names other prior work, so this is a citation, not a claim of origin."
+  - id: EXT-0009
+    date: '2026-09-11'
+    project: Agent-Authority-Conformance/aps-conformance-suite
+    event_type: citation
+    concepts: [PROV-11]
+    source:
+      url: https://github.com/Agent-Authority-Conformance/aps-conformance-suite/blob/e4b71a0ab9fbbedbd9bb68d6d4cee0517affd58b/interop/cosai-ws4-189-evidence-sufficiency/PROVENANCE.md
+      commit: e4b71a0ab9fbbedbd9bb68d6d4cee0517affd58b
+    attribution:
+      explicit: false
+      wording: "the freeze candidate is credited to aeoess (#189, 2026-09-11T17:57Z), incorporating refinements from darklordVirtual (2026-09-11T06:29Z) and Levaj2000"
+    relationship:
+      claimed_by_external_source: "the external corpus credits the maintainer's review comment as one input to a rule stated by aeoess; it does not say REMORA's model or checker was reused"
+      maintainer_overlap: false
+    recorded_in: docs/design/evidence-admission-v1.md
+    note: "Recorded so the attribution boundary is visible in both directions: the #189 verdict rule is aeoess's candidate, REMORA's tri-state verdict (f10ca2a4, 2026-09-10) predates it by a day, and neither is a CoSAI-approved position."

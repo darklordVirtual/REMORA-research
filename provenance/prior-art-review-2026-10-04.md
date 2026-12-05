@@ -55,15 +55,21 @@ did not perform.
 | PROV-16 task identity in lease | 2026-09-28 | audience binding (RFC 8707); caveat scoping | dispatch refused under another task identity or none | RELATED_PRIOR_ART |
 | PROV-17 the chain as a whole | 2026-07-20 | reference monitor; in-toto chains | the integrated, tested chain from proposal to verified effect for agent tool governance | REMORA_COMPOSITION |
 
-Distribution: seven KNOWN_PRIOR_ART, six RELATED_PRIOR_ART, two
-REMORA_EXTENSION, two REMORA_COMPOSITION.
+Distribution: six KNOWN_PRIOR_ART, six RELATED_PRIOR_ART, two
+REMORA_EXTENSION, three REMORA_COMPOSITION.
+
+Correction (2026-12-05): this line first read "seven KNOWN_PRIOR_ART ...
+two REMORA_COMPOSITION". The table above, PA-REV-006 in
+[PRIOR_ART.yaml](PRIOR_ART.yaml) and `concepts/PROV-06.yaml` all classify
+PROV-06 as REMORA_COMPOSITION, so the count was wrong, not the
+classification. The 2026-10-04 CHANGELOG entry keeps the original count.
 
 ## What this changes
 
 The ledger now records what REMORA does not claim. No concept may be
 described as novel, first, or unprecedented in any reader-facing document.
 The permitted wording per concept is the `claimed_contribution_limited_to`
-sentence of its review entry. The two compositions (PROV-01, PROV-17) are
+sentence of its review entry. The three compositions (PROV-01, PROV-06, PROV-17) are
 claimed at the level of the integrated, tested artifact, and the two
 extensions (PROV-02, PROV-09) at the level of the added mechanism. PACE is
 recorded as independent convergence dated after the REMORA records; a

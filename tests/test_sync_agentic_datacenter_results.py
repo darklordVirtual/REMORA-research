@@ -133,6 +133,8 @@ def test_the_newest_seal_is_shown_with_its_badge() -> None:
     text = sync.splice(README, snapshot)
     assert "seals/remora/latest-badge.svg" in text.splitlines()[0]
     assert "Weekly seal 2026-W50: GREEN, 6 of 6 runs passed." in text
+    assert "[![Agentic seal, benchmark author](" in text.splitlines()[0]
+    assert "Relation: benchmark author" in text, "REMORA's results are marked as the author's"
 
 
 @pytest.mark.parametrize("code", [403, 500])
