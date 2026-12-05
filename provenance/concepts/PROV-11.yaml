@@ -70,6 +70,8 @@ external_adoption:
 - EXT-0001
 - EXT-0004
 - EXT-0005
+- EXT-0008
+- EXT-0009
 
 license:
   spdx: BUSL-1.1
