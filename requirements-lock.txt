@@ -53,7 +53,7 @@ fastapi==0.165.0
 fastapi-sso==0.23.0
 fastavro==1.13.1
 feedparser==6.0.14
-filelock==4.2.4
+filelock==4.3.0
 fonttools==4.67.0
 fpdf2==2.8.9
 frozenlist==1.8.0
@@ -258,7 +258,7 @@ uuid_utils==0.16.2
 uvicorn==0.55.0
 watchdog==6.0.0
 watchfiles==1.1.1
-wcmatch==8.5.2
+wcmatch==11.2
 websocket-client==1.9.0
 websockets==15.0.1
 wrapt==1.17.3
