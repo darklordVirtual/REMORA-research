@@ -103,7 +103,25 @@ jobs:
           esac
           gh workflow run agentic-datacenter.yml --repo "$GITHUB_REPOSITORY" --ref dev "$@"
 
+  # The commit of Agentic-Datacenter this run uses, named once: every part runs it, the
+  # canary simulates on it, and on the stable track it checks receipts (ADC #237).
+  adc-commit:
+    if: ${{ github.event.schedule != '47 5 * * *' && !inputs.daily && (github.event_name != 'schedule' || github.ref_name == 'dev') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    outputs:
+      sha: ${{ steps.main.outputs.sha }}
+    steps:
+      - id: main
+        run: |
+          sha=$(git ls-remote https://github.com/agentic-datacenter/agentic-datacenter refs/heads/main | cut -f1)
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::the main branch could not be read"; exit 1; }
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "Agentic-Datacenter for this run: $sha" >> "$GITHUB_STEP_SUMMARY"
+
   gate:
+    needs: adc-commit
     # Not on a daily run: that is the job "daily" alone.
     if: ${{ github.event.schedule != '47 5 * * *' && !inputs.daily && (github.event_name != 'schedule' || github.ref_name == 'dev') }}
     runs-on: ubuntu-latest
@@ -142,6 +160,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: agentic-datacenter/agentic-datacenter
+          ref: ${{ needs.adc-commit.outputs.sha }}
           path: adc
           persist-credentials: false
           fetch-depth: 0 # with the tags, for the season's version
@@ -155,10 +174,17 @@ jobs:
         if: matrix.track == 'stable'
         working-directory: adc
         run: |
+          # The checks of what the gate exported (gate verify-receipts) are not the
+          # simulator: they run from the commit checked out above, kept beside it, so a
+          # fix to a check reaches the stable track without a new season (ADC #234).
+          verifier=$(git rev-parse HEAD)
+          git worktree add -q --detach ../adc-verifier "$verifier"
+          echo "ADC_VERIFIER=$GITHUB_WORKSPACE/adc-verifier" >> "$GITHUB_ENV"
           version=$(uv run --frozen python tools/season.py current --version)
           git checkout -q "$version"
           uv sync --frozen
           echo "stable track: $version ($(git rev-parse HEAD)), the version of the season that is open"
+          echo "simulator: $version $(git rev-parse HEAD); checks of receipts: $verifier" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: REMORA of this commit, in place of the commit ADC pins
         # ADC's remora_governed gate refuses to start unless the installed REMORA commit is
         # the pin it is given. It is given this commit through ADC_REMORA_PIN, a file in the
@@ -235,7 +261,8 @@ jobs:
             exit "$status"
           fi
           if [ -s "$ADC_RECEIPTS_FILE" ]; then
-            uv run agentic-datacenter gate verify-receipts ../result/evidence "$ADC_RECEIPTS_FILE"
+            uv run --frozen --project "${ADC_VERIFIER:-.}" agentic-datacenter gate verify-receipts \
+              ../result/evidence "$ADC_RECEIPTS_FILE"
             : > "$ADC_RECEIPTS_FILE"
           fi
       - name: Runs that are the same for everyone, from an earlier run of this workflow
@@ -263,6 +290,18 @@ jobs:
         run: |
           uv run agentic-datacenter bench check ../result/bench/result_card.json \
             --gate "$ADC_BINDING" | tee ../result/bench/check.txt | tee -a "$GITHUB_STEP_SUMMARY" || true
+      - name: Which commit simulated and which checked receipts, beside the card
+        # In the record below, so its hash is signed with the rest. The job "result"
+        # refuses parts that do not agree (ADC #237).
+        working-directory: adc
+        run: |
+          jq -n --arg simulator "$(git describe --tags --exact-match 2>/dev/null || echo main)" \
+            --arg simulator_commit "$(git rev-parse HEAD)" \
+            --arg receipts_checked_by "$(git -C "${ADC_VERIFIER:-.}" rev-parse HEAD)" \
+            '{schema: "adc-checked-with/1", simulator: $simulator,
+              simulator_commit: $simulator_commit, receipts_checked_by: $receipts_checked_by}' \
+            > ../result/bench/checked_with.json
+          cat ../result/bench/checked_with.json
       - name: Record the commit and the hash of every file made
         working-directory: adc
         run: uv run agentic-datacenter bench record ../result/bench
@@ -350,6 +389,11 @@ jobs:
             exit 1
           fi
           echo "ADC_COMMIT=$commits" >> "$GITHUB_ENV"
+          checked=$(for part in 1 2 3; do jq -cS . "parts/result-part-$part-$GITHUB_RUN_ID/bench/checked_with.json" || echo missing; done | sort -u)
+          if [ "$(printf '%s\n' "$checked" | wc -l)" -ne 1 ] || [ "$checked" = missing ]; then
+            echo "::error title=The parts were not simulated and checked by the same commits::$checked"
+            exit 1
+          fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: agentic-datacenter/agentic-datacenter
@@ -372,6 +416,7 @@ jobs:
           parts=(../parts/result-part-{1,2,3}-"$GITHUB_RUN_ID")
           uv run agentic-datacenter bench merge "${parts[@]/%//bench/result_card.json}" --out ../result/bench
           cat "${parts[@]/%//bench/decisions.jsonl}" > ../result/bench/decisions.jsonl
+          cp "${parts[0]}/bench/checked_with.json" ../result/bench/checked_with.json
           cp -R "${parts[0]}/evidence" ../result/evidence
       - name: Status of each gate, first in the job summary
         # Kept in check.txt beside the card, before the record below: a monthly result is
