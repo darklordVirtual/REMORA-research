@@ -22388,9 +22388,9 @@
     },
     "tests/test_release_hygiene_docs.py": {
       "concepts": [],
-      "git_blob": "d53bfc8c77e9025bd043e793c14259a0d55ff64e",
+      "git_blob": "287fcedae559844d62aa73ac6297cb30ebed6934",
       "mode": "100644",
-      "sha256": "291d984ef33fc6008ede89c9b56281f99995c90d11b854263269516249d11ee8"
+      "sha256": "e49b3316095a476b73c6433aa8e3bb3b45384765011b4de54da8a9182657c4e3"
     },
     "tests/test_release_manifest.py": {
       "concepts": [],
@@ -24421,7 +24421,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "28e0bb58696c7c56dc901b7562d6b4b72a2ebf2c352075eb26a6c7fe9bbb6da1",
+  "register_sha256": "48d916e74eb8b53b962721289e1ab0c085c4f955d129389bd3237b377d31b6b4",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null
