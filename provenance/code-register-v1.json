@@ -241,6 +241,12 @@
       "mode": "100644",
       "sha256": "d5a9af007fcb3265c6addca3fea1c183910c2c31fa88683bc37aa4c650ebca30"
     },
+    ".github/workflows/provenance-signatures.yml": {
+      "concepts": [],
+      "git_blob": "26d6c155b3f582a13cf06e034779ebe288f1bde8",
+      "mode": "100644",
+      "sha256": "cabc40de13ceb1f8f27f6707749cc7f94c9446b311812803d85bbfcb5420f850"
+    },
     ".github/workflows/quality-gates.yml": {
       "concepts": [],
       "git_blob": "d949e6fdc6495b92aee544e95f7eede54935427c",
@@ -22304,9 +22310,9 @@
     },
     "tests/test_provenance_ledger.py": {
       "concepts": [],
-      "git_blob": "08307d613fb4a131ded3befec4aba56afebce5ff",
+      "git_blob": "404b7de1099a8f1df4ad2f8c4eada988a00c52d6",
       "mode": "100644",
-      "sha256": "11a808bfa3619f87e26285c411311e753e7f71d0e849c6f47b029391a1996b8d"
+      "sha256": "7d18eca10c79af42c26a75364767e66fda72a5684a2355ad36eaddd871a8617a"
     },
     "tests/test_provenance_register.py": {
       "concepts": [],
@@ -24421,7 +24427,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "bd96ea95b6002e147093f860b5316a9b44a77b2d4a2692aac28a8ab522428863",
+  "register_sha256": "5f37d34a18905eeff70bb31cee30e1bc96adc84566e9f618e837e79fdcc917c5",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null

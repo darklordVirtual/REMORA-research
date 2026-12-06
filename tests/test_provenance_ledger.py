@@ -222,3 +222,21 @@ def test_an_armed_gate_fails_when_verification_cannot_be_completed(monkeypatch) 
     monkeypatch.setattr(gate, "protected_commits", lambda paths, since: [("a" * 40, "G", "a change")])
     monkeypatch.setattr(gate, "github_record", lambda sha: None)
     assert gate.main([]) == 1
+
+
+def test_the_signature_gate_runs_from_the_base_and_never_runs_the_pull_request() -> None:
+    """A pull request cannot edit or skip the gate that judges it: the workflow is
+    pull_request_target, the gate's code is the base's, and the head is data only."""
+    workflow = yaml.safe_load((ROOT / ".github/workflows/provenance-signatures.yml").read_text(encoding="utf-8"))
+    triggers = workflow.get("on", workflow.get(True))
+    assert set(triggers) == {"pull_request_target"}
+    assert workflow["permissions"] == {"contents": "read"}
+    steps = workflow["jobs"]["signatures"]["steps"]
+    trusted, incoming = steps[0]["with"], steps[1]["with"]
+    assert trusted["ref"] == "${{ github.event.pull_request.base.sha }}" and trusted["path"] == "trusted"
+    assert incoming["ref"] == "${{ github.event.pull_request.head.sha }}" and incoming["path"] == "incoming"
+    assert all(s.get("with", {}).get("persist-credentials", False) is False for s in steps[:2])
+    run = steps[-1]["run"]
+    assert '--policy-from "$BASE"' in run and "incoming" not in run
+    assert steps[-1]["env"]["PROVENANCE_ROOT"].endswith("/incoming")
+    assert workflow["jobs"]["signatures"]["defaults"]["run"]["working-directory"] == "trusted"
