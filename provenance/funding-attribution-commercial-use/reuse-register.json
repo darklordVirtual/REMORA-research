@@ -1,0 +1,308 @@
+{
+  "schema_version": "remora-external-file-reuse-review-v1",
+  "review_id": "FACUR-0001",
+  "observed_on": "2026-12-06",
+  "source_repository": "darklordVirtual/REMORA-research",
+  "target_repository": "probityai/agent-evidence-vectors",
+  "scope": "Two historically pinned interoperability distributions; not an exhaustive repository scan or current HEAD inventory. Count path occurrences, not unique blobs.",
+  "evidence_method": "E7: original and downstream GitHub contents API blob IDs and returned text matched. Boundary: downstream source-lock declarations only; independent verification pending. verify.py can recompute both SHA-256 and Git blob identity from downloaded raw bytes.",
+  "context": {
+    "boundary_source_lock": "https://github.com/probityai/agent-evidence-vectors/blob/308c5b4401b18d42ed73dea80459375932e6b8e8/interop/remora-boundary-readers/source-lock.json",
+    "boundary_pr": "https://github.com/probityai/agent-evidence-vectors/pull/52",
+    "e7_readme": "https://github.com/probityai/agent-evidence-vectors/blob/f182e0bf65c3216712529873e54be48039b57618/packaging/agent_evidence_vectors/remora_e7/README.md",
+    "handoff": "https://github.com/darklordVirtual/REMORA-research/issues/707#issuecomment-5954893715",
+    "license": "https://github.com/darklordVirtual/REMORA-research/blob/e4fe474f488c3047b346abb01cbfd77ab447ad69/LICENSE",
+    "attribution": "Explicit source pins, retained LICENSE and NOTICE; E7 README says producer reference verifier is retained but not imported or executed. No independent execution claim is inferred from copying."
+  },
+  "records": [
+    {
+      "group": "boundary-readers",
+      "source_revision": "fe324dd734734d9227aa894330ac52c2bb916b94",
+      "source_path": "artifacts/interop/exact-call-binding-v1/README.md",
+      "target_revision": "308c5b4401b18d42ed73dea80459375932e6b8e8",
+      "target_path": "interop/remora-boundary-readers/source/artifacts/interop/exact-call-binding-v1/README.md",
+      "declared_sha256": "7ba5800a490473e8c637d460ba34312affb38fdded858b28db17084b5658fafa",
+      "expected_git_blob": "7baf50ec86e4ed277d5db21fce2ac88390d4e3a0",
+      "status": "DOWNSTREAM_DECLARED_PIN",
+      "kind": "research_artifact"
+    },
+    {
+      "group": "boundary-readers",
+      "source_revision": "fe324dd734734d9227aa894330ac52c2bb916b94",
+      "source_path": "artifacts/interop/exact-call-binding-v1/fixtures.json",
+      "target_revision": "308c5b4401b18d42ed73dea80459375932e6b8e8",
+      "target_path": "interop/remora-boundary-readers/source/artifacts/interop/exact-call-binding-v1/fixtures.json",
+      "declared_sha256": "4a9b43747c762c7dc73382e588c0477693b00449f8a6233dc93eabbc801aac95",
+      "expected_git_blob": "954d4b5a5e8ba8a31e60d00f8463140c610778b9",
+      "status": "DOWNSTREAM_DECLARED_PIN",
+      "kind": "research_artifact"
+    },
+    {
+      "group": "boundary-readers",
+      "source_revision": "fe324dd734734d9227aa894330ac52c2bb916b94",
+      "source_path": "artifacts/interop/exact-call-binding-v1/claim-packet.json",
+      "target_revision": "308c5b4401b18d42ed73dea80459375932e6b8e8",
+      "target_path": "interop/remora-boundary-readers/source/artifacts/interop/exact-call-binding-v1/claim-packet.json",
+      "declared_sha256": "1f47fbe5810338b90dc22305ff6cd5cde738620b48a6b441ab1e24bc1d214f2f",
+      "expected_git_blob": "1c5d0a41fa25195cc2c72821bcae4d31dcc8a6a3",
+      "status": "DOWNSTREAM_DECLARED_PIN",
+      "kind": "research_artifact"
+    },
+    {
+      "group": "boundary-readers",
+      "source_revision": "fe324dd734734d9227aa894330ac52c2bb916b94",
+      "source_path": "artifacts/interop/exact-call-binding-v1/verifier-request.json",
+      "target_revision": "308c5b4401b18d42ed73dea80459375932e6b8e8",
+      "target_path": "interop/remora-boundary-readers/source/artifacts/interop/exact-call-binding-v1/verifier-request.json",
+      "declared_sha256": "e79ac4855f9eb8fa323cc2e98ccad96ded2390cedd6564767d154f59831edb29",
+      "expected_git_blob": "fa558570aff0737d238113dd671872b0ff6652b4",
+      "status": "DOWNSTREAM_DECLARED_PIN",
+      "kind": "research_artifact"
+    },
+    {
+      "group": "boundary-readers",
+      "source_revision": "fe324dd734734d9227aa894330ac52c2bb916b94",
+      "source_path": "artifacts/interop/exact-call-binding-v1/manifest.json",
+      "target_revision": "308c5b4401b18d42ed73dea80459375932e6b8e8",
+      "target_path": "interop/remora-boundary-readers/source/artifacts/interop/exact-call-binding-v1/manifest.json",
+      "declared_sha256": "5ac6a0b135826802bd2195ebb74eb69a518ec4cc73aea6074fdb0534c250f815",
+      "expected_git_blob": "8039f54ae6d5008456f6cf87d1ac190b98626618",
+      "status": "DOWNSTREAM_DECLARED_PIN",
+      "kind": "research_artifact"
+    },
+    {
+      "group": "boundary-readers",
+      "source_revision": "fe324dd734734d9227aa894330ac52c2bb916b94",
+      "source_path": "artifacts/interop/fresh-authority-v1/README.md",
+      "target_revision": "308c5b4401b18d42ed73dea80459375932e6b8e8",
+      "target_path": "interop/remora-boundary-readers/source/artifacts/interop/fresh-authority-v1/README.md",
+      "declared_sha256": "791b9092c3e5e44959712107624396dd443824c7d18657946b5fcb8db3b86830",
+      "expected_git_blob": "8216db56334a81316bf46ca0a72405acd2bd9e0a",
+      "status": "DOWNSTREAM_DECLARED_PIN",
+      "kind": "research_artifact"
+    },
+    {
+      "group": "boundary-readers",
+      "source_revision": "fe324dd734734d9227aa894330ac52c2bb916b94",
+      "source_path": "artifacts/interop/fresh-authority-v1/fixtures.json",
+      "target_revision": "308c5b4401b18d42ed73dea80459375932e6b8e8",
+      "target_path": "interop/remora-boundary-readers/source/artifacts/interop/fresh-authority-v1/fixtures.json",
+      "declared_sha256": "77327dc7911f0046f558536e454ed981f96f92d1025d6c11893ef7d625741276",
+      "expected_git_blob": "bbb5d516aeb2dc713e6938c1351632cd8cf7e2c1",
+      "status": "DOWNSTREAM_DECLARED_PIN",
+      "kind": "research_artifact"
+    },
+    {
+      "group": "boundary-readers",
+      "source_revision": "fe324dd734734d9227aa894330ac52c2bb916b94",
+      "source_path": "artifacts/interop/fresh-authority-v1/claim-packet.json",
+      "target_revision": "308c5b4401b18d42ed73dea80459375932e6b8e8",
+      "target_path": "interop/remora-boundary-readers/source/artifacts/interop/fresh-authority-v1/claim-packet.json",
+      "declared_sha256": "7a283ebd44cc5a2be867577ba01354fd73453f5626743b6f4bdfffc50d029bb6",
+      "expected_git_blob": "7fcfa9ea57df6e831869f34cea139bc20e19acae",
+      "status": "DOWNSTREAM_DECLARED_PIN",
+      "kind": "research_artifact"
+    },
+    {
+      "group": "boundary-readers",
+      "source_revision": "fe324dd734734d9227aa894330ac52c2bb916b94",
+      "source_path": "artifacts/interop/fresh-authority-v1/verifier-request.json",
+      "target_revision": "308c5b4401b18d42ed73dea80459375932e6b8e8",
+      "target_path": "interop/remora-boundary-readers/source/artifacts/interop/fresh-authority-v1/verifier-request.json",
+      "declared_sha256": "ffa0dcd7ad2dc83f7d040600362cfc3ab9a9b8399b5a8266ebd862d5e6ed3c4b",
+      "expected_git_blob": "5bc5448e0f3aca88a8d3d1efbb52251a0e1394d1",
+      "status": "DOWNSTREAM_DECLARED_PIN",
+      "kind": "research_artifact"
+    },
+    {
+      "group": "boundary-readers",
+      "source_revision": "fe324dd734734d9227aa894330ac52c2bb916b94",
+      "source_path": "artifacts/interop/fresh-authority-v1/manifest.json",
+      "target_revision": "308c5b4401b18d42ed73dea80459375932e6b8e8",
+      "target_path": "interop/remora-boundary-readers/source/artifacts/interop/fresh-authority-v1/manifest.json",
+      "declared_sha256": "ff0c6326bcc74d7a5da00781874fe69af9f502a06e282cb91ac149372d5978c0",
+      "expected_git_blob": "9ccf2a8d300f7da10a27bd035462d778c75ba47f",
+      "status": "DOWNSTREAM_DECLARED_PIN",
+      "kind": "research_artifact"
+    },
+    {
+      "group": "boundary-readers",
+      "source_revision": "fe324dd734734d9227aa894330ac52c2bb916b94",
+      "source_path": "artifacts/interop/effect-evidence-v1/README.md",
+      "target_revision": "308c5b4401b18d42ed73dea80459375932e6b8e8",
+      "target_path": "interop/remora-boundary-readers/source/artifacts/interop/effect-evidence-v1/README.md",
+      "declared_sha256": "a098e7e9f25902a2eac43343d520b5f8f148e51e884dadb247e529b70993952f",
+      "expected_git_blob": "35ed37c7aab9b6b9f796893f3c9efcfeab694ea5",
+      "status": "DOWNSTREAM_DECLARED_PIN",
+      "kind": "research_artifact"
+    },
+    {
+      "group": "boundary-readers",
+      "source_revision": "fe324dd734734d9227aa894330ac52c2bb916b94",
+      "source_path": "artifacts/interop/effect-evidence-v1/fixtures.json",
+      "target_revision": "308c5b4401b18d42ed73dea80459375932e6b8e8",
+      "target_path": "interop/remora-boundary-readers/source/artifacts/interop/effect-evidence-v1/fixtures.json",
+      "declared_sha256": "676978802d981f11ae0a40ba9c13ced4b41f302c8c40370eb3dd883e2b716e66",
+      "expected_git_blob": "bf1a6e51da6d06518535973e9e46f845ca6bf875",
+      "status": "DOWNSTREAM_DECLARED_PIN",
+      "kind": "research_artifact"
+    },
+    {
+      "group": "boundary-readers",
+      "source_revision": "fe324dd734734d9227aa894330ac52c2bb916b94",
+      "source_path": "artifacts/interop/effect-evidence-v1/claim-packet.json",
+      "target_revision": "308c5b4401b18d42ed73dea80459375932e6b8e8",
+      "target_path": "interop/remora-boundary-readers/source/artifacts/interop/effect-evidence-v1/claim-packet.json",
+      "declared_sha256": "b00afa69d78732842dd8ba013e1726e408b79ed68c7962c9ba2dec09dfe25a03",
+      "expected_git_blob": "f3a8a4807cfd1c595481905fe59f11e8c8935ae7",
+      "status": "DOWNSTREAM_DECLARED_PIN",
+      "kind": "research_artifact"
+    },
+    {
+      "group": "boundary-readers",
+      "source_revision": "fe324dd734734d9227aa894330ac52c2bb916b94",
+      "source_path": "artifacts/interop/effect-evidence-v1/verifier-request.json",
+      "target_revision": "308c5b4401b18d42ed73dea80459375932e6b8e8",
+      "target_path": "interop/remora-boundary-readers/source/artifacts/interop/effect-evidence-v1/verifier-request.json",
+      "declared_sha256": "a9413e4d4b2daa74e4a17246c9a7e33bf5ab293b66dc55859c94bc5ab5c3181b",
+      "expected_git_blob": "ec06eb5f5a728e909ffa0b08d6c388886f7686fe",
+      "status": "DOWNSTREAM_DECLARED_PIN",
+      "kind": "research_artifact"
+    },
+    {
+      "group": "boundary-readers",
+      "source_revision": "fe324dd734734d9227aa894330ac52c2bb916b94",
+      "source_path": "artifacts/interop/effect-evidence-v1/manifest.json",
+      "target_revision": "308c5b4401b18d42ed73dea80459375932e6b8e8",
+      "target_path": "interop/remora-boundary-readers/source/artifacts/interop/effect-evidence-v1/manifest.json",
+      "declared_sha256": "fe02dc8e1732839f64b871d9de393f6b8c159c4eab3fae45bc1dbf20e5724aef",
+      "expected_git_blob": "1cad76f8f071285e920846f8fca7e0dba80da74f",
+      "status": "DOWNSTREAM_DECLARED_PIN",
+      "kind": "research_artifact"
+    },
+    {
+      "group": "boundary-readers",
+      "source_revision": "fe324dd734734d9227aa894330ac52c2bb916b94",
+      "source_path": "artifacts/interop/schemas/interop-result-v1.schema.json",
+      "target_revision": "308c5b4401b18d42ed73dea80459375932e6b8e8",
+      "target_path": "interop/remora-boundary-readers/source/artifacts/interop/schemas/interop-result-v1.schema.json",
+      "declared_sha256": "45cba0209dc61fbb4b8d198e9500ee7e507d80684ad1f5e09aae9e2ca658d429",
+      "expected_git_blob": "483ad3ce0e72773318297c91fe7ec90d727b1d8f",
+      "status": "DOWNSTREAM_DECLARED_PIN",
+      "kind": "research_artifact"
+    },
+    {
+      "group": "boundary-readers",
+      "source_revision": "fe324dd734734d9227aa894330ac52c2bb916b94",
+      "source_path": "artifacts/interop/schemas/external-run-record-v1.schema.json",
+      "target_revision": "308c5b4401b18d42ed73dea80459375932e6b8e8",
+      "target_path": "interop/remora-boundary-readers/source/artifacts/interop/schemas/external-run-record-v1.schema.json",
+      "declared_sha256": "74157c017f2ed2f14a36cc28c682dab4af1b085fcb909189421d6d3a6530e34e",
+      "expected_git_blob": "ef89fb7eebb90605c8c92bdb9427623723cdb8f5",
+      "status": "DOWNSTREAM_DECLARED_PIN",
+      "kind": "research_artifact"
+    },
+    {
+      "group": "boundary-readers",
+      "source_revision": "fe324dd734734d9227aa894330ac52c2bb916b94",
+      "source_path": "LICENSE",
+      "target_revision": "308c5b4401b18d42ed73dea80459375932e6b8e8",
+      "target_path": "interop/remora-boundary-readers/source/LICENSE",
+      "declared_sha256": "b5de2d3a20e685cbd04f8053deaff1125095d0f7edf3e8211a2847d73c17d80a",
+      "expected_git_blob": "48678bdf6aa841997626171ea0b89c520db5c964",
+      "status": "DOWNSTREAM_DECLARED_PIN",
+      "kind": "rights_notice"
+    },
+    {
+      "group": "boundary-readers",
+      "source_revision": "fe324dd734734d9227aa894330ac52c2bb916b94",
+      "source_path": "NOTICE",
+      "target_revision": "308c5b4401b18d42ed73dea80459375932e6b8e8",
+      "target_path": "interop/remora-boundary-readers/source/NOTICE",
+      "declared_sha256": "3af2edb4dae334a75795b5de1c2c2649ecb7c483a94367830603109662f2370a",
+      "expected_git_blob": "d673bafd24a30c3ad62685f95a8b5484dcec6815",
+      "status": "DOWNSTREAM_DECLARED_PIN",
+      "kind": "rights_notice"
+    },
+    {
+      "group": "e7-wheel",
+      "source_revision": "e4fe474f488c3047b346abb01cbfd77ab447ad69",
+      "source_path": "LICENSE",
+      "target_revision": "f182e0bf65c3216712529873e54be48039b57618",
+      "target_path": "packaging/agent_evidence_vectors/remora_e7/upstream/LICENSE",
+      "expected_git_blob": "48678bdf6aa841997626171ea0b89c520db5c964",
+      "status": "EXACT_BLOB_AND_CONTENT",
+      "kind": "rights_notice"
+    },
+    {
+      "group": "e7-wheel",
+      "source_revision": "e4fe474f488c3047b346abb01cbfd77ab447ad69",
+      "source_path": "NOTICE",
+      "target_revision": "f182e0bf65c3216712529873e54be48039b57618",
+      "target_path": "packaging/agent_evidence_vectors/remora_e7/upstream/NOTICE",
+      "expected_git_blob": "d673bafd24a30c3ad62685f95a8b5484dcec6815",
+      "status": "EXACT_BLOB_AND_CONTENT",
+      "kind": "rights_notice"
+    },
+    {
+      "group": "e7-wheel",
+      "source_revision": "e4fe474f488c3047b346abb01cbfd77ab447ad69",
+      "source_path": "artifacts/interop/runtime-surface-e7-v0.1/README.md",
+      "target_revision": "f182e0bf65c3216712529873e54be48039b57618",
+      "target_path": "packaging/agent_evidence_vectors/remora_e7/upstream/artifacts/interop/runtime-surface-e7-v0.1/README.md",
+      "expected_git_blob": "573c03fa23a4ce5f260eaca712ef3592214cccc2",
+      "status": "EXACT_BLOB_AND_CONTENT",
+      "kind": "research_artifact"
+    },
+    {
+      "group": "e7-wheel",
+      "source_revision": "e4fe474f488c3047b346abb01cbfd77ab447ad69",
+      "source_path": "artifacts/interop/runtime-surface-e7-v0.1/claim-packet.json",
+      "target_revision": "f182e0bf65c3216712529873e54be48039b57618",
+      "target_path": "packaging/agent_evidence_vectors/remora_e7/upstream/artifacts/interop/runtime-surface-e7-v0.1/claim-packet.json",
+      "expected_git_blob": "57522e773e5047253d5aa0c3ecafe78efb844614",
+      "status": "EXACT_BLOB_AND_CONTENT",
+      "kind": "research_artifact"
+    },
+    {
+      "group": "e7-wheel",
+      "source_revision": "e4fe474f488c3047b346abb01cbfd77ab447ad69",
+      "source_path": "artifacts/interop/runtime-surface-e7-v0.1/fixtures.json",
+      "target_revision": "f182e0bf65c3216712529873e54be48039b57618",
+      "target_path": "packaging/agent_evidence_vectors/remora_e7/upstream/artifacts/interop/runtime-surface-e7-v0.1/fixtures.json",
+      "expected_git_blob": "031df7845c33eba4a29b74b3057239d574d06846",
+      "status": "EXACT_BLOB_AND_CONTENT",
+      "kind": "research_artifact"
+    },
+    {
+      "group": "e7-wheel",
+      "source_revision": "e4fe474f488c3047b346abb01cbfd77ab447ad69",
+      "source_path": "artifacts/interop/runtime-surface-e7-v0.1/manifest.json",
+      "target_revision": "f182e0bf65c3216712529873e54be48039b57618",
+      "target_path": "packaging/agent_evidence_vectors/remora_e7/upstream/artifacts/interop/runtime-surface-e7-v0.1/manifest.json",
+      "expected_git_blob": "59d39321c875a3e832e7387f78e9cf45c946bc58",
+      "status": "EXACT_BLOB_AND_CONTENT",
+      "kind": "research_artifact"
+    },
+    {
+      "group": "e7-wheel",
+      "source_revision": "e4fe474f488c3047b346abb01cbfd77ab447ad69",
+      "source_path": "artifacts/interop/runtime-surface-e7-v0.1/reference_verifier.py",
+      "target_revision": "f182e0bf65c3216712529873e54be48039b57618",
+      "target_path": "packaging/agent_evidence_vectors/remora_e7/upstream/artifacts/interop/runtime-surface-e7-v0.1/reference_verifier.py.source",
+      "expected_git_blob": "83820bc43530b10158aa1dea77ff29610dcafa91",
+      "status": "EXACT_BLOB_AND_CONTENT",
+      "kind": "python_reference_code"
+    },
+    {
+      "group": "e7-wheel",
+      "source_revision": "e4fe474f488c3047b346abb01cbfd77ab447ad69",
+      "source_path": "artifacts/interop/runtime-surface-e7-v0.1/verifier-request.json",
+      "target_revision": "f182e0bf65c3216712529873e54be48039b57618",
+      "target_path": "packaging/agent_evidence_vectors/remora_e7/upstream/artifacts/interop/runtime-surface-e7-v0.1/verifier-request.json",
+      "expected_git_blob": "546a0cb1474136d257852a711ef234328e421072",
+      "status": "EXACT_BLOB_AND_CONTENT",
+      "kind": "research_artifact"
+    }
+  ]
+}
