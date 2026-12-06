@@ -5,7 +5,7 @@
   "source_repository": "darklordVirtual/REMORA-research",
   "target_repository": "probityai/agent-evidence-vectors",
   "scope": "Two historically pinned interoperability distributions; not an exhaustive repository scan or current HEAD inventory. Count path occurrences, not unique blobs.",
-  "evidence_method": "E7: original and downstream GitHub contents API blob IDs and returned text matched. Boundary: downstream source-lock declarations only; independent verification pending. verify.py can recompute both SHA-256 and Git blob identity from downloaded raw bytes.",
+  "evidence_method": "Original and downstream GitHub contents API blob IDs and returned text compared at immutable revisions. Boundary declared SHA-256 values can additionally be verified with verify.py using raw bytes; this independent raw-byte run has not been performed.",
   "context": {
     "boundary_source_lock": "https://github.com/probityai/agent-evidence-vectors/blob/308c5b4401b18d42ed73dea80459375932e6b8e8/interop/remora-boundary-readers/source-lock.json",
     "boundary_pr": "https://github.com/probityai/agent-evidence-vectors/pull/52",
@@ -199,7 +199,7 @@
       "target_path": "interop/remora-boundary-readers/source/artifacts/interop/schemas/external-run-record-v1.schema.json",
       "declared_sha256": "74157c017f2ed2f14a36cc28c682dab4af1b085fcb909189421d6d3a6530e34e",
       "expected_git_blob": "ef89fb7eebb90605c8c92bdb9427623723cdb8f5",
-      "status": "DOWNSTREAM_DECLARED_PIN",
+      "status": "EXACT_BLOB_AND_CONTENT",
       "kind": "research_artifact"
     },
     {
@@ -210,7 +210,7 @@
       "target_path": "interop/remora-boundary-readers/source/LICENSE",
       "declared_sha256": "b5de2d3a20e685cbd04f8053deaff1125095d0f7edf3e8211a2847d73c17d80a",
       "expected_git_blob": "48678bdf6aa841997626171ea0b89c520db5c964",
-      "status": "DOWNSTREAM_DECLARED_PIN",
+      "status": "EXACT_BLOB_AND_CONTENT",
       "kind": "rights_notice"
     },
     {
@@ -221,7 +221,7 @@
       "target_path": "interop/remora-boundary-readers/source/NOTICE",
       "declared_sha256": "3af2edb4dae334a75795b5de1c2c2649ecb7c483a94367830603109662f2370a",
       "expected_git_blob": "d673bafd24a30c3ad62685f95a8b5484dcec6815",
-      "status": "DOWNSTREAM_DECLARED_PIN",
+      "status": "EXACT_BLOB_AND_CONTENT",
       "kind": "rights_notice"
     },
     {
