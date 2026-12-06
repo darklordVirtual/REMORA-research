@@ -11876,15 +11876,15 @@
     },
     "provenance/funding-attribution-commercial-use/README.md": {
       "concepts": [],
-      "git_blob": "2b1178c7f260e626354cb7a738593edd0ed37039",
+      "git_blob": "aae3a1092eb22c4a51fe786f5b8cf432cd8a7159",
       "mode": "100644",
-      "sha256": "044fe150d7b1d8a7a7c48b3f80b4e492fe3ec6a2ba94785d78a6b78a7f0fc343"
+      "sha256": "9983ac13da3d53f65f17ca433b3715dce7f86f70343534f077ebb6349343a249"
     },
     "provenance/funding-attribution-commercial-use/reuse-register.json": {
       "concepts": [],
-      "git_blob": "b0f5ba1af033379bd77a833c4e88df7f8c153938",
+      "git_blob": "348c647fbf5ce78e594072bf69006bf963831213",
       "mode": "100644",
-      "sha256": "ce0515556e61bfce6af9704e3a060556a3f9c29a406a2f9b7ff02bffbfde599a"
+      "sha256": "e3fa394da72a24a7027e3f9dece64afc52004cf0b4301672c5c6406ada31044d"
     },
     "provenance/funding-attribution-commercial-use/verify.py": {
       "concepts": [],
@@ -24439,7 +24439,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "7a4c8a02bb001037255edea7491f70e6ad3ebfa4388ab5fbfe503f4e7cf692f5",
+  "register_sha256": "c8205434f1e409d2145a07c9d2b87056a5d8d226d1d94a1ff23ff464bc6ab8f5",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null
