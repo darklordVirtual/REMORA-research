@@ -173,3 +173,28 @@ def test_signature_gate_reports_and_only_fails_when_armed() -> None:
                              cwd=ROOT, capture_output=True, text=True, check=False)
         assert out.returncode == 0
         assert "not armed" in out.stdout
+
+
+def test_an_older_manifest_rebuilds_byte_for_byte_whatever_the_working_copy_says() -> None:
+    """Every input of a manifest comes from its snapshot's tree: a later change in the
+    working copy (here, a concept's classification) cannot change an older manifest."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("manifest", ROOT / "scripts/build_provenance_manifest.py")
+    builder = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(builder)
+    target = ROOT / "provenance/manifests/provenance-manifest-2026-11-04.json"
+    committed = json.loads(target.read_text(encoding="utf-8"))
+    concept = sorted((ROOT / "provenance/concepts").glob("*.yaml"))[0]
+    original = concept.read_text(encoding="utf-8")
+    record = yaml.safe_load(original)
+    changed = "NOT_ENOUGH_EVIDENCE" if record["classification"] != "NOT_ENOUGH_EVIDENCE" else "UNKNOWN"
+    try:
+        concept.write_text(original.replace(f"classification: {record['classification']}",
+                                            f"classification: {changed}", 1), encoding="utf-8")
+        assert yaml.safe_load(concept.read_text(encoding="utf-8"))["classification"] == changed
+        _, records = builder.validate(committed["snapshot"])  # read from the working copy, as main() does
+        rebuilt = builder.build(committed["snapshot"], records, release=committed.get("release"))
+    finally:
+        concept.write_text(original, encoding="utf-8")
+    assert builder._stable(rebuilt) == builder._stable(committed)

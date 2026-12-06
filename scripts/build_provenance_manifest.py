@@ -198,10 +198,36 @@ def _git_commit_exists(sha: str) -> bool:
     return subprocess.run(["git", "cat-file", "-e", f"{sha}^{{commit}}"], cwd=ROOT, capture_output=True, check=False).returncode == 0
 
 
-def build(snapshot: str, records: dict[str, dict[str, Any]], *, release: str | None = None) -> dict[str, Any]:
-    policy = _yaml(POLICY)
+def _tree_text(snapshot: str, rel: str) -> str:
+    """The file at ``rel`` as it is in ``snapshot``'s tree, never the working copy."""
+    return subprocess.run(["git", "show", f"{snapshot}:{rel}"], cwd=ROOT, capture_output=True, text=True,
+                          check=True).stdout
+
+
+def _tree_records(snapshot: str) -> dict[str, tuple[str, dict[str, Any]]]:
+    """The concept records in ``snapshot``'s tree: {concept_id: (path, record)}."""
+    listing = _git("ls-tree", "--name-only", f"{snapshot}:provenance/concepts")
+    found = {}
+    for name in sorted(n for n in listing.splitlines() if n.endswith(".yaml")):
+        rel = f"provenance/concepts/{name}"
+        record = yaml.safe_load(_tree_text(snapshot, rel))
+        found[record["concept_id"]] = (rel, record)
+    return found
+
+
+def build(snapshot: str, records: dict[str, dict[str, Any]] | None = None, *, release: str | None = None) -> dict[str, Any]:
+    """The manifest of ``snapshot``, every input read from that one git tree.
+
+    The policy (register list, rule), the concept records (classification, first
+    commit, files) and the file contents all come from the snapshot's tree, so a later
+    change in the working copy, such as a new classification, cannot change the bytes
+    of an older manifest. ``records`` is accepted for callers that validated first;
+    the build reads its own from the tree.
+    """
+    policy = yaml.safe_load(_tree_text(snapshot, "provenance/POLICY.yaml"))
+    in_tree = _tree_records(snapshot)
     concepts: dict[str, Any] = {}
-    for cid, record in sorted(records.items()):
+    for cid, (_, record) in sorted(in_tree.items()):
         entry: dict[str, Any] = {}
         lines: list[str] = []
         for section in ("canonical_spec", "implementation", "tests"):
@@ -220,8 +246,7 @@ def build(snapshot: str, records: dict[str, dict[str, Any]], *, release: str | N
         blob, sha = _blob(snapshot, rel)
         registers[rel] = {"blob": blob, "sha256": sha}
     record_digests = {}
-    for path in sorted((LEDGER / "concepts").glob("*.yaml")):
-        rel = path.relative_to(ROOT).as_posix()
+    for rel in sorted(path for path, _ in in_tree.values()):
         blob, sha = _blob(snapshot, rel)
         record_digests[rel] = {"blob": blob, "sha256": sha}
     body = {
