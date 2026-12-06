@@ -198,3 +198,23 @@ def test_an_older_manifest_rebuilds_byte_for_byte_whatever_the_working_copy_says
     finally:
         concept.write_text(original, encoding="utf-8")
     assert builder._stable(rebuilt) == builder._stable(committed)
+
+
+def test_validation_reads_the_revision_it_is_given_not_the_working_copy() -> None:
+    """A record broken in the working copy does not change what a commit is validated as."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("manifest_v", ROOT / "scripts/build_provenance_manifest.py")
+    builder = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(builder)
+    head = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "HEAD"], capture_output=True, text=True,
+                          check=True).stdout.strip()
+    before = builder.validate(head, from_revision=True)
+    concept = sorted((ROOT / "provenance/concepts").glob("*.yaml"))[0]
+    original = concept.read_text(encoding="utf-8")
+    try:
+        concept.write_text(original + "\nnot_in_the_schema: true\n", encoding="utf-8")
+        after = builder.validate(head, from_revision=True)
+    finally:
+        concept.write_text(original, encoding="utf-8")
+    assert after == before
