@@ -11750,9 +11750,9 @@
     },
     "provenance/README.md": {
       "concepts": [],
-      "git_blob": "7e9d37e672b51fc53065a8679f90898c2e9f5792",
+      "git_blob": "4a0deedcd2cc16ea475c11dc66f8a9ebbe8cfde3",
       "mode": "100644",
-      "sha256": "aeeafaf2dea95869f20805a2562873f76a191e310df505c561cd054907822c62"
+      "sha256": "79ba40f91519a49c769a98487f8b712a3900226703041e0b245297b44ab18029"
     },
     "provenance/concepts/PROV-01.yaml": {
       "concepts": [],
@@ -11873,6 +11873,24 @@
       "git_blob": "d7194072cfafa27ab6c48b68a9855db06e3c8c9a",
       "mode": "100644",
       "sha256": "c8da063eb82ef0f7a3c3dc7f228c2395b4d2fc039fb09e21b66ef34fce66d969"
+    },
+    "provenance/funding-attribution-commercial-use/README.md": {
+      "concepts": [],
+      "git_blob": "2b1178c7f260e626354cb7a738593edd0ed37039",
+      "mode": "100644",
+      "sha256": "044fe150d7b1d8a7a7c48b3f80b4e492fe3ec6a2ba94785d78a6b78a7f0fc343"
+    },
+    "provenance/funding-attribution-commercial-use/reuse-register.json": {
+      "concepts": [],
+      "git_blob": "b0f5ba1af033379bd77a833c4e88df7f8c153938",
+      "mode": "100644",
+      "sha256": "ce0515556e61bfce6af9704e3a060556a3f9c29a406a2f9b7ff02bffbfde599a"
+    },
+    "provenance/funding-attribution-commercial-use/verify.py": {
+      "concepts": [],
+      "git_blob": "be833f79f2fc5f3ac3bd6bcab5b1b6cfd1ff3ef9",
+      "mode": "100644",
+      "sha256": "598c825062be92b0b043a7cf34e6a0cb210244019c89d810b788a0a4a7afb1f8"
     },
     "provenance/manifests/code-snapshot-2026-10-30.json": {
       "concepts": [],
@@ -24421,7 +24439,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "dae5196d6cf89f250e72a1258be3216de57f2900ecfedcc54b99a72e85070168",
+  "register_sha256": "7a4c8a02bb001037255edea7491f70e6ad3ebfa4388ab5fbfe503f4e7cf692f5",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null
