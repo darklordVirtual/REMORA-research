@@ -113,6 +113,10 @@ publications, and document the comparison's limitations. Exact hashes prove
 content identity, not who authored it. Similarity or shared test outcomes alone
 do not establish copying.
 
+## Funding, attribution and commercial-use review
+
+[Funding, Attribution & Commercial Use Review](funding-attribution-commercial-use/README.md) records pinned external file occurrences, exact-byte comparisons, declared hashes, and open attribution, funding and licensing questions. The register distinguishes documented collaboration from unverified use and does not establish infringement or authorship. Its standalone verifier compares raw bytes without executing external code.
+
 ## What a record claims
 
 Every record starts with `origin.status: claimed_original_contribution` and
