@@ -6,7 +6,7 @@ This register complements [external adoption](../EXTERNAL_ADOPTION.yaml) and [ou
 
 ## FACUR-0001 — Probity interoperability distributions
 
-[Machine-readable register](reuse-register.json) records 27 path occurrences across two pinned distributions: eight directly compared E7 files (including one Python reference verifier, renamed to `reference_verifier.py.source`), and 19 boundary-reader files declared in a downstream source lock. Four occurrences are LICENSE/NOTICE files; repeated blobs are not distinct works. Do not treat the 19 declared pins as independently verified until the verifier succeeds.
+[Machine-readable register](reuse-register.json) records 27 path occurrences across two pinned distributions: eight E7 files (including one Python reference verifier, renamed to `reference_verifier.py.source`), and 19 boundary-reader files. All 27 matched both the original Git blob ID and the text returned by GitHub at the pinned revisions; the 19 boundary entries also match the source-lock Git blob IDs. Four occurrences are LICENSE/NOTICE files; repeated blobs are not distinct works. Independent raw-byte SHA-256 verification remains pending.
 
 Primary evidence: [E7 distribution commit](https://github.com/probityai/agent-evidence-vectors/commit/f182e0bf65c3216712529873e54be48039b57618), [E7 handoff](https://github.com/darklordVirtual/REMORA-research/issues/707#issuecomment-5954893715), [boundary PR](https://github.com/probityai/agent-evidence-vectors/pull/52), and the pinned source lock in the register. The E7 documentation explicitly credits REMORA, retains its licence and NOTICE, and states that the retained producer verifier is not imported or executed. This is evidence of documented collaboration and distribution, not proof of copying into the independent reader.
 
@@ -35,7 +35,7 @@ The pinned [REMORA licence](https://github.com/darklordVirtual/REMORA-research/b
 
 ### Next review steps
 
-1. Independently verify every declared pin and retain the resulting byte hashes. Expand to the current repository tree and published distribution archives; enumerate path occurrences and unique blobs separately.
+1. Run the independent raw-byte verifier against every pin and retain the resulting SHA-256 hashes. Expand to the current repository tree and published distribution archives; enumerate path occurrences and unique blobs separately.
 2. Compare downstream implementation files outside explicitly vendored directories. Record exact matches, modified copies, and similarities separately; use diffs and prior history, not similarity alone.
 3. Pin publication versions and record direct references, indirect references, and acknowledged contributions. Preserve contrary evidence and chronology.
 4. Verify funding and deliverable scope with primary evidence; review licence terms with counsel if actual commercial use is established.
