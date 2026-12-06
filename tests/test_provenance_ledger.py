@@ -173,3 +173,70 @@ def test_signature_gate_reports_and_only_fails_when_armed() -> None:
                              cwd=ROOT, capture_output=True, text=True, check=False)
         assert out.returncode == 0
         assert "not armed" in out.stdout
+
+
+def _gate():
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("sig_gate", ROOT / "scripts/check_provenance_signatures.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _record(verified: bool, committer: str | None, author: str | None = None, reason: str = "valid") -> dict:
+    return {"commit": {"verification": {"verified": verified, "reason": reason}},
+            "committer": {"login": committer} if committer else None,
+            "author": {"login": author or committer} if (author or committer) else None}
+
+
+def test_signature_gate_accepts_only_a_verified_commit_by_an_approved_signer() -> None:
+    """Verified is not enough: the signer must be approved. GitHub's own merge
+    signature counts for an approved author only."""
+    gate, approved = _gate(), {"darklordVirtual"}
+    assert gate.judge(_record(True, "darklordVirtual"), approved)[0]
+    assert gate.judge(_record(True, "web-flow", "darklordVirtual"), approved)[0]
+    assert not gate.judge(_record(True, "someone-else"), approved)[0]
+    assert not gate.judge(_record(True, "web-flow", "someone-else"), approved)[0]
+    assert not gate.judge(_record(False, "darklordVirtual", reason="unsigned"), approved)[0]
+
+
+def test_signature_gate_reads_the_policy_from_the_base_not_the_change() -> None:
+    """With --policy-from, the policy is the base revision's: a change to POLICY.yaml
+    in the change itself cannot disarm the gate or approve its own signer."""
+    gate = _gate()
+    head = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "HEAD"], capture_output=True, text=True,
+                          check=True).stdout.strip()
+    committed = yaml.safe_load(subprocess.run(["git", "-C", str(ROOT), "show", "HEAD:provenance/POLICY.yaml"],
+                                              capture_output=True, text=True, check=True).stdout)
+    assert gate.load_policy(head) == committed
+
+
+def test_an_armed_gate_fails_when_verification_cannot_be_completed(monkeypatch) -> None:
+    """No fallback to the local git status while the gate is armed."""
+    gate = _gate()
+    monkeypatch.setattr(gate, "load_policy", lambda rev: {
+        "protected_paths": ["provenance/"],
+        "signatures": {"enforced_from": "0" * 40, "approved_signers": ["darklordVirtual"],
+                       "accepted_git_status": ["G", "U"]}})
+    monkeypatch.setattr(gate, "protected_commits", lambda paths, since: [("a" * 40, "G", "a change")])
+    monkeypatch.setattr(gate, "github_record", lambda sha: None)
+    assert gate.main([]) == 1
+
+
+def test_the_signature_gate_runs_from_the_base_and_never_runs_the_pull_request() -> None:
+    """A pull request cannot edit or skip the gate that judges it: the workflow is
+    pull_request_target, the gate's code is the base's, and the head is data only."""
+    workflow = yaml.safe_load((ROOT / ".github/workflows/provenance-signatures.yml").read_text(encoding="utf-8"))
+    triggers = workflow.get("on", workflow.get(True))
+    assert set(triggers) == {"pull_request_target"}
+    assert workflow["permissions"] == {"contents": "read"}
+    steps = workflow["jobs"]["signatures"]["steps"]
+    trusted, incoming = steps[0]["with"], steps[1]["with"]
+    assert trusted["ref"] == "${{ github.event.pull_request.base.sha }}" and trusted["path"] == "trusted"
+    assert incoming["ref"] == "${{ github.event.pull_request.head.sha }}" and incoming["path"] == "incoming"
+    assert all(s.get("with", {}).get("persist-credentials", False) is False for s in steps[:2])
+    run = steps[-1]["run"]
+    assert '--policy-from "$BASE"' in run and "incoming" not in run
+    assert steps[-1]["env"]["PROVENANCE_ROOT"].endswith("/incoming")
+    assert workflow["jobs"]["signatures"]["defaults"]["run"]["working-directory"] == "trusted"

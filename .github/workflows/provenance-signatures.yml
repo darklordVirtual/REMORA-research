@@ -1,0 +1,64 @@
+name: Provenance signatures (base-owned)
+
+# The signature gate, independent of the pull request it judges. pull_request_target
+# takes this workflow, and the gate's code, from the base: a pull request cannot edit
+# or skip either. Head Git objects are data only: never install, import or run the
+# incoming checkout. The gate reads POLICY.yaml (start commit, approved signers) from
+# the base revision too (--policy-from).
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: provenance-signatures-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  signatures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: trusted
+    steps:
+      - name: Checkout base-owned gate
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: trusted
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Fetch incoming Git objects (never execute this tree)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: incoming
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup exact Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.0.0
+        with:
+          python-version: "3.12.15"
+
+      - name: Install only base-owned hash-locked tooling
+        run: |
+          python -m pip install --no-deps --only-binary=:all: --require-hashes -r requirements-federation-bootstrap.lock
+          python -m pip install --no-deps --only-binary=:all: --require-hashes -r requirements-federation.lock
+
+      - name: Judge the pull request's commits with the base's gate and policy
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          PROVENANCE_ROOT: ${{ github.workspace }}/incoming
+        run: |
+          if grep -q -- '--policy-from' scripts/check_provenance_signatures.py; then
+            python scripts/check_provenance_signatures.py --policy-from "$BASE"
+          else
+            echo "The base has no anchored gate yet; it runs as it is on the base."
+            python scripts/check_provenance_signatures.py
+          fi
