@@ -16687,9 +16687,9 @@
     },
     "scripts/build_provenance_manifest.py": {
       "concepts": [],
-      "git_blob": "4e51f2309ab25d98d922137fd685fa5eaeca928f",
+      "git_blob": "ae717034c277c598445a0c1f46efe3615d98a124",
       "mode": "100644",
-      "sha256": "9c31c774ead0c3ab945f9d0e4cff2237e08882d2761f93898d60de3d82cb71a1"
+      "sha256": "9161e3e5310b75e23b9db6fc5a2cfe978c72d87648b9fcea3072c70d49660cd8"
     },
     "scripts/build_rag_adversarial.py": {
       "concepts": [],
@@ -24421,7 +24421,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "9464ed5f1ac5d5f44c161daf5c83b0e7694895a3b1edea515b78203e9950a7f2",
+  "register_sha256": "218be29de775f0e2a3e08759e4b66d68672669c77e99b871c99e7d6c03992d50",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null

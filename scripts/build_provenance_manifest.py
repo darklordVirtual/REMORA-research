@@ -105,7 +105,7 @@ class _WorkingCopy(_Tree):
     """The same reads from the working copy: the ledger as edited, before a commit."""
 
     def __init__(self) -> None:
-        self.revision = "working copy"
+        super().__init__("working copy")
 
     def text(self, rel: str) -> str:
         return (ROOT / rel).read_text(encoding="utf-8")
