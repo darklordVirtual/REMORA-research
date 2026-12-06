@@ -147,9 +147,9 @@
     },
     ".github/workflows/ci.yml": {
       "concepts": [],
-      "git_blob": "e2ebf3c211b4baf3472617bd42e37b493f3b23b3",
+      "git_blob": "c362c6fb1ac314c14cb1d38d2e90183d31437657",
       "mode": "100644",
-      "sha256": "4f39ae0303f68070de2051b2d77733d47a8554987351c8cc3d7f36635b6bb773"
+      "sha256": "f33d94869bda73524260ac4aaf0fee3f462368791f74bb38b3a370ab28905b87"
     },
     ".github/workflows/codegraph-index.yml": {
       "concepts": [],
@@ -240,6 +240,12 @@
       "git_blob": "cd42e53889c0e43b09ec9b1698523f6485a6dd77",
       "mode": "100644",
       "sha256": "d5a9af007fcb3265c6addca3fea1c183910c2c31fa88683bc37aa4c650ebca30"
+    },
+    ".github/workflows/provenance-signatures.yml": {
+      "concepts": [],
+      "git_blob": "26d6c155b3f582a13cf06e034779ebe288f1bde8",
+      "mode": "100644",
+      "sha256": "cabc40de13ceb1f8f27f6707749cc7f94c9446b311812803d85bbfcb5420f850"
     },
     ".github/workflows/quality-gates.yml": {
       "concepts": [],
@@ -11738,9 +11744,9 @@
     },
     "provenance/POLICY.yaml": {
       "concepts": [],
-      "git_blob": "bc94661e6e8e2ab830bc341a609729749c792cac",
+      "git_blob": "649af358bd174d2f351a739ea75ef665f4a4c8b8",
       "mode": "100644",
-      "sha256": "9fd42db3699e0dde5558f0ce7d0d894f87946fc7309c706aa9ee27e48edf2941"
+      "sha256": "127fdad31e8a37856332aa277439fb8a431ef48965351a1f691f6d66dbd0f08b"
     },
     "provenance/PRIOR_ART.yaml": {
       "concepts": [],
@@ -16945,9 +16951,9 @@
     },
     "scripts/check_provenance_signatures.py": {
       "concepts": [],
-      "git_blob": "b1650c69580f7678774b8dcc059f9994c06d3606",
+      "git_blob": "55e813718464cb6a5be25d8dae955cfdedef1238",
       "mode": "100644",
-      "sha256": "35114a13f0d1efa07da8fe997df3944cc70860bd19d6aefa9421a8c2f9f8fd7b"
+      "sha256": "923f85ff6787cfd48d15a566b8d2083332b6ddd04fca41f6fb1d231f82fd7565"
     },
     "scripts/check_readme_claims.py": {
       "concepts": [],
@@ -22304,9 +22310,9 @@
     },
     "tests/test_provenance_ledger.py": {
       "concepts": [],
-      "git_blob": "30a4403841d9f392c467b39b1f87940abb3ae918",
+      "git_blob": "fcd41ca63e122702d1c7de8a383b250fe8b32f23",
       "mode": "100644",
-      "sha256": "d8e1e4cbb993622dc6879b78b1cab0e2ccfdb7af075cfb33681db351842bcff7"
+      "sha256": "af67cd08ff75ab6a7f557647e7312943ea1a06ffe4f47a7f2884d935977bae85"
     },
     "tests/test_provenance_register.py": {
       "concepts": [],
@@ -24421,7 +24427,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "f8ed1441008e252900b0d21a08f14920e6e0946d177fbbf843c0913561acfa7b",
+  "register_sha256": "2da11c375707392ab7af8bfc1791495bb7048b4e41c07386e531f07b40dd2043",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null
