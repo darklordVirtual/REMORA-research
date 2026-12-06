@@ -343,7 +343,10 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--write", action="store_true")
-    mode.add_argument("--check", action="store_true")
+    mode.add_argument("--check", action="store_true",
+                      help="historical evidence only: rebuild the recorded manifest from its own snapshot's tree")
+    mode.add_argument("--validate", action="store_true",
+                      help="today's ledger only: validate the working copy, as edited")
     mode.add_argument("--release", metavar="TAG")
     parser.add_argument("--snapshot", default=None, help="revision to digest (default HEAD for --write and --release)")
     parser.add_argument("--out", default=None, help="manifest path to write or check (default: POLICY.yaml manifest.path)")
@@ -352,6 +355,18 @@ def main(argv: list[str] | None = None) -> int:
     if not out_path.is_absolute():
         out_path = ROOT / out_path
     try:
+        if args.validate:
+            # Today's ledger, as edited: a separate requirement from historical evidence,
+            # and reported as such ([LEDGER], never [DIFF]).
+            head = _git("rev-parse", "HEAD")
+            problems, records = validate(head)
+            for problem in problems:
+                print(f"[LEDGER] {problem}")
+            if problems:
+                print(f"[FAIL] today's ledger: {len(problems)} problem(s) in the working copy")
+                return 1
+            print(f"[PASS] today's ledger: {len(records)} records valid in the working copy")
+            return 0
         if args.check:
             if not out_path.is_file():
                 raise LedgerError(f"{out_path} is missing; run --write")
@@ -359,11 +374,11 @@ def main(argv: list[str] | None = None) -> int:
             snapshot = committed["snapshot"]
         else:
             snapshot = _git("rev-parse", "--verify", f"{args.snapshot or 'HEAD'}^{{commit}}")
-        # The manifest's snapshot is validated from its own tree, and today's ledger
-        # from the working copy: neither can stand in for the other.
+        # Historical evidence is judged from the snapshot's own tree alone: a problem in
+        # today's working copy is --validate's to report, never a difference here.
         problems, records = validate(snapshot, from_revision=True)
-        head = _git("rev-parse", "HEAD")
-        problems += [f"working copy: {p}" for p in validate(head)[0]]
+        if args.write or args.release:
+            problems += [f"working copy: {p}" for p in validate(snapshot)[0]]
         for problem in problems:
             print(f"[FAIL] {problem}")
         if problems:

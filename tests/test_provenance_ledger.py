@@ -218,3 +218,23 @@ def test_validation_reads_the_revision_it_is_given_not_the_working_copy() -> Non
     finally:
         concept.write_text(original, encoding="utf-8")
     assert after == before
+
+
+def test_a_local_ledger_error_is_not_a_difference_in_historical_evidence() -> None:
+    """The acceptance test of dot#50: the same historical --check from a working copy
+    with a broken record passes as before, and --validate reports the local error as
+    the ledger's, never as a difference in the evidence."""
+    cmd = [sys.executable, str(ROOT / "scripts/build_provenance_manifest.py")]
+    out = ["--out", "provenance/manifests/provenance-manifest-2026-11-04.json"]
+    clean = subprocess.run([*cmd, "--check", *out], cwd=ROOT, capture_output=True, text=True)
+    concept = sorted((ROOT / "provenance/concepts").glob("*.yaml"))[0]
+    original = concept.read_text(encoding="utf-8")
+    try:
+        concept.write_text(original + "\nnot_in_the_schema: true\n", encoding="utf-8")
+        broken = subprocess.run([*cmd, "--check", *out], cwd=ROOT, capture_output=True, text=True)
+        ledger = subprocess.run([*cmd, "--validate"], cwd=ROOT, capture_output=True, text=True)
+    finally:
+        concept.write_text(original, encoding="utf-8")
+    assert clean.returncode == 0, clean.stdout
+    assert broken.returncode == 0 and broken.stdout == clean.stdout
+    assert ledger.returncode == 1 and "[LEDGER]" in ledger.stdout and "[DIFF]" not in ledger.stdout
