@@ -147,9 +147,9 @@
     },
     ".github/workflows/ci.yml": {
       "concepts": [],
-      "git_blob": "07b170f5f0e018bb0f3ad558531a90366e74b30e",
+      "git_blob": "c362c6fb1ac314c14cb1d38d2e90183d31437657",
       "mode": "100644",
-      "sha256": "50ea4032537f50758c7aceb9699bd1662e536d1ac84ea9b88c54a9d8fb18c633"
+      "sha256": "f33d94869bda73524260ac4aaf0fee3f462368791f74bb38b3a370ab28905b87"
     },
     ".github/workflows/codegraph-index.yml": {
       "concepts": [],
@@ -16693,9 +16693,9 @@
     },
     "scripts/build_provenance_manifest.py": {
       "concepts": [],
-      "git_blob": "5ffd149c2871092af554d0e7478b4293ca9abd3b",
+      "git_blob": "ce0e0f9215b188fcc818fc1a129cc1835290ac44",
       "mode": "100644",
-      "sha256": "b79a58efbf1035912f3ce66c88b940c30237fceef436b27d61ddb37b0d175b55"
+      "sha256": "4bf7d25ef7ea1378fd11cc22198068df08d5983fb01f457b5fce3b8c210c72c7"
     },
     "scripts/build_rag_adversarial.py": {
       "concepts": [],
@@ -22310,9 +22310,9 @@
     },
     "tests/test_provenance_ledger.py": {
       "concepts": [],
-      "git_blob": "404b7de1099a8f1df4ad2f8c4eada988a00c52d6",
+      "git_blob": "fcd41ca63e122702d1c7de8a383b250fe8b32f23",
       "mode": "100644",
-      "sha256": "7d18eca10c79af42c26a75364767e66fda72a5684a2355ad36eaddd871a8617a"
+      "sha256": "af67cd08ff75ab6a7f557647e7312943ea1a06ffe4f47a7f2884d935977bae85"
     },
     "tests/test_provenance_register.py": {
       "concepts": [],
@@ -24427,7 +24427,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "5f37d34a18905eeff70bb31cee30e1bc96adc84566e9f618e837e79fdcc917c5",
+  "register_sha256": "2da11c375707392ab7af8bfc1791495bb7048b4e41c07386e531f07b40dd2043",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null

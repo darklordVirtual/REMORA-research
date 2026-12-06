@@ -175,6 +175,72 @@ def test_signature_gate_reports_and_only_fails_when_armed() -> None:
         assert "not armed" in out.stdout
 
 
+def test_an_older_manifest_rebuilds_byte_for_byte_whatever_the_working_copy_says() -> None:
+    """Every input of a manifest comes from its snapshot's tree: a later change in the
+    working copy (here, a concept's classification) cannot change an older manifest."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("manifest", ROOT / "scripts/build_provenance_manifest.py")
+    builder = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(builder)
+    target = ROOT / "provenance/manifests/provenance-manifest-2026-11-04.json"
+    committed = json.loads(target.read_text(encoding="utf-8"))
+    concept = sorted((ROOT / "provenance/concepts").glob("*.yaml"))[0]
+    original = concept.read_text(encoding="utf-8")
+    record = yaml.safe_load(original)
+    changed = "NOT_ENOUGH_EVIDENCE" if record["classification"] != "NOT_ENOUGH_EVIDENCE" else "UNKNOWN"
+    try:
+        concept.write_text(original.replace(f"classification: {record['classification']}",
+                                            f"classification: {changed}", 1), encoding="utf-8")
+        assert yaml.safe_load(concept.read_text(encoding="utf-8"))["classification"] == changed
+        _, records = builder.validate(committed["snapshot"])  # read from the working copy, as main() does
+        rebuilt = builder.build(committed["snapshot"], records, release=committed.get("release"))
+    finally:
+        concept.write_text(original, encoding="utf-8")
+    # Identical content, the generation time (generated_at) aside, as --check compares.
+    assert builder._stable(rebuilt) == builder._stable(committed)
+
+
+def test_validation_reads_the_revision_it_is_given_not_the_working_copy() -> None:
+    """A record broken in the working copy does not change what a commit is validated as."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("manifest_v", ROOT / "scripts/build_provenance_manifest.py")
+    builder = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(builder)
+    head = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "HEAD"], capture_output=True, text=True,
+                          check=True).stdout.strip()
+    before = builder.validate(head, from_revision=True)
+    concept = sorted((ROOT / "provenance/concepts").glob("*.yaml"))[0]
+    original = concept.read_text(encoding="utf-8")
+    try:
+        concept.write_text(original + "\nnot_in_the_schema: true\n", encoding="utf-8")
+        after = builder.validate(head, from_revision=True)
+    finally:
+        concept.write_text(original, encoding="utf-8")
+    assert after == before
+
+
+def test_a_local_ledger_error_is_not_a_difference_in_historical_evidence() -> None:
+    """The acceptance test of dot#50: the same historical --check from a working copy
+    with a broken record passes as before, and --validate reports the local error as
+    the ledger's, never as a difference in the evidence."""
+    cmd = [sys.executable, str(ROOT / "scripts/build_provenance_manifest.py")]
+    out = ["--out", "provenance/manifests/provenance-manifest-2026-11-04.json"]
+    clean = subprocess.run([*cmd, "--check", *out], cwd=ROOT, capture_output=True, text=True)
+    concept = sorted((ROOT / "provenance/concepts").glob("*.yaml"))[0]
+    original = concept.read_text(encoding="utf-8")
+    try:
+        concept.write_text(original + "\nnot_in_the_schema: true\n", encoding="utf-8")
+        broken = subprocess.run([*cmd, "--check", *out], cwd=ROOT, capture_output=True, text=True)
+        ledger = subprocess.run([*cmd, "--validate"], cwd=ROOT, capture_output=True, text=True)
+    finally:
+        concept.write_text(original, encoding="utf-8")
+    assert clean.returncode == 0, clean.stdout
+    assert broken.returncode == 0 and broken.stdout == clean.stdout
+    assert ledger.returncode == 1 and "[LEDGER]" in ledger.stdout and "[DIFF]" not in ledger.stdout
+
+
 def _gate():
     import importlib.util
 
