@@ -29,7 +29,16 @@ def test_citation_release_metadata_stays_in_sync() -> None:
     assert preferred["date-released"] == cff["date-released"]
     assert preferred["url"] == cff["url"]
     assert preferred["authors"] == cff["authors"]
-    assert zenodo["creators"] == [{"name": "Skogbrott, Stian"}]
+    # One ORCID iD, the same in every place that names the author: Zenodo takes it bare,
+    # CITATION.cff and the provenance ledger as the full https://orcid.org/ URL.
+    orcid = cff["authors"][0]["orcid"]
+    assert orcid.startswith("https://orcid.org/")
+    assert zenodo["creators"] == [
+        {"name": "Skogbrott, Stian", "orcid": orcid.removeprefix("https://orcid.org/")}
+    ]
+    assert preferred["authors"][0]["orcid"] == orcid
+    ledger = (ROOT / "provenance" / "AUTHORS.yaml").read_text(encoding="utf-8")
+    assert f'orcid: "{orcid}"' in ledger
 
 
 def test_reproducibility_scorecard_no_longer_claims_sboms_are_missing() -> None:
