@@ -18,6 +18,11 @@ signatures:
   # in a signed commit. Set it once branch protection requires signed
   # commits on master.
   enforced_from: null
+  # Who may sign a change to a protected path, by GitHub login. A commit passes when
+  # GitHub verified its signature and its committer is one of these; a merge GitHub
+  # signs itself (committer web-flow) passes when its author is. The gate reads this
+  # list, and itself, from the base revision of the change, never from the change.
+  approved_signers: ["darklordVirtual"]
   accepted_git_status: ["G", "U"]
   verification_source: "GitHub commit verification record when GITHUB_TOKEN and GITHUB_REPOSITORY are set; git log %G? otherwise"
 
