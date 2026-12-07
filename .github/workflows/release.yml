@@ -194,12 +194,31 @@ jobs:
           name: release-${{ needs.build.outputs.version }}
           path: dist/
 
-      - name: Publish only the distributions, never the SBOM or checksums
-        # twine would reject them, but removing them here makes the intent
-        # explicit rather than relying on an upload error.
-        run: rm -f dist/SHA256SUMS.txt dist/sbom-python.cdx.json
+      - name: Stage only the verified wheel and source distribution
+        env:
+          EXPECTED_SUMS_SHA256: ${{ needs.build.outputs.sums_sha256 }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          test -n "$EXPECTED_SUMS_SHA256"
+          (
+            cd dist
+            printf '%s  SHA256SUMS.txt\n' "$EXPECTED_SUMS_SHA256" | sha256sum -c --strict -
+            sha256sum -c --strict SHA256SUMS.txt
+            wheels=(remora_assurance-*.whl)
+            sdists=(remora_assurance-*.tar.gz)
+            test "${#wheels[@]}" -eq 1
+            test "${#sdists[@]}" -eq 1
+            for file in "${wheels[0]}" "${sdists[0]}"; do
+              # Glob selection alone would also pick up an unlisted archive.
+              grep -Fx -- "$(sha256sum "$file")" SHA256SUMS.txt
+            done
+            mkdir ../pypi-dist
+            cp -- "${wheels[0]}" "${sdists[0]}" ../pypi-dist/
+          )
 
       - name: Publish
         uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
         with:
+          packages-dir: pypi-dist/
           print-hash: true
