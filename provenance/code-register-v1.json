@@ -393,9 +393,9 @@
     },
     "NOTICE": {
       "concepts": [],
-      "git_blob": "d673bafd24a30c3ad62685f95a8b5484dcec6815",
+      "git_blob": "d1628e44e4674b1c7191f62cb63b3bdf26b40a70",
       "mode": "100644",
-      "sha256": "3af2edb4dae334a75795b5de1c2c2649ecb7c483a94367830603109662f2370a"
+      "sha256": "9e32010fc95ebcb8a5b7d17e01ba2f43ac41592928fdc91a69403b54f598f1c1"
     },
     "README.md": {
       "concepts": [],
@@ -411,9 +411,9 @@
     },
     "artifacts/README.md": {
       "concepts": [],
-      "git_blob": "054f82ffe39a626ed8c95cb41799c4c5b3996c8a",
+      "git_blob": "ed7caf04368791d44baf6842d2cdc391e0142317",
       "mode": "100644",
-      "sha256": "a4901deb67f5b163430876090bae8f4ad951b6bb75a260d6a0571a6106ff45cc"
+      "sha256": "40bec1dc3a7c6437820fb81fa9d3a8d882610444d8a2195f6624637321134179"
     },
     "artifacts/agentharm_benchmark_results.json": {
       "concepts": [],
@@ -2289,9 +2289,9 @@
     },
     "artifacts/interop/README.md": {
       "concepts": [],
-      "git_blob": "df629c6d56b753b0cf09a040efd61b168a1e4c31",
+      "git_blob": "edc6c79fd7f074803cc3a9d37c9562fb8f260ae6",
       "mode": "100644",
-      "sha256": "1136bf975842bddbc6feadd71c89d382fe8f857e9b661f0b0d0579694342896e"
+      "sha256": "4ac475641ee0eac5c45a3146210f31873d0f7224b16b1b53ea923697c8101d97"
     },
     "artifacts/interop/agentavow-tool-manifest-e8-v0.1/README.md": {
       "concepts": [],
@@ -18525,9 +18525,9 @@
     },
     "tests/governance/vectors/README.md": {
       "concepts": [],
-      "git_blob": "b6a83dac2acaf07ad7fa71534ada4898bad2d530",
+      "git_blob": "5f276f49f7528600b6097704354a3a92fec8bdb5",
       "mode": "100644",
-      "sha256": "14026ead167d0ba220a87eb342bea544a410c68296db48821db24417338dd757"
+      "sha256": "76fae91e253657e72dc743e94a3111b2cbdb219b3ac04a0694a96af84cc712c0"
     },
     "tests/governance/vectors/action-authorization-vectors.json": {
       "concepts": [],
@@ -23957,6 +23957,12 @@
       "mode": "100644",
       "sha256": "02305139701acd2bce4f88ff35324a56ebb0144221138387766969c0f097d056"
     },
+    "vectors/README.md": {
+      "concepts": [],
+      "git_blob": "e3721c19f938a16b9eb59676a088bed57d5fcf83",
+      "mode": "100644",
+      "sha256": "0ed9e760d37a8f6f7c063bca6c6ad48e62e914af03f316e524e733d6c6713cf8"
+    },
     "vectors/v1/MANIFEST.sha256": {
       "concepts": [],
       "git_blob": "86de467af8092e68acc425e480d3f57ba8698fae",
@@ -24427,7 +24433,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "71b9bd713e9c74be42bf0c3d75832ddb990d062871ba8f21c2a92ef071a093e0",
+  "register_sha256": "070604b10dd6334d5edfecb6aaaa30de111c5594eab0307db08d4d841b75fc7d",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null
