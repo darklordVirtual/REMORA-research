@@ -139,3 +139,20 @@ events:
       maintainer_overlap: false
     recorded_in: docs/design/evidence-admission-v1.md
     note: "Recorded so the attribution boundary is visible in both directions: the #189 verdict rule is aeoess's candidate, REMORA's tri-state verdict (f10ca2a4, 2026-09-10) predates it by a day, and neither is a CoSAI-approved position."
+
+  - id: EXT-0010
+    date: '2026-12-07'
+    project: ogasurfproject-jpg/yoriai (Yakumo Co., Ltd.)
+    event_type: external_record
+    concepts: []
+    source:
+      url: https://github.com/ogasurfproject-jpg/yoriai/blob/cb29e1bffc410e5342f85c3a0763d6abd86767a0/replications/remora-sap-v3/PLAN.md
+      commit: cb29e1bffc410e5342f85c3a0763d6abd86767a0
+    attribution:
+      explicit: true
+      wording: "The plan credits Stian Skogbrott / Luftfiber AS for the original data and analysis, YORIAI / Yakumo Co., Ltd. for the measurement, and both for the joint reproduction."
+    relationship:
+      claimed_by_external_source: "YORIAI specifies an independent reanalysis of the REMORA SAP v3 collection pinned at 45bcceaa48d3c35cd7c632588a7bfa17baccae5f (collection SHA-256 9c878a1b1401a0bfd33ea257bbf560259dda4407ad199ce40461ef99289d38ad). Section 6 identifies the original null-as-label and order-dependent majority tie handling; the recount downloads the source data rather than vendoring it."
+      maintainer_overlap: false
+    recorded_in: docs/assurance/statistical_analysis_plan_v3.md
+    note: "Credit: Toshikatsu (YORIAI / Yakumo Co., Ltd.) for the methodological finding. Public recount: https://github.com/ogasurfproject-jpg/yoriai/actions/runs/47738156202 ; publication safeguard: https://github.com/ogasurfproject-jpg/yoriai/commit/2a0ee72762234204ba852170f79e1269c86e53cb . Results remain subject to the external publication process; no unpublished figures are asserted here. This is reanalysis of fixed data, not fresh experimental replication, and no new concept mapping or rights transfer is claimed."
