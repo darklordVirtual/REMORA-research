@@ -399,9 +399,9 @@
     },
     "README.md": {
       "concepts": [],
-      "git_blob": "4e6a7a471d5c519fc99088e3db8d8e9d0483121f",
+      "git_blob": "3f3c9acb04805a2b60933430a32a391976074363",
       "mode": "100644",
-      "sha256": "f8c809e4c2011564f9cb939e4e66f7f1e102dcbdcc2d9d690d1b551cd55184fc"
+      "sha256": "d796385f5b5d09b25047c0b4c834cedaf49584f16795f6382b78dabb9cc9ad5b"
     },
     "SECURITY.md": {
       "concepts": [],
@@ -2055,9 +2055,9 @@
     },
     "artifacts/external/agentic_datacenter/remora_results.json": {
       "concepts": [],
-      "git_blob": "c98883a03a207a4e5ece9ec0ec89a9a84fbbf1bc",
+      "git_blob": "50c45f405e133b5f9cb4d4603cbcf1eaa0ce742d",
       "mode": "100644",
-      "sha256": "d53d4ac2e0b087573fe53af1bf2604a54d5565264fb1b639f80a239099ebdc23"
+      "sha256": "784503b3d62182360a29393fa429313d679883cfb827b7a1154d69f14bad8b00"
     },
     "artifacts/figures/fig10_d2_routing_optimization.png": {
       "concepts": [],
@@ -24427,7 +24427,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "71b9bd713e9c74be42bf0c3d75832ddb990d062871ba8f21c2a92ef071a093e0",
+  "register_sha256": "35325be97a6f8d09feb11817409edc9179037b3de0806560ae550ce708393a11",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null
