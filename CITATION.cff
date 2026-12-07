@@ -10,7 +10,19 @@ authors:
   - family-names: "Skogbrott"
     given-names: "Stian"
     orcid: "https://orcid.org/0009-0007-0632-0100"
-url: "https://github.com/darklordVirtual/REMORA-research"
+version: "0.12.0"
+date-released: "2026-10-07"
+url: "https://github.com/darklordVirtual/REMORA-research/releases/tag/v0.12.0"
+preferred-citation:
+  type: software
+  authors:
+    - family-names: "Skogbrott"
+      given-names: "Stian"
+      orcid: "https://orcid.org/0009-0007-0632-0100"
+  title: "REMORA: Governed Execution Assurance for Tool-Using AI Agents"
+  version: "0.12.0"
+  date-released: "2026-10-07"
+  url: "https://github.com/darklordVirtual/REMORA-research/releases/tag/v0.12.0"
 repository-code: "https://github.com/darklordVirtual/REMORA-research"
 license: BUSL-1.1
 type: software
@@ -20,8 +32,10 @@ keywords:
   - "agent safety"
   - "selective prediction"
   - "conformal risk control"
-doi: "10.5281/zenodo.24954853"
 identifiers:
+  - type: doi
+    value: "10.5281/zenodo.24954853"
+    description: "REMORA project archive (all versions)"
   - type: doi
     value: "10.5281/zenodo.24954854"
     description: "Archived source snapshot (research-archive-2026-12-07)"
