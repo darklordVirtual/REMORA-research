@@ -173,3 +173,136 @@ def test_signature_gate_reports_and_only_fails_when_armed() -> None:
                              cwd=ROOT, capture_output=True, text=True, check=False)
         assert out.returncode == 0
         assert "not armed" in out.stdout
+
+
+def test_an_older_manifest_rebuilds_byte_for_byte_whatever_the_working_copy_says() -> None:
+    """Every input of a manifest comes from its snapshot's tree: a later change in the
+    working copy (here, a concept's classification) cannot change an older manifest."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("manifest", ROOT / "scripts/build_provenance_manifest.py")
+    builder = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(builder)
+    target = ROOT / "provenance/manifests/provenance-manifest-2026-11-04.json"
+    committed = json.loads(target.read_text(encoding="utf-8"))
+    concept = sorted((ROOT / "provenance/concepts").glob("*.yaml"))[0]
+    original = concept.read_text(encoding="utf-8")
+    record = yaml.safe_load(original)
+    changed = "NOT_ENOUGH_EVIDENCE" if record["classification"] != "NOT_ENOUGH_EVIDENCE" else "UNKNOWN"
+    try:
+        concept.write_text(original.replace(f"classification: {record['classification']}",
+                                            f"classification: {changed}", 1), encoding="utf-8")
+        assert yaml.safe_load(concept.read_text(encoding="utf-8"))["classification"] == changed
+        _, records = builder.validate(committed["snapshot"])  # read from the working copy, as main() does
+        rebuilt = builder.build(committed["snapshot"], records, release=committed.get("release"))
+    finally:
+        concept.write_text(original, encoding="utf-8")
+    # Identical content, the generation time (generated_at) aside, as --check compares.
+    assert builder._stable(rebuilt) == builder._stable(committed)
+
+
+def test_validation_reads_the_revision_it_is_given_not_the_working_copy() -> None:
+    """A record broken in the working copy does not change what a commit is validated as."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("manifest_v", ROOT / "scripts/build_provenance_manifest.py")
+    builder = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(builder)
+    head = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "HEAD"], capture_output=True, text=True,
+                          check=True).stdout.strip()
+    before = builder.validate(head, from_revision=True)
+    concept = sorted((ROOT / "provenance/concepts").glob("*.yaml"))[0]
+    original = concept.read_text(encoding="utf-8")
+    try:
+        concept.write_text(original + "\nnot_in_the_schema: true\n", encoding="utf-8")
+        after = builder.validate(head, from_revision=True)
+    finally:
+        concept.write_text(original, encoding="utf-8")
+    assert after == before
+
+
+def test_a_local_ledger_error_is_not_a_difference_in_historical_evidence() -> None:
+    """The acceptance test of dot#50: the same historical --check from a working copy
+    with a broken record passes as before, and --validate reports the local error as
+    the ledger's, never as a difference in the evidence."""
+    cmd = [sys.executable, str(ROOT / "scripts/build_provenance_manifest.py")]
+    out = ["--out", "provenance/manifests/provenance-manifest-2026-11-04.json"]
+    clean = subprocess.run([*cmd, "--check", *out], cwd=ROOT, capture_output=True, text=True)
+    concept = sorted((ROOT / "provenance/concepts").glob("*.yaml"))[0]
+    original = concept.read_text(encoding="utf-8")
+    try:
+        concept.write_text(original + "\nnot_in_the_schema: true\n", encoding="utf-8")
+        broken = subprocess.run([*cmd, "--check", *out], cwd=ROOT, capture_output=True, text=True)
+        ledger = subprocess.run([*cmd, "--validate"], cwd=ROOT, capture_output=True, text=True)
+    finally:
+        concept.write_text(original, encoding="utf-8")
+    assert clean.returncode == 0, clean.stdout
+    assert broken.returncode == 0 and broken.stdout == clean.stdout
+    assert ledger.returncode == 1 and "[LEDGER]" in ledger.stdout and "[DIFF]" not in ledger.stdout
+
+
+def _gate():
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("sig_gate", ROOT / "scripts/check_provenance_signatures.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _record(verified: bool, committer: str | None, author: str | None = None, reason: str = "valid") -> dict:
+    return {"commit": {"verification": {"verified": verified, "reason": reason}},
+            "committer": {"login": committer} if committer else None,
+            "author": {"login": author or committer} if (author or committer) else None}
+
+
+def test_signature_gate_accepts_only_a_verified_commit_by_an_approved_signer() -> None:
+    """Verified is not enough: the signer must be approved. GitHub's own merge
+    signature counts for an approved author only."""
+    gate, approved = _gate(), {"darklordVirtual"}
+    assert gate.judge(_record(True, "darklordVirtual"), approved)[0]
+    assert gate.judge(_record(True, "web-flow", "darklordVirtual"), approved)[0]
+    assert not gate.judge(_record(True, "someone-else"), approved)[0]
+    assert not gate.judge(_record(True, "web-flow", "someone-else"), approved)[0]
+    assert not gate.judge(_record(False, "darklordVirtual", reason="unsigned"), approved)[0]
+
+
+def test_signature_gate_reads_the_policy_from_the_base_not_the_change() -> None:
+    """With --policy-from, the policy is the base revision's: a change to POLICY.yaml
+    in the change itself cannot disarm the gate or approve its own signer."""
+    gate = _gate()
+    head = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "HEAD"], capture_output=True, text=True,
+                          check=True).stdout.strip()
+    committed = yaml.safe_load(subprocess.run(["git", "-C", str(ROOT), "show", "HEAD:provenance/POLICY.yaml"],
+                                              capture_output=True, text=True, check=True).stdout)
+    assert gate.load_policy(head) == committed
+
+
+def test_an_armed_gate_fails_when_verification_cannot_be_completed(monkeypatch) -> None:
+    """No fallback to the local git status while the gate is armed."""
+    gate = _gate()
+    monkeypatch.setattr(gate, "load_policy", lambda rev: {
+        "protected_paths": ["provenance/"],
+        "signatures": {"enforced_from": "0" * 40, "approved_signers": ["darklordVirtual"],
+                       "accepted_git_status": ["G", "U"]}})
+    monkeypatch.setattr(gate, "protected_commits", lambda paths, since: [("a" * 40, "G", "a change")])
+    monkeypatch.setattr(gate, "github_record", lambda sha: None)
+    assert gate.main([]) == 1
+
+
+def test_the_signature_gate_runs_from_the_base_and_never_runs_the_pull_request() -> None:
+    """A pull request cannot edit or skip the gate that judges it: the workflow is
+    pull_request_target, the gate's code is the base's, and the head is data only."""
+    workflow = yaml.safe_load((ROOT / ".github/workflows/provenance-signatures.yml").read_text(encoding="utf-8"))
+    triggers = workflow.get("on", workflow.get(True))
+    assert set(triggers) == {"pull_request_target"}
+    assert workflow["permissions"] == {"contents": "read"}
+    steps = workflow["jobs"]["signatures"]["steps"]
+    trusted, incoming = steps[0]["with"], steps[1]["with"]
+    assert trusted["ref"] == "${{ github.event.pull_request.base.sha }}" and trusted["path"] == "trusted"
+    assert incoming["ref"] == "${{ github.event.pull_request.head.sha }}" and incoming["path"] == "incoming"
+    assert all(s.get("with", {}).get("persist-credentials", False) is False for s in steps[:2])
+    run = steps[-1]["run"]
+    assert '--policy-from "$BASE"' in run and "incoming" not in run
+    assert steps[-1]["env"]["PROVENANCE_ROOT"].endswith("/incoming")
+    assert workflow["jobs"]["signatures"]["defaults"]["run"]["working-directory"] == "trusted"
