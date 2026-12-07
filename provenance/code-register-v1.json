@@ -255,9 +255,9 @@
     },
     ".github/workflows/release.yml": {
       "concepts": [],
-      "git_blob": "50927db025459b5e4a58db76cbe8a8fa3256f98c",
+      "git_blob": "73d816369e9797fcd08b518f0e98b20da7e1e263",
       "mode": "100644",
-      "sha256": "187ff7c09153d30668750fa454b5c34f3c0ed5cf98ca2f226600f1337926ff3c"
+      "sha256": "12ef87855f2740948438f2d3271f069e23ccee3a98f7d4a2badfd90a86dd197d"
     },
     ".github/workflows/remora-d2e-selftest-reusable.yml": {
       "concepts": [],
@@ -24427,7 +24427,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "71b9bd713e9c74be42bf0c3d75832ddb990d062871ba8f21c2a92ef071a093e0",
+  "register_sha256": "c3be6f43ad16d39f8f3d9b3938cba8eb28361520f966100d74f3cb1484f4144e",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null
