@@ -337,9 +337,9 @@
     },
     "CITATION.cff": {
       "concepts": [],
-      "git_blob": "eed7a03af482610ef15b4243a0ffa11beb543267",
+      "git_blob": "c548f31dd6cdf61814255a572e469ee5ddfe934d",
       "mode": "100644",
-      "sha256": "acd34c264a4aa9cc1ec8e6e6a7652cc52861df9aec649283f2acefdb6495020a"
+      "sha256": "16e5050b6027c32653c44cbfcd4e5ad1ccdc2b7b8c1fc76eb6ffb610b6fe9a58"
     },
     "CLAUDE.md": {
       "concepts": [],
@@ -11759,6 +11759,12 @@
       "git_blob": "8d0a5f12ac26bcf590803445629da302669eea2d",
       "mode": "100644",
       "sha256": "6a2c8d0472a5992d48c4fe80fc47e4190e647c954392471af72f0d5ce2b57aba"
+    },
+    "provenance/archive-releases.md": {
+      "concepts": [],
+      "git_blob": "ceb13f42cf5af1a4ae59e0b4553561b1c268b5a0",
+      "mode": "100644",
+      "sha256": "29f5b408d9466bc467102fd1320eed3e9120d713a58c83fc560e5449e0a25271"
     },
     "provenance/concepts/PROV-01.yaml": {
       "concepts": [],
@@ -24433,7 +24439,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "880175e7c41e62462859b8c254f0bccfca68df2d3dfd6f93c5b57b2da1b05404",
+  "register_sha256": "045af16b0299c3e83e3658d07aa73a897152450d678c34f059ca89a9ed976dd5",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null
