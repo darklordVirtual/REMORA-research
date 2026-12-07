@@ -8,7 +8,7 @@ Two stages, run as separate processes:
   collect  — ask the frozen Workers AI cross-family trio every corpus
              question (CachedOracle -> resumable), compute per-item
              consensus temperature exactly as the N544 round did, and
-             write results/sap_v3_collection.json. No split, no
+             write results/sap_v3_collection_corrected.json. No split, no
              calibration, no thresholds happen here.
   analyze  — the pre-registered chain: three-way group-aware split
              (dev 40 / risk-cal 30 / test 30, seed 20260727), isotonic
@@ -20,7 +20,8 @@ Two stages, run as separate processes:
 
 Usage:
     python experiments/sap_v3_round.py collect
-    python experiments/sap_v3_round.py analyze
+    python experiments/sap_v3_round.py analyze  # historical replay
+    python experiments/sap_v3_round.py analyze-corrected  # separate post-hoc replay
 """
 from __future__ import annotations
 
@@ -60,6 +61,8 @@ from selective_n500_holdout import stratified_split  # noqa: E402
 BENCHMARK_MODULE = "remora.benchmarks.sap_v3_n1200"
 COLLECTION_PATH = ROOT / "results" / "sap_v3_collection.json"
 RESULTS_PATH = ROOT / "results" / "sap_v3_round_results.json"
+CORRECTED_COLLECTION_PATH = ROOT / "results" / "sap_v3_collection_corrected.json"
+CORRECTED_RESULTS_PATH = ROOT / "results" / "sap_v3_round_results_corrected.json"
 
 # SAP v3 frozen parameters — change only via a §8 deviation row.
 SEED = 20260727
@@ -122,6 +125,38 @@ def pav_predict(grid: list[float], vals: list[float], x: float) -> float:
 
 # ── Collection ─────────────────────────────────────────────────────────────
 
+def majority_polarity(votes: list[bool | None]) -> bool | None:
+    """Return a unique real winner, or abstain on a tie/no winning answer.
+
+    External methodological review: Toshikatsu (YORIAI / Yakumo Co., Ltd.),
+    https://github.com/ogasurfproject-jpg/yoriai/blob/cb29e1bffc410e5342f85c3a0763d6abd86767a0/replications/remora-sap-v3/PLAN.md
+    Null is an abstention, never a real answer. Abstentions can prevent a
+    winner. Do not turn an insertion-order tie into a decision.
+    """
+    if any(v is not True and v is not False and v is not None for v in votes):
+        raise ValueError("SAP v3 votes must be boolean or null")
+    yes = sum(v is True for v in votes)
+    no = sum(v is False for v in votes)
+    abstentions = sum(v is None for v in votes)
+    if yes > max(no, abstentions):
+        return True
+    if no > max(yes, abstentions):
+        return False
+    return None
+
+
+def corrected_majority_row(row: dict) -> dict:
+    """Recompute only majority fields; never mutate the sealed source row."""
+    prediction = majority_polarity(row["votes"])
+    return {
+        **row,
+        "majority_prediction": prediction,
+        "majority_correct": prediction is not None and _polarity_match(
+            prediction, row["ground_truth"]
+        ),
+    }
+
+
 def collect() -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(errors="replace")
@@ -154,10 +189,7 @@ def collect() -> int:
             calibration=None,  # UNCALIBRATED, as in SAP v2/v3
         )
         votes = [v.polarity for _, v in verdicts]
-        tally: dict = {}
-        for v in votes:
-            tally[v] = tally.get(v, 0) + 1
-        majority = max(tally, key=lambda k: tally[k])
+        majority = majority_polarity(votes)
         rows.append({
             "item_id": item.item_id,
             "benchmark": item.benchmark,
@@ -166,7 +198,7 @@ def collect() -> int:
             "confidences": confidences,
             "correct_per_oracle": [_polarity_match(v, item.ground_truth) for v in votes],
             "majority_prediction": majority,
-            "majority_correct": _polarity_match(majority, item.ground_truth),
+            "majority_correct": majority is not None and _polarity_match(majority, item.ground_truth),
             "temperature": thermo.temperature,
         })
         if i % 25 == 0 or i == len(items):
@@ -186,16 +218,18 @@ def collect() -> int:
         "temperature_mode": "uncalibrated",
         "items": rows,
     }
-    COLLECTION_PATH.write_text(json.dumps(out, indent=2), encoding="utf-8")
+    # Preserve the historical collection and its provenance sidecar.
+    out["majority_rule"] = "unique_real_winner_v1"
+    CORRECTED_COLLECTION_PATH.write_text(json.dumps(out, indent=2), encoding="utf-8")
     from result_provenance import write_sidecar
     write_sidecar(
-        COLLECTION_PATH,
+        CORRECTED_COLLECTION_PATH,
         script="experiments/sap_v3_round.py",
         inputs={},
         random_seeds=[SEED],
         command="python experiments/sap_v3_round.py collect",
     )
-    print(f"Saved: {COLLECTION_PATH}")
+    print(f"Saved: {CORRECTED_COLLECTION_PATH}")
     return 0
 
 
@@ -307,11 +341,13 @@ def _certify_and_test(name: str, riskcal_sv, test_sv, key: str) -> dict:
     return block
 
 
-def analyze() -> int:
+def analyze(*, corrected: bool = False) -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(errors="replace")
     data = json.loads(COLLECTION_PATH.read_text(encoding="utf-8"))
     rows = data["items"]
+    if corrected:
+        rows = [corrected_majority_row(row) for row in rows]
     dev, riskcal, test = three_way_split(rows)
     print(f"split: dev={len(dev)} riskcal={len(riskcal)} test={len(test)}")
 
@@ -476,16 +512,25 @@ def analyze() -> int:
             "survives selection-among-three."),
         ],
     }
-    RESULTS_PATH.write_text(json.dumps(out, indent=2), encoding="utf-8")
+    output_path = CORRECTED_RESULTS_PATH if corrected else RESULTS_PATH
+    if corrected:
+        out["analysis_revision"] = "post_hoc_majority_correction_v1"
+        out["scope_caveats"].append(
+            "Post-hoc replay of the original collection with corrected majority "
+            "labels and losses. Original confidence, temperature, margin, weighted "
+            "aggregation and per-oracle scoring rules are retained to isolate the "
+            "majority correction. Not a fresh pre-registered confirmation."
+        )
+    output_path.write_text(json.dumps(out, indent=2), encoding="utf-8")
     from result_provenance import write_sidecar
     write_sidecar(
-        RESULTS_PATH,
+        output_path,
         script="experiments/sap_v3_round.py",
         inputs={"collection": COLLECTION_PATH},
         random_seeds=[SEED],
-        command="python experiments/sap_v3_round.py analyze",
+        command="python experiments/sap_v3_round.py " + ("analyze-corrected" if corrected else "analyze"),
     )
-    print(f"Saved: {RESULTS_PATH}")
+    print(f"Saved: {output_path}")
     return 0
 
 
@@ -495,7 +540,9 @@ def main() -> int:
         return collect()
     if stage == "analyze":
         return analyze()
-    print("usage: sap_v3_round.py collect|analyze")
+    if stage == "analyze-corrected":
+        return analyze(corrected=True)
+    print("usage: sap_v3_round.py collect|analyze|analyze-corrected")
     return 2
 
 
