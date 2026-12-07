@@ -6,6 +6,12 @@ A model here is a statement about an abstraction. It is not a proof about the
 Python or TypeScript code; correspondence is tested separately, and a result
 is never stronger than that test.
 
+## `mgav/`: mathematical vector pilot
+
+[MGAV-STAT-001](mgav/README.md) checks a finite source-dependence model against
+an exact enumerator. It does not run the governed dispatcher or establish a
+Lean theorem.
+
 ## `tla/LeaseRetry.tla`
 
 One logical operation in federation-port/v0's runtime as it was at `92d5078`:
