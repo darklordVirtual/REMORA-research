@@ -129,9 +129,9 @@
     },
     ".github/workflows/archive-provenance.yml": {
       "concepts": [],
-      "git_blob": "c43f38ae6aa3c10ca950828fef117f5f1a86bb2c",
+      "git_blob": "ec6990b7705f1eb365d59e90c0515f466444df71",
       "mode": "100644",
-      "sha256": "03c5098d6ebb3d21bb861ede75a366cefaa12050073091671ff545fce78c8cb1"
+      "sha256": "190b15e21cb2a22490b0d9b7c614d54a3ac12cbb165a5dbd4f58edf5f6006b9b"
     },
     ".github/workflows/aromer-replay-publish.yml": {
       "concepts": [],
@@ -343,9 +343,9 @@
     },
     "CITATION.cff": {
       "concepts": [],
-      "git_blob": "c548f31dd6cdf61814255a572e469ee5ddfe934d",
+      "git_blob": "412b7a28deee310ea2a6a6be2235a30133e447a9",
       "mode": "100644",
-      "sha256": "16e5050b6027c32653c44cbfcd4e5ad1ccdc2b7b8c1fc76eb6ffb610b6fe9a58"
+      "sha256": "e214c35068135277907fd318f30700d4f0f20746c8e7b8cb3e491d87af9f1862"
     },
     "CLAUDE.md": {
       "concepts": [],
@@ -24445,7 +24445,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "aebbdbe5b19b6419aba0e74848ea39b548848787ea9d6d38d62cd549f4cfce87",
+  "register_sha256": "e425aabb30e1d340fc0be9d3fe0bdb5bcc37ed1388ce3936094b38dcdc4c42f2",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null
