@@ -1,5 +1,26 @@
 # REMORA interoperability surface
 
+## Licensing and redistribution
+
+Original REMORA material here is copyright (c) 2026 Stian Skogbrott and
+uses the repository's [Business Source License 1.1](../../LICENSE), including
+its Additional Use Grant. Include the full license and [NOTICE](../../NOTICE)
+when redistributing REMORA-owned code, vectors or fixtures outside the
+repository. Cite the exact publishing revision and, when present, the
+package digest. This notice does not create or expand any permission.
+
+A package can contain material under different terms. For example,
+[Horizon55 inputs](horizon55/inputs/LICENSE) carry their own MIT license,
+and the [vendored APS fixture](../../tests/fixtures/aps-action-result-binding-b64cc8df/LICENSE)
+has its separate upstream license. Preserve those notices; REMORA's license
+does not replace them. Check each package's source records and the
+[third-party notices](../../legal/THIRD_PARTY_NOTICES.md) for other inputs.
+
+Do not edit a frozen payload, manifest, attestation or checksum just to add
+a label. Distribute the unchanged package with its applicable license and
+notice files alongside it; a wrapper that adds materials should be separately
+identified rather than presented as the original package.
+
 This directory is the stable machine-readable entry point for cross-project
 assurance work.
 
