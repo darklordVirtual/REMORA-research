@@ -7691,9 +7691,9 @@
     },
     "docs/assurance/statistical_analysis_plan_v3.md": {
       "concepts": [],
-      "git_blob": "5b89bc7c1df81763750a029b2f63d2975dc9b736",
+      "git_blob": "cec16b0520fbc7cdddc9589e57d882bcc15c0dd0",
       "mode": "100644",
-      "sha256": "b9eedeaaa8c388bc94fbf6ea40116c74e7ecceb91be3dd7805e7691c67d7c557"
+      "sha256": "109bbda724f550885bb6fd8d8b75829f5600d88aa7e6be033d392810de856895"
     },
     "docs/assurance/statistical_analysis_plan_v4.md": {
       "concepts": [],
@@ -9596,9 +9596,9 @@
     },
     "experiments/sap_v3_round.py": {
       "concepts": [],
-      "git_blob": "4019864625cdcce22040197a3f7f976986fa5a47",
+      "git_blob": "8650f01d742966e70e0a288f743a001924b6da64",
       "mode": "100644",
-      "sha256": "9034426474f72c4495d54e0283aee1286063a7023120f7f36852e27ba371ef00"
+      "sha256": "32c812d08f0934a7c452dc0b22d317cb73c53c789eb79449ea7487cd83352678"
     },
     "experiments/sap_v7_addenda/__init__.py": {
       "concepts": [],
@@ -11732,9 +11732,9 @@
     },
     "provenance/EXTERNAL_ADOPTION.yaml": {
       "concepts": [],
-      "git_blob": "ae2bf3428bb3b40896d9f99b68c599b233615b9c",
+      "git_blob": "682a9257e8f914f47b95dddf9e67cb8a282f6d51",
       "mode": "100644",
-      "sha256": "aca204545a7e41560edf7591b71a581959f757fce5682de770cf327314b8c5a5"
+      "sha256": "255f27dbe73c89b0730125773b14aa079fa1abcfae2afae8c89c24af0711ecda"
     },
     "provenance/OUTBOUND_CONTRIBUTIONS.yaml": {
       "concepts": [],
@@ -22870,9 +22870,9 @@
     },
     "tests/test_sap_v3_round.py": {
       "concepts": [],
-      "git_blob": "e2a321b87c4b9628ab65785fc28dead18b25e9ef",
+      "git_blob": "feff3efee9404535cb5a39f7ee006d087b7316e9",
       "mode": "100644",
-      "sha256": "8ba55a9ee68f1b812dde9d6b7d9508ec9edb89e1fe02483e2356c816868da681"
+      "sha256": "4fbb474e4b03debed351ad0b733d707141b5fab3be72915bb01b7dcc1efdf86f"
     },
     "tests/test_sap_v7_addenda_shared.py": {
       "concepts": [],
@@ -24427,7 +24427,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "2da11c375707392ab7af8bfc1791495bb7048b4e41c07386e531f07b40dd2043",
+  "register_sha256": "20b6e58bcbf08e492e1a4f4de7fc1e7a0d7d691b49cba0ada41b20b96527379e",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null
