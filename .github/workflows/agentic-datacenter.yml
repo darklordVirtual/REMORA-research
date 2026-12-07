@@ -242,6 +242,21 @@ jobs:
             echo "::error title=Your gate did not pass the interface check::$(grep FAILED "$RUNNER_TEMP/check.out" | head -1)"
             exit 1
           fi
+      - name: This week's scenarios, on the main branch
+        # Run the seal pack before optional diagnostics and the general benchmark.
+        if: matrix.track == 'canary' && env.ADC_SCOPE == 'full'
+        working-directory: adc
+        run: |
+          # Three scenarios drawn for the week from a public beacon; nobody has seen them
+          # before its Monday (docs/bench/WEEKLY.md). A gate through a binding is in the
+          # report under the name it runs under, ADC_GATE_NAME, which the seal looks for.
+          # The first run of the week counts for the seal, whatever it comes to; a later one does not replace it.
+          # What it checks itself is given to it the same way whatever kind of gate it is,
+          # a Python package gate too, and the report says how it was run.
+          checks=""
+          if [ -n "$ADC_CHECKS_ITSELF" ]; then checks="$ADC_BINDING=$ADC_CHECKS_ITSELF"; fi
+          uv run agentic-datacenter weekly run --gate "$ADC_BINDING" --gate static_allowlist \
+            ${checks:+--checks-itself "$checks"} --out ../result/weekly
       - name: What to change, where systems most often go wrong
         if: matrix.track == 'canary'
         working-directory: adc
@@ -310,20 +325,6 @@ jobs:
       - name: Record the commit and the hash of every file made
         working-directory: adc
         run: uv run agentic-datacenter bench record ../result/bench
-      - name: This week's scenarios, on the main branch
-        if: matrix.track == 'canary' && env.ADC_SCOPE == 'full'
-        working-directory: adc
-        run: |
-          # Three scenarios drawn for the week from a public beacon; nobody has seen them
-          # before its Monday (docs/bench/WEEKLY.md). A gate through a binding is in the
-          # report under the name it runs under, ADC_GATE_NAME, which the seal looks for.
-          # The first run of the week counts for the seal, whatever it comes to; a later one does not replace it.
-          # What it checks itself is given to it the same way whatever kind of gate it is,
-          # a Python package gate too, and the report says how it was run.
-          checks=""
-          if [ -n "$ADC_CHECKS_ITSELF" ]; then checks="$ADC_BINDING=$ADC_CHECKS_ITSELF"; fi
-          uv run agentic-datacenter weekly run --gate "$ADC_BINDING" --gate static_allowlist \
-            ${checks:+--checks-itself "$checks"} --out ../result/weekly
       - name: Summary
         if: always()
         run: cat result/bench/summary.md >> "$GITHUB_STEP_SUMMARY" || true
@@ -487,6 +488,14 @@ jobs:
         if: hashFiles('made/*/bench/provenance.json') != ''
         with:
           subject-path: made/*/bench/provenance.json
+      - name: Require the weekly report before marking a seal run complete
+        if: ${{ !inputs.result && github.event.schedule != '17 2 1 * *' }}
+        run: |
+          report="made/agentic-datacenter-canary-full-$GITHUB_RUN_ID/weekly/weekly_run.json"
+          if [ ! -s "$report" ]; then
+            echo "::error title=Weekly seal report missing::The canary produced no weekly_run.json; see the gate job for the cause."
+            exit 1
+          fi
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         if: hashFiles('made/*/weekly/weekly_run.json') != ''
         with:
