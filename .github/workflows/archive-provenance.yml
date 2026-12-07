@@ -1,0 +1,54 @@
+name: Archive provenance
+on:
+  pull_request:
+    paths:
+      - CITATION.cff
+      - provenance/archive-releases.md
+      - .github/workflows/archive-provenance.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify citation and archived bytes
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import hashlib
+          import re
+          import subprocess
+          from pathlib import Path
+
+          def git(*args):
+              return subprocess.check_output(["git", *args])
+
+          record = Path("provenance/archive-releases.md").read_text(encoding="utf-8")
+          citation = Path("CITATION.cff").read_text(encoding="utf-8")
+          tag = "research-archive-2026-12-07"
+          commit = "e556ddf0e0ee38a1872d922ef455eb2273aea751"
+          concept = "10.5281/zenodo.24954853"
+          version = "10.5281/zenodo.24954854"
+          actual_commit = git("rev-parse", f"refs/tags/{tag}^{{commit}}").decode().strip()
+          if actual_commit != commit:
+              raise SystemExit(f"{tag} resolves to {actual_commit}, expected {commit}")
+          if not all(value in record for value in (tag, commit, concept, version)):
+              raise SystemExit("Archive record is missing a verified identifier")
+          if f'doi: "{concept}"' not in citation.splitlines():
+              raise SystemExit("CITATION.cff is missing the concept DOI")
+          if f'    value: "{version}"' not in citation.splitlines():
+              raise SystemExit("CITATION.cff is missing the archive version DOI")
+          entries = re.findall(r"^([0-9a-f]{64})  (.+)$", record, re.MULTILINE)
+          if not entries or len({path for _, path in entries}) != len(entries):
+              raise SystemExit("Expected a nonempty digest list with unique paths")
+          for digest, path in entries:
+              actual = hashlib.sha256(git("show", f"{commit}:{path}")).hexdigest()
+              if actual != digest:
+                  raise SystemExit(f"Archive digest mismatch for {path}")
+          print(f"Verified {tag}, both DOIs and {len(entries)} Git blob digests")
+          PY
