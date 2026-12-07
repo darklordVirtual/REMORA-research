@@ -80,6 +80,10 @@ creation, copyright ownership, or absence of third-party material. Preserve
 source acknowledgements and licenses when recording derived work.
 
 
+## Scholarly citation and evidence
+
+The [research citation and attribution guidance](../README.md#research-citation-and-attribution) applies the FORCE11 principles to REMORA and its sources. For a reused artifact, record the source work, exact version or commit, relevant paths or IDs, contributors and applicable license evidence where available; distinguish direct reuse, adaptation, comparison and independently implemented work. Link to a published version DOI when available, otherwise a permanent commit reference. Use the existing reviewed registers as appropriate; do not infer adoption or originality from a citation, matching digest or similarity alone. No new classification or schema is introduced by this guidance.
+
 ## Outbound contributions and attribution boundaries
 
 `OUTBOUND_CONTRIBUTIONS.yaml` records the exact *PR-changed path scope* of

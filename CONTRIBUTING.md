@@ -37,6 +37,10 @@ No claim without an artifact; no artifact without a reproduce command. Numerical
 
 Negative results and limitations are part of the research record and must not be removed to improve presentation. See [docs/05-claim-hygiene.md](docs/05-claim-hygiene.md).
 
+## Research citation and source attribution
+
+Follow the [research citation and attribution guidance](README.md#research-citation-and-attribution). When introducing reused or adapted research material, identify the original source, exact revision and artifact paths where available, explain modifications, preserve applicable notices, and disclose unresolved attribution or rights questions before incorporation. Cite external research relied upon, including negative results and comparisons. Do not invent missing authors, DOI values, rights or originality claims. Record provenance using the existing reviewed registers where applicable; this does not replace the contribution licensing requirements.
+
 ## Before opening a PR
 
 Run the relevant focused tests, then the repository quality gates required by the changed surface. At minimum, behavioral changes require tests and documentation changes must pass the documentation/claim consistency checks.
