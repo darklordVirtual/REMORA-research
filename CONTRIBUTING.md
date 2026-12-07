@@ -39,7 +39,7 @@ Negative results and limitations are part of the research record and must not be
 
 ## Research citation and source attribution
 
-Follow the [research citation and attribution guidance](README.md#research-citation-and-attribution). When introducing reused or adapted research material, identify the original source, exact revision and artifact paths where available, explain modifications, preserve applicable notices, and disclose unresolved attribution or rights questions before incorporation. Cite external research relied upon, including negative results and comparisons. Do not invent missing authors, DOI values, rights or originality claims. Record provenance using the existing reviewed registers where applicable; this does not replace the contribution licensing requirements.
+Follow the [research citation and attribution guidance](provenance/README.md#scholarly-citation-and-evidence). When introducing reused or adapted research material, identify the original source, exact revision and artifact paths where available, explain modifications, preserve applicable notices, and disclose unresolved attribution or rights questions before incorporation. Cite external research relied upon, including negative results and comparisons. Do not invent missing authors, DOI values, rights or originality claims. Record provenance using the existing reviewed registers where applicable; this does not replace the contribution licensing requirements.
 
 ## Before opening a PR
 

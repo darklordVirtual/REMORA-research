@@ -355,9 +355,9 @@
     },
     "CONTRIBUTING.md": {
       "concepts": [],
-      "git_blob": "dbb786ccdaa551184f3cac4b00eb20ac82143b24",
+      "git_blob": "14ee568d4a1396326298d9dd66fd34c228a4e6ed",
       "mode": "100644",
-      "sha256": "9231ba5ba8a2c8be510f1ba7ea12a648923596c702689c1fb47a21dfde0cce0d"
+      "sha256": "e33a389ca870863caeccb011723d90f3695ea49559a3a0a53a9c8507994bad6b"
     },
     "DEVELOPER_OVERVIEW.md": {
       "concepts": [
@@ -399,9 +399,9 @@
     },
     "README.md": {
       "concepts": [],
-      "git_blob": "46b6a7e740d0c0079c52cd1a67f4bcc8b3837aae",
+      "git_blob": "ce2ad52e2d6eeb9ede78d3b5a2d5aae122d31650",
       "mode": "100644",
-      "sha256": "579129c5440c64ff58af54cbd62842423597ccafaa47bd5db7e0fa9a42c4927f"
+      "sha256": "67af3a785fcec46f8b81d13223547f50692c26930c1112782be693930601dcf8"
     },
     "SECURITY.md": {
       "concepts": [],
@@ -11756,9 +11756,9 @@
     },
     "provenance/README.md": {
       "concepts": [],
-      "git_blob": "641f2fee721bb1c1f20235d53a04d7eb63975588",
+      "git_blob": "8d0a5f12ac26bcf590803445629da302669eea2d",
       "mode": "100644",
-      "sha256": "af7fece758a8963064ac71aa8b15f500ecf358a243e565d3ce70f005ae74f269"
+      "sha256": "6a2c8d0472a5992d48c4fe80fc47e4190e647c954392471af72f0d5ce2b57aba"
     },
     "provenance/concepts/PROV-01.yaml": {
       "concepts": [],
@@ -24433,7 +24433,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "08bda20ef3b27b684fdfd44a9e31ad3abff8c822aaf617bf56eaa9f48de9afb0",
+  "register_sha256": "880175e7c41e62462859b8c254f0bccfca68df2d3dfd6f93c5b57b2da1b05404",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null
