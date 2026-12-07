@@ -408,15 +408,32 @@ jobs:
         run: |
           python scripts/check_code_provenance.py --check
           python scripts/check_code_provenance.py --check-snapshot provenance/manifests/code-snapshot-2026-11-04.json
+          python scripts/build_provenance_manifest.py --validate
           python scripts/build_provenance_manifest.py --check --out provenance/manifests/provenance-manifest-2026-11-04.json
+          python scripts/build_provenance_manifest.py --check --out provenance/manifests/provenance-manifest-2026-10-30.json
 
       - name: Federation outbound contribution provenance (scope and licence boundary)
         run: python scripts/check_outbound_provenance.py --check
 
       - name: Provenance signature gate (reports until POLICY.yaml arms it)
+        # Anchored outside the change it judges: the gate runs as it is at the base
+        # revision and reads POLICY.yaml (start commit, approved signers) from there,
+        # so a change cannot disarm it or approve its own signer. Until the base has
+        # the anchored gate, the change's own copy runs.
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: python scripts/check_provenance_signatures.py
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          PROVENANCE_ROOT: ${{ github.workspace }}
+        run: |
+          gate=scripts/check_provenance_signatures.py
+          if [ -n "$BASE" ] && git cat-file -e "$BASE:$gate" 2>/dev/null \
+             && git show "$BASE:$gate" | grep -q -- '--policy-from'; then
+            git show "$BASE:$gate" > "$RUNNER_TEMP/check_provenance_signatures.py"
+            python "$RUNNER_TEMP/check_provenance_signatures.py" --policy-from "$BASE"
+          else
+            echo "The base has no anchored gate yet; running this change's copy."
+            python "$gate"
+          fi
 
       - name: Documentation-governance gate
         # Registers parse and are internally consistent, document register

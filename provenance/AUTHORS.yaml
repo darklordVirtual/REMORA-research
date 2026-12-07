@@ -6,7 +6,7 @@ schema_version: remora-authors-v1
 authors:
   - name: Stian Skogbrott
     github: darklordVirtual
-    orcid: null   # pending; add here, in CITATION.cff and in .zenodo.json together
+    orcid: "https://orcid.org/0009-0007-0632-0100"
     role: originating author of every concept record
     rights_holder: true
 ai_assistance:

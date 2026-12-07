@@ -76,8 +76,51 @@ def _tree_has(snapshot: str, rel: str) -> bool:
     return subprocess.run(["git", "cat-file", "-e", f"{snapshot}:{rel}"], cwd=ROOT, capture_output=True, check=False).returncode == 0
 
 
-def _validator(name: str) -> jsonschema.Draft202012Validator:
-    schema = _json(LEDGER / "schemas" / f"{name}.schema.json")
+class _Tree:
+    """The files of one git revision, read with git and never from the working copy."""
+
+    def __init__(self, revision: str) -> None:
+        self.revision = revision
+
+    def text(self, rel: str) -> str:
+        return subprocess.run(["git", "show", f"{self.revision}:{rel}"], cwd=ROOT, capture_output=True,
+                              text=True, check=True).stdout
+
+    def yaml(self, rel: str) -> Any:
+        return yaml.safe_load(self.text(rel))
+
+    def json(self, rel: str) -> Any:
+        return json.loads(self.text(rel))
+
+    def kind(self, rel: str) -> str | None:
+        found = subprocess.run(["git", "cat-file", "-t", f"{self.revision}:{rel}"], cwd=ROOT,
+                               capture_output=True, text=True, check=False)
+        return found.stdout.strip() if found.returncode == 0 else None
+
+    def names(self, rel: str) -> list[str]:
+        return sorted(_git("ls-tree", "--name-only", f"{self.revision}:{rel}").splitlines())
+
+
+class _WorkingCopy(_Tree):
+    """The same reads from the working copy: the ledger as edited, before a commit."""
+
+    def __init__(self) -> None:
+        super().__init__("working copy")
+
+    def text(self, rel: str) -> str:
+        return (ROOT / rel).read_text(encoding="utf-8")
+
+    def kind(self, rel: str) -> str | None:
+        path = ROOT / rel
+        return "tree" if path.is_dir() else "blob" if path.exists() else None
+
+    def names(self, rel: str) -> list[str]:
+        return sorted(p.name for p in (ROOT / rel).iterdir())
+
+
+def _validator(name: str, tree: _Tree | None = None) -> jsonschema.Draft202012Validator:
+    rel = f"provenance/schemas/{name}.schema.json"
+    schema = tree.json(rel) if tree is not None else _json(ROOT / rel)
     jsonschema.Draft202012Validator.check_schema(schema)
     return jsonschema.Draft202012Validator(schema)
 
@@ -87,43 +130,50 @@ def _errors(validator: jsonschema.Draft202012Validator, instance: Any, label: st
             for e in sorted(validator.iter_errors(instance), key=lambda e: list(e.path))]
 
 
-def validate(snapshot: str) -> tuple[list[str], dict[str, dict[str, Any]]]:
-    """Every problem in the ledger, and the records keyed by id."""
+def validate(snapshot: str, *, from_revision: bool = False) -> tuple[list[str], dict[str, dict[str, Any]]]:
+    """Every problem in the ledger, and the records keyed by id.
+
+    The ledger is read from the working copy, to check an edit before it is committed,
+    or with ``from_revision`` from ``snapshot``'s own tree, so what a commit recorded
+    is validated whatever the working copy says now. Paths are always looked up in
+    ``snapshot``'s tree.
+    """
     problems: list[str] = []
     if not _git_commit_exists(snapshot):
         raise LedgerError(
             f"snapshot commit {snapshot[:12]} is not in this clone; fetch full history "
             "(the CI job that enforces this gate checks out with fetch-depth 0)"
         )
-    policy = _yaml(POLICY)
-    prior = _yaml(LEDGER / "PRIOR_ART.yaml")
-    adoption = _yaml(LEDGER / "EXTERNAL_ADOPTION.yaml")
-    problems += _errors(_validator("prior-art-v1"), prior, "PRIOR_ART.yaml")
-    problems += _errors(_validator("external-adoption-v1"), adoption, "EXTERNAL_ADOPTION.yaml")
+    tree = _Tree(snapshot) if from_revision else _WorkingCopy()
+    policy = tree.yaml("provenance/POLICY.yaml")
+    prior = tree.yaml("provenance/PRIOR_ART.yaml")
+    adoption = tree.yaml("provenance/EXTERNAL_ADOPTION.yaml")
+    problems += _errors(_validator("prior-art-v1", tree), prior, "PRIOR_ART.yaml")
+    problems += _errors(_validator("external-adoption-v1", tree), adoption, "EXTERNAL_ADOPTION.yaml")
     sources = {s["id"] for s in prior["sources"]}
     reviews = prior["reviews"]
     reviewed_concepts = {c for r in reviews for c in r["concepts"]}
     review_ids = {r["id"] for r in reviews}
     events = {e["id"]: e for e in adoption["events"]}
-    register = _json(ROOT / "docs/assurance/provenance_register_v1.json")
+    register = tree.json("docs/assurance/provenance_register_v1.json")
     first = {c["id"]: c["first"][0] for c in register["concepts"]}
-    concept_ids = {c["id"] for c in _yaml(ROOT / "docs/assurance/provenance_concepts_v1.yaml")["concepts"]}
-    caps = {c["id"] for c in _yaml(ROOT / "docs/assurance/capability_register_v1.yaml")["capabilities"]}
-    claims = {c["id"] for c in _yaml(ROOT / "docs/assurance/claim_register_v1.yaml")["claims"]}
-    contracts = {c["id"] for c in _json(ROOT / "artifacts/interop/index.json")["contracts"]}
-    federation = _yaml(ROOT / "artifacts/interop/FEDERATION.yaml")
+    concept_ids = {c["id"] for c in tree.yaml("docs/assurance/provenance_concepts_v1.yaml")["concepts"]}
+    caps = {c["id"] for c in tree.yaml("docs/assurance/capability_register_v1.yaml")["capabilities"]}
+    claims = {c["id"] for c in tree.yaml("docs/assurance/claim_register_v1.yaml")["claims"]}
+    contracts = {c["id"] for c in tree.json("artifacts/interop/index.json")["contracts"]}
+    federation = tree.yaml("artifacts/interop/FEDERATION.yaml")
     produces = set(federation["produces"])
-    validator = _validator("concept-record-v1")
+    validator = _validator("concept-record-v1", tree)
     records: dict[str, dict[str, Any]] = {}
-    for path in sorted((LEDGER / "concepts").glob("*.yaml")):
-        record = _yaml(path)
-        label = path.relative_to(ROOT).as_posix()
+    for name in (n for n in tree.names("provenance/concepts") if n.endswith(".yaml")):
+        label = f"provenance/concepts/{name}"
+        record = tree.yaml(label)
         errs = _errors(validator, record, label)
         problems += errs
         if errs:
             continue
         cid = record["concept_id"]
-        if path.stem != cid:
+        if Path(name).stem != cid:
             problems.append(f"{label}: concept_id {cid} differs from the file name")
         if cid in records:
             problems.append(f"{label}: duplicate concept_id {cid}")
@@ -140,7 +190,7 @@ def validate(snapshot: str) -> tuple[list[str], dict[str, dict[str, Any]]]:
                 if not _tree_has(snapshot, entry["path"]):
                     problems.append(f"{label}: {section} path {entry['path']} is not in the tree of {snapshot[:12]}")
         for suite in record["conformance"]:
-            if not (ROOT / "conformance" / suite).is_dir():
+            if tree.kind(f"conformance/{suite}") != "tree":
                 problems.append(f"{label}: conformance suite {suite} does not exist")
         for contract in record["interop_contracts"]:
             if contract not in contracts:
@@ -182,7 +232,7 @@ def validate(snapshot: str) -> tuple[list[str], dict[str, dict[str, Any]]]:
         for cid in event["concepts"]:
             if cid in records and event["id"] not in records[cid]["external_adoption"]:
                 problems.append(f"EXTERNAL_ADOPTION.yaml: {event['id']} names {cid} but the record does not list it")
-        if not (ROOT / event["recorded_in"]).exists():
+        if tree.kind(event["recorded_in"]) is None:
             problems.append(f"EXTERNAL_ADOPTION.yaml: {event['id']} recorded_in {event['recorded_in']} does not exist")
     for rel in policy["manifest"]["registers"]:
         if not _tree_has(snapshot, rel):
@@ -198,10 +248,36 @@ def _git_commit_exists(sha: str) -> bool:
     return subprocess.run(["git", "cat-file", "-e", f"{sha}^{{commit}}"], cwd=ROOT, capture_output=True, check=False).returncode == 0
 
 
-def build(snapshot: str, records: dict[str, dict[str, Any]], *, release: str | None = None) -> dict[str, Any]:
-    policy = _yaml(POLICY)
+def _tree_text(snapshot: str, rel: str) -> str:
+    """The file at ``rel`` as it is in ``snapshot``'s tree, never the working copy."""
+    return subprocess.run(["git", "show", f"{snapshot}:{rel}"], cwd=ROOT, capture_output=True, text=True,
+                          check=True).stdout
+
+
+def _tree_records(snapshot: str) -> dict[str, tuple[str, dict[str, Any]]]:
+    """The concept records in ``snapshot``'s tree: {concept_id: (path, record)}."""
+    listing = _git("ls-tree", "--name-only", f"{snapshot}:provenance/concepts")
+    found = {}
+    for name in sorted(n for n in listing.splitlines() if n.endswith(".yaml")):
+        rel = f"provenance/concepts/{name}"
+        record = yaml.safe_load(_tree_text(snapshot, rel))
+        found[record["concept_id"]] = (rel, record)
+    return found
+
+
+def build(snapshot: str, records: dict[str, dict[str, Any]] | None = None, *, release: str | None = None) -> dict[str, Any]:
+    """The manifest of ``snapshot``, every input read from that one git tree.
+
+    The policy (register list, rule), the concept records (classification, first
+    commit, files) and the file contents all come from the snapshot's tree, so a later
+    change in the working copy, such as a new classification, cannot change the bytes
+    of an older manifest. ``records`` is accepted for callers that validated first;
+    the build reads its own from the tree.
+    """
+    policy = yaml.safe_load(_tree_text(snapshot, "provenance/POLICY.yaml"))
+    in_tree = _tree_records(snapshot)
     concepts: dict[str, Any] = {}
-    for cid, record in sorted(records.items()):
+    for cid, (_, record) in sorted(in_tree.items()):
         entry: dict[str, Any] = {}
         lines: list[str] = []
         for section in ("canonical_spec", "implementation", "tests"):
@@ -220,8 +296,7 @@ def build(snapshot: str, records: dict[str, dict[str, Any]], *, release: str | N
         blob, sha = _blob(snapshot, rel)
         registers[rel] = {"blob": blob, "sha256": sha}
     record_digests = {}
-    for path in sorted((LEDGER / "concepts").glob("*.yaml")):
-        rel = path.relative_to(ROOT).as_posix()
+    for rel in sorted(path for path, _ in in_tree.values()):
         blob, sha = _blob(snapshot, rel)
         record_digests[rel] = {"blob": blob, "sha256": sha}
     body = {
@@ -268,7 +343,10 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--write", action="store_true")
-    mode.add_argument("--check", action="store_true")
+    mode.add_argument("--check", action="store_true",
+                      help="historical evidence only: rebuild the recorded manifest from its own snapshot's tree")
+    mode.add_argument("--validate", action="store_true",
+                      help="today's ledger only: validate the working copy, as edited")
     mode.add_argument("--release", metavar="TAG")
     parser.add_argument("--snapshot", default=None, help="revision to digest (default HEAD for --write and --release)")
     parser.add_argument("--out", default=None, help="manifest path to write or check (default: POLICY.yaml manifest.path)")
@@ -277,6 +355,18 @@ def main(argv: list[str] | None = None) -> int:
     if not out_path.is_absolute():
         out_path = ROOT / out_path
     try:
+        if args.validate:
+            # Today's ledger, as edited: a separate requirement from historical evidence,
+            # and reported as such ([LEDGER], never [DIFF]).
+            head = _git("rev-parse", "HEAD")
+            problems, records = validate(head)
+            for problem in problems:
+                print(f"[LEDGER] {problem}")
+            if problems:
+                print(f"[FAIL] today's ledger: {len(problems)} problem(s) in the working copy")
+                return 1
+            print(f"[PASS] today's ledger: {len(records)} records valid in the working copy")
+            return 0
         if args.check:
             if not out_path.is_file():
                 raise LedgerError(f"{out_path} is missing; run --write")
@@ -284,7 +374,11 @@ def main(argv: list[str] | None = None) -> int:
             snapshot = committed["snapshot"]
         else:
             snapshot = _git("rev-parse", "--verify", f"{args.snapshot or 'HEAD'}^{{commit}}")
-        problems, records = validate(snapshot)
+        # Historical evidence is judged from the snapshot's own tree alone: a problem in
+        # today's working copy is --validate's to report, never a difference here.
+        problems, records = validate(snapshot, from_revision=True)
+        if args.write or args.release:
+            problems += [f"working copy: {p}" for p in validate(snapshot)[0]]
         for problem in problems:
             print(f"[FAIL] {problem}")
         if problems:

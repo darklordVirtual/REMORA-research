@@ -237,9 +237,9 @@ jobs:
         # If it does not, this says why in its own words, such as a missing package.
         working-directory: adc
         run: |
-          uv run agentic-datacenter gate check "$ADC_BINDING" | tee check.out
-          if grep -q FAILED check.out; then
-            echo "::error title=Your gate did not pass the interface check::$(grep FAILED check.out | head -1)"
+          uv run agentic-datacenter gate check "$ADC_BINDING" | tee "$RUNNER_TEMP/check.out"
+          if grep -q FAILED "$RUNNER_TEMP/check.out"; then
+            echo "::error title=Your gate did not pass the interface check::$(grep FAILED "$RUNNER_TEMP/check.out" | head -1)"
             exit 1
           fi
       - name: What to change, where systems most often go wrong
@@ -251,13 +251,15 @@ jobs:
       - name: One run, with its evidence bundle and receipts
         working-directory: adc
         run: |
-          # 4: the run's own criteria were not met, and its bundle is written; any other
-          # failure (1 an error, 2 a wrong use) stops the job.
+          # Codes 3 (incomplete) and 4 (criteria not met) still write an evidence bundle.
+          # The example runs past the chiller trip at 1800 s; a short smoke can stop sooner.
           status=0
           : > "$ADC_RECEIPTS_FILE"  # only this run's receipts, not the interface check's
-          uv run agentic-datacenter scenario run OP-03 --gate "$ADC_BINDING" --seconds 1800 \
+          uv run agentic-datacenter scenario run OP-03 --gate "$ADC_BINDING" --seconds 2100 \
             --out ../result/evidence || status=$?
-          if [ "$status" -eq 4 ]; then
+          if [ "$status" -eq 3 ]; then
+            echo "::warning title=Evidence is from an incomplete scenario::see the bundle"
+          elif [ "$status" -eq 4 ]; then
             echo "the scenario's own criteria were not met; see the bundle"
           elif [ "$status" -ne 0 ]; then
             echo "::error title=The scenario run failed::exit status $status"
