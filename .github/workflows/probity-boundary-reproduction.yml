@@ -174,6 +174,24 @@ jobs:
             echo "remora is installed inside the reader environment" >&2; exit 1
           fi
 
+      - name: Bundle licensing for the pinned Probity reader snapshots
+        run: |
+          set -euo pipefail
+          output=ci-artifacts/probity-boundary-reproduction/third-party-licenses/probity-reader
+          mkdir -p "$output"
+          git -C probity-readers show "$READER_COMMIT:LICENSE" > "$output/LICENSE"
+          test -s "$output/LICENSE"
+          if git -C probity-readers cat-file -e "$READER_COMMIT:NOTICE" 2>/dev/null; then
+            git -C probity-readers show "$READER_COMMIT:NOTICE" > "$output/NOTICE"
+          fi
+          cat > "$output/ATTRIBUTION.txt" <<EOF
+          Probity Agent Evidence Vectors boundary readers
+          Source: https://github.com/$READER_REPOSITORY/tree/$READER_COMMIT/$READER_PROFILE
+          The qualification archive may include generated variants of these readers.
+          Those reader snapshots retain the applicable upstream Apache-2.0 terms.
+          This notice does not cover REMORA producer inputs or the separate Probity Verify source.
+          EOF
+
       - name: Run Probity's qualification against the frozen packages
         run: |
           set -euo pipefail

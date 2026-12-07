@@ -225,9 +225,9 @@
     },
     ".github/workflows/probity-boundary-reproduction.yml": {
       "concepts": [],
-      "git_blob": "7474c9c1423fee0839bada4b7cc04c6a43bfa9c0",
+      "git_blob": "07a9e95e9538c25f153c9e018b1e0563fe5b84d8",
       "mode": "100644",
-      "sha256": "eecd6acc9fb500adc06b6691d3fb68288fa109a53ec8aaf8e0de0b5cd912f17f"
+      "sha256": "fc9e178cb5ed119b6c9d56f629df303dbcaf5c9ee788f41c614ebdaf785eee50"
     },
     ".github/workflows/probity-e7-reproduction.yml": {
       "concepts": [],
@@ -11648,9 +11648,9 @@
     },
     "legal/THIRD_PARTY_NOTICES.md": {
       "concepts": [],
-      "git_blob": "1569d3de973c77bcd599f33f546a18a5992d5790",
+      "git_blob": "b88ce48c36e09fa4c295eb1002c145d14128a36c",
       "mode": "100644",
-      "sha256": "47c4fa6884ee11ec4afbcd623aa6266a103b13c24e251da9c904a4c27cce2518"
+      "sha256": "ee5e80a87f87e21cba8f2de308f5bd5f2eba8e849d9ba6d81792e32331c27156"
     },
     "legal/TRADEMARKS.md": {
       "concepts": [],
@@ -24427,7 +24427,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "71b9bd713e9c74be42bf0c3d75832ddb990d062871ba8f21c2a92ef071a093e0",
+  "register_sha256": "93ba8004ef989eaf00a68e08ab28ec8a6031598fd95a73e4649e78101f378b80",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null
