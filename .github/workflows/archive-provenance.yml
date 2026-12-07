@@ -39,7 +39,7 @@ jobs:
               raise SystemExit(f"{tag} resolves to {actual_commit}, expected {commit}")
           if not all(value in record for value in (tag, commit, concept, version)):
               raise SystemExit("Archive record is missing a verified identifier")
-          if f'doi: "{concept}"' not in citation.splitlines():
+          if f'    value: "{concept}"' not in citation.splitlines():
               raise SystemExit("CITATION.cff is missing the concept DOI")
           if f'    value: "{version}"' not in citation.splitlines():
               raise SystemExit("CITATION.cff is missing the archive version DOI")
