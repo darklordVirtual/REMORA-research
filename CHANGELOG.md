@@ -4,6 +4,11 @@ This file lists externally relevant changes by release. Fine-grained development
 
 ## Unreleased
 
+### Release 0.12.1 prepared for the Zenodo archive (2026-12-08)
+
+- `CITATION.cff`, `.zenodo.json`, `paper/remora_paper.md` and `.tex`: release stamp moves from 0.12.0 to 0.12.1 so the first Zenodo-archived release carries committed DOI metadata. The paper revision (2026-11-03) is unchanged.
+- No code, version string in `pyproject.toml`, `remora/__init__.py` or `servers/api.py`, capability-register binding, lock file, dcsim pin or Federation reference changes. The concept DOI is added to `CITATION.cff` after Zenodo mints it.
+
 ### Provenance: CoSAI WS4 reuse of decision-to-effect recorded; prior-art count corrected (2026-12-05)
 
 - `provenance/EXTERNAL_ADOPTION.yaml`: EXT-0006 to EXT-0009. On cosai-oasis/ws4-secure-design-agentic-systems#149 aeoess reported reproducing REMORA's 15 `decision-to-effect-v1` results (2026-09-09). `aps-conformance-suite` at `24190cf7` re-expresses V-02, V-13 and V-14 as four of eleven candidate cases, pinned to `b0e0cbee` and with no REMORA file copied. For PROV-11 two citations are recorded with `explicit: false`: the #189 RFC names the maintainer's checker but not REMORA, and the external #189 corpus credits a maintainer review comment as one input to a rule stated by aeoess. Neither RFC is an approved CoSAI position.

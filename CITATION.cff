@@ -10,9 +10,9 @@ authors:
   - family-names: "Skogbrott"
     given-names: "Stian"
     orcid: "https://orcid.org/0009-0007-0632-0100"
-version: "0.12.0"
-date-released: "2026-10-07"
-url: "https://github.com/darklordVirtual/REMORA-research/releases/tag/v0.12.0"
+version: "0.12.1"
+date-released: "2026-12-08"
+url: "https://github.com/darklordVirtual/REMORA-research/releases/tag/v0.12.1"
 preferred-citation:
   type: software
   authors:
@@ -20,9 +20,9 @@ preferred-citation:
       given-names: "Stian"
       orcid: "https://orcid.org/0009-0007-0632-0100"
   title: "REMORA: Governed Execution Assurance for Tool-Using AI Agents"
-  version: "0.12.0"
-  date-released: "2026-10-07"
-  url: "https://github.com/darklordVirtual/REMORA-research/releases/tag/v0.12.0"
+  version: "0.12.1"
+  date-released: "2026-12-08"
+  url: "https://github.com/darklordVirtual/REMORA-research/releases/tag/v0.12.1"
 # doi: pending — added when the Zenodo archive of the tagged release exists
 # (issue #390, P2). The metadata Zenodo reads is committed as .zenodo.json;
 # it needs no editing beyond the ORCID above. To mint the DOI:

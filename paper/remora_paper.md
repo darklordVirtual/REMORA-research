@@ -2,11 +2,11 @@
 
 **Stian Skogbrott** (Luftfiber AS) · [https://github.com/darklordVirtual/REMORA-research](https://github.com/darklordVirtual/REMORA-research)
 
-*Paper version v0.12.0 · revision 2026-11-03 · repository release tag `v0.12.0` (historical release; the tag predates this paper revision).*
+*Paper version v0.12.1 · revision 2026-11-03 · repository release tag `v0.12.1` (metadata-only release over v0.12.0 that carries this paper revision and the archive DOI metadata).*
 
 <!-- PAPER_SYNC: this version + revision line is the single authority for the
      paper's version stamp. scripts/check_paper_sync.py requires the SAME
-    "v0.12.0" and "revision 2026-11-03" strings to appear in paper/remora_paper.tex
+    "v0.12.1" and "revision 2026-11-03" strings to appear in paper/remora_paper.tex
      (which compiles the PDF), so the .md, .tex and .pdf can never diverge on
      version, date, or the guarded process claims again. To revise the paper:
      bump both strings here, mirror them in the .tex \paperversion/\date, and
@@ -1155,7 +1155,7 @@ REMORA is designed to *reduce* unsafe autonomous AI actions, not to enable them.
 
 ## 16. Reproducibility and Artifact Availability
 
-**Repository:** Available at [https://github.com/darklordVirtual/REMORA-research](https://github.com/darklordVirtual/REMORA-research). Release tag: `v0.12.0`, a frozen, CI-green commit with sdist/wheel checksums published on the GitHub release. The v0.12.0 tagged release is a historical software snapshot and predates the present paper revision. The updated sources and PDF instead use the revision and Git commit as their identifiers.
+**Repository:** Available at [https://github.com/darklordVirtual/REMORA-research](https://github.com/darklordVirtual/REMORA-research). Release tag: `v0.12.1`, a frozen commit that changes release metadata only over `v0.12.0`; software behaviour and pins are unchanged. The `v0.12.0` release is the earlier software snapshot and predates the present paper revision. The sources and PDF use the revision and Git commit as their identifiers.
 
 **Python version:** 3.11+
 
