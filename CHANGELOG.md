@@ -4,6 +4,11 @@ This file lists externally relevant changes by release. Fine-grained development
 
 ## Unreleased
 
+### CI: the Agentic-Datacenter workflow brought up to ADC's current example (2026-12-05)
+
+- `.github/workflows/agentic-datacenter.yml` is rebuilt from ADC's current `examples/ci/agentic-datacenter.yml`, keeping REMORA's changes: no pull_request or push trigger, the package gate `remora_governed` with `ADC_CHECKS_ITSELF=mandates`, the step that installs REMORA of this commit, and the relay from master to dev. New from the example: the monthly result in three parts joined by the job `result`, reuse of the built-in gates' runs from an earlier run, and the daily run with its own attestation (ADC ADR 0067). The daily run is relayed to dev like the Monday run, and is information only under the seal.
+- No Track D jobs. ADC runs a package gate in Track D only from the registered checkout (ADC ADR 0069), and `remora_governed` is ADC's own binding, so it would be refused. This is open on the ADC side.
+
 ### Provenance: CoSAI WS4 reuse of decision-to-effect recorded; prior-art count corrected (2026-12-05)
 
 - `provenance/EXTERNAL_ADOPTION.yaml`: EXT-0006 to EXT-0009. On cosai-oasis/ws4-secure-design-agentic-systems#149 aeoess reported reproducing REMORA's 15 `decision-to-effect-v1` results (2026-09-09). `aps-conformance-suite` at `24190cf7` re-expresses V-02, V-13 and V-14 as four of eleven candidate cases, pinned to `b0e0cbee` and with no REMORA file copied. For PROV-11 two citations are recorded with `explicit: false`: the #189 RFC names the maintainer's checker but not REMORA, and the external #189 corpus credits a maintainer review comment as one input to a rule stated by aeoess. Neither RFC is an approved CoSAI position.
