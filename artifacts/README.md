@@ -1,5 +1,27 @@
 # REMORA artifact package
 
+## Licensing and reuse
+
+Original REMORA material in this directory is copyright (c) 2026 Stian
+Skogbrott and is distributed under the repository's
+[Business Source License 1.1](../LICENSE), including its Additional Use Grant.
+The full license controls permitted use, redistribution notices, and the
+change to the stated Change License. See also [NOTICE](../NOTICE).
+
+This is **not** a blanket license for every byte in a mixed artifact. Imported
+inputs, excerpts, model outputs and other third-party material are not
+relicensed; consult the package's own source and license records and the
+[third-party notices](../legal/THIRD_PARTY_NOTICES.md). For shared
+interop packages, see the [package-level guidance](interop/README.md#licensing-and-redistribution).
+
+When you share REMORA material outside a repository checkout, carry the
+full applicable license and notices, identify the source revision and file
+paths, and keep third-party notices attached to their original material.
+For a new standalone package, include those files with the distribution.
+For an existing frozen or signed package, preserve its bytes and identity:
+ship the license and notices alongside it instead of altering the payload
+or overwriting its checksums. Historical releases retain their own terms.
+
 Committed, hash-checked evidence that the claim register
 (`docs/assurance/claim_register_v1.yaml`) and the paper point at. Nothing in
 this folder is regenerated on the fly; `scripts/check_claim_provenance.py`
