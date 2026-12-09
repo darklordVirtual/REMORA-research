@@ -27,10 +27,9 @@
 # REMORA and ADC share maintainership: a result from here is never independent evidence.
 
 name: agentic-datacenter
-# A daily run is named so, and only it: it is never the run that counts for the week's
-# seal, only for its day. Every other run keeps the name GitHub gives it.
-# A daily run is named so, and every other run as GitHub would name it.
-run-name: ${{ (github.event.schedule == '47 5 * * *' || inputs.daily) && 'agentic-datacenter daily' || github.event.head_commit.message || github.event.pull_request.title || github.workflow }}
+# ADC's weekly issuer excludes these two report-only names before selecting the week's run.
+# Enable this change only after ADC recognizes the monthly name on main.
+run-name: ${{ (github.event.schedule == '47 5 * * *' || inputs.daily) && 'agentic-datacenter daily' || (inputs.result || github.event.schedule == '17 2 1 * *') && 'agentic-datacenter monthly result' || github.event.head_commit.message || github.event.pull_request.title || github.workflow }}
 
 on:
   schedule:
@@ -40,7 +39,7 @@ on:
   workflow_dispatch:
     inputs:
       result:
-        description: "Run the standard benchmark on the stable track: a result to report"
+        description: "Run only the monthly benchmark on the stable track, with no weekly seal report"
         type: boolean
         default: false
       daily:
@@ -133,15 +132,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        track: [stable, canary]
-        # A result to report: three parts on the stable track, one seed each, merged by the
-        # job "result". Every other run is one part, and part is not used.
+        # Monthly reports run only the three stable parts. No canary means no weekly
+        # output can be made or attested by a monthly run.
+        track: ${{ fromJSON((inputs.result || github.event.schedule == '17 2 1 * *') && '["stable"]' || '["stable","canary"]') }}
         part: ${{ fromJSON((inputs.result || github.event.schedule == '17 2 1 * *') && '[1, 2, 3]' || '[1]') }}
-        exclude:
-          - track: canary
-            part: 2
-          - track: canary
-            part: 3
     # What is new on main may be ahead of your gate. It is reported, and does not stop you.
     continue-on-error: ${{ matrix.track == 'canary' }}
     env:
