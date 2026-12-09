@@ -103,6 +103,12 @@
       "mode": "100644",
       "sha256": "1aae88931c67c0f4ff3826a644e6d3a3cc31ca6296550a7321eeb219d3198b18"
     },
+    ".github/workflows/adc-daily-readiness.yml": {
+      "concepts": [],
+      "git_blob": "c03a7bdd053ea794a97a89d89254b1f3146a6100",
+      "mode": "100644",
+      "sha256": "72dcf4b8151dd0d5ddeb46f7879b741fa4d773b17df4910ee420e701aaaf1634"
+    },
     ".github/workflows/agentharm-experiment.yml": {
       "concepts": [],
       "git_blob": "1f0dea3aa835ac2651deaaa8071c8ee91dea9005",
@@ -117,9 +123,9 @@
     },
     ".github/workflows/agentic-datacenter.yml": {
       "concepts": [],
-      "git_blob": "d57b0cb69d5cee9943cbd707e3e77de8e6683271",
+      "git_blob": "dfc958cdc70f4a63e546a21e86f26e4d882f06a0",
       "mode": "100644",
-      "sha256": "a52841fd0a7a60b6ef068a8c344d0c8c182674d215045a4cdb01d53c1c885f63"
+      "sha256": "780896e6d04432d3f8c635a9c043ba445e7efbc42e6fafdcadfbff3249f2491c"
     },
     ".github/workflows/aps-interop.yml": {
       "concepts": [],
@@ -16529,6 +16535,12 @@
       "mode": "100644",
       "sha256": "706f0268cbed34c8ad1bd2f8fc0de349f51597b8caecd09d56b187467af93c7d"
     },
+    "scripts/adc_daily_readiness.py": {
+      "concepts": [],
+      "git_blob": "2c60b6c16e94a1710fdea402252ef137523fedcd",
+      "mode": "100644",
+      "sha256": "1717226c9ae53507c3092cd423f64424ff9ca50cad8ccdfb907a88bf4f95b77e"
+    },
     "scripts/agentharm_discrimination_diagnostic.py": {
       "concepts": [],
       "git_blob": "3dad76b83108141fbd72d5f25d3f340058b79072",
@@ -19080,6 +19092,12 @@
       "git_blob": "05efe115d9c91ac180a630465306c0caefa6689f",
       "mode": "100644",
       "sha256": "c648aa776e0628343cfe5fa8f1063e6697af3c1a19c119561082503cced5b15e"
+    },
+    "tests/test_adc_daily_readiness.py": {
+      "concepts": [],
+      "git_blob": "513d0116ff70cbda66364707924dc5ef67e7bf41",
+      "mode": "100644",
+      "sha256": "2f8959eb5bc38f22c9cecb7d6010fa4b5b716d126b74f3e919b6d3438e2dff59"
     },
     "tests/test_admission_gate.py": {
       "concepts": [],
@@ -24445,7 +24463,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "e808423b47b8376e0e3e5e4c8ce12e6affc355778ed4673253ca5ebe216955f7",
+  "register_sha256": "f6fdeba47c3d836dc791ae8ba49a063b44a61ca92bbe3cb2877f5c7bde165500",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null
