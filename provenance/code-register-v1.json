@@ -123,9 +123,9 @@
     },
     ".github/workflows/agentic-datacenter.yml": {
       "concepts": [],
-      "git_blob": "dfc958cdc70f4a63e546a21e86f26e4d882f06a0",
+      "git_blob": "aa98e85052a7edadb927a096f048236dd6aa711b",
       "mode": "100644",
-      "sha256": "780896e6d04432d3f8c635a9c043ba445e7efbc42e6fafdcadfbff3249f2491c"
+      "sha256": "d780406fa5b86fbae3286398db7f769efd1066b5050f473e2a55dc70deabc9c5"
     },
     ".github/workflows/aps-interop.yml": {
       "concepts": [],
@@ -16537,9 +16537,9 @@
     },
     "scripts/adc_daily_readiness.py": {
       "concepts": [],
-      "git_blob": "2c60b6c16e94a1710fdea402252ef137523fedcd",
+      "git_blob": "bce6d6be8d7cbe77fa27917c7fe50214602e6059",
       "mode": "100644",
-      "sha256": "1717226c9ae53507c3092cd423f64424ff9ca50cad8ccdfb907a88bf4f95b77e"
+      "sha256": "ed6dd6e56a4e9c061324811601f510564906eead7899fed11685b1ae3e3732e6"
     },
     "scripts/agentharm_discrimination_diagnostic.py": {
       "concepts": [],
@@ -19200,6 +19200,12 @@
       "git_blob": "6282151040873b28b076d7877b40be546f8ab24c",
       "mode": "100644",
       "sha256": "19a6a0589b91cc9d77d54a0a022b6c9afc701c00a862b2b46a4d278ccbf02507"
+    },
+    "tests/test_agentic_datacenter_workflow.py": {
+      "concepts": [],
+      "git_blob": "02b0921095d77b84591e2fccfcce42bd140721d0",
+      "mode": "100644",
+      "sha256": "7737951df4241f48b0d1fd008faca0e898fca9c8a368107be1a45da3bf6fd927"
     },
     "tests/test_ai_governance_provider.py": {
       "concepts": [],
@@ -24463,7 +24469,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "f6fdeba47c3d836dc791ae8ba49a063b44a61ca92bbe3cb2877f5c7bde165500",
+  "register_sha256": "c8b125263c0aa51704b1529a529930d497d4b7f153e2b374003545f0d1942c86",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null

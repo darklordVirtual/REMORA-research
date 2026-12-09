@@ -1,3 +1,5 @@
+# Author: REMORA Research maintainers
+# SPDX-License-Identifier: BUSL-1.1
 """Readiness filter; the official ADC verifier independently verifies accepted manifests."""
 
 import json
