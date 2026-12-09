@@ -80,6 +80,14 @@ creation, copyright ownership, or absence of third-party material. Preserve
 source acknowledgements and licenses when recording derived work.
 
 
+## Scholarly citation and evidence
+
+REMORA follows the [FORCE11 Software Citation Principles](https://doi.org/10.7717/peerj-cs.86) and the [Software Citation Checklist for Developers](https://doi.org/10.5281/zenodo.3482769) as scholarly good practice. Cite research software using [CITATION.cff](../CITATION.cff), including when it is reused in new software rather than only in a paper.
+
+Identify the exact release/tag or full Git commit used, preferably with a published version-specific DOI; otherwise use a permanent commit link. For reused code, test vectors, schemas, data, benchmark results or research artifacts, identify the specific paths or artifact IDs and, where available, their digests. State whether they were used unchanged, adapted, or used as a comparison, and credit the relevant original authors and contributors. Cite research papers separately when their findings are relied upon.
+
+The same practice applies to sources REMORA relies on. Preserve applicable third-party notices and license terms; record the source and revision of derived material and distinguish original work from adaptations. Use the existing reviewed registers for source revisions, paths, contributors and license evidence where applicable. No new classification or schema is introduced; do not infer adoption or originality from a citation, matching digest or similarity alone. Citation does not grant permission to redistribute, change a license, establish authorship or priority, or demonstrate independent reproduction. These are scholarly guidelines, not additional license conditions.
+
 ## Outbound contributions and attribution boundaries
 
 `OUTBOUND_CONTRIBUTIONS.yaml` records the exact *PR-changed path scope* of
