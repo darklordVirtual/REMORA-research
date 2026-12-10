@@ -20,7 +20,13 @@ from collections.abc import Callable, Iterable
 from typing import Any
 
 from remora.policy.authority_dependencies import (
-    DepKind, Dependency, Requirement, clause, requirement, requirement_digest, unmet_clauses,
+    Dependency,
+    DepKind,
+    Requirement,
+    clause,
+    requirement,
+    requirement_digest,
+    unmet_clauses,
 )
 
 __all__ = ["ALTERED", "UNMET", "WILDCARD", "bound_requirement", "dependency_refusal",

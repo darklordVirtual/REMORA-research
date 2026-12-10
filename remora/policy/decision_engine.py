@@ -27,7 +27,13 @@ from remora.credal import (
     compute_from_obs,
 )
 from remora.observability.events import governance_event
-from remora.policy.composition import EXTERNAL_CAP_REASONS, NON_WAIVABLE_REASONS, Cap, meet, rank
+from remora.policy.composition import (
+    EXTERNAL_CAP_REASONS,
+    NON_WAIVABLE_REASONS,
+    Cap,
+    meet,
+    rank,
+)
 from remora.policy.invariants import InvariantResult, check_all_invariants
 from remora.policy.observation import PolicyObservation
 from remora.policy.report import DecisionAction, DecisionReason, DecisionReport

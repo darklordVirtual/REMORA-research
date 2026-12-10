@@ -62,8 +62,8 @@ from remora.governance.review_queue import (
     approver_count,
 )
 from remora.governance.task_identity import TaskIdentity
-from remora.policy.report import DecisionAction, DecisionReason, DecisionReport
 from remora.policy.decision_engine import hard_guard_refusal, non_waivable_reasons_fired
+from remora.policy.report import DecisionAction, DecisionReason, DecisionReport
 from remora.timebase import utc_now
 from remora.toolcall.toolspec import ToolSpecRefused
 

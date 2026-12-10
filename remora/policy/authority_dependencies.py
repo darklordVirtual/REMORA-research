@@ -30,8 +30,16 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from enum import Enum
 
-__all__ = ["DepKind", "Dependency", "Clause", "Requirement", "clause", "requirement",
-           "requirement_digest", "unmet_clauses"]
+__all__ = [
+    "Clause",
+    "DepKind",
+    "Dependency",
+    "Requirement",
+    "clause",
+    "requirement",
+    "requirement_digest",
+    "unmet_clauses",
+]
 
 
 class DepKind(str, Enum):

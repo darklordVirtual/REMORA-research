@@ -22,7 +22,6 @@ from datetime import timedelta
 from typing import Any
 
 from remora.errors import RemoraError
-from remora.policy.decision_engine import non_waivable_reasons_fired
 from remora.execution.ports import (
     AuditChainPort,
     ReviewQueuePort,
@@ -36,6 +35,7 @@ from remora.governance.execution_identity import (
     historical_context,
 )
 from remora.governance.review_queue import ApproverAlreadyApproved, ItemStatus
+from remora.policy.decision_engine import non_waivable_reasons_fired
 
 
 class ReviewNotFound(RemoraError):

@@ -1,5 +1,4 @@
 """Sharp majority-error bounds from pair moments (R-004)."""
-import itertools
 
 import pytest
 

@@ -259,8 +259,6 @@ def test_a_resolution_that_expires_after_approval_stops_the_effect(world):
 def test_the_original_observation_is_not_rewritten_by_a_resolution(world):
     world.enable()
     item, _ = world.detector_item()
-    q = world.module._QUEUES["tn"] if "tn" in world.module._QUEUES else None
-    from remora.governance.review_queue import ItemStatus  # noqa: F401
     with world.module.db_transaction_state("tn") as queue:
         before = repr(queue.item(item).observation)
     assert world.resolve(item).status_code == 200

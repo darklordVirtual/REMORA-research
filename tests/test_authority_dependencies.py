@@ -6,11 +6,10 @@ here, not proved.
 """
 from __future__ import annotations
 
-import pytest
 from hypothesis import given, strategies as st
 
 from remora.policy.authority_dependencies import (
-    DepKind, Dependency, Requirement, clause, requirement, requirement_digest, unmet_clauses,
+    DepKind, Dependency, clause, requirement, requirement_digest, unmet_clauses,
 )
 
 A = Dependency(DepKind.AUTHORITY, "approver-a")
@@ -71,7 +70,8 @@ def test_kind_is_part_of_identity():
 def test_the_check_reads_validity_now_not_a_snapshot():
     r = requirement(clause(P))
     live = {P}
-    check = lambda d: d in live
+    def check(d):
+        return d in live
     assert unmet_clauses(r, check) == ()
     live.discard(P)
     assert unmet_clauses(r, check) == (clause(P),)
@@ -84,7 +84,8 @@ _deps = st.sampled_from([A, B, P, E, POL])
 def test_adding_a_clause_never_turns_an_unmet_requirement_into_a_met_one(clauses, valid, extra):
     base = requirement(*[clause(*c) for c in clauses])
     bigger = requirement(*[clause(*c) for c in clauses], clause(extra))
-    chk = lambda d: d in valid
+    def chk(d):
+        return d in valid
     if unmet_clauses(base, chk):
         assert unmet_clauses(bigger, chk)
 

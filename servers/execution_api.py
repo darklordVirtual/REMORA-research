@@ -117,7 +117,6 @@ from remora.toolcall.toolspec import ToolSpecBundle, ToolSpecRefused
 from servers.execution_contracts import (  # noqa: F401
     _AUTH_RESPONSES,
     ApproveRequest,
-    ResolveEvidenceRequest,
     AuditRef,
     ContextMintRequest,
     ContextMintResponse,
@@ -140,6 +139,7 @@ from servers.execution_contracts import (  # noqa: F401
     LoopSafetyResetRequest,
     PepResult,
     RejectRequest,
+    ResolveEvidenceRequest,
     RevokeAuthorityRequest,
     RevokePrincipalRequest,
     SemanticAssessment,
@@ -2881,8 +2881,7 @@ def _evidence_resolution_enabled() -> bool:
 
 
 def _evidence_now() -> Any:
-    from datetime import datetime, timezone
-    return datetime.now(timezone.utc)
+    return _dt.datetime.now(_dt.UTC)
 
 
 def _evidence_register() -> Any:
@@ -2956,8 +2955,10 @@ def _authority_binder_for(tenant: str) -> Any:
     """The binder handed to approve, or None when the feature is off."""
     if not _authority_dependencies_enabled():
         return None
-    from remora.execution.dependency_binding import bound_requirement, derive_requirement
-
+    from remora.execution.dependency_binding import (
+        bound_requirement,
+        derive_requirement,
+    )
     from remora.execution.review_service import proposer_of
 
     def binder(obs: Any, *, proposer: str | None, approvers: tuple[str, ...],
@@ -2979,7 +2980,12 @@ def _authority_gate_for(tenant: str) -> Any:
     carries no binding is a refusal, never a pass."""
     if not _authority_dependencies_enabled():
         return None
-    from remora.execution.dependency_binding import ALTERED, UNMET, dependency_refusal, derive_requirement
+    from remora.execution.dependency_binding import (
+        ALTERED,
+        UNMET,
+        dependency_refusal,
+        derive_requirement,
+    )
     from remora.execution.review_service import proposer_of
     from remora.policy.authority_dependencies import DepKind
 
@@ -3053,10 +3059,16 @@ def resolve_evidence(req: ResolveEvidenceRequest, request: Request) -> dict[str,
     from datetime import timedelta
     from uuid import uuid4
 
-    from remora.execution.evidence_resolution import EvidenceResolutionRecord, resolution_refusal
+    from remora.execution.evidence_resolution import (
+        EvidenceResolutionRecord,
+        resolution_refusal,
+    )
     from remora.execution.review_service import proposer_of
     from remora.governance.execution_identity import observation_binding
-    from remora.policy.decision_engine import non_waivable_reasons_fired, unresolved_safety_signals
+    from remora.policy.decision_engine import (
+        non_waivable_reasons_fired,
+        unresolved_safety_signals,
+    )
 
     try:
         with db_transaction_state(tenant) as q:

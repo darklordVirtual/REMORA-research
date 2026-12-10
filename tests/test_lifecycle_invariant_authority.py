@@ -79,7 +79,8 @@ def world(monkeypatch, tmp_path):
         n[0] += 1
         return {"tool_name": "read_telemetry", "arguments": {"asset": f"P-{n[0]}"}, "target_environment": "staging"}
 
-    hdr = lambda who: {"Authorization": f"Bearer lia-{who}"}
+    def hdr(who):
+        return {"Authorization": f"Bearer lia-{who}"}
     return TestClient(api.app), state, ran, call, hdr
 
 
