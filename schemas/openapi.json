@@ -833,6 +833,19 @@
           "audit": {
             "$ref": "#/components/schemas/AuditRef"
           },
+          "authority_requirement": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Opt-in (REMORA_AUTHORITY_DEPENDENCIES=required): the authority dependencies derived server-side for this approval, with their digest. Re-derived and compared before the effect.",
+            "title": "Authority Requirement"
+          },
           "delegated_executor": {
             "anyOf": [
               {
@@ -844,6 +857,21 @@
             ],
             "description": "The delegate the proposal named at assess time, approved with the call; absent when it named none.",
             "title": "Delegated Executor"
+          },
+          "evidence_resolution": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Opt-in (REMORA_EVIDENCE_RESOLUTION=required): the evidence resolution this approval rests on, by record id and digest.",
+            "title": "Evidence Resolution"
           },
           "expires_at": {
             "title": "Expires At",
@@ -1675,6 +1703,49 @@
           "request_id"
         ],
         "title": "RerunRequest",
+        "type": "object"
+      },
+      "ResolveEvidenceRequest": {
+        "additionalProperties": false,
+        "description": "Resolve the unresolved safety signals of a pending item (X-23, opt-in).\n\nThe verifier is the authenticated principal, never a body field. The record is bound\nserver-side to the item's observation, the signals that fired and the policy bundle in\nforce; the client supplies only the evidence it relies on and its reason.",
+        "properties": {
+          "evidence_digest": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Evidence Digest",
+            "type": "string"
+          },
+          "evidence_ref": {
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Evidence Ref",
+            "type": "string"
+          },
+          "item_id": {
+            "title": "Item Id",
+            "type": "string"
+          },
+          "reason": {
+            "maxLength": 4096,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          },
+          "ttl_seconds": {
+            "default": 900,
+            "maximum": 3600.0,
+            "minimum": 60.0,
+            "title": "Ttl Seconds",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "item_id",
+          "evidence_ref",
+          "evidence_digest",
+          "reason"
+        ],
+        "title": "ResolveEvidenceRequest",
         "type": "object"
       },
       "ReviewRequest": {
@@ -4404,6 +4475,90 @@
           }
         },
         "summary": "Reject",
+        "tags": [
+          "execution"
+        ]
+      }
+    },
+    "/v1/execution/resolve-evidence": {
+      "post": {
+        "description": "Resolve the unresolved safety signals of a pending item (X-23, opt-in).\n\nRequires the separate ``evidence_resolve`` capability. The verifier is the authenticated\nprincipal; it cannot be the proposer. The record is bound to the item's observation, the\nsignals that fired and the policy bundle in force, expires, and leaves the observation\nuntouched. It does not approve the call and never lifts a non-waivable invariant.",
+        "operationId": "resolve_evidence_v1_execution_resolve_evidence_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolveEvidenceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Resolve Evidence V1 Execution Resolve Evidence Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The unresolved safety signals of the item are resolved, within the record's validity. The record is appended to the evidence register."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                }
+              }
+            },
+            "description": "Missing or invalid bearer token."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                }
+              }
+            },
+            "description": "Role lacks the required capability for this tenant."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                }
+              }
+            },
+            "description": "Review item not found for this tenant."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                }
+              }
+            },
+            "description": "Feature off, item not pending, nothing to resolve, a non-waivable invariant holds, or the record is invalid."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Resolve Evidence",
         "tags": [
           "execution"
         ]
