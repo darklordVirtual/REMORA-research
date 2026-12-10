@@ -280,14 +280,19 @@ def test_the_self_test_signs_with_the_same_job_and_asks_github_which_file_is_att
     for name, sent in cases.items():
         # One artifact each: the layout in which the monthly result went unattested.
         assert sent["made"] == f"selftest-{'weekly' if name == 'failed-leg' else name}-${{{{ github.run_id }}}}"
-        mine = dict(jobs["attest-" + name])
-        assert mine.pop("needs") == name
-        assert mine.pop("if") == ATTEST_IF.replace("needs.checked.", f"needs.{name}.")
-        theirs = {k: v for k, v in real.items() if k not in ("needs", "if")}
-        assert mine["steps"][0]["with"].pop("pattern") == sent["made"]
-        theirs["steps"] = [dict(s, **{"with": {k: v for k, v in s["with"].items() if k != "pattern"}})
-                           if i == 0 else s for i, s in enumerate(theirs["steps"])]
-        assert mine == theirs, name
+        mine = jobs["attest-" + name]
+        assert mine["needs"] == name
+        assert mine["if"] == ATTEST_IF.replace("needs.checked.", f"needs.{name}.")
+        assert mine["steps"][0]["with"]["pattern"] == sent["made"]
+
+        def but_for_what_it_reads(job: dict) -> dict:
+            """The job without its needs, its condition and the name of the artifact it downloads."""
+            rest = {k: v for k, v in job.items() if k not in ("needs", "if", "steps")}
+            first, *others = job["steps"]
+            unnamed = dict(first, **{"with": {k: v for k, v in first["with"].items() if k != "pattern"}})
+            return dict(rest, steps=[unnamed, *others])
+
+        assert but_for_what_it_reads(mine) == but_for_what_it_reads(real), name
     verdict = jobs["verdict"]
     assert verdict["permissions"] == {"contents": "read", "attestations": "read"}
     said, asked = (s["run"] for s in verdict["steps"] if "run" in s)
