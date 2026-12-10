@@ -505,22 +505,17 @@ jobs:
         working-directory: adc
         run: uv run agentic-datacenter bench check ../result/bench/result_card.json --gate "$ADC_BINDING"
 
-  # What the run made is checked first and signed second (adc-check-then-attest.yml): a
-  # job that cannot sign checks it, and the job that may sign runs no code of ours and
-  # starts only when every control held. A result from a job that failed, a weekly run
-  # without its report, a leg that failed: none of them is attested, so none can be
-  # counted on the strength of an attestation made before the run was judged. An enrolled
-  # system's monthly result (bench/provenance.json) and its weekly report for the Agentic
-  # seal (weekly/weekly_run.json, ADR 0056) are read from this run and checked against
-  # these attestations (ADR 0050).
-  attest:
+  # What the run made is checked first and signed second. "checked" runs our shell and
+  # cannot sign (adc-run-checked.yml); "attest" may sign, runs no code of ours, and starts
+  # only when "checked" answered that every control held. A result from a job that failed,
+  # a weekly run without its report, a leg that failed: none of them is attested, so none
+  # can be counted on the strength of an attestation made before the run was judged.
+  checked:
     needs: [gate, result]
     if: ${{ always() && needs.gate.result != 'skipped' && !github.event.repository.private && github.event.schedule != '47 5 * * *' && !inputs.daily }}
     permissions:
       contents: read
-      id-token: write
-      attestations: write
-    uses: ./.github/workflows/adc-check-then-attest.yml
+    uses: ./.github/workflows/adc-run-checked.yml
     with:
       made: agentic-datacenter-*-${{ github.run_id }}
       # A monthly result is made by the three parts and the job that merges them; a weekly
@@ -531,29 +526,68 @@ jobs:
       legs: ${{ (!inputs.result && github.event.schedule != '17 2 1 * *') && 'leg-ended' || '' }}
       tracks: stable canary
 
+  # Only this job may sign, and it runs nothing: it downloads the files the run made and
+  # attests which commit and which run made them (ADR 0050). Anyone can check one with
+  # gh attestation verify <file> --repo <your repository>; it shows where the files came
+  # from, not that everything they say is true. An enrolled system's monthly result
+  # (bench/provenance.json) and its weekly report for the Agentic seal
+  # (weekly/weekly_run.json, ADR 0056) are read from this run and checked against these.
+  #
+  # It stays in this file: Agentic-Datacenter counts a weekly report only when the
+  # certificate names this workflow on the registered branch as the signer, and a job in
+  # a called workflow signs as the called workflow.
+  attest:
+    needs: checked
+    if: ${{ always() && needs.checked.outputs.passed == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: agentic-datacenter-*-${{ github.run_id }}
+          path: made
+      # download-artifact puts each artifact in a folder of its own when several match the
+      # pattern, and straight into made/ when only one does. A monthly result run has one:
+      # with made/*/bench/provenance.json nothing matched, the attestation was skipped, the
+      # run ended green, and Agentic-Datacenter refused the result of run 48412218515.
+      # made/**/ matches both layouts. This step is not conditional: with nothing to
+      # attest it fails.
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: made/**/bench/provenance.json
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        if: hashFiles('made/**/weekly/weekly_run.json') != ''
+        with:
+          subject-path: made/**/weekly/weekly_run.json
+
   # The run ends green only when it was checked, every control held, and what it made was
-  # attested. The check itself does not fail a job, so that both of its outcomes can be
-  # run in Actions (adc-attest-selftest.yml); this is where a control that did not hold
-  # fails the run.
+  # attested. The check does not fail a job, so that both of its outcomes can be run in
+  # Actions (adc-attest-selftest.yml); this is where a control that did not hold fails
+  # the run.
   judge:
-    needs: [gate, result, attest]
+    needs: [gate, result, checked, attest]
     if: ${{ always() && needs.gate.result != 'skipped' && !github.event.repository.private && github.event.schedule != '47 5 * * *' && !inputs.daily }}
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
       contents: read
     steps:
       - name: Every control held, and what was made was attested
         env:
-          CALLED: ${{ needs.attest.result }}
-          CHECKED: ${{ needs.attest.outputs.checked }}
-          ATTESTED: ${{ needs.attest.outputs.attested }}
+          CALLED: ${{ needs.checked.result }}
+          CHECKED: ${{ needs.checked.outputs.passed }}
+          ATTESTED: ${{ needs.attest.result }}
         run: |
-          echo "check-then-attest ended $CALLED; every control held: ${CHECKED:-no answer}; signing job: ${ATTESTED:-no answer}" | tee -a "$GITHUB_STEP_SUMMARY"
-          if [ "$CHECKED" != "true" ]; then
-            echo "::error title=A control did not hold::nothing this run made was attested; the job attest / checked says which control"
+          echo "the check ended $CALLED; every control held: ${CHECKED:-no answer}; signing job: ${ATTESTED:-no answer}" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "$CALLED" != "success" ] || [ "$CHECKED" != "true" ]; then
+            echo "::error title=A control did not hold::nothing this run made was attested; the job checked says which control"
             exit 1
           fi
-          if [ "$ATTESTED" != "success" ] || [ "$CALLED" != "success" ]; then
+          if [ "$ATTESTED" != "success" ]; then
             echo "::error title=Not attested::every control held, but the signing job ended ${ATTESTED:-without an answer}; without an attestation Agentic-Datacenter does not take the result"
             exit 1
           fi

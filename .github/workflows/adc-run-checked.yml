@@ -1,18 +1,21 @@
-# What an Agentic-Datacenter run made is checked first and signed second, and only what
-# passed the check is signed.
+# The check an Agentic-Datacenter run has to pass before anything it made is signed.
 #
-# The job "checked" runs our own shell and cannot sign. The job "attest" may sign, runs no
-# code of ours, and starts only when "checked" said that everything held. A result whose
-# run failed a control therefore never gets an attestation that could be counted: before
-# this file the signing job ran whatever the jobs before it came to, and the job that
-# judged the run came after it, so a refused result was already attested when the run
-# went red.
+# It runs our own shell and cannot sign. It answers in its output "passed" and never
+# fails because a control did not hold: the workflow that calls it starts its signing job
+# only on the answer "true", and fails the run on any other (jobs "attest" and "judge" of
+# agentic-datacenter.yml). Before this, the signing job ran whatever the jobs before it
+# came to and the judging came after it, so a refused result was already attested when
+# the run went red.
 #
-# Neither job fails because a control did not hold: "checked" says so in its output, and
-# the workflow that calls this one fails the run on it (job "judge" of agentic-datacenter).
-# That keeps both outcomes testable in Actions: adc-attest-selftest.yml calls this file
-# once with what must be attested and once with what must not be.
-name: adc check, then attest
+# The signing itself is NOT in this file, and must not be moved here. Agentic-Datacenter
+# counts a weekly report only when the certificate names agentic-datacenter.yml on the
+# registered branch as the signer (tools/weekly_seals.py, buildSignerURI). A job in a
+# called workflow signs as the called workflow, so an attestation made from here would
+# never be counted.
+#
+# adc-attest-selftest.yml calls this file in Actions on files made for the purpose, once
+# with what must be attested and three times with what must not be.
+name: adc run checked
 
 on:
   workflow_call:
@@ -38,12 +41,9 @@ on:
         type: string
         default: ""
     outputs:
-      checked:
+      passed:
         description: "true when every control held; anything else when one did not"
         value: ${{ jobs.checked.outputs.passed }}
-      attested:
-        description: "How the signing job ended: success, skipped or failure"
-        value: ${{ jobs.attest.result }}
 
 permissions: {}
 
@@ -130,38 +130,8 @@ jobs:
           fi
           if [ "$failed" -eq 0 ]; then
             echo "passed=true" >> "$GITHUB_OUTPUT"
-            echo "Every control held: what this run made goes on to be attested." | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "Every control held: what this run made may be attested." | tee -a "$GITHUB_STEP_SUMMARY"
           else
             echo "passed=false" >> "$GITHUB_OUTPUT"
             echo "A control did not hold: nothing this run made is attested." | tee -a "$GITHUB_STEP_SUMMARY"
           fi
-
-  # Only this job may sign, and it runs nothing: it downloads the files the run made and
-  # attests which commit and which run made them (Agentic-Datacenter ADR 0050). Anyone can
-  # check one with gh attestation verify <file> --repo <this repository>; it shows where
-  # the files came from, not that everything they say is true.
-  attest:
-    needs: checked
-    if: ${{ needs.checked.outputs.passed == 'true' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: read
-      id-token: write
-      attestations: write
-    steps:
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          pattern: ${{ inputs.made }}
-          path: made
-      # made/**/ matches both layouts (one artifact: made/bench/…; several: made/<name>/bench/…).
-      # With made/*/bench/provenance.json a monthly result was not attested, the run ended
-      # green, and Agentic-Datacenter refused the result of run 48412218515. This step is
-      # not conditional: with nothing to attest it fails.
-      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
-        with:
-          subject-path: made/**/bench/provenance.json
-      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
-        if: hashFiles('made/**/weekly/weekly_run.json') != ''
-        with:
-          subject-path: made/**/weekly/weekly_run.json

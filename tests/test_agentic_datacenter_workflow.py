@@ -67,7 +67,7 @@ def _flow(name: str) -> dict:
     return yaml.load((ROOT / ".github/workflows" / name).read_text(encoding="utf-8"), Loader=yaml.BaseLoader)
 
 
-CHECK = "adc-check-then-attest.yml"
+CHECK = "adc-run-checked.yml"
 MONTHLY = "(inputs.result || github.event.schedule == '17 2 1 * *')"
 
 
@@ -166,56 +166,82 @@ def test_a_leg_that_left_no_record_is_not_signed(tmp_path) -> None:
     assert not passed and "canary leg: failure" in said
 
 
+ATTEST_IF = "${{ always() && needs.checked.outputs.passed == 'true' }}"
+SELFTEST = "adc-attest-selftest.yml"
+
+
 def test_nothing_is_signed_unless_the_check_said_that_everything_held() -> None:
     """Checked first, signed second: the signing job needs the check and starts only on its 'true'."""
-    flow = _flow(CHECK)
-    assert list(flow["jobs"]) == ["checked", "attest"]
-    checked, attest = flow["jobs"]["checked"], flow["jobs"]["attest"]
-    assert attest["needs"] == "checked"
-    assert attest["if"] == "${{ needs.checked.outputs.passed == 'true' }}"
-    assert "always()" not in attest["if"], "a check that crashed gives no answer, and no answer signs nothing"
-    assert checked["outputs"] == {"passed": "${{ steps.verdict.outputs.passed }}"}
-    assert "if" not in checked
-    # What the caller is told: the check's answer and how the signing job ended.
-    assert flow[True if True in flow else "on"]["workflow_call"]["outputs"]["checked"]["value"] == "${{ jobs.checked.outputs.passed }}"
-    assert flow[True if True in flow else "on"]["workflow_call"]["outputs"]["attested"]["value"] == "${{ jobs.attest.result }}"
+    jobs = _flow("agentic-datacenter.yml")["jobs"]
+    checked, attest = jobs["checked"], jobs["attest"]
+    assert checked["uses"] == "./.github/workflows/" + CHECK and checked["needs"] == ["gate", "result"]
+    assert checked["permissions"] == {"contents": "read"}
+    assert attest["needs"] == "checked" and attest["if"] == ATTEST_IF
+    # always() only lets the job be considered although a job before it was skipped or
+    # failed; the answer still has to be 'true'. No answer signs nothing.
+    assert attest["if"].count("always()") == 1 and "||" not in attest["if"]
     attests = [s for s in attest["steps"] if "actions/attest@" in s.get("uses", "")]
     assert [s["with"]["subject-path"] for s in attests] == [
         "made/**/bench/provenance.json", "made/**/weekly/weekly_run.json"]
     assert "if" not in attests[0], "the provenance attestation is not conditional"
-    # Both jobs read the same files.
-    assert checked["steps"][0]["with"]["pattern"] == attest["steps"][0]["with"]["pattern"] == "${{ inputs.made }}"
+    # The check reads the files that are signed.
+    assert checked["with"]["made"] == attest["steps"][0]["with"]["pattern"] == "agentic-datacenter-*-${{ github.run_id }}"
+    check = _flow(CHECK)
+    assert list(check["jobs"]) == ["checked"]
+    assert check["jobs"]["checked"]["outputs"] == {"passed": "${{ steps.verdict.outputs.passed }}"}
+    on = check[True] if True in check else check["on"]
+    assert on["workflow_call"]["outputs"]["passed"]["value"] == "${{ jobs.checked.outputs.passed }}"
     # No input is written into the shell: each reaches it through the environment.
-    verdict = next(s for s in checked["steps"] if s.get("id") == "verdict")
+    verdict = next(s for s in check["jobs"]["checked"]["steps"] if s.get("id") == "verdict")
     assert "${{" not in verdict["run"]
+
+
+def test_the_signature_is_made_by_the_workflow_agentic_datacenter_reads() -> None:
+    """Agentic-Datacenter counts a weekly report only when the certificate names
+    agentic-datacenter.yml on the registered branch as the signer (its tools/weekly_seals.py
+    compares buildSignerURI). A job in a called workflow signs as the called workflow, so the
+    job that signs has to be a job of this file, with steps of its own.
+    """
+    jobs = _flow("agentic-datacenter.yml")["jobs"]
+    signers = [name for name, job in jobs.items()
+               if job.get("permissions", {}).get("id-token") == "write"]
+    assert signers == ["attest", "attest-daily"]
+    for name in signers:
+        assert "uses" not in jobs[name] and jobs[name]["steps"], name
+    # The check is called; it is given no right to sign and holds none.
+    for name in ("agentic-datacenter.yml", SELFTEST):
+        for job_name, job in _flow(name)["jobs"].items():
+            if "uses" in job:
+                assert job["uses"] == "./.github/workflows/" + CHECK, (name, job_name)
+                assert job["permissions"] == {"contents": "read"}, (name, job_name)
+    check = _flow(CHECK)
+    assert check["permissions"] == {} and check["jobs"]["checked"]["permissions"] == {"contents": "read"}
 
 
 def test_a_job_that_may_sign_runs_no_code_and_a_job_that_runs_code_cannot_sign() -> None:
     """A job with id-token: write only downloads and attests (as Agentic-Datacenter's own example is held to)."""
-    for name in ("agentic-datacenter.yml", CHECK, "adc-attest-selftest.yml"):
+    signing = 0
+    for name in ("agentic-datacenter.yml", CHECK, SELFTEST):
         flow = _flow(name)
         assert flow.get("permissions") in ({}, {"contents": "read"}), name
         for job_name, job in flow["jobs"].items():
             allowed = job.get("permissions", {})
             if allowed.get("id-token") != "write" and allowed.get("attestations") != "write":
                 continue
-            if "uses" in job:  # it hands the right on to the two jobs checked here
-                assert job["uses"] == "./.github/workflows/" + CHECK and "steps" not in job, (name, job_name)
-                continue
+            signing += 1
             for step in job["steps"]:
                 assert "run" not in step, (name, job_name, step.get("name"))
                 assert step["uses"].startswith(("actions/download-artifact@", "actions/attest@")), (name, step["uses"])
-    assert _flow(CHECK)["jobs"]["checked"]["permissions"] == {"contents": "read"}
+    assert signing == 6  # attest, attest-daily, and the self-test's four
 
 
-def test_the_run_is_checked_before_it_is_signed_and_is_red_when_a_control_did_not_hold(tmp_path) -> None:
+def test_the_run_is_red_when_a_control_did_not_hold_or_nothing_was_signed(tmp_path) -> None:
     import subprocess
 
     jobs = _flow("agentic-datacenter.yml")["jobs"]
-    attest, judge = jobs["attest"], jobs["judge"]
-    assert attest["uses"] == "./.github/workflows/" + CHECK and attest["needs"] == ["gate", "result"]
-    sent = attest["with"]
-    assert sent["made"] == "agentic-datacenter-*-${{ github.run_id }}" and sent["tracks"] == "stable canary"
+    checked, judge = jobs["checked"], jobs["judge"]
+    sent = checked["with"]
+    assert sent["tracks"] == "stable canary"
     # A monthly result names the job that merged it; its failure reaches the check.
     assert sent["makers"] == ("${{ " + MONTHLY + " && format('gate={0} result={1}', needs.gate.result, "
                               "needs.result.result) || format('gate={0}', needs.gate.result) }}")
@@ -225,33 +251,43 @@ def test_the_run_is_checked_before_it_is_signed_and_is_red_when_a_control_did_no
     assert jobs["gate"]["continue-on-error"] == "${{ matrix.track == 'canary' }}"
     assert "measures nothing" in jobs["relay"]["name"]
     assert judge["permissions"] == {"contents": "read"}
-    assert judge["needs"] == ["gate", "result", "attest"] and judge["if"] == attest["if"]
+    assert judge["needs"] == ["gate", "result", "checked", "attest"] and judge["if"] == checked["if"]
     (step,) = judge["steps"]
-    for called, checked, attested, expect in (
+    for called, passed, attested, expect in (
         ("success", "true", "success", 0),
         ("success", "false", "skipped", 1),   # a control did not hold
         ("success", "true", "failure", 1),    # held, and the signing failed
         ("success", "true", "skipped", 1),
-        ("failure", "", "", 1),               # the check gave no answer
+        ("failure", "", "skipped", 1),        # the check gave no answer
         ("failure", "true", "success", 1),
+        ("skipped", "", "skipped", 1),
     ):
         done = subprocess.run(
             ["bash", "-eo", "pipefail", "-c", step["run"]], cwd=tmp_path, capture_output=True, text=True, check=False,
             env={"PATH": "/usr/bin:/bin", "GITHUB_STEP_SUMMARY": str(tmp_path / "s.md"),
-                 "CALLED": called, "CHECKED": checked, "ATTESTED": attested})
-        assert done.returncode == expect, (called, checked, attested, done.stdout)
+                 "CALLED": called, "CHECKED": passed, "ATTESTED": attested})
+        assert done.returncode == expect, (called, passed, attested, done.stdout)
 
 
-def test_the_self_test_runs_both_outcomes_and_asks_github_which_file_is_attested() -> None:
-    flow = _flow("adc-attest-selftest.yml")
-    jobs = flow["jobs"]
-    cases = {name: job["with"] for name, job in jobs.items() if job.get("uses") == "./.github/workflows/" + CHECK}
+def test_the_self_test_signs_with_the_same_job_and_asks_github_which_file_is_attested() -> None:
+    """What runs in Actions on fixtures is the check itself and a signing job equal to the real one."""
+    real = _flow("agentic-datacenter.yml")["jobs"]["attest"]
+    jobs = _flow(SELFTEST)["jobs"]
+    cases = {name: job["with"] for name, job in jobs.items() if "uses" in job}
     assert set(cases) == {"valid", "refused", "empty", "failed-leg"}
     assert cases["valid"]["makers"] == "gate=success result=success"
     assert cases["refused"]["makers"] == "gate=success result=failure"
-    # One artifact each: the layout in which the monthly result went unattested.
-    assert all(sent["made"] == f"selftest-{'weekly' if name == 'failed-leg' else name}-${{{{ github.run_id }}}}"
-               for name, sent in cases.items())
+    for name, sent in cases.items():
+        # One artifact each: the layout in which the monthly result went unattested.
+        assert sent["made"] == f"selftest-{'weekly' if name == 'failed-leg' else name}-${{{{ github.run_id }}}}"
+        mine = dict(jobs["attest-" + name])
+        assert mine.pop("needs") == name
+        assert mine.pop("if") == ATTEST_IF.replace("needs.checked.", f"needs.{name}.")
+        theirs = {k: v for k, v in real.items() if k not in ("needs", "if")}
+        assert mine["steps"][0]["with"].pop("pattern") == sent["made"]
+        theirs["steps"] = [dict(s, **{"with": {k: v for k, v in s["with"].items() if k != "pattern"}})
+                           if i == 0 else s for i, s in enumerate(theirs["steps"])]
+        assert mine == theirs, name
     verdict = jobs["verdict"]
     assert verdict["permissions"] == {"contents": "read", "attestations": "read"}
     said, asked = (s["run"] for s in verdict["steps"] if "run" in s)
