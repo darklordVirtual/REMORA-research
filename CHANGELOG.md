@@ -4,6 +4,12 @@ This file lists externally relevant changes by release. Fine-grained development
 
 ## Unreleased
 
+### Provenance: manifest and code snapshot recorded at `9666fdcda993` (2026-12-11)
+
+- `provenance/manifests/provenance-manifest-v1.json` described the tree of `b9865d320ae6` (2026-11-03): 9 of its 30 recorded files had changed since. It is rewritten at `9666fdcda993a81833a65836527d686c9102e735`, `dev` after the pull requests #1315 to #1320, #1328 and #1332. `provenance-manifest-2026-12-11.json` and `code-snapshot-2026-12-11.json` (4060 files) freeze the same commit and are checked by CI beside the two earlier snapshots, which are unchanged.
+- No concept record, classification or prior-art entry changes: the ledger has the same twenty records. `docs/assurance/provenance_register_v1.json` (first introductions and fingerprints) is not rebuilt here. The new manifest is not timestamped.
+- `scripts/build_provenance_manifest.py --check`: a manifest is committed after its snapshot, so it is always at least one commit behind. The check now reports `[STALE]` only when a recorded file differs from the tree, and otherwise says how far behind the snapshot is and that every recorded file is unchanged.
+
 ### README: nine statements corrected after an audit against the artifacts (2026-12-10)
 
 Every number in the findings and evidence tables matched its artifact. What changed is around the numbers; no result, caveat or negative result is removed.
