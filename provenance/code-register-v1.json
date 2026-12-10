@@ -123,9 +123,9 @@
     },
     ".github/workflows/agentic-datacenter.yml": {
       "concepts": [],
-      "git_blob": "aa98e85052a7edadb927a096f048236dd6aa711b",
+      "git_blob": "674458816c1d4e234b5732bf7b42cd84ef460d4d",
       "mode": "100644",
-      "sha256": "d780406fa5b86fbae3286398db7f769efd1066b5050f473e2a55dc70deabc9c5"
+      "sha256": "3dbda9d99394f3e6d18e53bea14cede708b64e4df6d5515be202420a108d7b72"
     },
     ".github/workflows/aps-interop.yml": {
       "concepts": [],
@@ -343,9 +343,9 @@
     },
     "CHANGELOG.md": {
       "concepts": [],
-      "git_blob": "491ddfeabd5d9ab151a8187dfda3a056d48a3fb1",
+      "git_blob": "ce7cf30ac706f634575d4a2f339f911ecf24cfc1",
       "mode": "100644",
-      "sha256": "812363a2209f9780136d073266b095cb1c208b95db7d0102632d9fcb813e1d99"
+      "sha256": "2f0865e9092085e8e52fecf2e9b40a0318f03b2035242e9005e387d0ab197df5"
     },
     "CITATION.cff": {
       "concepts": [],
@@ -19251,9 +19251,9 @@
     },
     "tests/test_agentic_datacenter_workflow.py": {
       "concepts": [],
-      "git_blob": "02b0921095d77b84591e2fccfcce42bd140721d0",
+      "git_blob": "96d8a460ad422ae49d169d5ad1d79642cb15a6e5",
       "mode": "100644",
-      "sha256": "7737951df4241f48b0d1fd008faca0e898fca9c8a368107be1a45da3bf6fd927"
+      "sha256": "610973509669266bf9b4f5975c6d5fea4c29f3f4e196148d7a30a3999a2d32ee"
     },
     "tests/test_ai_governance_provider.py": {
       "concepts": [],
@@ -24595,7 +24595,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "aff648f048fb48e4706d5f1f13ebdfe6412ea75858687b1090caf76c9dcfd077",
+  "register_sha256": "c24b747bddb496220eb10840a279650ffec1733db365a012120211791063cc49",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null
