@@ -4398,7 +4398,7 @@
     },
     "/v1/execution/reject": {
       "post": {
-        "description": "Refuse a pending review item, terminally.\n\nThe counterpart to :func:`approve`, and subject to the same identity\nrule: the recorded reviewer is the authenticated principal, never a\nvalue from the body. A rejected item can never be approved or executed\nafterwards — the queue refuses any later transition, so a refusal\ncannot be worked around by calling approve again.",
+        "description": "Refuse a review item, terminally: a pending one, or an approved one before it runs.\n\nThe counterpart to :func:`approve`, and subject to the same identity\nrule: the recorded reviewer is the authenticated principal, never a\nvalue from the body. A rejected item can never be approved or executed\nafterwards — the queue refuses any later transition, so a refusal\ncannot be worked around by calling approve again.\n\nAn item already approved and not yet authorized for dispatch is revoked:\nonly by one of its approvers, or by a caller whose role the approval's\nrequirement names (403 otherwise). Running the action afterwards needs a\nnew proposal and a new approval.",
         "operationId": "reject_v1_execution_reject_post",
         "requestBody": {
           "content": {
@@ -4441,7 +4441,7 @@
                 }
               }
             },
-            "description": "Role lacks the required capability for this tenant."
+            "description": "Role lacks the required capability for this tenant, or the caller may not revoke this item's approval."
           },
           "404": {
             "content": {
@@ -4461,7 +4461,7 @@
                 }
               }
             },
-            "description": "Item is not pending."
+            "description": "Item is neither pending nor approved and unexecuted."
           },
           "422": {
             "content": {

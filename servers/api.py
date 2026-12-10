@@ -1883,11 +1883,23 @@ def _resolve_tenant_policy_profile(tenant_id: str, risk_tier: str | None) -> tup
     return str(base_name), merged
 
 
+def _approval_roles(value: Any) -> str | None:
+    """A profile's ``approval_role`` as one canonical string.
+
+    One role, or a list of roles each of which may approve; written lowercase,
+    sorted and comma-separated, so the same set always gives the same
+    requirement and the same requirement hash.
+    """
+    names = value if isinstance(value, list | tuple) else str(value or "").split(",")
+    roles = sorted({str(n).strip().lower() for n in names if str(n).strip()})
+    return ",".join(roles) or None
+
+
 def _extract_review_requirements(profile: dict[str, Any]) -> dict[str, Any]:
     action = profile.get("action", {}) if isinstance(profile, dict) else {}
     return {
         "require_human_approval": bool(action.get("require_human_approval", False)),
-        "approval_role": action.get("approval_role"),
+        "approval_role": _approval_roles(action.get("approval_role")),
         "enforce_human_in_the_loop": bool(action.get("enforce_human_in_the_loop", False)),
     }
 
@@ -1991,11 +2003,14 @@ def _enforce_review_approval_role(
     if reviewer_role_set and role not in reviewer_role_set:
         raise HTTPException(status_code=403, detail="role is not allowed to approve reviews for this tenant")
 
-    required_role_raw = review_requirements.get("approval_role")
-    if not required_role_raw:
+    # Exact membership in the roles the profile names. No role stands in for
+    # another: ``admin`` approves only where the profile names it.
+    required_role = _approval_roles(review_requirements.get("approval_role"))
+    if not required_role:
         return
-    required_role = str(required_role_raw).strip().lower()
-    if role not in {required_role, "admin"}:
+    from remora.governance.review_queue import role_authorized
+
+    if not role_authorized(role, required_role):
         raise HTTPException(
             status_code=403,
             detail=f"approval requires role {required_role}",

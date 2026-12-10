@@ -53,6 +53,10 @@ def _install(monkeypatch, mode: str, **deployment):
 def client(monkeypatch, tmp_path):
     c = _client(monkeypatch, tmp_path, bundle_path=_bundle_file(
         tmp_path, [_spec(), dict(_spec(**READ_SPEC), version=1)], name="ws1-bundle.json"))
+    # This deployment's approval policy names two roles: the generic reviewer,
+    # and the change manager a WS1 review precondition is reserved for.
+    from tests.approval_policy import reviewer_approves
+    reviewer_approves(monkeypatch, "reviewer,change-manager")
     exec_mod = _mod()
     original = exec_mod._observation_with_context
 

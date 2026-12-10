@@ -840,13 +840,18 @@ export interface paths {
         put?: never;
         /**
          * Reject
-         * @description Refuse a pending review item, terminally.
+         * @description Refuse a review item, terminally: a pending one, or an approved one before it runs.
          *
          *     The counterpart to :func:`approve`, and subject to the same identity
          *     rule: the recorded reviewer is the authenticated principal, never a
          *     value from the body. A rejected item can never be approved or executed
          *     afterwards — the queue refuses any later transition, so a refusal
          *     cannot be worked around by calling approve again.
+         *
+         *     An item already approved and not yet authorized for dispatch is revoked:
+         *     only by one of its approvers, or by a caller whose role the approval's
+         *     requirement names (403 otherwise). Running the action afterwards needs a
+         *     new proposal and a new approval.
          */
         post: operations["reject_v1_execution_reject_post"];
         delete?: never;
@@ -3978,7 +3983,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorDetail"];
                 };
             };
-            /** @description Role lacks the required capability for this tenant. */
+            /** @description Role lacks the required capability for this tenant, or the caller may not revoke this item's approval. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -3996,7 +4001,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorDetail"];
                 };
             };
-            /** @description Item is not pending. */
+            /** @description Item is neither pending nor approved and unexecuted. */
             409: {
                 headers: {
                     [name: string]: unknown;

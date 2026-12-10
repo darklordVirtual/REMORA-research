@@ -56,7 +56,7 @@ def replay_shift_by_hand(shift: dict[str, Any], policy, registry, pristine: dict
                "tool": w["tool"], "args": w["args"]}
         refusal = guard.reserve(tenant=H.TENANT, principal=H.PRINCIPAL, tool_name=w["tool"],
                                 arguments=w["args"], operation_id=op,
-                                request_hash=H._request_hash(w["tool"], w["args"]), now=now)
+                                request_hash=H._request_hash(w["tool"], w["args"]), now=now, expires_at=now + 3600)
         stage = "reserve"
         if refusal is None:
             refusal, stage = guard.fence(op), "fence"
