@@ -41,10 +41,10 @@ def test_a_weekly_run_without_its_report_fails_and_a_monthly_run_is_not_asked_fo
     )
     jobs = workflow["jobs"]
     assert jobs["gate"]["continue-on-error"] == "${{ matrix.track == 'canary' }}"
-    steps = jobs["attest"]["steps"]
+    steps = jobs["judge"]["steps"]
     names = [step.get("name") for step in steps]
     made = steps[names.index("The week's report was made")]
-    # Before either attestation, and after the artifacts are there.
+    # First thing judged, once the artifacts are there.
     assert names.index("The week's report was made") == 1 and "download-artifact" in steps[0]["uses"]
     assert "exit 1" in made["run"] and "*/weekly/weekly_run.json" in made["run"]
     assert "!inputs.result" in made["if"] and "github.event.schedule != '17 2 1 * *'" in made["if"]
@@ -78,9 +78,9 @@ def _judge(tmp_path, legs: dict[str, tuple[str, str]]) -> tuple[int, str]:
         (ROOT / ".github/workflows/agentic-datacenter.yml").read_text(encoding="utf-8"),
         Loader=yaml.BaseLoader,
     )
-    steps = workflow["jobs"]["attest"]["steps"]
+    steps = workflow["jobs"]["judge"]["steps"]
     step = next(s for s in steps if s.get("name") == "No leg failed, and what each comparison came to")
-    assert steps[-1] is step, "the judgement comes after the attestations"
+    assert steps[-1] is step and "attest" in workflow["jobs"]["judge"]["needs"], "judged after the attestations"
     assert "continue-on-error" not in step
     for track, (ended, compare) in legs.items():
         leg = tmp_path / "legs" / f"leg-ended-{track}-1"
@@ -132,7 +132,7 @@ def _attest_step(name: str) -> dict:
         (ROOT / ".github/workflows/agentic-datacenter.yml").read_text(encoding="utf-8"),
         Loader=yaml.BaseLoader,
     )
-    return next(s for s in workflow["jobs"]["attest"]["steps"] if s.get("name") == name)
+    return next(s for s in workflow["jobs"]["judge"]["steps"] if s.get("name") == name)
 
 
 def test_the_attestation_finds_the_record_whether_one_artifact_was_downloaded_or_several(tmp_path) -> None:
@@ -151,7 +151,6 @@ def test_the_attestation_finds_the_record_whether_one_artifact_was_downloaded_or
     assert [s["with"]["subject-path"] for s in attests] == [
         "made/**/bench/provenance.json", "made/**/weekly/weekly_run.json"]
     assert "if" not in attests[0], "the provenance attestation is not conditional: the step before it fails instead"
-    assert "made/*/" not in (ROOT / ".github/workflows/agentic-datacenter.yml").read_text(encoding="utf-8").split("  attest:")[1].split("\n  daily:")[0].replace("made/*/bench/... nothing", "")
     step = _attest_step("There is a provenance record to attest")
     for layout, expect in (("made/bench", 0), ("made/agentic-datacenter-stable-full-1/bench", 0), ("made/other", 1)):
         work = tmp_path / layout.replace("/", "_")
@@ -173,3 +172,22 @@ def test_a_weekly_report_is_found_in_either_layout(tmp_path) -> None:
         done = subprocess.run(["bash", "-eo", "pipefail", "-c", step["run"]], cwd=work,
                               env={"PATH": "/usr/bin:/bin"}, capture_output=True, text=True, check=False)
         assert done.returncode == expect, (layout, done.stdout, done.stderr)
+
+
+def test_the_job_that_signs_runs_no_code_and_the_job_that_judges_cannot_sign() -> None:
+    """A job with id-token: write only downloads and attests (as Agentic-Datacenter's own example is held to)."""
+    workflow = yaml.load(
+        (ROOT / ".github/workflows/agentic-datacenter.yml").read_text(encoding="utf-8"),
+        Loader=yaml.BaseLoader,
+    )
+    for name, job in workflow["jobs"].items():
+        allowed = job.get("permissions", {})
+        if allowed.get("id-token") == "write" or allowed.get("attestations") == "write":
+            for step in job["steps"]:
+                assert "run" not in step, (name, step.get("name"))
+                assert step["uses"].startswith(("actions/download-artifact@", "actions/attest@")), (name, step["uses"])
+    judge = workflow["jobs"]["judge"]
+    assert judge["permissions"] == {"contents": "read"}
+    assert judge["needs"] == ["gate", "result", "attest"] and judge["if"] == workflow["jobs"]["attest"]["if"]
+    attested = next(s for s in judge["steps"] if s.get("name") == "What was made was attested")
+    assert attested["if"] == "${{ needs.attest.result != 'success' }}" and "exit 1" in attested["run"]
