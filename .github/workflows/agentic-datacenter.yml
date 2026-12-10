@@ -532,18 +532,31 @@ jobs:
       - name: The week's report was made
         if: ${{ !inputs.result && github.event.schedule != '17 2 1 * *' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
         run: |
-          if ! ls made/*/weekly/weekly_run.json >/dev/null 2>&1; then
+          if [ -z "$(find made -path '*/weekly/weekly_run.json' -print -quit 2>/dev/null)" ]; then
             echo "::error title=No weekly report::this run made no weekly/weekly_run.json (the canary leg failed or was skipped), so it cannot count for the Agentic seal"
             exit 1
           fi
+      # download-artifact puts each artifact in a folder of its own when several match the
+      # pattern, and straight into made/ when only one does. A monthly result run has one
+      # (agentic-datacenter-stable-result-<run>): with the pattern made/*/bench/... nothing
+      # matched, both attestations were skipped without a word, the run ended green, and
+      # Agentic-Datacenter refused the result of run 48412218515 because provenance.json had
+      # no attestation. made/**/ matches both layouts, and a run with nothing to attest fails.
+      - name: There is a provenance record to attest
+        run: |
+          found=$(find made -path '*/bench/provenance.json' 2>/dev/null | sort)
+          if [ -z "$found" ]; then
+            echo "::error title=Nothing to attest::no bench/provenance.json under made/; without an attestation Agentic-Datacenter does not take the result"
+            exit 1
+          fi
+          echo "$found"
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
-        if: hashFiles('made/*/bench/provenance.json') != ''
         with:
-          subject-path: made/*/bench/provenance.json
+          subject-path: made/**/bench/provenance.json
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
-        if: hashFiles('made/*/weekly/weekly_run.json') != ''
+        if: hashFiles('made/**/weekly/weekly_run.json') != ''
         with:
-          subject-path: made/*/weekly/weekly_run.json
+          subject-path: made/**/weekly/weekly_run.json
       # Last, so that what was made is attested whatever follows. A leg that failed fails
       # the run, continue-on-error or not. A comparison that was not made is reported as
       # not made: it is never counted as a comparison that found nothing worse.
