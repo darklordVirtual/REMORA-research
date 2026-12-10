@@ -2925,9 +2925,9 @@
     },
     "artifacts/interop/remora-boundary-summary-v1.json": {
       "concepts": [],
-      "git_blob": "30c8e1d129f35ab6d8eda979c48d6de4c0c0f781",
+      "git_blob": "0fc173dbb50e835634cceded4de587b1614df88e",
       "mode": "100644",
-      "sha256": "3ffa94f13d16afd2ae3c647b206330ce59063127a14292e6f988fa4f08dbafd5"
+      "sha256": "4db42e58b5799d046d8702d7de8688cd946f7da319b432755c75f7e689f4f7d1"
     },
     "artifacts/interop/runs/README.md": {
       "concepts": [],
@@ -7331,9 +7331,9 @@
     },
     "docs/assurance/capability_register_v1.yaml": {
       "concepts": [],
-      "git_blob": "8c4eee94920726565ff3fe5bef8d21d3493ac3c4",
+      "git_blob": "7c7be92320a251ffd931cd1d5aad22ef62a4fc7a",
       "mode": "100644",
-      "sha256": "1e6063b9bb5272f83ccfc842d3ca13f4cb0f02210813c7801e02c5df87b17ccc"
+      "sha256": "83f8fa0db2f9413e3eeec7af36fa7a6fd6a14c712f6d38192a825c2b86b9a09c"
     },
     "docs/assurance/claim_metric_binding_baseline.json": {
       "concepts": [],
@@ -8448,9 +8448,9 @@
     },
     "docs/interop/remora-boundaries-v1.yaml": {
       "concepts": [],
-      "git_blob": "727c1e50f08f8d264468e43298c9723721c21bf1",
+      "git_blob": "4b4408a0dff248066304f1897724e614b341ab60",
       "mode": "100644",
-      "sha256": "9c7a0bc7514114496090628432ffdb07759c0233134ce59123701a11e82b04bd"
+      "sha256": "a4c0e6dc20dc396679084ec59ab2a92c3311b87848d5852e4cdca072da4a2405"
     },
     "docs/interop/remora-capabilities-v1.schema.json": {
       "concepts": [],
@@ -24583,7 +24583,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "1b0f271032711772ef8ab149668127bfe6340ae5d36c1a663786b608f1898639",
+  "register_sha256": "0a52f10717f62a679a95f35c41fdad60b5903931b8ee2f23c21a0bddd3c1cfa0",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null
