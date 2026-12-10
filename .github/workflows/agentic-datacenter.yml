@@ -354,7 +354,7 @@ jobs:
       - name: Keep this card for the next run to be compared with
         if: github.event_name != 'pull_request' && env.ADC_SCOPE != 'result'
         run: mkdir -p previous && cp result/bench/result_card.json previous/result_card.json
-      - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: github.event_name != 'pull_request' && env.ADC_SCOPE != 'result'
         with:
           path: previous
@@ -456,7 +456,7 @@ jobs:
           fi
       - name: Keep this card for the next result to be compared with
         run: mkdir -p previous && cp result/bench/result_card.json previous/result_card.json
-      - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: previous
           key: agentic-datacenter-card-stable-result-${{ github.run_id }}
