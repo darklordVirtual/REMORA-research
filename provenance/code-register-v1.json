@@ -10712,9 +10712,9 @@
     },
     "frontend/src/generated/remora-api.ts": {
       "concepts": [],
-      "git_blob": "1e9e01bb41bdbb9c3bd8584c246cfd9f7cc2b221",
+      "git_blob": "ef2f7a48aa2e93218d2c534804c771844e0fecdc",
       "mode": "100644",
-      "sha256": "2c951690f2c01ac5a5b504814848d3afe2faac93c8cdbe120669a95a03677370"
+      "sha256": "9a1595d401a2daa842e664ef3f22a47fcde514c00ceb67345ad57049d8e79e55"
     },
     "frontend/src/hooks/use-mobile.tsx": {
       "concepts": [],
@@ -24553,7 +24553,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "4fdaf5923bda158604554268ccbde0043cd462109d8c3a9430348e3e42550755",
+  "register_sha256": "8ade086a699d8b26bd1282c0ae6fb8d607a2271f962f5a8a3f8356df488d804c",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null

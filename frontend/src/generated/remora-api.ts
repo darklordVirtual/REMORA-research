@@ -855,6 +855,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/execution/resolve-evidence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Resolve Evidence
+         * @description Resolve the unresolved safety signals of a pending item (X-23, opt-in).
+         *
+         *     Requires the separate ``evidence_resolve`` capability. The verifier is the authenticated
+         *     principal; it cannot be the proposer. The record is bound to the item's observation, the
+         *     signals that fired and the policy bundle in force, expires, and leaves the observation
+         *     untouched. It does not approve the call and never lifts a non-waivable invariant.
+         */
+        post: operations["resolve_evidence_v1_execution_resolve_evidence_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/execution/resume": {
         parameters: {
             query?: never;
@@ -1597,10 +1622,24 @@ export interface components {
             approvals_required?: number | null;
             audit: components["schemas"]["AuditRef"];
             /**
+             * Authority Requirement
+             * @description Opt-in (REMORA_AUTHORITY_DEPENDENCIES=required): the authority dependencies derived server-side for this approval, with their digest. Re-derived and compared before the effect.
+             */
+            authority_requirement?: {
+                [key: string]: unknown;
+            } | null;
+            /**
              * Delegated Executor
              * @description The delegate the proposal named at assess time, approved with the call; absent when it named none.
              */
             delegated_executor?: string | null;
+            /**
+             * Evidence Resolution
+             * @description Opt-in (REMORA_EVIDENCE_RESOLUTION=required): the evidence resolution this approval rests on, by record id and digest.
+             */
+            evidence_resolution?: {
+                [key: string]: string;
+            } | null;
             /** Expires At */
             expires_at: string;
             /** Item Id */
@@ -1971,6 +2010,29 @@ export interface components {
         RerunRequest: {
             /** Request Id */
             request_id: string;
+        };
+        /**
+         * ResolveEvidenceRequest
+         * @description Resolve the unresolved safety signals of a pending item (X-23, opt-in).
+         *
+         *     The verifier is the authenticated principal, never a body field. The record is bound
+         *     server-side to the item's observation, the signals that fired and the policy bundle in
+         *     force; the client supplies only the evidence it relies on and its reason.
+         */
+        ResolveEvidenceRequest: {
+            /** Evidence Digest */
+            evidence_digest: string;
+            /** Evidence Ref */
+            evidence_ref: string;
+            /** Item Id */
+            item_id: string;
+            /** Reason */
+            reason: string;
+            /**
+             * Ttl Seconds
+             * @default 900
+             */
+            ttl_seconds: number;
         };
         /** ReviewRequest */
         ReviewRequest: {
@@ -3935,6 +3997,77 @@ export interface operations {
                 };
             };
             /** @description Item is not pending. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resolve_evidence_v1_execution_resolve_evidence_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResolveEvidenceRequest"];
+            };
+        };
+        responses: {
+            /** @description The unresolved safety signals of the item are resolved, within the record's validity. The record is appended to the evidence register. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Missing or invalid bearer token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDetail"];
+                };
+            };
+            /** @description Role lacks the required capability for this tenant. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDetail"];
+                };
+            };
+            /** @description Review item not found for this tenant. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDetail"];
+                };
+            };
+            /** @description Feature off, item not pending, nothing to resolve, a non-waivable invariant holds, or the record is invalid. */
             409: {
                 headers: {
                     [name: string]: unknown;
