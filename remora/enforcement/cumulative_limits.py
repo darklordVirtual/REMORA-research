@@ -764,7 +764,10 @@ class LimitLedger:
         since = -math.inf if window_seconds is None else now - window_seconds
         total = conn.execute(
             "SELECT COALESCE(SUM(amount),0) FROM limit_reservation "
-            "WHERE counter_key=? AND at>?", (key, since)).fetchone()[0]
+            "WHERE counter_key=? AND (at>? OR operation_id IN ("
+            "SELECT operation_id FROM limit_operation WHERE state='started' "
+            "OR (state='reserved' AND expires_at IS NOT NULL AND expires_at>=?)))",
+            (key, since, now)).fetchone()[0]
         return int(total)
 
     @staticmethod
