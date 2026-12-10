@@ -16,7 +16,7 @@ provenance:
       sha256: a0e42e0a2a50f0121007925294b4a5c3c3022ca3569573c2a2d32150635826a2
       role: workflow capability declarations
     - path: docs/assurance/capability_register_v1.yaml
-      sha256: b1af634f336d73f80a2cd9347a14c9eb37371aac33d96ceebfbb7a2b1a944b9d
+      sha256: c276ff9fb840512058116bfb1bbb9114cc4837b871dd75decb8d3dc1802fa3ee
       role: implementation maturity and freshness source
     - path: artifacts/interop/index.json
       sha256: 17d821785c132bef88d2439ccc1d00682e309dbcc03fdea2815abe6865a6597d
