@@ -92,6 +92,8 @@ jobs:
   # dev, REMORA's newest. Started on master by a schedule, this job starts the same run on
   # dev, and nothing else runs on master.
   relay:
+    # Green here means "dispatched to dev", not a result: this run measures nothing.
+    name: relay to dev (measures nothing)
     if: github.event_name == 'schedule' && github.ref_name != 'dev'
     runs-on: ubuntu-latest
     permissions:
@@ -483,6 +485,18 @@ jobs:
         with:
           pattern: agentic-datacenter-*-${{ github.run_id }}
           path: made
+      # The Agentic seal is judged from weekly/weekly_run.json of the week's first run. The
+      # canary leg, which makes it, is continue-on-error: when it failed, the attestation
+      # below was skipped without a word and the run ended green with nothing for
+      # Agentic-Datacenter to count (2026-W50: GREY, 0 of 0). A weekly run that made no
+      # report is a failed run and says so. A monthly result run makes no weekly report.
+      - name: The week's report was made
+        if: ${{ !inputs.result && github.event.schedule != '17 2 1 * *' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
+        run: |
+          if ! ls made/*/weekly/weekly_run.json >/dev/null 2>&1; then
+            echo "::error title=No weekly report::this run made no weekly/weekly_run.json (the canary leg failed or was skipped), so it cannot count for the Agentic seal"
+            exit 1
+          fi
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         if: hashFiles('made/*/bench/provenance.json') != ''
         with:

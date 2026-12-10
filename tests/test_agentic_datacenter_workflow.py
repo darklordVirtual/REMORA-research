@@ -31,3 +31,23 @@ def test_monthly_dispatch_is_named_and_runs_only_the_stable_matrix() -> None:
         if "weekly run --gate" in step.get("run", "")
     )
     assert weekly["if"] == "matrix.track == 'canary' && env.ADC_SCOPE == 'full'"
+
+
+def test_a_weekly_run_without_its_report_fails_and_a_monthly_run_is_not_asked_for_one() -> None:
+    """The seal is judged from weekly_run.json; the leg that makes it may fail without failing the run."""
+    workflow = yaml.load(
+        (ROOT / ".github/workflows/agentic-datacenter.yml").read_text(encoding="utf-8"),
+        Loader=yaml.BaseLoader,
+    )
+    jobs = workflow["jobs"]
+    assert jobs["gate"]["continue-on-error"] == "${{ matrix.track == 'canary' }}"
+    steps = jobs["attest"]["steps"]
+    names = [step.get("name") for step in steps]
+    made = steps[names.index("The week's report was made")]
+    # Before either attestation, and after the artifacts are there.
+    assert names.index("The week's report was made") == 1 and "download-artifact" in steps[0]["uses"]
+    assert "exit 1" in made["run"] and "made/*/weekly/weekly_run.json" in made["run"]
+    assert "!inputs.result" in made["if"] and "github.event.schedule != '17 2 1 * *'" in made["if"]
+    assert "continue-on-error" not in made
+    # The job that only dispatches says that it measures nothing.
+    assert "measures nothing" in jobs["relay"]["name"]

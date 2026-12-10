@@ -4,6 +4,13 @@ This file lists externally relevant changes by release. Fine-grained development
 
 ## Unreleased
 
+### CI: a weekly Agentic-Datacenter run that made no report fails (2026-12-10)
+
+- `.github/workflows/agentic-datacenter.yml`: the Agentic seal is judged from `weekly/weekly_run.json` of the week's first run. The canary leg makes it and is `continue-on-error`; when it failed, the attestation step was skipped silently and the run concluded success. That happened on 2026-12-07 (run 47749168856: `gate (canary)` failed, run green), and Agentic-Datacenter issued 2026-W50 as GREY, 0 of 0 runs. The `attest` job now has a step, before the attestations, that fails a weekly run in which no report exists. A monthly result run and the daily run are not asked for one.
+- The `relay` job, which is all a scheduled run on `master` does, is named "relay to dev (measures nothing)", so a green run on the default branch is not read as a result.
+- `tests/test_agentic_datacenter_workflow.py`: one test of the workflow's structure. The step itself runs only on a schedule or a dispatch and has not run yet.
+- This file is kept in step with Agentic-Datacenter's `examples/ci/agentic-datacenter.yml`; the same gap is in the example and is not fixed there by this change.
+
 ### Review: the approval-role rule has a test of its own (2026-12-10)
 
 - `tests/test_review_approval_role_enforced.py` calls `_enforce_review_approval_role` without a stand-in: a reviewer without the profile's `approval_role` is refused with 403, the required role and `admin` are admitted, a role outside the tenant's `reviewer_roles` is refused first, and a rejection is not subject to the rule. The route tests that exercise other things replace this function, so the rule they replace was not asserted anywhere. No behaviour of REMORA changes.
