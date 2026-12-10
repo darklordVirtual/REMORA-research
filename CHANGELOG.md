@@ -4,6 +4,10 @@ This file lists externally relevant changes by release. Fine-grained development
 
 ## Unreleased
 
+### Review: the approval-role rule has a test of its own (2026-12-10)
+
+- `tests/test_review_approval_role_enforced.py` calls `_enforce_review_approval_role` without a stand-in: a reviewer without the profile's `approval_role` is refused with 403, the required role and `admin` are admitted, a role outside the tenant's `reviewer_roles` is refused first, and a rejection is not subject to the rule. The route tests that exercise other things replace this function, so the rule they replace was not asserted anywhere. No behaviour of REMORA changes.
+
 ### Authority: lifecycle invariants, typed dependencies and evidence resolution (X-20 to X-23); consensus bounds (R-004) (2026-12-10)
 
 Integrated from `research/liae-x20-x23` onto `dev` through `integrate/liae-x20-x23`. The branch's Dependabot commit was dropped: it is identical to #1285, already on `dev`.
