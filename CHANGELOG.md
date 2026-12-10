@@ -4,6 +4,11 @@ This file lists externally relevant changes by release. Fine-grained development
 
 ## Unreleased
 
+### Limits: a reservation must carry an expiry (2026-12-10)
+
+- `LimitGuard.reserve` refuses a reservation that names no expiry (`limit_expiry_missing`) or one already past (`limit_expiry_passed`), before anything is charged. A reservation holds an amount for a call that has not run; without an expiry nothing ends that hold but the call itself. The dispatcher already passes the lease's expiry, so no governed path changes; a direct caller of `reserve` must now pass one. A preview needs none.
+- A reservation written before this (reserved, no expiry) counts against its limit until it is released or settled, instead of by the instant it was made. Before, it left a sliding window while its call could still begin. Strictly narrowing.
+- `tests/limits/test_limits_reservation_expiry.py`: eight cases. The test helpers and stand-in leases under `tests/limits/` and the two limits holdout scripts now pass an expiry: one hour where the test's window is an hour, so an unsettled reservation still stands in for a spend for one window; no assertion in those tests was changed.
 ### CI: the mutation sandbox gets the two artifact directories its test selection reads (2026-12-10)
 
 - The scheduled mutation sweep has failed on `master` on every run since 2026-10-19 (#1172). Its step "The sweep measured something" was right: the test selection did not collect. `tests/test_limits_holdout_replay.py` reads `artifacts/ot-pilot/limits-holdout-v1/limits-v1.trusted-key` at import, and `artifacts/ot-pilot/` was not in `[tool.mutmut] also_copy`.

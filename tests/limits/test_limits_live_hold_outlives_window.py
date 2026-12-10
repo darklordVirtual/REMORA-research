@@ -31,7 +31,8 @@ def _guard(cap: int, window: int) -> cl.LimitGuard:
 
 def _reserve(g, op, amount, now, exp=None):
     return g.reserve(tenant="t", principal="p", tool_name="pay", arguments={"amount": amount},
-                     operation_id=op, request_hash="h" + op, now=now, expires_at=exp)
+                     operation_id=op, request_hash="h" + op, now=now,
+                     expires_at=now + 60 if exp is None else exp)
 
 
 def test_live_hold_older_than_window_still_counts():
