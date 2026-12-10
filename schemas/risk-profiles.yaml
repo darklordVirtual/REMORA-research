@@ -49,8 +49,12 @@ access_defaults:
     # RMR-SEC-0001: the authority -> executor hop. Presents leases to
     # /dispatch-leased and nothing else; no person or agent role holds it.
     dispatch_hop: ["dispatch"]
+    # X-23 (opt-in, REMORA_EVIDENCE_RESOLUTION=required): resolves unresolved safety signals,
+    # which is a different act from approving a call. Held by this role alone; admin does not
+    # hold it, and no reviewer role does.
+    evidence_verifier: ["evidence_resolve", "read"]
   tenant_defaults:
-    allowed_roles: ["admin", "operator", "reviewer", "domain_expert", "senior_authority", "soc_analyst", "legal_counsel", "viewer", "effect_verifier", "dispatch_hop"]
+    allowed_roles: ["admin", "operator", "reviewer", "domain_expert", "senior_authority", "soc_analyst", "legal_counsel", "viewer", "effect_verifier", "dispatch_hop", "evidence_verifier"]
     reviewer_roles: ["admin", "reviewer", "domain_expert", "senior_authority", "soc_analyst", "legal_counsel"]
 
 # ── Risk profiles ──────────────────────────────────────────────────────────────
