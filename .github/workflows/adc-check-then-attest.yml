@@ -1,0 +1,167 @@
+# What an Agentic-Datacenter run made is checked first and signed second, and only what
+# passed the check is signed.
+#
+# The job "checked" runs our own shell and cannot sign. The job "attest" may sign, runs no
+# code of ours, and starts only when "checked" said that everything held. A result whose
+# run failed a control therefore never gets an attestation that could be counted: before
+# this file the signing job ran whatever the jobs before it came to, and the job that
+# judged the run came after it, so a refused result was already attested when the run
+# went red.
+#
+# Neither job fails because a control did not hold: "checked" says so in its output, and
+# the workflow that calls this one fails the run on it (job "judge" of agentic-datacenter).
+# That keeps both outcomes testable in Actions: adc-attest-selftest.yml calls this file
+# once with what must be attested and once with what must not be.
+name: adc check, then attest
+
+on:
+  workflow_call:
+    inputs:
+      made:
+        description: "Name pattern of the artifacts this run made"
+        type: string
+        required: true
+      makers:
+        description: "How the jobs that made them ended: name=result, separated by spaces"
+        type: string
+        required: true
+      weekly_report:
+        description: "This run has to have made weekly/weekly_run.json"
+        type: boolean
+        default: false
+      legs:
+        description: "Name prefix of the artifacts in which each leg recorded how it ended; empty when there are none"
+        type: string
+        default: ""
+      tracks:
+        description: "The legs that must have succeeded, separated by spaces"
+        type: string
+        default: ""
+    outputs:
+      checked:
+        description: "true when every control held; anything else when one did not"
+        value: ${{ jobs.checked.outputs.passed }}
+      attested:
+        description: "How the signing job ended: success, skipped or failure"
+        value: ${{ jobs.attest.result }}
+
+permissions: {}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  checked:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      passed: ${{ steps.verdict.outputs.passed }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: ${{ inputs.made }}
+          path: made
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: ${{ inputs.legs != '' }}
+        with:
+          pattern: ${{ inputs.legs }}-*-${{ github.run_id }}
+          path: legs
+      # download-artifact puts each artifact in a folder of its own when several match the
+      # pattern, and straight into made/ when only one does. A monthly result run has one.
+      # find -path '*/bench/provenance.json' matches both layouts.
+      - name: Everything that must hold before anything is signed
+        id: verdict
+        env:
+          MAKERS: ${{ inputs.makers }}
+          WEEKLY_REPORT: ${{ inputs.weekly_report }}
+          LEGS: ${{ inputs.legs }}
+          TRACKS: ${{ inputs.tracks }}
+        run: |
+          failed=0
+          refuse() { echo "::error title=$1::$2"; echo "- NOT HELD: $1: $2" >> "$GITHUB_STEP_SUMMARY"; failed=1; }
+          # A job that made the files and did not succeed: what it made is not signed. The
+          # monthly job uploads its result before its last control, so the files exist.
+          for one in $MAKERS; do
+            name=${one%%=*}; ended=${one#*=}
+            if [ "$ended" != "success" ]; then
+              refuse "The job $name did not succeed" "it ended $ended, so what this run made is not attested"
+            fi
+          done
+          # Without a provenance record there is nothing Agentic-Datacenter can take.
+          records=$(find made -path '*/bench/provenance.json' 2>/dev/null | sort)
+          if [ -z "$records" ]; then
+            refuse "Nothing to attest" "no bench/provenance.json under made/"
+          else
+            echo "$records"
+          fi
+          # The Agentic seal is judged from weekly/weekly_run.json of the week's first run.
+          # The canary leg, which makes it, is continue-on-error: when it failed, the run
+          # went on with nothing for Agentic-Datacenter to count (2026-W50: GREY, 0 of 0).
+          if [ "$WEEKLY_REPORT" = "true" ] && [ -z "$(find made -path '*/weekly/weekly_run.json' -print -quit 2>/dev/null)" ]; then
+            refuse "No weekly report" "this run made no weekly/weekly_run.json (the canary leg failed or was skipped), so it cannot count for the Agentic seal"
+          fi
+          # A leg that failed is a failed run, continue-on-error or not. A comparison that
+          # was not made is reported as not made: never as one that found nothing worse.
+          if [ -n "$LEGS" ]; then
+            expected=$(echo $TRACKS | wc -w)
+            for track in $TRACKS; do
+              dir="legs/$LEGS-$track-$GITHUB_RUN_ID"
+              # One record downloaded is unpacked straight into legs/. It is that leg's
+              # only when one leg was expected; with more, a missing folder stays missing.
+              if [ ! -d "$dir" ] && [ "$expected" -eq 1 ]; then dir=legs; fi
+              ended=$(cat "$dir/ended.txt" 2>/dev/null || echo unknown)
+              compare=$(cat "$dir/compare.txt" 2>/dev/null || echo not-reached)
+              case "$compare" in
+                0) said="compared with the last run: no figure is worse" ;;
+                1) said="compared with the last run: A FIGURE IS WORSE" ;;
+                2) said="NOT COMPARED: a card could not be read" ;;
+                3) said="NOT COMPARED: the cards are from different benchmark versions. This is not a passed comparison" ;;
+                no-earlier-card) said="NOT COMPARED: no earlier card of this track" ;;
+                *) said="NOT COMPARED: the leg did not reach the comparison" ;;
+              esac
+              echo "- $track leg: $ended; $said" | tee -a "$GITHUB_STEP_SUMMARY"
+              if [ "$ended" != "success" ]; then
+                refuse "The $track leg did not succeed" "it ended $ended; $said"
+              fi
+            done
+          fi
+          if [ "$failed" -eq 0 ]; then
+            echo "passed=true" >> "$GITHUB_OUTPUT"
+            echo "Every control held: what this run made goes on to be attested." | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "passed=false" >> "$GITHUB_OUTPUT"
+            echo "A control did not hold: nothing this run made is attested." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+
+  # Only this job may sign, and it runs nothing: it downloads the files the run made and
+  # attests which commit and which run made them (Agentic-Datacenter ADR 0050). Anyone can
+  # check one with gh attestation verify <file> --repo <this repository>; it shows where
+  # the files came from, not that everything they say is true.
+  attest:
+    needs: checked
+    if: ${{ needs.checked.outputs.passed == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: ${{ inputs.made }}
+          path: made
+      # made/**/ matches both layouts (one artifact: made/bench/…; several: made/<name>/bench/…).
+      # With made/*/bench/provenance.json a monthly result was not attested, the run ended
+      # green, and Agentic-Datacenter refused the result of run 48412218515. This step is
+      # not conditional: with nothing to attest it fails.
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: made/**/bench/provenance.json
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        if: hashFiles('made/**/weekly/weekly_run.json') != ''
+        with:
+          subject-path: made/**/weekly/weekly_run.json
