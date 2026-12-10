@@ -339,6 +339,36 @@ def _stable(manifest: dict[str, Any]) -> dict[str, Any]:
     return {k: v for k, v in manifest.items() if k not in ("generated_at",)}
 
 
+def distance_from_head(manifest: dict[str, Any], snapshot: str) -> tuple[int, int, int]:
+    """How far the manifest's snapshot is from the working tree: (commits behind HEAD, entries whose file differs, entries)."""
+    entries = {path: entry["sha256"] for group in ("concept_records", "registers")
+               for path, entry in (manifest.get(group) or {}).items()
+               if isinstance(entry, dict) and "sha256" in entry}
+    differ = 0
+    for path, digest in entries.items():
+        file = ROOT / path
+        if not file.is_file() or hashlib.sha256(file.read_bytes()).hexdigest() != digest:
+            differ += 1
+    try:
+        behind = int(_git("rev-list", "--count", f"{snapshot}..HEAD"))
+    except (subprocess.CalledProcessError, ValueError):
+        behind = -1
+    return behind, differ, len(entries)
+
+
+def _report_distance_from_head(manifest: dict[str, Any], snapshot: str) -> None:
+    """--check proves the manifest reproduces from its own snapshot. It does not
+    prove the manifest describes this tree; say how far apart they are."""
+    behind, differ, total = distance_from_head(manifest, snapshot)
+    if differ or behind > 0:
+        where = f"{behind} commit(s) behind HEAD" if behind >= 0 else "at a distance from HEAD that could not be counted"
+        print(f"[STALE] the current manifest describes snapshot {snapshot[:12]}, {where}: "
+              f"{differ} of {total} recorded files differ from this tree")
+        print(f"::warning title=Provenance manifest is behind the tree::snapshot {snapshot[:12]} is {where}; "
+              f"{differ} of {total} recorded files differ. The check above compares the manifest with its "
+              "own snapshot, not with this tree; run --write to record a new snapshot")
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
     mode = parser.add_mutually_exclusive_group(required=True)
@@ -391,6 +421,8 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"[FAIL] {out_path} does not reproduce from snapshot {snapshot[:12]}; run --write to record a new snapshot")
                 return 1
             print(f"[PASS] provenance ledger: {len(records)} records valid; manifest reproduces from snapshot {snapshot[:12]} (ledger_sha256 {committed['ledger_sha256'][:16]})")
+            if not args.out:
+                _report_distance_from_head(committed, snapshot)
             return 0
         manifest = build(snapshot, records, release=args.release)
         manifest["generated_at"] = dt.datetime.now(dt.UTC).isoformat(timespec="seconds")
