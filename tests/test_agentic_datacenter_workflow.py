@@ -68,3 +68,60 @@ def test_a_comparison_that_compared_nothing_warns_and_a_worse_figure_still_fails
         # Every other non-zero status (1 a figure is worse, 2 a card cannot be read) fails the step.
         assert 'elif [ "$status" -ne 0 ]; then exit "$status" fi' in run
         assert "|| true" not in run and "continue-on-error" not in compare
+
+
+def _judge(tmp_path, legs: dict[str, tuple[str, str]]) -> tuple[int, str]:
+    """Run the attest job's last step on recorded leg endings: {track: (ended, compare)}."""
+    import subprocess
+
+    workflow = yaml.load(
+        (ROOT / ".github/workflows/agentic-datacenter.yml").read_text(encoding="utf-8"),
+        Loader=yaml.BaseLoader,
+    )
+    steps = workflow["jobs"]["attest"]["steps"]
+    step = next(s for s in steps if s.get("name") == "No leg failed, and what each comparison came to")
+    assert steps[-1] is step, "the judgement comes after the attestations"
+    assert "continue-on-error" not in step
+    for track, (ended, compare) in legs.items():
+        leg = tmp_path / "legs" / f"leg-ended-{track}-1"
+        leg.mkdir(parents=True)
+        (leg / "ended.txt").write_text(ended + "\n")
+        (leg / "compare.txt").write_text(compare + "\n")
+    summary = tmp_path / "summary.md"
+    done = subprocess.run(
+        ["bash", "-eo", "pipefail", "-c", step["run"].replace("${{ github.run_id }}", "1")],
+        cwd=tmp_path, env={"PATH": "/usr/bin:/bin", "GITHUB_STEP_SUMMARY": str(summary)},
+        capture_output=True, text=True, check=False)
+    return done.returncode, summary.read_text()
+
+
+def test_a_failed_canary_leg_fails_the_run_although_the_leg_is_continue_on_error(tmp_path) -> None:
+    status, said = _judge(tmp_path, {"stable": ("success", "0"), "canary": ("failure", "1")})
+    assert status == 1
+    assert "canary leg: failure; compared with the last run: A FIGURE IS WORSE" in said
+    assert "stable leg: success; compared with the last run: no figure is worse" in said
+
+
+def test_a_comparison_that_was_not_made_is_never_reported_as_passed(tmp_path) -> None:
+    status, said = _judge(tmp_path, {"stable": ("success", "no-earlier-card"), "canary": ("success", "3")})
+    assert status == 0  # nothing failed; nothing is claimed either
+    assert said.count("NOT COMPARED") == 2 and "no figure is worse" not in said
+    assert "This is not a passed comparison" in said
+
+
+def test_a_leg_that_left_no_record_fails_the_run(tmp_path) -> None:
+    status, said = _judge(tmp_path, {"stable": ("success", "0")})
+    assert status == 1 and "canary leg: unknown" in said
+
+
+def test_every_leg_records_how_it_ended_last_and_always() -> None:
+    workflow = yaml.load(
+        (ROOT / ".github/workflows/agentic-datacenter.yml").read_text(encoding="utf-8"),
+        Loader=yaml.BaseLoader,
+    )
+    steps = workflow["jobs"]["gate"]["steps"]
+    record, upload = steps[-2], steps[-1]
+    assert record["name"] == "How this leg ended, for the run to judge" and "always()" in record["if"]
+    assert "${{ job.status }}" in record["run"]
+    assert "upload-artifact" in upload["uses"] and "always()" in upload["if"]
+    assert upload["with"]["name"] == "leg-ended-${{ matrix.track }}-${{ github.run_id }}"
