@@ -4,6 +4,14 @@ This file lists externally relevant changes by release. Fine-grained development
 
 ## Unreleased
 
+### Tests: 26 mutants that survived the first completed sweep since October are killed (2026-12-11)
+
+- With the sandbox repaired (#1332) the scoped mutation sweep measured again: 6562 mutants, 6327 killed, 235 survived, against a baseline of 184. 98 survivors were new and 47 baseline survivors no longer survive (run 48646797736, on `dev` before #1317 to #1319). The sweep fails on that, as it should; the baseline is not changed here.
+- `tests/test_grant_payload_mapping_contract.py` (21 cases): what `grant_payload_from_mapping` refuses and in which words, and that an absent optional field is absent from the signed bytes. Kills 12 of the 24 new survivors in that function.
+- `tests/limits/test_dual_control_count_contract.py` (24 cases): the approver count on a lease. An unsigned lease counts no approvers whatever it claims; a count that is not a whole number counts as none; a genuinely signed lease with a malformed count does not verify; the refusal at issue has its wording. Kills 14 of the 17 new survivors in `_signed_approvers`, `ExecutionLease.issue` and `ExecutionLease.verify`. Among them: an unsigned lease counted as one approver, and a malformed count that verified.
+- Each kill was checked by running the new file against that mutant alone. The 15 that remain in these four functions are equivalent: a default of `None` where the code passes `""` or `False`, and an issue default of one approver, which `issue` already normalises to none. They are for the maintainer to add to the baseline or not.
+- Not addressed here: 57 new survivors in `LimitGuard._plan`, `_account`, `preview_with_tier`, `_run`, `GovernedToolDispatcher.dispatch`, `_prepare_mediation` and `EnforcementGate`.
+
 ### README: nine statements corrected after an audit against the artifacts (2026-12-10)
 
 Every number in the findings and evidence tables matched its artifact. What changed is around the numbers; no result, caveat or negative result is removed.
