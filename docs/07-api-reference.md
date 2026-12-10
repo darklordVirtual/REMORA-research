@@ -510,7 +510,13 @@ only the checks that ran (RMR-CR-007). The control-plane
 **Rejection, effects and the proposal trail.** `POST /reject` (`review`)
 refuses a pending review item terminally and requires a `reason`. The
 recorded reviewer is the authenticated principal, and a rejected item can
-never be approved or executed afterwards. `POST /proposals/{proposal_id}/effect`
+never be approved or executed afterwards. On an item that is already approved
+and not yet authorized for dispatch, the same call revokes the approval. Only
+one of the item's approvers, or a caller whose role the approval's requirement
+names, may do so (403 `revocation_not_authorized` otherwise). The response
+carries `revoked_approval: true`, and the chain event `rejected` carries
+`revokes_approval` and the approvers it withdraws. Running the action
+afterwards needs a new proposal and a new approval. `POST /proposals/{proposal_id}/effect`
 (`execute`) appends one effect verification exactly as reported, mismatches
 included. It requires `execution_id`, `tool_id`, `status` (one of the five
 published statuses), `reason_code` and `verifier_identity`, and carries

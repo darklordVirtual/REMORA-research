@@ -4,6 +4,13 @@ This file lists externally relevant changes by release. Fine-grained development
 
 ## Unreleased
 
+### Review: an approval can be revoked before it authorizes anything (2026-12-10)
+
+- An approved review item could not be stopped by a reviewer: `reject` accepted a pending item only, and the one way to keep an approved call from running was to revoke an approver as a principal. `ReviewQueue.revoke_approval` now ends an APPROVED item as REJECTED and removes its approvals. Terminal: no later approval or execution of that item; the action needs a new proposal and a new approval. `execute` and `revoke_approval` take the same lock, so an item is authorized first and the revocation refuses, or revoked first and the execution refuses.
+- Authority to revoke is explicit: one of the item's approvers, or a principal whose role the approval's requirement names (`RevocationAuthorityRefused` otherwise). An item past APPROVED (authorized, dispatched) cannot be revoked here.
+- `POST /v1/execution/reject` on an approved, unauthorized item revokes it: 200 with `revoked_approval: true`, 403 `revocation_not_authorized` for a caller without the authority, 409 as before for an item that is neither pending nor approved. The chain event stays `rejected`, with `revokes_approval`, `revoked_approvers` and `revoker_role`, so the lifecycle projection and the effect receipt read it as the refusal it is. `schemas/execution_lifecycle_v1.yaml` declares AUTHORIZED to REFUSED on `approval_revoked`. OpenAPI and the generated frontend types are regenerated (descriptions only; no new route or field in a request).
+- `tests/test_review_revoke_approval.py`: 14 cases, among them forty rounds of a revocation racing an execution with exactly one winning.
+
 ### Review: the approval role is checked wherever an approval is written or read; no role stands in for another (2026-12-10)
 
 - The role a profile reserves approval for (`action.approval_role`) was enforced in the hook of `POST /v1/execution/approve` only. `ReviewQueue` stored the approver's role and the requirement side by side and compared nothing, so a caller of `review_service.approve_item` whose hook resolved a requirement without enforcing it recorded an approval the requirement excluded. The queue now refuses such an approval where it is written (`ApproverRoleRefused`; the service answers `ApprovalRoleRefused`, 403 `approver_role_not_authorized`) and voids one found in that state at execution (`approval_invalidated`, reason `approver_role_not_authorized`).

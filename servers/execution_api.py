@@ -793,6 +793,7 @@ from remora.execution.review_service import (
     ApprovalRoleRefused,
     ReviewConflict,
     ReviewNotFound,
+    RevocationRefused,
     SeparationOfDutiesRefused,
 )
 from remora.execution.review_service import (
@@ -4481,16 +4482,24 @@ def dispatch_leased(req: DispatchLeasedRequest, request: Request) -> dict[str, A
     200: {"description": "The refusal was recorded; the item is terminal."},
     **_AUTH_RESPONSES,
     404: {"model": ErrorDetail, "description": "Review item not found for this tenant."},
-    409: {"model": ErrorDetail, "description": "Item is not pending."},
+    403: {"model": ErrorDetail,
+          "description": "Role lacks the required capability for this tenant, or the caller "
+                         "may not revoke this item's approval."},
+    409: {"model": ErrorDetail, "description": "Item is neither pending nor approved and unexecuted."},
 })
 def reject(req: RejectRequest, request: Request) -> dict[str, Any]:
-    """Refuse a pending review item, terminally.
+    """Refuse a review item, terminally: a pending one, or an approved one before it runs.
 
     The counterpart to :func:`approve`, and subject to the same identity
     rule: the recorded reviewer is the authenticated principal, never a
     value from the body. A rejected item can never be approved or executed
     afterwards — the queue refuses any later transition, so a refusal
     cannot be worked around by calling approve again.
+
+    An item already approved and not yet authorized for dispatch is revoked:
+    only by one of its approvers, or by a caller whose role the approval's
+    requirement names (403 otherwise). Running the action afterwards needs a
+    new proposal and a new approval.
     """
     tenant, role, principal = _auth(request)
     from servers import api as api_mod
@@ -4504,9 +4513,12 @@ def reject(req: RejectRequest, request: Request) -> dict[str, Any]:
             chain=_CHAIN, lifecycle_guard=_lifecycle_guard,
             note_proposal_id=_note_proposal_id,
             transactional_append=chain_append_transactional,
+            revoker_role=(role or "").strip().lower(),
         )
     except ReviewNotFound as exc:
         raise HTTPException(status_code=404, detail="review item not found") from exc
+    except RevocationRefused as exc:
+        raise HTTPException(status_code=403, detail=exc.reason) from exc
     except ReviewConflict as exc:
         raise HTTPException(status_code=409, detail=exc.reason) from exc
 
