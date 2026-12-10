@@ -288,7 +288,7 @@ class OrchestratedLifecycleMachine(RuleBasedStateMachine):
             self.item_id,
             approver,
             ttl,
-            approver_role="senior_authority",
+            approver_role="reviewer",
             required_role="reviewer",
             approval_policy_hash=self.current_policy_hash,
         )

@@ -16,6 +16,37 @@ Every number in the findings and evidence tables matched its artifact. What chan
 - The historical-regression row says it is one run, from June 2026, against an external worker.
 - "about 13,100 tests" is removed. Nothing bound it; the suite collected 15,194 at the time of the audit.
 - "One round has been run from outside" says what the round was and what it measured.
+### Review: an approval can be revoked before it authorizes anything (2026-12-10)
+
+- An approved review item could not be stopped by a reviewer: `reject` accepted a pending item only, and the one way to keep an approved call from running was to revoke an approver as a principal. `ReviewQueue.revoke_approval` now ends an APPROVED item as REJECTED and removes its approvals. Terminal: no later approval or execution of that item; the action needs a new proposal and a new approval. `execute` and `revoke_approval` take the same lock, so an item is authorized first and the revocation refuses, or revoked first and the execution refuses.
+- Authority to revoke is explicit: one of the item's approvers, or a principal whose role the approval's requirement names (`RevocationAuthorityRefused` otherwise). An item past APPROVED (authorized, dispatched) cannot be revoked here.
+- `POST /v1/execution/reject` on an approved, unauthorized item revokes it: 200 with `revoked_approval: true`, 403 `revocation_not_authorized` for a caller without the authority, 409 as before for an item that is neither pending nor approved. The chain event stays `rejected`, with `revokes_approval`, `revoked_approvers` and `revoker_role`, so the lifecycle projection and the effect receipt read it as the refusal it is. `schemas/execution_lifecycle_v1.yaml` declares AUTHORIZED to REFUSED on `approval_revoked`. OpenAPI and the generated frontend types are regenerated (descriptions only; no new route or field in a request).
+- `tests/test_review_revoke_approval.py`: 14 cases, among them forty rounds of a revocation racing an execution with exactly one winning.
+
+### Review: the approval role is checked wherever an approval is written or read; no role stands in for another (2026-12-10)
+
+- The role a profile reserves approval for (`action.approval_role`) was enforced in the hook of `POST /v1/execution/approve` only. `ReviewQueue` stored the approver's role and the requirement side by side and compared nothing, so a caller of `review_service.approve_item` whose hook resolved a requirement without enforcing it recorded an approval the requirement excluded. The queue now refuses such an approval where it is written (`ApproverRoleRefused`; the service answers `ApprovalRoleRefused`, 403 `approver_role_not_authorized`) and voids one found in that state at execution (`approval_invalidated`, reason `approver_role_not_authorized`).
+- **Behaviour change:** `admin` no longer approves where the profile names another role. `_enforce_review_approval_role` accepted `admin` for any `approval_role` (noted in review 2026-10-07, RMR-CR-004). Membership is now exact and there is no role order: a more senior role does not satisfy a junior requirement either. A deployment that wants `admin`, or several roles, to approve at a tier names them: `approval_role` takes one role or a list. A single role gives the same requirement hash as before, so approvals in flight are not voided by the upgrade.
+- Tests: `tests/test_review_role_invariant.py` (14 cases). 37 places in 34 test files switched the rule off; they now state their deployment's approval policy instead (`tests/approval_policy.py`), and the rule runs in every one. The horizon55 replay harness does the same. `tests/test_execution_api.py::test_profile_approval_role_is_enforced` used a stand-in rule and now runs the real one under the shipped profiles. `scripts/execution_chain_attack_eval.py` still switches the rule off by default and on for its approver-role class; not converted here.
+### Limits: a reservation must carry an expiry (2026-12-10)
+
+- `LimitGuard.reserve` refuses a reservation that names no expiry (`limit_expiry_missing`) or one already past (`limit_expiry_passed`), before anything is charged. A reservation holds an amount for a call that has not run; without an expiry nothing ends that hold but the call itself. The dispatcher already passes the lease's expiry, so no governed path changes; a direct caller of `reserve` must now pass one. A preview needs none.
+- A reservation written before this (reserved, no expiry) counts against its limit until it is released or settled, instead of by the instant it was made. Before, it left a sliding window while its call could still begin. Strictly narrowing.
+- `tests/limits/test_limits_reservation_expiry.py`: eight cases. The test helpers and stand-in leases under `tests/limits/` and the two limits holdout scripts now pass an expiry: one hour where the test's window is an hour, so an unsettled reservation still stands in for a spend for one window; no assertion in those tests was changed.
+### CI: the mutation sandbox gets the two artifact directories its test selection reads (2026-12-10)
+
+- The scheduled mutation sweep has failed on `master` on every run since 2026-10-19 (#1172). Its step "The sweep measured something" was right: the test selection did not collect. `tests/test_limits_holdout_replay.py` reads `artifacts/ot-pilot/limits-holdout-v1/limits-v1.trusted-key` at import, and `artifacts/ot-pilot/` was not in `[tool.mutmut] also_copy`.
+- `also_copy` gains `artifacts/ot-pilot/` and `artifacts/sdk/` (the second for `tests/test_cli_dcsim_contract.py`, which failed once the first was fixed). No test is deselected and the baseline is not touched.
+- Checked by rebuilding the sandbox's file layout by hand and running the configured selection in it: with the old list, a collection error; with the new one, 2861 passed, 129 skipped, 45 deselected. **mutmut itself was not run**: whether the sweep then finds survivors above `docs/assurance/mutation_baseline_v1.txt` is not known, and that baseline was last changed after the last sweep that completed (2026-10-16).
+### CI: four checks now say what they verified (2026-12-10)
+
+No threshold, filter, assertion or exit code changes. Each of these passed with a message that claimed more than the run had done.
+
+- `scripts/build_provenance_manifest.py --check` on the current manifest proves that it reproduces from its own snapshot, and printed only that. It now also prints `[STALE]` and a workflow warning with how many commits the snapshot is behind HEAD and how many recorded files differ from the tree. At this commit: snapshot `b9865d320ae6` (2026-11-03), 403 commits behind, 9 of 30 recorded files differ. The dated manifests are historical and are not compared with the tree.
+- `scripts/check_provenance_signatures.py` exits 0 while `signatures.enforced_from` is null, whatever it finds. It now raises a workflow warning that says the gate is not armed and how many protected-path commits are unverified. Arming it is a signed policy change and is not made here.
+- `scripts/check_prose_style.py` ended "(working tree and origin/master)" also when the comparison with origin/master had been skipped. It now says which comparison ran. In CI on a pull request or a push the skipped case already failed, and still does.
+- `scripts/generate_readme_status.py` reads `docs/02-evidence-and-claims.md` and reported on "README". Its three messages now name the file.
+- `tests/test_checks_say_what_they_verified.py`: four tests.
 
 ### Review: the approval-role rule has a test of its own (2026-12-10)
 

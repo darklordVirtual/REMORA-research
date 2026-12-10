@@ -205,7 +205,11 @@ The following least-privilege mechanisms are implemented in `servers/api.py`:
    the caller's role has the required permission before processing any request.
 
 4. Approval role enforcement: `_enforce_review_approval_role()` validates that
-   approval decisions are submitted by the required role (configurable per tenant).
+   approval decisions are submitted by a role the profile's `approval_role` names
+   (one role or a list; configurable per tenant). Membership is exact: no role
+   stands in for another, and `admin` approves only where it is named. The
+   review queue repeats the comparison where an approval is written and where
+   it is read back at execution (`ApproverRoleRefused`).
 
 5. Production fail-closed: Missing `REMORA_API_BEARER_TOKEN` in non-development
    mode raises `RuntimeError` at startup.

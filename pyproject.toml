@@ -346,7 +346,11 @@ only_mutate = [
 # and then drives forged, foreign and replayed contexts at the dispatching
 # routes, which are kill tests for lease.py. The deselected regeneration tests
 # below stay deselected: they also need artifacts/, which is not copied.
-also_copy = ["servers/", "schemas/", "deploy/", "artifacts/interop/", "vectors/", "docs/assurance/", "integrations/invocation-evidence/", "integrations/horizon55/", "scripts/"]
+# artifacts/ot-pilot/ and artifacts/sdk/ joined 2026-12-10: tests/test_limits_holdout_replay.py
+# reads a trusted key under the first at import, so the selection did not even collect and
+# every scheduled sweep since 2026-10-19 measured nothing (#1172);
+# tests/test_cli_dcsim_contract.py compares an export with a snapshot under the second.
+also_copy = ["servers/", "schemas/", "deploy/", "artifacts/interop/", "artifacts/ot-pilot/", "artifacts/sdk/", "vectors/", "docs/assurance/", "integrations/invocation-evidence/", "integrations/horizon55/", "scripts/"]
 # The meaningful metric: mutants on lines the runner executes. All-lines
 # numbers conflate untested behaviour with uncovered adapter branches the
 # coverage gate already documents (docs/assurance/mutation_testing_v1.md).
@@ -569,6 +573,7 @@ pytest_add_cli_args_test_selection = [
     "tests/limits/test_limits_safe_values.py",
     "tests/limits/test_limits_unit.py",
     "tests/limits/test_limits_live_hold_outlives_window.py",
+    "tests/limits/test_limits_reservation_expiry.py",
     "tests/test_lifecycle_invariant_authority.py",
     "tests/test_evidence_resolution_runtime.py",
     "tests/limits/test_limits_ventilation.py",

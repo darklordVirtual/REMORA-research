@@ -34,7 +34,12 @@ from remora.governance.execution_identity import (
     ExecutionContextRefused,
     historical_context,
 )
-from remora.governance.review_queue import ApproverAlreadyApproved, ItemStatus
+from remora.governance.review_queue import (
+    ApproverAlreadyApproved,
+    ApproverRoleRefused,
+    ItemStatus,
+    RevocationAuthorityRefused,
+)
 from remora.policy.decision_engine import non_waivable_reasons_fired
 
 
@@ -43,6 +48,27 @@ class ReviewNotFound(RemoraError):
 
     code = "review_not_found"
     category = "execution"
+
+
+class ApprovalRoleRefused(RemoraError):
+    """The approver's role is not one the requirement names (route maps to 403).
+
+    The deployment's hook resolves the requirement; the queue compares the
+    approver's role with it where the approval is written. A hook that
+    resolves a requirement and admits a role outside it ends here.
+    """
+
+    code = "approval_role_refused"
+    category = "execution"
+    reason = "approver_role_not_authorized"
+
+
+class RevocationRefused(RemoraError):
+    """The caller may not revoke this approval (route maps to 403)."""
+
+    code = "revocation_refused"
+    category = "execution"
+    reason = "revocation_not_authorized"
 
 
 class SeparationOfDutiesRefused(RemoraError):
@@ -304,6 +330,9 @@ def approve_item(
                 **({"authority_requirement": authority_binding} if authority_binding else {}),
                 **quorum,
             }, key=key)
+    except ApproverRoleRefused as exc:
+        raise ApprovalRoleRefused(
+            "the approver's role is not authorized to approve this item") from exc
     except ApproverAlreadyApproved as exc:
         # Dual control needs a second person; the same one twice is not that.
         raise ReviewConflict(
@@ -356,21 +385,58 @@ def reject_item(
     lifecycle_guard: Callable[..., None],
     note_proposal_id: Callable[[Any], None],
     transactional_append: TransactionalAppendPort | None = None,
+    revoker_role: str | None = None,
 ) -> dict[str, Any]:
-    """Refuse a pending review item, terminally.
+    """Refuse a review item, terminally: a pending one, or an approved one before it runs.
 
     A rejected item can never be approved or executed afterwards — the
     queue refuses any later transition, so a refusal cannot be worked
     around by calling approve again.
+
+    An item that is already approved, and that the re-gate has not yet
+    authorized, is revoked instead: the same terminal state, reached only by
+    one of its approvers or by a principal whose role (``revoker_role``, from
+    the credential) the approval's requirement names. The chain records it as
+    ``rejected`` with ``revokes_approval`` and the approvers it withdraws, so
+    a reader sees a refusal and sees that it ended an approval.
     """
     key = encode_key(tenant, "rejected", item_id)
     append = appender(chain, transactional_append)
     entry: Any = None
+    revoked_approvers: list[str] | None = None
     try:
         with transaction(tenant) as q:
             if item_tenant.get(item_id) != tenant:
                 raise KeyError(item_id)
             q.expire_due()
+            before = q.item(item_id)
+            if getattr(before, "status", None) is ItemStatus.APPROVED:
+                revoked_approvers = [
+                    a.approver for a in
+                    before.approvals or ((before.approval,) if before.approval is not None else ())]
+                item = q.revoke_approval(
+                    item_id, revoker=principal, reason=reason, revoker_role=revoker_role)
+                entry = append(tenant, {
+                    "event": "rejected",
+                    "proposal_id": getattr(item.observation, "proposal_id", None),
+                    "actor": principal,
+                    "item_id": item_id,
+                    "reason": reason,
+                    "revokes_approval": True,
+                    "revoked_approvers": sorted(set(revoked_approvers)),
+                    "revoker_role": revoker_role,
+                }, key=key)
+                lifecycle_guard("AUTHORIZED", "approval_revoked")
+                proposal_id = getattr(item.observation, "proposal_id", None)
+                note_proposal_id(proposal_id)
+                return {
+                    "status": "rejected",
+                    "revoked_approval": True,
+                    "proposal_id": proposal_id,
+                    "item_id": item_id,
+                    "reason": reason,
+                    "audit": audit_ref(entry, key=key),
+                }
             item = q.reject(item_id, reviewer=principal, reason=reason)
             # REM-047: the refusal and its audit event commit together. A
             # rejection is terminal, so a lost audit post could never be
@@ -384,6 +450,9 @@ def reject_item(
             }, key=key)
     except KeyError as exc:
         raise ReviewNotFound(item_id) from exc
+    except RevocationAuthorityRefused as exc:
+        raise RevocationRefused(
+            "the caller may not revoke this approval") from exc
     except ValueError as exc:
         # See approve_item: the queue's message stays out of the response.
         raise ReviewConflict(

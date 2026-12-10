@@ -510,7 +510,13 @@ only the checks that ran (RMR-CR-007). The control-plane
 **Rejection, effects and the proposal trail.** `POST /reject` (`review`)
 refuses a pending review item terminally and requires a `reason`. The
 recorded reviewer is the authenticated principal, and a rejected item can
-never be approved or executed afterwards. `POST /proposals/{proposal_id}/effect`
+never be approved or executed afterwards. On an item that is already approved
+and not yet authorized for dispatch, the same call revokes the approval. Only
+one of the item's approvers, or a caller whose role the approval's requirement
+names, may do so (403 `revocation_not_authorized` otherwise). The response
+carries `revoked_approval: true`, and the chain event `rejected` carries
+`revokes_approval` and the approvers it withdraws. Running the action
+afterwards needs a new proposal and a new approval. `POST /proposals/{proposal_id}/effect`
 (`execute`) appends one effect verification exactly as reported, mismatches
 included. It requires `execution_id`, `tool_id`, `status` (one of the five
 published statuses), `reason_code` and `verifier_identity`, and carries
@@ -792,6 +798,8 @@ means a `change` resource has no known value. `limit_resource_busy` means
 another change to it has not settled. `limit_changed` means a limit was
 edited under an existing `limit_id`; declare a new id instead. The last two
 are `limit_principal_missing` and `limit_ledger_unavailable`.
+`limit_expiry_missing` and `limit_expiry_passed` refuse a reservation that names no expiry, or one
+already past. The dispatcher passes the lease's.
 `limit_dual_control_unmet` is the second tier's refusal (above).
 
 After the tool runs, the dispatcher records whether it ran. A write that
