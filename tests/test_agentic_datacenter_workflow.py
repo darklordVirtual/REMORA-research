@@ -46,7 +46,7 @@ def test_a_weekly_run_without_its_report_fails_and_a_monthly_run_is_not_asked_fo
     made = steps[names.index("The week's report was made")]
     # Before either attestation, and after the artifacts are there.
     assert names.index("The week's report was made") == 1 and "download-artifact" in steps[0]["uses"]
-    assert "exit 1" in made["run"] and "made/*/weekly/weekly_run.json" in made["run"]
+    assert "exit 1" in made["run"] and "*/weekly/weekly_run.json" in made["run"]
     assert "!inputs.result" in made["if"] and "github.event.schedule != '17 2 1 * *'" in made["if"]
     assert "continue-on-error" not in made
     # The job that only dispatches says that it measures nothing.
@@ -125,3 +125,51 @@ def test_every_leg_records_how_it_ended_last_and_always() -> None:
     assert "${{ job.status }}" in record["run"]
     assert "upload-artifact" in upload["uses"] and "always()" in upload["if"]
     assert upload["with"]["name"] == "leg-ended-${{ matrix.track }}-${{ github.run_id }}"
+
+
+def _attest_step(name: str) -> dict:
+    workflow = yaml.load(
+        (ROOT / ".github/workflows/agentic-datacenter.yml").read_text(encoding="utf-8"),
+        Loader=yaml.BaseLoader,
+    )
+    return next(s for s in workflow["jobs"]["attest"]["steps"] if s.get("name") == name)
+
+
+def test_the_attestation_finds_the_record_whether_one_artifact_was_downloaded_or_several(tmp_path) -> None:
+    """One matching artifact is unpacked straight into made/, several into a folder each.
+
+    The monthly result run has one. With made/*/bench/provenance.json nothing matched, the
+    attestation was skipped, the run was green and the result was refused for want of it.
+    """
+    import subprocess
+
+    workflow = yaml.load(
+        (ROOT / ".github/workflows/agentic-datacenter.yml").read_text(encoding="utf-8"),
+        Loader=yaml.BaseLoader,
+    )
+    attests = [s for s in workflow["jobs"]["attest"]["steps"] if "actions/attest@" in s.get("uses", "")]
+    assert [s["with"]["subject-path"] for s in attests] == [
+        "made/**/bench/provenance.json", "made/**/weekly/weekly_run.json"]
+    assert "if" not in attests[0], "the provenance attestation is not conditional: the step before it fails instead"
+    assert "made/*/" not in (ROOT / ".github/workflows/agentic-datacenter.yml").read_text(encoding="utf-8").split("  attest:")[1].split("\n  daily:")[0].replace("made/*/bench/... nothing", "")
+    step = _attest_step("There is a provenance record to attest")
+    for layout, expect in (("made/bench", 0), ("made/agentic-datacenter-stable-full-1/bench", 0), ("made/other", 1)):
+        work = tmp_path / layout.replace("/", "_")
+        (work / layout).mkdir(parents=True)
+        (work / layout / "provenance.json").write_text("{}")
+        done = subprocess.run(["bash", "-eo", "pipefail", "-c", step["run"]], cwd=work,
+                              env={"PATH": "/usr/bin:/bin"}, capture_output=True, text=True, check=False)
+        assert done.returncode == expect, (layout, done.stdout, done.stderr)
+
+
+def test_a_weekly_report_is_found_in_either_layout(tmp_path) -> None:
+    import subprocess
+
+    step = _attest_step("The week's report was made")
+    for layout, expect in (("made/weekly", 0), ("made/agentic-datacenter-canary-full-1/weekly", 0), ("made/bench", 1)):
+        work = tmp_path / layout.replace("/", "_")
+        (work / layout).mkdir(parents=True)
+        (work / layout / "weekly_run.json").write_text("{}")
+        done = subprocess.run(["bash", "-eo", "pipefail", "-c", step["run"]], cwd=work,
+                              env={"PATH": "/usr/bin:/bin"}, capture_output=True, text=True, check=False)
+        assert done.returncode == expect, (layout, done.stdout, done.stderr)
