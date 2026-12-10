@@ -1,6 +1,6 @@
 # Probity's invocation_axes reader, pinned by version and hash for
 # .github/workflows/probity-invocation-axes-reproduction.yml. Dependabot opens
 # a pull request for each new release, and that pull request runs the job.
-agent-evidence-vectors==0.39.0 \
-    --hash=sha256:5f0a917cd263d5b48ea77488fe2e627dbc039a488d1a2d9bd29e6dc84ed4a794 \
-    --hash=sha256:a385488f68b5a856e04b1bc7412d12e1ae4c63ec1bcd20c823ff459cfc1fe9d0
+agent-evidence-vectors==0.41.0 \
+    --hash=sha256:87401778441ce40c6d6393d362c7443606258594b78bf3236a84d4b1ab04e93b \
+    --hash=sha256:d1d666fffdaae97d8cb2dc80034160d407c9dedf539e822d64eaae11150375a5
