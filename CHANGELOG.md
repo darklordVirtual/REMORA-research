@@ -4,6 +4,19 @@ This file lists externally relevant changes by release. Fine-grained development
 
 ## Unreleased
 
+### README: nine statements corrected after an audit against the artifacts (2026-12-10)
+
+Every number in the findings and evidence tables matched its artifact. What changed is around the numbers; no result, caveat or negative result is removed.
+
+- "Verified by Probity" becomes "Probity evidence reader, compatibility tested", with the workflow's own badge in place of a static image from another repository, and a sentence saying what the workflow is: the maintainer's CI re-running Probity's published reader against a frozen REMORA revision. No artifact resolved "verified".
+- The status line says what has been done from outside: one outside party ran an adequacy test on one conformance corpus; none has evaluated a safety or utility result. "No independent review" stays.
+- "Lookups recover most of the work a gate refuses" becomes the four counts (Study C 20/33 to 32/33; Study B 28/45 and 15/45) and states that Study B's preregistered attribution rule failed.
+- The WS1 limits say that the p-values are a percentile bootstrap over 11 clusters, which can understate p (§96).
+- The AgentHarm row says the imported run cannot be regenerated here, and that the interceptor added on 2026-11-07 has not been used by any run.
+- The historical-regression row says it is one run, from June 2026, against an external worker.
+- "about 13,100 tests" is removed. Nothing bound it; the suite collected 15,194 at the time of the audit.
+- "One round has been run from outside" says what the round was and what it measured.
+
 ### Review: the approval-role rule has a test of its own (2026-12-10)
 
 - `tests/test_review_approval_role_enforced.py` calls `_enforce_review_approval_role` without a stand-in: a reviewer without the profile's `approval_role` is refused with 403, the required role and `admin` are admitted, a role outside the tenant's `reviewer_roles` is refused first, and a rejection is not subject to the rule. The route tests that exercise other things replace this function, so the rule they replace was not asserted anywhere. No behaviour of REMORA changes.
