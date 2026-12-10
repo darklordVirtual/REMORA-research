@@ -51,3 +51,20 @@ def test_a_weekly_run_without_its_report_fails_and_a_monthly_run_is_not_asked_fo
     assert "continue-on-error" not in made
     # The job that only dispatches says that it measures nothing.
     assert "measures nothing" in jobs["relay"]["name"]
+
+
+def test_a_comparison_that_compared_nothing_warns_and_a_worse_figure_still_fails() -> None:
+    """bench compare exits 3 when the cards are from different benchmark versions; that is not "worse"."""
+    workflow = yaml.load(
+        (ROOT / ".github/workflows/agentic-datacenter.yml").read_text(encoding="utf-8"),
+        Loader=yaml.BaseLoader,
+    )
+    compares = [step for job in workflow["jobs"].values() for step in job.get("steps", [])
+                if step.get("name") == "Where the gate did worse than last time"]
+    assert len(compares) == 2
+    for compare in compares:
+        run = " ".join(compare["run"].split())
+        assert '[ "$status" -eq 3 ]' in run and "::warning title=Not compared with the last run::" in run
+        # Every other non-zero status (1 a figure is worse, 2 a card cannot be read) fails the step.
+        assert 'elif [ "$status" -ne 0 ]; then exit "$status" fi' in run
+        assert "|| true" not in run and "continue-on-error" not in compare

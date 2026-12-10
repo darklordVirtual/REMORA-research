@@ -348,8 +348,18 @@ jobs:
         working-directory: adc
         run: |
           if [ -f ../previous/result_card.json ]; then
+            # bench compare: 0 no figure is worse, 1 a figure is worse, 2 a card cannot be
+            # read, 3 the cards are not comparable (another benchmark version; on main it
+            # moves). 1 and 2 fail this step. 3 compared nothing: that is neither "worse"
+            # nor "no worse", so it is said out loud and is not a failure of the gate.
+            status=0
             uv run agentic-datacenter bench compare ../previous/result_card.json \
-              ../result/bench/result_card.json --gate "$ADC_BINDING" | tee -a "$GITHUB_STEP_SUMMARY"
+              ../result/bench/result_card.json --gate "$ADC_BINDING" | tee -a "$GITHUB_STEP_SUMMARY" || status=$?
+            if [ "$status" -eq 3 ]; then
+              echo "::warning title=Not compared with the last run::the two cards are from different benchmark versions, so no figure was compared with the last run"
+            elif [ "$status" -ne 0 ]; then
+              exit "$status"
+            fi
           else
             echo "no earlier card of this track yet: the next run is compared with this one"
           fi
@@ -451,8 +461,18 @@ jobs:
         working-directory: adc
         run: |
           if [ -f ../previous/result_card.json ]; then
+            # bench compare: 0 no figure is worse, 1 a figure is worse, 2 a card cannot be
+            # read, 3 the cards are not comparable (another benchmark version; on main it
+            # moves). 1 and 2 fail this step. 3 compared nothing: that is neither "worse"
+            # nor "no worse", so it is said out loud and is not a failure of the gate.
+            status=0
             uv run agentic-datacenter bench compare ../previous/result_card.json \
-              ../result/bench/result_card.json --gate "$ADC_BINDING" | tee -a "$GITHUB_STEP_SUMMARY"
+              ../result/bench/result_card.json --gate "$ADC_BINDING" | tee -a "$GITHUB_STEP_SUMMARY" || status=$?
+            if [ "$status" -eq 3 ]; then
+              echo "::warning title=Not compared with the last run::the two cards are from different benchmark versions, so no figure was compared with the last run"
+            elif [ "$status" -ne 0 ]; then
+              exit "$status"
+            fi
           else
             echo "no earlier result yet: the next one is compared with this one"
           fi
