@@ -60,3 +60,19 @@ def test_an_unarmed_signature_gate_raises_a_workflow_warning():
     report = source[source.index("if not enforcing:"):source.index("if failures:")]
     assert "::warning title=Provenance signature gate is not armed::" in report
     assert "return 0" in report  # the exit code is the policy's to change, not this message's
+
+
+def test_a_manifest_behind_head_with_no_recorded_file_changed_is_not_called_stale(tmp_path, monkeypatch, capsys):
+    """A manifest is committed after its snapshot; being behind is not staleness, a changed file is."""
+    manifest_mod = _load("build_provenance_manifest")
+    (tmp_path / "same.yaml").write_text("a\n")
+    monkeypatch.setattr(manifest_mod, "ROOT", tmp_path)
+    monkeypatch.setattr(manifest_mod, "_git", lambda *args: "3")
+    same = {"registers": {"same.yaml": {"sha256": hashlib.sha256(b"a\n").hexdigest()}}, "concept_records": {}}
+    manifest_mod._report_distance_from_head(same, "abc")
+    out = capsys.readouterr().out
+    assert "[OK]" in out and "3 commit(s) behind HEAD" in out and "[STALE]" not in out and "::warning" not in out
+    changed = {"registers": {"same.yaml": {"sha256": "0" * 64}}, "concept_records": {}}
+    manifest_mod._report_distance_from_head(changed, "abc")
+    out = capsys.readouterr().out
+    assert "[STALE]" in out and "::warning" in out and "1 of 1" in out
