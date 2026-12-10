@@ -19263,9 +19263,9 @@
     },
     "tests/test_agentic_datacenter_workflow.py": {
       "concepts": [],
-      "git_blob": "e0e123b2e8fd469abcd537ecfc0ae7acb30463bc",
+      "git_blob": "1ee9ee3df574b32579afa28818f8453aa8a27629",
       "mode": "100644",
-      "sha256": "5cf691f11cc5dac3530a91203706a566ef0c1141192fd4c5fe3a01c2f216f798"
+      "sha256": "abf08f1736e96ca737b2f5f687d96c36ad933169ace9593551dc4b9d702947ea"
     },
     "tests/test_ai_governance_provider.py": {
       "concepts": [],
@@ -24601,7 +24601,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "dd75d18f640e7b4fb26d4a2de8e3c8d108b7da1604f72d7da5df4bbd9090a155",
+  "register_sha256": "4c321df35136b2c76ce9c24119a2b68e45332cb36a53105fb3531feab48c79ec",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null
