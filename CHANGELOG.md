@@ -4,6 +4,16 @@ This file lists externally relevant changes by release. Fine-grained development
 
 ## Unreleased
 
+### CI: four checks now say what they verified (2026-12-10)
+
+No threshold, filter, assertion or exit code changes. Each of these passed with a message that claimed more than the run had done.
+
+- `scripts/build_provenance_manifest.py --check` on the current manifest proves that it reproduces from its own snapshot, and printed only that. It now also prints `[STALE]` and a workflow warning with how many commits the snapshot is behind HEAD and how many recorded files differ from the tree. At this commit: snapshot `b9865d320ae6` (2026-11-03), 403 commits behind, 9 of 30 recorded files differ. The dated manifests are historical and are not compared with the tree.
+- `scripts/check_provenance_signatures.py` exits 0 while `signatures.enforced_from` is null, whatever it finds. It now raises a workflow warning that says the gate is not armed and how many protected-path commits are unverified. Arming it is a signed policy change and is not made here.
+- `scripts/check_prose_style.py` ended "(working tree and origin/master)" also when the comparison with origin/master had been skipped. It now says which comparison ran. In CI on a pull request or a push the skipped case already failed, and still does.
+- `scripts/generate_readme_status.py` reads `docs/02-evidence-and-claims.md` and reported on "README". Its three messages now name the file.
+- `tests/test_checks_say_what_they_verified.py`: four tests.
+
 ### Review: the approval-role rule has a test of its own (2026-12-10)
 
 - `tests/test_review_approval_role_enforced.py` calls `_enforce_review_approval_role` without a stand-in: a reviewer without the profile's `approval_role` is refused with 403, the required role and `admin` are admitted, a role outside the tenant's `reviewer_roles` is refused first, and a rejection is not subject to the rule. The route tests that exercise other things replace this function, so the rule they replace was not asserted anywhere. No behaviour of REMORA changes.
