@@ -9,6 +9,9 @@ This file lists externally relevant changes by release. Fine-grained development
 - `LimitGuard.reserve` refuses a reservation that names no expiry (`limit_expiry_missing`) or one already past (`limit_expiry_passed`), before anything is charged. A reservation holds an amount for a call that has not run; without an expiry nothing ends that hold but the call itself. The dispatcher already passes the lease's expiry, so no governed path changes; a direct caller of `reserve` must now pass one. A preview needs none.
 - A reservation written before this (reserved, no expiry) counts against its limit until it is released or settled, instead of by the instant it was made. Before, it left a sliding window while its call could still begin. Strictly narrowing.
 - `tests/limits/test_limits_reservation_expiry.py`: eight cases. The test helpers and stand-in leases under `tests/limits/` and the two limits holdout scripts now pass an expiry: one hour where the test's window is an hour, so an unsettled reservation still stands in for a spend for one window; no assertion in those tests was changed.
+### Review: the approval-role rule has a test of its own (2026-12-10)
+
+- `tests/test_review_approval_role_enforced.py` calls `_enforce_review_approval_role` without a stand-in: a reviewer without the profile's `approval_role` is refused with 403, the required role and `admin` are admitted, a role outside the tenant's `reviewer_roles` is refused first, and a rejection is not subject to the rule. The route tests that exercise other things replace this function, so the rule they replace was not asserted anywhere. No behaviour of REMORA changes.
 
 ### Authority: lifecycle invariants, typed dependencies and evidence resolution (X-20 to X-23); consensus bounds (R-004) (2026-12-10)
 
