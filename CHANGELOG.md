@@ -4,6 +4,11 @@ This file lists externally relevant changes by release. Fine-grained development
 
 ## Unreleased
 
+### CI: the mutation sandbox gets the two artifact directories its test selection reads (2026-12-10)
+
+- The scheduled mutation sweep has failed on `master` on every run since 2026-10-19 (#1172). Its step "The sweep measured something" was right: the test selection did not collect. `tests/test_limits_holdout_replay.py` reads `artifacts/ot-pilot/limits-holdout-v1/limits-v1.trusted-key` at import, and `artifacts/ot-pilot/` was not in `[tool.mutmut] also_copy`.
+- `also_copy` gains `artifacts/ot-pilot/` and `artifacts/sdk/` (the second for `tests/test_cli_dcsim_contract.py`, which failed once the first was fixed). No test is deselected and the baseline is not touched.
+- Checked by rebuilding the sandbox's file layout by hand and running the configured selection in it: with the old list, a collection error; with the new one, 2861 passed, 129 skipped, 45 deselected. **mutmut itself was not run**: whether the sweep then finds survivors above `docs/assurance/mutation_baseline_v1.txt` is not known, and that baseline was last changed after the last sweep that completed (2026-10-16).
 ### CI: four checks now say what they verified (2026-12-10)
 
 No threshold, filter, assertion or exit code changes. Each of these passed with a message that claimed more than the run had done.
