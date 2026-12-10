@@ -4,6 +4,18 @@ This file lists externally relevant changes by release. Fine-grained development
 
 ## Unreleased
 
+### Authority: lifecycle invariants, typed dependencies and evidence resolution (X-20 to X-23); consensus bounds (R-004) (2026-12-10)
+
+Integrated from `research/liae-x20-x23` onto `dev` through `integrate/liae-x20-x23`. The branch's Dependabot commit was dropped: it is identical to #1285, already on `dev`.
+
+- Always on (X-20/X-21): an approval cannot lift a non-waivable invariant (admission firewall, malformed call, forbidden tool). It is checked at approve and again at execute, and token redemption re-reads the deterministic hard guards before the grant is spent. `tests/test_lifecycle_invariant_authority.py`, `tests/test_unresolved_safety_signals.py`. The legacy laundering test in `tests/test_review_path_audit_r3.py` now uses a critical-tier delete awaiting a senior approver, with the same invariant and assertions, plus a regression that a malformed call cannot be approved into execution.
+- Opt-in, off by default and unchanged when off (X-23): `REMORA_EVIDENCE_RESOLUTION=required` adds `POST /v1/execution/resolve-evidence`, the `evidence_resolve` capability and `evidence_verifier` role, and gates at approve and execute. Records go to an append-only SQLite register; PostgreSQL is not implemented and fails closed.
+- Opt-in, off by default (X-22): `REMORA_AUTHORITY_DEPENDENCIES=required` derives, binds and re-reads authority dependencies. The proposer is a dependency only for tools in `REMORA_PROPOSER_MANDATE_TOOLS`, a deployment declaration REMORA does not verify. The token path validates but does not digest-bind. Dual control is tested at unit level only; single process, one SQLite store. Correspondence to any formal model is tested, not proved.
+- Limits fix: a reservation that is still live but was made before the sliding window began is no longer dropped from the used total (`tests/limits/test_limits_live_hold_outlives_window.py`, fails before and passes after).
+- R-004, `remora/consensus_bounds.py` (EXPERIMENTAL): partial-identification bounds on majority-vote error from pair moments. Not a confidence interval and no production caller; plug-in intervals from estimated moments are not covered.
+- Registers: OpenAPI regenerated (additions only); execution route count 30 to 31, the new route classified `NO_TOOL_RESULT` in the mediation surface; credential-topology pins for five `servers/api.py` read sites moved, same reads; code provenance register regenerated on the integrated tree (the branch had left 14 new files unregistered).
+- Documented in `ARCHITECTURE.md` (module map) and `docs/07-api-reference.md`.
+
 ### CI: the Agentic-Datacenter workflow brought up to ADC's current example (2026-12-05)
 
 - `.github/workflows/agentic-datacenter.yml` is rebuilt from ADC's current `examples/ci/agentic-datacenter.yml`, keeping REMORA's changes: no pull_request or push trigger, the package gate `remora_governed` with `ADC_CHECKS_ITSELF=mandates`, the step that installs REMORA of this commit, and the relay from master to dev. New from the example: the monthly result in three parts joined by the job `result`, reuse of the built-in gates' runs from an earlier run, and the daily run with its own attestation (ADC ADR 0067). The daily run is relayed to dev like the Monday run, and is information only under the seal.
