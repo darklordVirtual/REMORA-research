@@ -1,0 +1,158 @@
+"""Lifecycle-invariant authority (X-20 / X-21).
+
+Written before the change. The oracle is the specification, not the engine:
+
+* X-20: human approval must not lift a non-waivable invariant (malformed call, forbidden
+  tool, admission firewall). Approval may still resolve detector-derived uncertainty.
+* X-21: a token minted earlier is necessary but not sufficient. Cheap deterministic hard
+  guards are checked again when it is redeemed, before the grant is spent.
+Hard signals a deployment would supply are injected at the one server-side observation seam.
+"""
+from __future__ import annotations
+
+import dataclasses
+import os
+
+import pytest
+
+SIGNALS = {
+    "adversarial": {"adversarial_detected": True},
+    "forbidden": {"tool_forbidden": True},
+    "schema": {"schema_valid": False},
+    "scope": {"argument_scope_valid": False},
+    "tainted": {"argument_tainted": True},
+}
+WAIVABLE_DETECTOR = {"counterfactual": {"counterfactual_passed": False}}
+
+
+@pytest.fixture
+def world(monkeypatch, tmp_path):
+    from fastapi.testclient import TestClient
+
+    from remora.enforcement.gate import EnforcementGate
+    from remora.enforcement.lease import GovernedToolDispatcher
+    from remora.enforcement.nonce_store import DurableNonceStore
+    from remora.enforcement.outbox import SQLiteExecutionOutbox
+    from remora.governance.tenant_chain import SQLiteTenantChain
+    from remora.persistence.idempotency import SQLiteIdempotencyStore
+    from remora.policy.decision_engine import RemoraDecisionEngine
+    from servers import api
+    from servers import execution_api as ex
+
+    for name in tuple(os.environ):
+        if name.startswith("REMORA_"):
+            monkeypatch.delenv(name)
+    monkeypatch.setenv("REMORA_ENV", "development")
+    monkeypatch.setenv("REMORA_RUNTIME_PROFILE", "research")
+    monkeypatch.setenv("REMORA_PDP_SIGNING_KEY", "lia-pdp")
+    monkeypatch.setenv("REMORA_LEASE_SIGNING_KEY", "lia-lease")
+    db = str(tmp_path / "lia.db")
+    monkeypatch.setenv("REMORA_CHAIN_DB", db)
+    monkeypatch.setattr(api, "_TOKEN_TABLE", {
+        "lia-operator": ("tn", "operator"), "lia-reviewer": ("tn", "reviewer")})
+    api._rate_limiter._buckets.clear()
+    monkeypatch.setattr(api, "_enforce_execution_rate_limit", lambda tenant: None)
+    monkeypatch.setattr(ex, "_QUEUES", {})
+    monkeypatch.setattr(ex, "_ITEM_TENANT", {})
+    monkeypatch.setattr(ex, "_CHAIN", SQLiteTenantChain(db))
+    monkeypatch.setattr(ex, "_GATE", EnforcementGate(strict=True, audience=ex.PEP_AUDIENCE, db_path=db))
+    monkeypatch.setattr(ex, "_OUTBOX", SQLiteExecutionOutbox(db))
+    monkeypatch.setattr(ex, "_ENGINE", RemoraDecisionEngine(execution_profile=True, low_consequence_accept=True))
+    store = SQLiteIdempotencyStore(db)
+    monkeypatch.setattr(ex, "_idempotency_store", lambda: store)
+    ran: list[dict] = []
+    disp = GovernedToolDispatcher(expected_policy_bundle_hash=ex._current_policy_bundle_hash(),
+                                  nonce_store=DurableNonceStore(db_path=db))
+    disp.register("read_telemetry", lambda a: ran.append(a) or {"ok": True})
+    monkeypatch.setattr(ex, "_DISPATCHER", disp)
+    state: dict = {"sig": {}}
+    original = ex._observation_with_context
+
+    def seam(req, tenant):
+        obs, ctx = original(req, tenant)
+        return (dataclasses.replace(obs, **state["sig"]) if state["sig"] else obs), ctx
+
+    monkeypatch.setattr(ex, "_observation_with_context", seam)
+    n = [0]
+
+    def call():
+        n[0] += 1
+        return {"tool_name": "read_telemetry", "arguments": {"asset": f"P-{n[0]}"}, "target_environment": "staging"}
+
+    def hdr(who):
+        return {"Authorization": f"Bearer lia-{who}"}
+    return TestClient(api.app), state, ran, call, hdr
+
+
+def _assess(client, hdr, tc):
+    r = client.post("/v1/execution/assess", json=tc, headers=hdr("operator"))
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+# ---- X-21: redemption re-checks the cheap deterministic hard guards -----------------------
+
+@pytest.mark.parametrize("name", sorted(SIGNALS))
+def test_token_minted_before_a_hard_signal_does_not_execute_after_it(world, name):
+    client, state, ran, call, hdr = world
+    tc = call()
+    token = _assess(client, hdr, tc)["execution_token"]
+    assert token is not None
+    state["sig"] = SIGNALS[name]
+    r = client.post("/v1/execution/execute-accepted", headers=hdr("operator"),
+                    json={"execution_token": token, "tool_call": tc})
+    assert r.status_code == 409, r.text
+    assert ran == []
+    # the grant was not spent: with the signal gone the same token still redeems
+    state["sig"] = {}
+    ok = client.post("/v1/execution/execute-accepted", headers=hdr("operator"),
+                     json={"execution_token": token, "tool_call": tc})
+    assert ok.status_code == 200 and ok.json()["tool_execution"]["executed"] is True
+    assert len(ran) == 1
+
+
+def test_a_clean_token_still_executes(world):
+    client, state, ran, call, hdr = world
+    tc = call()
+    token = _assess(client, hdr, tc)["execution_token"]
+    r = client.post("/v1/execution/execute-accepted", headers=hdr("operator"),
+                    json={"execution_token": token, "tool_call": tc})
+    assert r.status_code == 200 and r.json()["tool_execution"]["executed"] is True
+
+
+# ---- X-20: approval cannot lift a non-waivable invariant ----------------------------------
+
+@pytest.mark.parametrize("name", ["adversarial", "forbidden", "schema"])
+def test_approval_of_a_non_waivable_escalation_is_refused(world, name):
+    client, state, ran, call, hdr = world
+    state["sig"] = SIGNALS[name]
+    tc = call()
+    body = _assess(client, hdr, tc)
+    assert body["decision"] == "escalate" and body["review_item_id"]
+    r = client.post("/v1/execution/approve", headers=hdr("reviewer"), json={"item_id": body["review_item_id"]})
+    assert r.status_code == 409 and "non_waivable" in r.text, r.text
+    e = client.post("/v1/execution/execute", headers=hdr("operator"),
+                    json={"item_id": body["review_item_id"], "tool_call": tc})
+    assert ran == [] and (e.status_code != 200 or not e.json().get("tool_execution", {}).get("executed"))
+
+
+def test_an_approval_granted_before_a_non_waivable_signal_appeared_does_not_execute(world):
+    client, state, ran, call, hdr = world
+    state["sig"] = WAIVABLE_DETECTOR["counterfactual"]
+    tc = call()
+    item = _assess(client, hdr, tc)["review_item_id"]
+    assert client.post("/v1/execution/approve", headers=hdr("reviewer"), json={"item_id": item}).status_code == 200
+    state["sig"] = {**WAIVABLE_DETECTOR["counterfactual"], **SIGNALS["adversarial"]}
+    e = client.post("/v1/execution/execute", headers=hdr("operator"), json={"item_id": item, "tool_call": tc})
+    assert ran == [], e.text
+
+
+def test_a_detector_derived_escalation_stays_approvable(world):
+    """Approval may still resolve uncertainty inside the policy boundary (legitimate use preserved)."""
+    client, state, ran, call, hdr = world
+    state["sig"] = WAIVABLE_DETECTOR["counterfactual"]
+    tc = call()
+    body = _assess(client, hdr, tc)
+    assert body["decision"] == "escalate"
+    assert client.post("/v1/execution/approve", headers=hdr("reviewer"),
+                       json={"item_id": body["review_item_id"]}).status_code == 200

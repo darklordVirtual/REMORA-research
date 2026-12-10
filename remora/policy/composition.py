@@ -42,6 +42,7 @@ __all__ = [
     "EXTERNAL_CAP_REASONS",
     "GRANT_ONLY_REASONS",
     "NON_APPROVABLE_REASONS",
+    "NON_WAIVABLE_REASONS",
     "Cap",
     "executability",
     "meet",
@@ -75,6 +76,20 @@ NON_APPROVABLE_REASONS: Final = frozenset({
     DecisionReason.INTENT_SCOPE_MISMATCH,
     # Emitted only by the opt-in strict_monotone profile (RMR-AUD-001).
     DecisionReason.RISK_SIGNAL_NO_ROUTE,
+})
+
+#: Safety invariants that human approval cannot lift (X-20).
+#: Approval may add authority inside the policy boundary or resolve uncertainty;
+#: it is never a way to waive a malformed call, a tool the deployment forbids,
+#: or the admission firewall ("a hard block with no bypass", policy.invariants).
+#: Detector-derived escalations that rest on an uncertain classification
+#: (coercion, blackmail pattern, failed counterfactual, contradicted evidence)
+#: stay approvable; moving one in is a policy decision, made here and nowhere else.
+#: Policy is changed through policy governance, never as a side effect of approving a call.
+NON_WAIVABLE_REASONS: Final = frozenset({
+    DecisionReason.ADMISSION_FIREWALL_BLOCKED,
+    DecisionReason.MALFORMED_CALL_BLOCKED,
+    DecisionReason.FORBIDDEN_TOOL_BLOCKED,
 })
 
 #: Escalations a reviewer's approval does not cover. A payload that may not

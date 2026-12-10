@@ -35,6 +35,7 @@ from remora.governance.execution_identity import (
     historical_context,
 )
 from remora.governance.review_queue import ApproverAlreadyApproved, ItemStatus
+from remora.policy.decision_engine import non_waivable_reasons_fired
 
 
 class ReviewNotFound(RemoraError):
@@ -108,6 +109,10 @@ class ApprovalAuthority:
     policy_hash: str
 
 
+#: Published reason when approval would waive a non-waivable invariant (X-20).
+NON_WAIVABLE_INVARIANT = "non_waivable_safety_invariant"
+
+
 class ReviewConflict(RemoraError):
     """The item is not in an approvable/rejectable state (route maps to 409).
 
@@ -142,8 +147,15 @@ def approve_item(
     transactional_append: TransactionalAppendPort | None = None,
     require_execution_context: bool = False,
     require_distinct_approver: bool = False,
+    evidence_gate: Callable[..., tuple[str | None, dict[str, str] | None]] | None = None,
+    authority_binder: Callable[..., dict[str, Any] | None] | None = None,
 ) -> dict[str, Any]:
     """Record an approval by the authenticated reviewer.
+
+    ``evidence_gate`` (X-23, opt-in; None leaves the behaviour unchanged) is called with the item's
+    observation and the approver. It returns ``(refusal_reason, binding)``: a reason refuses the
+    approval before anything is written; a binding (record id and digest of the evidence resolution
+    the approval rests on) is written into the approval event and returned in the response.
 
     The tenant-binding check runs INSIDE the transaction: after a process
     restart the item→tenant mirror is rehydrated from the durable store by
@@ -166,6 +178,14 @@ def approve_item(
     # resolved is kept with the approval, so a later change to that policy
     # voids the approval at execution instead of being inherited by it.
     authority = authorize_approval(item)
+
+    # Human approval never waives a non-waivable safety invariant (X-20): the
+    # item may be pending for another reason, but a malformed call, a forbidden
+    # tool or an admission-firewall block is not something a reviewer can lift.
+    if non_waivable_reasons_fired(item.observation):
+        raise ReviewConflict(
+            "approval refused: a non-waivable safety invariant holds for this call",
+            reason=NON_WAIVABLE_INVARIANT)
 
     proposal_id = getattr(item.observation, "proposal_id", None)
     proposer = proposer_of(chain, tenant, str(proposal_id or ""))
@@ -202,6 +222,14 @@ def approve_item(
         chain, tenant, str(proposal_id or ""), required=require_execution_context)
     if (context.digest() if context is not None else "") != item.observation.execution_context_hash:
         raise ExecutionContextRefused("execution_context_review_mismatch")
+    # Evidence resolution is a separate act from this approval (X-23): when the feature is on, a call
+    # that rests on an unresolved safety signal is not approvable without a valid resolution.
+    evidence_binding: dict[str, str] | None = None
+    if evidence_gate is not None:
+        gate_reason, evidence_binding = evidence_gate(item.observation, approver=principal)
+        if gate_reason:
+            raise ReviewConflict(
+                "approval refused: unresolved safety evidence", reason=gate_reason)
     # Deterministic per approval, not per item (RMR-AUD-005). An expired or
     # invalidated approval returns the item to pending, so one item can be
     # approved more than once. A key naming only the item made every later
@@ -210,6 +238,7 @@ def approve_item(
     key = ""
     append = appender(chain, transactional_append)
     entry: Any = None
+    authority_binding: dict[str, Any] | None = None
     try:
         with transaction(tenant) as q:
             # REM-032 lazy sweep; an expired target then fails q.approve
@@ -235,6 +264,14 @@ def approve_item(
                        {"approvers": [a.approver for a in settled.approvals]}),
                 }
             event = "approval_recorded" if partial else "approved"
+            # X-22 (opt-in; None binds nothing): the requirement this approval rests on, derived by the
+            # caller from server-side facts and stored with the final approval event.
+            authority_binding = (
+                authority_binder(
+                    item.observation, proposer=proposer,
+                    approvers=tuple(a.approver for a in settled.approvals) or (principal,),
+                    evidence_binding=evidence_binding)
+                if authority_binder is not None and not partial else None)
             key = encode_key(tenant, event, item_id,
                              approval.issued_at.isoformat())
             # REM-047: INSIDE the transaction that records the approval. It
@@ -263,6 +300,8 @@ def approve_item(
                                      else None),
                 # What the reviewer approved includes who may execute it.
                 **({"delegated_executor": delegate} if delegate else {}),
+                **({"evidence_resolution": evidence_binding} if evidence_binding else {}),
+                **({"authority_requirement": authority_binding} if authority_binding else {}),
                 **quorum,
             }, key=key)
     except ApproverAlreadyApproved as exc:
@@ -298,6 +337,10 @@ def approve_item(
     }
     if delegate:
         response["delegated_executor"] = delegate
+    if evidence_binding:
+        response["evidence_resolution"] = evidence_binding
+    if authority_binding:
+        response["authority_requirement"] = authority_binding
     return response
 
 

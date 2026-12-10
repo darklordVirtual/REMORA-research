@@ -166,6 +166,13 @@ class ExecutionApproveResponse(BaseModel):
     delegated_executor: str | None = Field(
         None, description="The delegate the proposal named at assess time, "
                           "approved with the call; absent when it named none.")
+    evidence_resolution: dict[str, str] | None = Field(
+        None, description="Opt-in (REMORA_EVIDENCE_RESOLUTION=required): the evidence "
+                          "resolution this approval rests on, by record id and digest.")
+    authority_requirement: dict[str, Any] | None = Field(
+        None, description="Opt-in (REMORA_AUTHORITY_DEPENDENCIES=required): the authority "
+                          "dependencies derived server-side for this approval, with their digest. "
+                          "Re-derived and compared before the effect.")
 
 
 class ExecutionExecuteResponse(BaseModel):
@@ -496,6 +503,23 @@ class ApproveRequest(BaseModel):
                     "chain as unverified metadata. The audited approver "
                     "identity is always the authenticated principal from the "
                     "bearer token — this field can never delegate authority.")
+
+
+class ResolveEvidenceRequest(BaseModel):
+    """Resolve the unresolved safety signals of a pending item (X-23, opt-in).
+
+    The verifier is the authenticated principal, never a body field. The record is bound
+    server-side to the item's observation, the signals that fired and the policy bundle in
+    force; the client supplies only the evidence it relies on and its reason.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    item_id: str
+    evidence_ref: str = Field(..., min_length=1, max_length=2048)
+    evidence_digest: str = Field(..., min_length=1, max_length=128)
+    reason: str = Field(..., min_length=1, max_length=4096)
+    ttl_seconds: int = Field(900, ge=60, le=3600)
 
 
 class ExecuteRequest(BaseModel):
