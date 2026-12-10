@@ -505,44 +505,36 @@ jobs:
         working-directory: adc
         run: uv run agentic-datacenter bench check ../result/bench/result_card.json --gate "$ADC_BINDING"
 
-  # Only this job may sign, and it runs nothing: it downloads the files the job "gate"
-  # made and attests which commit and which run made them (ADR 0050). Anyone can check
-  # one with gh attestation verify <file> --repo <your repository>; it shows where the
-  # files came from, not that everything they say is true. An enrolled system's monthly
-  # result (bench/provenance.json) and its weekly report for the Agentic seal
-  # (weekly/weekly_run.json, ADR 0056) are read from this run and checked against these.
+  # What the run made is checked first and signed second (adc-check-then-attest.yml): a
+  # job that cannot sign checks it, and the job that may sign runs no code of ours and
+  # starts only when every control held. A result from a job that failed, a weekly run
+  # without its report, a leg that failed: none of them is attested, so none can be
+  # counted on the strength of an attestation made before the run was judged. An enrolled
+  # system's monthly result (bench/provenance.json) and its weekly report for the Agentic
+  # seal (weekly/weekly_run.json, ADR 0056) are read from this run and checked against
+  # these attestations (ADR 0050).
   attest:
     needs: [gate, result]
     if: ${{ always() && needs.gate.result != 'skipped' && !github.event.repository.private && github.event.schedule != '47 5 * * *' && !inputs.daily }}
-    runs-on: ubuntu-latest
     permissions:
       contents: read
       id-token: write
       attestations: write
-    # This job may sign, so it runs no code: it downloads what was made and attests it.
-    # What has to be true of the run is judged in the job "judge", which cannot sign.
-    steps:
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          pattern: agentic-datacenter-*-${{ github.run_id }}
-          path: made
-      # download-artifact puts each artifact in a folder of its own when several match the
-      # pattern, and straight into made/ when only one does. A monthly result run has one
-      # (agentic-datacenter-stable-result-<run>): with made/*/bench/provenance.json nothing
-      # matched, both attestations were skipped without a word, the run ended green, and
-      # Agentic-Datacenter refused the result of run 48412218515 because provenance.json had
-      # no attestation. made/**/ matches both layouts. The first attestation is not
-      # conditional: with nothing to attest it fails, and so does the run.
-      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
-        with:
-          subject-path: made/**/bench/provenance.json
-      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
-        if: hashFiles('made/**/weekly/weekly_run.json') != ''
-        with:
-          subject-path: made/**/weekly/weekly_run.json
+    uses: ./.github/workflows/adc-check-then-attest.yml
+    with:
+      made: agentic-datacenter-*-${{ github.run_id }}
+      # A monthly result is made by the three parts and the job that merges them; a weekly
+      # run by the legs, each of which records how it ended (the canary leg is
+      # continue-on-error, so needs.gate.result does not say).
+      makers: ${{ (inputs.result || github.event.schedule == '17 2 1 * *') && format('gate={0} result={1}', needs.gate.result, needs.result.result) || format('gate={0}', needs.gate.result) }}
+      weekly_report: ${{ !inputs.result && github.event.schedule != '17 2 1 * *' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
+      legs: ${{ (!inputs.result && github.event.schedule != '17 2 1 * *') && 'leg-ended' || '' }}
+      tracks: stable canary
 
-  # What must be true of a run before it may end green. It runs our own shell, so it has
-  # no permission to sign; the job "attest" signs and runs nothing.
+  # The run ends green only when it was checked, every control held, and what it made was
+  # attested. The check itself does not fail a job, so that both of its outcomes can be
+  # run in Actions (adc-attest-selftest.yml); this is where a control that did not hold
+  # fails the run.
   judge:
     needs: [gate, result, attest]
     if: ${{ always() && needs.gate.result != 'skipped' && !github.event.repository.private && github.event.schedule != '47 5 * * *' && !inputs.daily }}
@@ -550,66 +542,21 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          pattern: agentic-datacenter-*-${{ github.run_id }}
-          path: made
-      # The Agentic seal is judged from weekly/weekly_run.json of the week's first run. The
-      # canary leg, which makes it, is continue-on-error: when it failed, nothing was
-      # attested and the run ended green with nothing for Agentic-Datacenter to count
-      # (2026-W50: GREY, 0 of 0). A weekly run that made no report is a failed run and says
-      # so. A monthly result run makes no weekly report.
-      - name: The week's report was made
-        if: ${{ !inputs.result && github.event.schedule != '17 2 1 * *' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
+      - name: Every control held, and what was made was attested
+        env:
+          CALLED: ${{ needs.attest.result }}
+          CHECKED: ${{ needs.attest.outputs.checked }}
+          ATTESTED: ${{ needs.attest.outputs.attested }}
         run: |
-          if [ -z "$(find made -path '*/weekly/weekly_run.json' -print -quit 2>/dev/null)" ]; then
-            echo "::error title=No weekly report::this run made no weekly/weekly_run.json (the canary leg failed or was skipped), so it cannot count for the Agentic seal"
+          echo "check-then-attest ended $CALLED; every control held: ${CHECKED:-no answer}; signing job: ${ATTESTED:-no answer}" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "$CHECKED" != "true" ]; then
+            echo "::error title=A control did not hold::nothing this run made was attested; the job attest / checked says which control"
             exit 1
           fi
-      # Without a provenance record there is nothing Agentic-Datacenter can take.
-      - name: There is a provenance record to attest
-        run: |
-          found=$(find made -path '*/bench/provenance.json' 2>/dev/null | sort)
-          if [ -z "$found" ]; then
-            echo "::error title=Nothing to attest::no bench/provenance.json under made/; without an attestation Agentic-Datacenter does not take the result"
+          if [ "$ATTESTED" != "success" ] || [ "$CALLED" != "success" ]; then
+            echo "::error title=Not attested::every control held, but the signing job ended ${ATTESTED:-without an answer}; without an attestation Agentic-Datacenter does not take the result"
             exit 1
           fi
-          echo "$found"
-      - name: What was made was attested
-        if: ${{ needs.attest.result != 'success' }}
-        run: |
-          echo "::error title=Not attested::the job attest ended ${{ needs.attest.result }}; without an attestation Agentic-Datacenter does not take the result"
-          exit 1
-      # A leg that failed fails the run, continue-on-error or not. A comparison that was not
-      # made is reported as not made: it is never counted as one that found nothing worse.
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        if: ${{ !inputs.result && github.event.schedule != '17 2 1 * *' }}
-        with:
-          pattern: leg-ended-*-${{ github.run_id }}
-          path: legs
-      - name: No leg failed, and what each comparison came to
-        if: ${{ !inputs.result && github.event.schedule != '17 2 1 * *' }}
-        run: |
-          failed=0
-          for track in stable canary; do
-            dir="legs/leg-ended-$track-${{ github.run_id }}"
-            ended=$(cat "$dir/ended.txt" 2>/dev/null || echo unknown)
-            compare=$(cat "$dir/compare.txt" 2>/dev/null || echo not-reached)
-            case "$compare" in
-              0) said="compared with the last run: no figure is worse" ;;
-              1) said="compared with the last run: A FIGURE IS WORSE" ;;
-              2) said="NOT COMPARED: a card could not be read" ;;
-              3) said="NOT COMPARED: the cards are from different benchmark versions. This is not a passed comparison" ;;
-              no-earlier-card) said="NOT COMPARED: no earlier card of this track" ;;
-              *) said="NOT COMPARED: the leg did not reach the comparison" ;;
-            esac
-            echo "- $track leg: $ended; $said" | tee -a "$GITHUB_STEP_SUMMARY"
-            if [ "$ended" != "success" ]; then
-              echo "::error title=The $track leg did not succeed::it ended $ended; $said"
-              failed=1
-            fi
-          done
-          exit "$failed"
 
   # Every day: the day's scenario pack (ADR 0065), every case of it, on your gate. The pack
   # is the one Agentic-Datacenter drew from the day's beacon round, qualified and published

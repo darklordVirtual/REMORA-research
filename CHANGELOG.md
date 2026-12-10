@@ -4,6 +4,13 @@ This file lists externally relevant changes by release. Fine-grained development
 
 ## Unreleased
 
+### CI: an Agentic-Datacenter run is checked before it is signed, and only what passed is signed (2026-12-11)
+
+- Before: the signing job ran whatever the jobs before it came to, and the job that judged the run came after it. A monthly result is uploaded before its job's last control, so a result whose job failed was attested and the run went red afterwards. A red run does not undo an attestation.
+- Now `.github/workflows/adc-check-then-attest.yml` holds both steps in order. The job `checked` cannot sign and decides: every job that made the files succeeded, there is a provenance record, a weekly run made its report, no leg failed. The job `attest` may sign, runs no code of ours, and starts only when `checked` answered that everything held. A check that crashes gives no answer, and no answer signs nothing. `agentic-datacenter.yml` calls it and its job `judge` fails the run when a control did not hold or the signing did not happen.
+- `.github/workflows/adc-attest-selftest.yml` runs both outcomes in Actions on files made for the purpose: one valid package alone in its artifact (the layout in which the December result went unattested), the package of a job that failed, a run with no provenance record, and a weekly run with a failed leg. It then asks GitHub which files have an attestation made by that run: the first must, the others must not. It measures no gate and nothing it makes can be counted.
+- `tests/test_agentic_datacenter_workflow.py`: the check's shell is run on each case, in both artifact layouts; the order and the permissions of the jobs are asserted for all three files.
+
 ### CI: a weekly Agentic-Datacenter run that made no report fails (2026-12-10)
 
 - `.github/workflows/agentic-datacenter.yml`: the Agentic seal is judged from `weekly/weekly_run.json` of the week's first run. The canary leg makes it and is `continue-on-error`; when it failed, the attestation step was skipped silently and the run concluded success. That happened on 2026-12-07 (run 47749168856: `gate (canary)` failed, run green), and Agentic-Datacenter issued 2026-W50 as GREY, 0 of 0 runs. The `attest` job now has a step, before the attestations, that fails a weekly run in which no report exists. A monthly result run and the daily run are not asked for one.

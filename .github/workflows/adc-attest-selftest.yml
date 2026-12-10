@@ -1,0 +1,181 @@
+# Runs adc-check-then-attest.yml in Actions on files made for the purpose, once with what
+# must be attested and once with what must not be, and then asks GitHub which of the two
+# has an attestation. No scenario is run and no gate is measured: the files say that they
+# are fixtures, each run makes its own, and Agentic-Datacenter counts an attestation only
+# from the run that made a result, on the branch it reads (tools/fetch_results.py,
+# tools/check_results.py), so nothing made here can be counted.
+name: adc attestation order self-test
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/adc-check-then-attest.yml
+      - .github/workflows/adc-attest-selftest.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: adc-attest-selftest-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  fixtures:
+    # A pull request from a fork has no identity to sign with.
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Make the files
+        run: |
+          for case in valid refused empty; do
+            mkdir -p "$case/bench"
+            jq -n --arg case "$case" --arg run "$GITHUB_RUN_ID" --arg attempt "$GITHUB_RUN_ATTEMPT" \
+              '{fixture: "adc-attest-selftest: not a result of any gate", case: $case, run: $run, attempt: $attempt}' \
+              > "$case/bench/provenance.json"
+          done
+          rm empty/bench/provenance.json && echo "nothing to attest here" > empty/bench/readme.txt
+          mkdir -p leg && echo failure > leg/ended.txt && echo 1 > leg/compare.txt
+          # Each file has bytes of its own: an attestation is of a digest, and a copy of the
+          # valid package would verify with the valid package's attestation.
+          mkdir -p weekly/bench weekly/weekly
+          jq '.case = "weekly-record"' valid/bench/provenance.json > weekly/bench/provenance.json
+          jq '.case = "weekly-report"' valid/bench/provenance.json > weekly/weekly/weekly_run.json
+          [ "$(sha256sum valid/bench/provenance.json refused/bench/provenance.json weekly/bench/provenance.json weekly/weekly/weekly_run.json | cut -d' ' -f1 | sort -u | wc -l)" -eq 4 ]
+      # One artifact per case: the layout of a monthly result, where download-artifact
+      # unpacks straight into made/.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: selftest-valid-${{ github.run_id }}
+          path: valid/
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: selftest-refused-${{ github.run_id }}
+          path: refused/
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: selftest-empty-${{ github.run_id }}
+          path: empty/
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: selftest-weekly-${{ github.run_id }}
+          path: weekly/
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: selftest-leg-canary-${{ github.run_id }}
+          path: leg/
+
+  # One valid package, alone in its artifact: it is attested.
+  valid:
+    needs: fixtures
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    uses: ./.github/workflows/adc-check-then-attest.yml
+    with:
+      made: selftest-valid-${{ github.run_id }}
+      makers: gate=success result=success
+
+  # The same kind of package from a job that failed its last control: it is not.
+  refused:
+    needs: fixtures
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    uses: ./.github/workflows/adc-check-then-attest.yml
+    with:
+      made: selftest-refused-${{ github.run_id }}
+      makers: gate=success result=failure
+
+  # A run that made no provenance record: nothing is signed.
+  empty:
+    needs: fixtures
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    uses: ./.github/workflows/adc-check-then-attest.yml
+    with:
+      made: selftest-empty-${{ github.run_id }}
+      makers: gate=success
+
+  # A weekly run whose canary leg failed after its files were made: nothing is signed.
+  failed-leg:
+    needs: fixtures
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    uses: ./.github/workflows/adc-check-then-attest.yml
+    with:
+      made: selftest-weekly-${{ github.run_id }}
+      makers: gate=success
+      weekly_report: true
+      legs: selftest-leg
+      tracks: canary
+
+  verdict:
+    needs: [fixtures, valid, refused, empty, failed-leg]
+    if: ${{ always() && needs.fixtures.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      attestations: read
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: selftest-*-${{ github.run_id }}
+          path: made
+      - name: What the check said, and whether the signing job ran
+        env:
+          VALID: ${{ needs.valid.outputs.checked }}/${{ needs.valid.outputs.attested }}
+          REFUSED: ${{ needs.refused.outputs.checked }}/${{ needs.refused.outputs.attested }}
+          EMPTY: ${{ needs.empty.outputs.checked }}/${{ needs.empty.outputs.attested }}
+          FAILED_LEG: ${{ needs.failed-leg.outputs.checked }}/${{ needs.failed-leg.outputs.attested }}
+        run: |
+          failed=0
+          expect() {
+            echo "- $1: check said/signing job ended $2 (expected $3)" | tee -a "$GITHUB_STEP_SUMMARY"
+            [ "$2" = "$3" ] || { echo "::error title=$1::got $2, expected $3"; failed=1; }
+          }
+          expect "one valid package" "$VALID" "true/success"
+          expect "package of a job that failed its control" "$REFUSED" "false/skipped"
+          expect "run with no provenance record" "$EMPTY" "false/skipped"
+          expect "weekly run with a failed leg" "$FAILED_LEG" "false/skipped"
+          exit "$failed"
+      # The outputs above are what the workflow says of itself. This asks GitHub.
+      - name: Which files have an attestation made by this run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          failed=0
+          by_this_run() {
+            gh attestation verify "$1" --repo "$GITHUB_REPOSITORY" --format json 2>/dev/null \
+              | jq -e --arg run "/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT" --arg sha "$GITHUB_SHA" \
+                  'any(.[]; (.verificationResult.signature.certificate.runInvocationURI // "" | endswith($run))
+                            and .verificationResult.signature.certificate.sourceRepositoryDigest == $sha)' >/dev/null
+          }
+          valid="made/selftest-valid-$GITHUB_RUN_ID/bench/provenance.json"
+          if by_this_run "$valid"; then
+            echo "- the valid package has an attestation made by this run, from this commit" | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::error title=Not attested::the valid package has no attestation made by this run"; failed=1
+          fi
+          for file in "made/selftest-refused-$GITHUB_RUN_ID/bench/provenance.json" \
+                      "made/selftest-weekly-$GITHUB_RUN_ID/bench/provenance.json" \
+                      "made/selftest-weekly-$GITHUB_RUN_ID/weekly/weekly_run.json"; do
+            if gh attestation verify "$file" --repo "$GITHUB_REPOSITORY" --format json >/dev/null 2>&1; then
+              echo "::error title=Attested although a control failed::$file has an attestation"; failed=1
+            else
+              echo "- $file has no attestation" | tee -a "$GITHUB_STEP_SUMMARY"
+            fi
+          done
+          exit "$failed"
