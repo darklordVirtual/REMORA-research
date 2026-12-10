@@ -131,6 +131,8 @@ DUPLICATE = "limit_duplicate_operation"
 OUTCOME_UNKNOWN = "limit_outcome_unknown"
 IDEMPOTENCY_KEY_INVALID = "limit_idempotency_key_invalid"
 RESERVATION_RELEASED = "limit_reservation_released"
+EXPIRY_MISSING = "limit_expiry_missing"
+EXPIRY_PASSED = "limit_expiry_passed"
 NOT_FOUND = "limit_operation_not_found"
 NOT_UNKNOWN = "limit_operation_not_unknown"
 RESOLVER_IS_PRINCIPAL = "limit_resolver_is_principal"
@@ -757,6 +759,13 @@ class LimitLedger:
     @staticmethod
     def used(conn: Any, key: str, binding: str,
              window_seconds: int | None, now: float) -> int:
+        """What counts against the limit at ``now``.
+
+        Reservations made inside the window, and every older one whose call
+        can still run: its operation has started, or it is reserved and its
+        expiry has not passed. A reservation written before an expiry was
+        required has none; it counts until it is released or settled.
+        """
         row = conn.execute("SELECT binding FROM limit_counter WHERE counter_key=?",
                            (key,)).fetchone()
         if row is not None and row[0] != binding:
@@ -766,7 +775,7 @@ class LimitLedger:
             "SELECT COALESCE(SUM(amount),0) FROM limit_reservation "
             "WHERE counter_key=? AND (at>? OR operation_id IN ("
             "SELECT operation_id FROM limit_operation WHERE state='started' "
-            "OR (state='reserved' AND expires_at IS NOT NULL AND expires_at>=?)))",
+            "OR (state='reserved' AND (expires_at IS NULL OR expires_at>=?))))",
             (key, since, now)).fetchone()[0]
         return int(total)
 
@@ -1229,6 +1238,14 @@ class LimitGuard:
                                if self._exempt_now(tenant, reading.meter.quantity,
                                                    reading.resource or ""))
             at = _epoch(now)
+            if write:
+                # A reservation holds an amount for a call that has not run.
+                # Without an expiry nothing ends that hold but the call
+                # itself, so one is required, and one already past is refused.
+                if expires_at is None:
+                    return EXPIRY_MISSING
+                if _epoch(expires_at) < at:
+                    return EXPIRY_PASSED
             op_key = self.operation_key(tenant, tool_name, arguments)
             with self.ledger.transaction() as conn:
                 self._release_expired(conn, at)
@@ -1316,7 +1333,11 @@ class LimitGuard:
         ``operation_id`` names the lease, so a retry of one lease (a crash
         between this reservation and the nonce consumption) finds its own
         reservation and is not charged twice. ``expires_at`` is the lease's
-        expiry: a reservation whose lease expired before ``begin`` is released.
+        expiry and is required: a reservation whose lease expired before
+        ``begin`` is released, and one that named no expiry would be held by
+        nothing but the call itself. Without it the call refuses as
+        ``limit_expiry_missing``; with one already past, as
+        ``limit_expiry_passed``; nothing is charged either way.
         ``approvers`` is how many distinct approvers authorised the call, as
         the signed lease states it. Below two, a call that would take a total
         past ``dual_control_above`` refuses (``limit_dual_control_unmet``); the

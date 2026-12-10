@@ -569,6 +569,7 @@ pytest_add_cli_args_test_selection = [
     "tests/limits/test_limits_safe_values.py",
     "tests/limits/test_limits_unit.py",
     "tests/limits/test_limits_live_hold_outlives_window.py",
+    "tests/limits/test_limits_reservation_expiry.py",
     "tests/test_lifecycle_invariant_authority.py",
     "tests/test_evidence_resolution_runtime.py",
     "tests/limits/test_limits_ventilation.py",
