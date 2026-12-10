@@ -13,6 +13,8 @@
 # RUNTIME STATUS (verified 2026-08-05): the served API reads ONLY
 # action.require_human_approval, action.approval_role and
 # action.enforce_human_in_the_loop (servers/api.py::_extract_review_requirements).
+# action.approval_role is one role or a list of roles; an approver must hold
+# one of them exactly. No role, admin included, stands in for another.
 # Every other key — approved_tools, permitted_outcomes, autonomous_act,
 # thresholds.*, oracle.*, evidence.*, cascade.*, output.*, remaining audit.* —
 # is DECLARATIVE: reviewed policy intent, not enforced configuration. The

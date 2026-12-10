@@ -790,6 +790,7 @@ from remora.execution.dispatch import (
 )
 from remora.execution.review_service import (
     ApprovalAuthority,
+    ApprovalRoleRefused,
     ReviewConflict,
     ReviewNotFound,
     SeparationOfDutiesRefused,
@@ -3177,6 +3178,8 @@ def approve(req: ApproveRequest, request: Request) -> dict[str, Any]:
     except ReviewNotFound as exc:
         raise HTTPException(status_code=404, detail="review item not found") from exc
     except SeparationOfDutiesRefused as exc:
+        raise HTTPException(status_code=403, detail=exc.reason) from exc
+    except ApprovalRoleRefused as exc:
         raise HTTPException(status_code=403, detail=exc.reason) from exc
     except ReviewConflict as exc:
         raise HTTPException(status_code=409, detail=exc.reason) from exc

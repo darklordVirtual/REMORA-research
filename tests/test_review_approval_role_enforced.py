@@ -37,9 +37,20 @@ def test_a_reviewer_without_the_required_role_is_refused(enforce):
     assert "senior_authority" in refused.value.detail
 
 
-@pytest.mark.parametrize("role", ["senior_authority", "admin"])
-def test_the_required_role_and_admin_are_admitted(enforce, role):
-    enforce(role, "senior_authority")
+def test_the_required_role_is_admitted(enforce):
+    enforce("senior_authority", "senior_authority")
+
+
+@pytest.mark.parametrize("role", ["admin", "domain_expert"])
+def test_no_other_role_stands_in_for_it(enforce, role):
+    """Membership is exact: neither admin nor another reviewer role approves in its place."""
+    with pytest.raises(HTTPException) as refused:
+        enforce(role, "senior_authority")
+    assert refused.value.status_code == 403
+
+
+def test_admin_approves_where_the_profile_names_it(enforce):
+    enforce("admin", "senior_authority,admin")
 
 
 def test_the_required_role_is_compared_case_insensitively(enforce):
