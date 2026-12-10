@@ -4,6 +4,18 @@ This file lists externally relevant changes by release. Fine-grained development
 
 ## Unreleased
 
+### README: nine statements corrected after an audit against the artifacts (2026-12-10)
+
+Every number in the findings and evidence tables matched its artifact. What changed is around the numbers; no result, caveat or negative result is removed.
+
+- "Verified by Probity" becomes "Probity evidence reader, compatibility tested", with the workflow's own badge in place of a static image from another repository, and a sentence saying what the workflow is: the maintainer's CI re-running Probity's published reader against a frozen REMORA revision. No artifact resolved "verified".
+- The status line says what has been done from outside: one outside party ran an adequacy test on one conformance corpus; none has evaluated a safety or utility result. "No independent review" stays.
+- "Lookups recover most of the work a gate refuses" becomes the four counts (Study C 20/33 to 32/33; Study B 28/45 and 15/45) and states that Study B's preregistered attribution rule failed.
+- The WS1 limits say that the p-values are a percentile bootstrap over 11 clusters, which can understate p (§96).
+- The AgentHarm row says the imported run cannot be regenerated here, and that the interceptor added on 2026-11-07 has not been used by any run.
+- The historical-regression row says it is one run, from June 2026, against an external worker.
+- "about 13,100 tests" is removed. Nothing bound it; the suite collected 15,194 at the time of the audit.
+- "One round has been run from outside" says what the round was and what it measured.
 ### Review: an approval can be revoked before it authorizes anything (2026-12-10)
 
 - An approved review item could not be stopped by a reviewer: `reject` accepted a pending item only, and the one way to keep an approved call from running was to revoke an approver as a principal. `ReviewQueue.revoke_approval` now ends an APPROVED item as REJECTED and removes its approvals. Terminal: no later approval or execution of that item; the action needs a new proposal and a new approval. `execute` and `revoke_approval` take the same lock, so an item is authorized first and the revocation refuses, or revoked first and the execution refuses.
