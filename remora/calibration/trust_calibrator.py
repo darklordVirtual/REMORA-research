@@ -146,6 +146,20 @@ class TrustCalibrator:
                 "Consider extending t_max or inspecting raw score distribution.",
                 stacklevel=2,
             )
+        # The floor is the same kind of answer from the other side: the search
+        # stopped where the grid ends, so the grid chose the temperature and the
+        # data did not. Raw scores this under-confident want a lower t_min. The
+        # ceiling had a warning and the floor had none, so a fit decided by the
+        # floor looked like any other fit.
+        elif (best_t - t_min) / t_max < boundary_tolerance:
+            import warnings
+            warnings.warn(
+                f"TrustCalibrator: best_t={best_t:.3f} is at the t_min={t_min:.2f} "
+                "floor. The search bound decided the temperature, not the data: "
+                "trust scores may be structurally under-confident. "
+                "Consider lowering t_min or inspecting raw score distribution.",
+                stacklevel=2,
+            )
         return self.temperature
 
     def calibrate(self, probabilities: list[float]) -> list[float]:

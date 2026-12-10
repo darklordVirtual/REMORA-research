@@ -4,6 +4,11 @@ This file lists externally relevant changes by release. Fine-grained development
 
 ## Unreleased
 
+### Fixed: the calibrator says when the lower search bound chose the temperature (2026-12-11)
+
+- `TrustCalibrator.fit` warned when the fitted temperature sat at the ceiling of its search (`t_max`) and said nothing when it sat at the floor (`t_min`). A fit whose result was the lowest value in the grid looked like any other fit. It now warns at the floor as well, names the bound, and says that the bound and not the data decided the temperature. Defaults, grid and fitted values are unchanged. `tests/test_trust_calibrator_floor_warning.py`, five cases.
+- Three docstrings now say what a number is and is not, with no change in behaviour. `CorrelationMatrix.rho` is an upper bound on agreement, and agreement is not dependence: independent oracles that are both usually right agree often, so ρ and the diversity weights built on it cannot tell them from copies. `WeightedConsensus.weighted_support` is a share of the vote, not a probability of being right. `SelectiveRouter.target_risk` is a marginal rate over the calibration items and promises nothing for a stratum of them.
+
 ### README: nine statements corrected after an audit against the artifacts (2026-12-10)
 
 Every number in the findings and evidence tables matched its artifact. What changed is around the numbers; no result, caveat or negative result is removed.
