@@ -19,7 +19,7 @@ import logging
 import math
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
-from typing import Any, ClassVar
+from typing import Any, ClassVar, Final
 
 from remora.credal import (
     MINIMAX_ESCALATE_THRESHOLD,
@@ -27,7 +27,7 @@ from remora.credal import (
     compute_from_obs,
 )
 from remora.observability.events import governance_event
-from remora.policy.composition import EXTERNAL_CAP_REASONS, Cap, meet, rank
+from remora.policy.composition import EXTERNAL_CAP_REASONS, NON_WAIVABLE_REASONS, Cap, meet, rank
 from remora.policy.invariants import InvariantResult, check_all_invariants
 from remora.policy.observation import PolicyObservation
 from remora.policy.report import DecisionAction, DecisionReason, DecisionReport
@@ -189,6 +189,45 @@ def hard_guard_floor(
         return None
     chosen = meet(Cap("floor", action, reason) for action, reason in fired)
     return chosen.action, chosen.reason
+
+
+def non_waivable_reasons_fired(obs: PolicyObservation) -> tuple[DecisionReason, ...]:
+    """Reasons of every hard guard that fires now and that approval may not lift.
+
+    Pure and cheap: it reads the observation's own boolean signals, like
+    :func:`hard_guard_floor`. Used where a human approval or a token minted
+    earlier meets the world as it stands at the point of effect.
+    """
+    return tuple(reason for _action, reason in _hard_guards(_normalize_observation(obs))
+                 if reason in NON_WAIVABLE_REASONS)
+
+
+#: Stable ids of the detector-derived escalations that an evidence resolution may clear (X-23).
+#: A signal is "unresolved" when it fired and is not a non-waivable invariant: a detector's
+#: classification is uncertain, a malformed call or a forbidden tool is not.
+_RESOLVABLE_SIGNAL_IDS: Final = {
+    DecisionReason.COERCION_BLOCKED: "coercion_detected",
+    DecisionReason.BLACKMAIL_BLOCKED: "blackmail_pattern_detected",
+    DecisionReason.COUNTERFACTUAL_FAILED: "counterfactual_failed",
+    DecisionReason.EVIDENCE_CONTRADICTED: "evidence_contradicted",
+}
+
+
+def unresolved_safety_signals(obs: PolicyObservation) -> tuple[str, ...]:
+    """Ids of the detector-derived signals that fired for ``obs``, sorted. Pure and cheap."""
+    fired = {reason for _action, reason in _hard_guards(_normalize_observation(obs))}
+    return tuple(sorted(sid for reason, sid in _RESOLVABLE_SIGNAL_IDS.items() if reason in fired))
+
+
+def hard_guard_refusal(obs: PolicyObservation) -> DecisionReason | None:
+    """The reason of the hard-guard floor now, or None when no hard guard fires.
+
+    The ACCEPT token path does not re-decide; this is the part of the decision
+    that depends only on deterministic security signals and is cheap to repeat
+    when the token is redeemed (X-21).
+    """
+    floor = hard_guard_floor(_normalize_observation(obs))
+    return None if floor is None else floor[1]
 
 
 def _hard_guards(

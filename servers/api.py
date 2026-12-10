@@ -546,6 +546,10 @@ _BUILTIN_ROLE_PERMISSIONS: dict[str, set[str]] = {
     "legal_counsel": {"review", "read"},
     "viewer": {"read"},
     "effect_verifier": {"verify_effect", "read"},
+    # X-23 (opt-in evidence resolution): resolving an unresolved safety signal is a different act
+    # from approving a call. Held by this role alone; admin enumerates _ALL_CAPABILITIES, which
+    # does not list it, so admin does not inherit it.
+    "evidence_verifier": {"evidence_resolve", "read"},
     # The authority -> executor hop credential (REMORA_EXECUTION_TOKEN on the
     # authority side). It can present leases and nothing else.
     "dispatch_hop": {"dispatch"},
