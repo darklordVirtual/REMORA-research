@@ -792,6 +792,8 @@ means a `change` resource has no known value. `limit_resource_busy` means
 another change to it has not settled. `limit_changed` means a limit was
 edited under an existing `limit_id`; declare a new id instead. The last two
 are `limit_principal_missing` and `limit_ledger_unavailable`.
+`limit_expiry_missing` and `limit_expiry_passed` refuse a reservation that names no expiry, or one
+already past. The dispatcher passes the lease's.
 `limit_dual_control_unmet` is the second tier's refusal (above).
 
 After the tool runs, the dispatcher records whether it ran. A write that

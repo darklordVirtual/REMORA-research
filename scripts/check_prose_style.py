@@ -354,8 +354,9 @@ def main(argv: list[str]) -> int:
         print(f"\n[FAIL] {n} prose-style regression(s) above baseline",
               file=sys.stderr)
         return 1
-    print("\n[OK] no prose-style regressions above baseline "
-          "(working tree and origin/master)")
+    compared = ("working tree and origin/master" if base is not None
+                else "working tree only; the origin/master comparison was SKIPPED")
+    print(f"\n[OK] no prose-style regressions above baseline ({compared})")
     return 0
 
 
