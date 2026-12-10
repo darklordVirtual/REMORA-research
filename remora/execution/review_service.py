@@ -34,7 +34,11 @@ from remora.governance.execution_identity import (
     ExecutionContextRefused,
     historical_context,
 )
-from remora.governance.review_queue import ApproverAlreadyApproved, ItemStatus
+from remora.governance.review_queue import (
+    ApproverAlreadyApproved,
+    ApproverRoleRefused,
+    ItemStatus,
+)
 from remora.policy.decision_engine import non_waivable_reasons_fired
 
 
@@ -43,6 +47,19 @@ class ReviewNotFound(RemoraError):
 
     code = "review_not_found"
     category = "execution"
+
+
+class ApprovalRoleRefused(RemoraError):
+    """The approver's role is not one the requirement names (route maps to 403).
+
+    The deployment's hook resolves the requirement; the queue compares the
+    approver's role with it where the approval is written. A hook that
+    resolves a requirement and admits a role outside it ends here.
+    """
+
+    code = "approval_role_refused"
+    category = "execution"
+    reason = "approver_role_not_authorized"
 
 
 class SeparationOfDutiesRefused(RemoraError):
@@ -304,6 +321,9 @@ def approve_item(
                 **({"authority_requirement": authority_binding} if authority_binding else {}),
                 **quorum,
             }, key=key)
+    except ApproverRoleRefused as exc:
+        raise ApprovalRoleRefused(
+            "the approver's role is not authorized to approve this item") from exc
     except ApproverAlreadyApproved as exc:
         # Dual control needs a second person; the same one twice is not that.
         raise ReviewConflict(
