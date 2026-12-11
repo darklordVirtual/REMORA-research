@@ -337,15 +337,15 @@
         "PROV-05",
         "PROV-17"
       ],
-      "git_blob": "e682982dba4f354be29c8afbd47d04ab87b02349",
+      "git_blob": "ff5d18d7031ab1b29cb5f219a1d834d812e0439d",
       "mode": "100644",
-      "sha256": "8768bd9ee06938f8a207cedf6b2abb663a527b81638d9c155059cf9a9c8e34cc"
+      "sha256": "bcc0adedfdffbd86a3249eea42531f2596ed3da7b117e6a4ba231e95abd843b8"
     },
     "CHANGELOG.md": {
       "concepts": [],
-      "git_blob": "491ddfeabd5d9ab151a8187dfda3a056d48a3fb1",
+      "git_blob": "5b0172afd02c39798d25b4873b691accaf89b46f",
       "mode": "100644",
-      "sha256": "812363a2209f9780136d073266b095cb1c208b95db7d0102632d9fcb813e1d99"
+      "sha256": "8bb8ccab83704b3b516c3e74c55dea060fc118657216c306a9a03a829a21f302"
     },
     "CITATION.cff": {
       "concepts": [],
@@ -12952,9 +12952,9 @@
     },
     "remora/consensus_bounds.py": {
       "concepts": [],
-      "git_blob": "fd83fb395cdb7955206ec95d9132ca9cee374ac3",
+      "git_blob": "fc04ba4a8a46f1f60a7e6dd59c02e224de270672",
       "mode": "100644",
-      "sha256": "7e35f27cd300ac03624b2af1f89a12e0495cadffec76e174f75aa5540b3b6b1d"
+      "sha256": "b368b37dbca1e3f727383129af1c5c24c9908b0688bfee8c347b65e247e07ed5"
     },
     "remora/core.py": {
       "concepts": [],
@@ -20115,9 +20115,9 @@
     },
     "tests/test_consensus_bounds.py": {
       "concepts": [],
-      "git_blob": "f65e0158c319f10267bf2c492e60c1349d7a261a",
+      "git_blob": "55cf3ff2beaeaa66f70d28555f1052f6225f4b13",
       "mode": "100644",
-      "sha256": "09131153cfd51b35ad39fbf3dc439f5fe654500328e20f9639b899f3882ce612"
+      "sha256": "712dc413567e5c660ad9fe660e02f5b2c58b30d2178666f20bacf7b0b582b0eb"
     },
     "tests/test_continual_realigner.py": {
       "concepts": [],
@@ -24589,7 +24589,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "6cf6456121c18aae0ebcea6bd2dc9d3dc988c4f25737784788cfa131381c8ce3",
+  "register_sha256": "40ffbb090ac01c6200b776f5be01963938fd92cefdb1d73de04c3a293162ac25",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null

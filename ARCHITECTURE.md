@@ -574,7 +574,7 @@ selective routing is phase-aware rather than a single global threshold. See
 | `remora/adaptation/` | **EXPERIMENTAL** | Adaptive threshold/bandit research; reachable only from AROMER |
 | `remora/semantic_entropy.py` | **EXPERIMENTAL** | Semantic entropy after Kuhn et al. 2023 (prior art, not a physics metaphor); NLI-backend parity is CI-gated |
 | `remora/correlation.py`, `remora/counterfactual.py`, `remora/scoring.py`, `remora/layers.py`, `remora/stability.py`, `remora/phase_controller.py` | **EXPERIMENTAL** | Research helpers for the `/v1/assess` surface |
-| `remora/consensus_bounds.py` | **EXPERIMENTAL** | Partial-identification bounds on majority-vote error from pair moments (R-004); a prototype, not a confidence interval, with no production importer |
+| `remora/consensus_bounds.py` | **EXPERIMENTAL** | Partial-identification bounds on majority-vote error from pair moments (R-004). `majority_error_bounds` is not a confidence interval; `majority_error_interval` adds the sampling error of the moments and is conservative. A prototype with no production importer |
 | `remora/research_attic/` | **RESEARCH_ONLY** | Retained research modules with no production importer; `tests/test_research_attic_isolation.py` refuses one |
 
 > **Backwards compatibility:** `remora.sdk` is the only surface with an
