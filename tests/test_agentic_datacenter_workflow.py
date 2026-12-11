@@ -465,13 +465,18 @@ def test_the_fixture_maker_of_the_self_test_makes_what_the_check_reads(tmp_path)
     import shutil
     import subprocess
 
+    path = _path()
     if not shutil.which("sha256sum"):
-        import pytest
-
-        pytest.skip("the fixture step is written for the runner, which has sha256sum")
+        # The fixture step is written for the runner, which has sha256sum. Where there is
+        # none (macOS), shasum prints the same lines.
+        stand_in = tmp_path / "bin" / "sha256sum"
+        stand_in.parent.mkdir()
+        stand_in.write_text('#!/bin/sh\nexec shasum -a 256 "$@"\n')
+        stand_in.chmod(0o755)
+        path = f"{stand_in.parent}:{path}"
     (make,) = (s for s in _flow(SELFTEST)["jobs"]["fixtures"]["steps"] if "run" in s)
     done = subprocess.run(["bash", "-eo", "pipefail", "-c", make["run"]], cwd=tmp_path, capture_output=True,
-                          text=True, check=False, env={"PATH": _path(), "GITHUB_RUN_ID": "1", "GITHUB_RUN_ATTEMPT": "1"})
+                          text=True, check=False, env={"PATH": path, "GITHUB_RUN_ID": "1", "GITHUB_RUN_ATTEMPT": "1"})
     assert done.returncode == 0, done.stderr
     for case, expected in (("valid", (True, True)), ("refused", (True, False)), ("tampered", (False, False)),
                            ("incomplete", (False, False)), ("empty", (False, False))):
