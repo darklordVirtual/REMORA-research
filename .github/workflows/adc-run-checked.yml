@@ -127,31 +127,52 @@ jobs:
               case "$name" in
                 /*|*..*) not_valid "The record names a file outside the result" "$record: $name"; continue ;;
               esac
-              have=$(digest "$folder/$name")
+              # A file that is not there has no digest; that is an answer, not a crash.
+              have=$(digest "$folder/$name" || true)
               if [ "$have" != "$want" ]; then
                 not_valid "The record does not match its files" "$folder/$name is ${have:-missing}; the record says $want"
               fi
             done < <(jq -r '.files | to_entries[] | [.key, .value] | @tsv' "$record")
-            # The release check's verdict, as Agentic-Datacenter reads it. PASS and REFUSED
-            # are results to publish; anything else (INCOMPLETE, ERROR) is not a result.
+            # A monthly result is held to what Agentic-Datacenter's verifier holds it to
+            # (verify_record, tools/check_results.py): the record names the card and the
+            # commit, no file is there that the record does not name, and the release
+            # check's verdict is beside the card, is part of the record, and is a result to
+            # publish. PASS and REFUSED are; INCOMPLETE and ERROR are not.
+            #
+            # A weekly leg's record is not held to the verdict: the Agentic seal is judged
+            # from weekly/weekly_run.json alone, and a leg whose check came to INCOMPLETE
+            # must not keep the week's report from being signed. There a verdict that is
+            # not PASS is a leg that did not pass.
+            verdicts=""
             if [ -f "$folder/check.txt" ]; then
-              if ! jq -e '.files | has("check.txt")' "$record" >/dev/null 2>&1; then
-                not_valid "The verdict is not part of the record" "$folder/check.txt is not named in $record"
-              fi
               verdicts=$(sed -nE 's/^[^[:space:]]+: (passed|[A-Z_]+)( \([^)]*\))?, [0-9]+ runs checked.*$/\1/p' "$folder/check.txt")
-              if [ -z "$verdicts" ]; then
+            fi
+            if [ "$VERDICT" = "true" ]; then
+              if ! jq -e '(.files | has("result_card.json")) and ((.code_commit // "") | tostring | length > 0)' "$record" >/dev/null 2>&1; then
+                not_valid "The record names no card or no commit" "$record"
+              fi
+              while IFS= read -r present; do
+                if ! jq -e --arg name "${present#"$folder/"}" '.files | has($name)' "$record" >/dev/null 2>&1; then
+                  not_valid "A file is not in the record" "$present"
+                fi
+              done < <(find "$folder" -type f ! -path "$record" | sort)
+              if [ ! -f "$folder/check.txt" ]; then
+                not_valid "No verdict" "$folder has no check.txt: without the release check's verdict the result is not taken"
+              elif [ -z "$verdicts" ]; then
                 not_valid "No verdict" "$folder/check.txt holds no verdict line"
               fi
-              for verdict in $verdicts; do
-                case "$verdict" in
-                  PASS|passed) ;;
-                  REFUSED) not_passed "The gate is REFUSED" "$folder is a valid result and is attested as the REFUSED result it is; it is not a pass" ;;
-                  *) not_valid "The gate is $verdict" "$folder: not a result to publish" ;;
-                esac
-              done
-            elif [ "$VERDICT" = "true" ]; then
-              not_valid "No verdict" "$folder has no check.txt: without the release check's verdict the result is not taken"
             fi
+            for verdict in $verdicts; do
+              case "$verdict" in
+                PASS|passed) ;;
+                REFUSED) not_passed "The gate is REFUSED" "$folder is a valid result and is attested as the REFUSED result it is; it is not a pass" ;;
+                *) if [ "$VERDICT" = "true" ]; then
+                     not_valid "The gate is $verdict" "$folder: not a result to publish"
+                   else
+                     not_passed "The gate is $verdict" "$folder: the leg's release check did not come to PASS"
+                   fi ;;
+              esac
+            done
           done <<< "$records"
           while IFS= read -r report; do
             [ -n "$report" ] || continue

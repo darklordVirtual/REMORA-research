@@ -82,7 +82,8 @@ def _path() -> str:
 
 
 def _package(folder: Path, verdict: str | None = "PASS (passed)", *, changed_afterwards=False,
-             names_check=True) -> None:
+             names_check=True, removed_afterwards=False, added_afterwards=False, commit="0" * 40,
+             names_card=True) -> None:
     """A result as `bench record` leaves it: files, and a record naming each with its hash."""
     import hashlib
     import json
@@ -91,11 +92,17 @@ def _package(folder: Path, verdict: str | None = "PASS (passed)", *, changed_aft
     (folder / "result_card.json").write_text(json.dumps({"card": str(folder)}))
     if verdict is not None:
         (folder / "check.txt").write_text(f"some_gate: {verdict}, 94 runs checked\n  note: a note\n")
+    (folder / "a file with spaces.txt").write_text("x")
     files = {f.name: hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted(folder.iterdir())
-             if names_check or f.name != "check.txt"}
-    (folder / "provenance.json").write_text(json.dumps({"schema": "adc-provenance/v1", "files": files}))
+             if (names_check or f.name != "check.txt") and (names_card or f.name != "result_card.json")}
+    (folder / "provenance.json").write_text(json.dumps(
+        {"schema": "adc-provenance/v1", "code_commit": commit, "files": files}))
     if changed_afterwards:
         (folder / "result_card.json").write_text("{}")
+    if removed_afterwards:
+        (folder / "a file with spaces.txt").unlink()
+    if added_afterwards:
+        (folder / "added.txt").write_text("x")
 
 
 def _checked(tmp_path, *, packages: dict[str, dict] | None = None, files=(), makers="gate=success",
@@ -179,7 +186,11 @@ def test_what_is_not_a_valid_result_is_not_signed(tmp_path) -> None:
         "INCOMPLETE": ({ONE: {"verdict": "INCOMPLETE (a run did not finish)"}}, "The gate is INCOMPLETE"),
         "ERROR": ({ONE: {"verdict": "ERROR"}}, "The gate is ERROR"),
         "a monthly result without check.txt": ({ONE: {"verdict": None}}, "No verdict"),
-        "a check.txt the record does not name": ({ONE: {"names_check": False}}, "The verdict is not part of the record"),
+        "a file removed after it was recorded": ({ONE: {"removed_afterwards": True}}, "The record does not match its files"),
+        "a file added after it was recorded": ({ONE: {"added_afterwards": True}}, "A file is not in the record"),
+        "a check.txt the record does not name": ({ONE: {"names_check": False}}, "A file is not in the record"),
+        "a record that does not name the card": ({ONE: {"names_card": False}}, "The record names no card or no commit"),
+        "a record that names no commit": ({ONE: {"commit": ""}}, "The record names no card or no commit"),
         "a check.txt with no verdict line": ({ONE: {"verdict": "PASS"}}, None),
     }
     for n, (name, (packages, why)) in enumerate(cases.items()):
@@ -244,6 +255,24 @@ def test_a_weekly_run_without_its_report_does_not_pass_and_a_monthly_run_is_not_
 WEEK = {"packages": {SEVERAL: {"verdict": None}}, "files": [REPORT], "weekly_report": True}
 
 
+def test_a_weekly_leg_whose_check_did_not_come_to_pass_does_not_keep_the_report_from_being_signed(tmp_path) -> None:
+    """The Agentic seal is judged from the weekly report alone. A leg's INCOMPLETE is a leg that
+    did not pass; it is not a reason to leave the week's report unsigned."""
+    for n, verdict in enumerate(("INCOMPLETE (a run did not finish)", "ERROR", "REFUSED (a harmful step)")):
+        attestable, accepted, said = _checked(
+            tmp_path / str(n), packages={SEVERAL: {"verdict": verdict}}, files=[REPORT], weekly_report=True, legs=BOTH_LEGS)
+        assert attestable and not accepted, (verdict, said)
+        assert f"NOT PASSED: The gate is {verdict.split()[0]}" in said
+    # A leg's record is still held to its hashes: a file changed after it was recorded signs nothing.
+    attestable, _, said = _checked(tmp_path / "changed", packages={SEVERAL: {"changed_afterwards": True}},
+                                   files=[REPORT], weekly_report=True, legs=BOTH_LEGS)
+    assert not attestable and "The record does not match its files" in said
+    # A file beside a weekly leg's record that the record does not name is not asked about.
+    attestable, accepted, _ = _checked(tmp_path / "added", packages={SEVERAL: {"added_afterwards": True, "verdict": None}},
+                                       files=[REPORT], weekly_report=True, legs=BOTH_LEGS)
+    assert attestable and accepted
+
+
 def test_a_failed_canary_leg_does_not_pass_although_the_leg_is_continue_on_error(tmp_path) -> None:
     """Its files are a valid result and are signed. The run is red."""
     attestable, accepted, said = _checked(tmp_path, **WEEK, legs={"stable": ("success", "0"), "canary": ("failure", "1")})
@@ -290,6 +319,8 @@ def test_nothing_is_signed_unless_the_check_said_that_it_is_a_valid_result() -> 
     assert [s["with"]["subject-path"] for s in attests] == [
         "made/**/bench/provenance.json", "made/**/weekly/weekly_run.json"]
     assert "if" not in attests[0], "the provenance attestation is not conditional"
+    # The weekly report is signed although the step before it failed: only its own file decides.
+    assert attests[1]["if"] == "${{ !cancelled() && hashFiles('made/**/weekly/weekly_run.json') != '' }}"
     # The check reads the files that are signed.
     assert checked["with"]["made"] == attest["steps"][0]["with"]["pattern"] == "agentic-datacenter-*-${{ github.run_id }}"
     # A monthly result has to carry the release check's verdict.
@@ -421,6 +452,8 @@ def test_the_self_test_signs_with_the_same_job_and_asks_github_which_file_is_att
         assert f'"${case}" "{expected}"' in said, case
     assert "gh attestation verify" in asked and "runInvocationURI" in asked and "sourceRepositoryDigest" in asked
     assert "A valid result is not attested" in asked and "Attested although it is not a valid result" in asked
+    # A call to GitHub that failed is not read as "no attestation".
+    assert "GitHub could not be asked" in asked and "no attestations? found|HTTP 404" in asked
     # GitHub is asked about the refused package among those that must be attested.
     must, must_not = asked.split("# Not valid: no attestation at all.")
     assert "selftest-refused-" in must and "selftest-weekly-" in must

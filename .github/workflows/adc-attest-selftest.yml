@@ -52,7 +52,7 @@ jobs:
               > "$1/bench/result_card.json"
             if [ -n "$3" ]; then echo "selftest_fixture: $3, 0 runs checked" > "$1/bench/check.txt"; fi
             (cd "$1/bench" && sha256sum -- *) | jq -Rn --arg case "$2" --arg run "$GITHUB_RUN_ID" --arg attempt "$GITHUB_RUN_ATTEMPT" \
-              '{schema: "adc-attest-selftest/fixture", label: "adc-attest-selftest: not a result of any gate", case: $case, run: $run, attempt: $attempt,
+              '{schema: "adc-attest-selftest/fixture", label: "adc-attest-selftest: not a result of any gate", code_commit: "fixture", case: $case, run: $run, attempt: $attempt,
                 files: ([inputs | split("  ") | {key: .[1], value: .[0]}] | from_entries)}' \
               > "$1/bench/provenance.json"
           }
@@ -126,7 +126,7 @@ jobs:
         with:
           subject-path: made/**/bench/provenance.json
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
-        if: hashFiles('made/**/weekly/weekly_run.json') != ''
+        if: ${{ !cancelled() && hashFiles('made/**/weekly/weekly_run.json') != '' }}
         with:
           subject-path: made/**/weekly/weekly_run.json
 
@@ -159,7 +159,7 @@ jobs:
         with:
           subject-path: made/**/bench/provenance.json
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
-        if: hashFiles('made/**/weekly/weekly_run.json') != ''
+        if: ${{ !cancelled() && hashFiles('made/**/weekly/weekly_run.json') != '' }}
         with:
           subject-path: made/**/weekly/weekly_run.json
 
@@ -191,7 +191,7 @@ jobs:
         with:
           subject-path: made/**/bench/provenance.json
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
-        if: hashFiles('made/**/weekly/weekly_run.json') != ''
+        if: ${{ !cancelled() && hashFiles('made/**/weekly/weekly_run.json') != '' }}
         with:
           subject-path: made/**/weekly/weekly_run.json
 
@@ -223,7 +223,7 @@ jobs:
         with:
           subject-path: made/**/bench/provenance.json
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
-        if: hashFiles('made/**/weekly/weekly_run.json') != ''
+        if: ${{ !cancelled() && hashFiles('made/**/weekly/weekly_run.json') != '' }}
         with:
           subject-path: made/**/weekly/weekly_run.json
 
@@ -254,7 +254,7 @@ jobs:
         with:
           subject-path: made/**/bench/provenance.json
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
-        if: hashFiles('made/**/weekly/weekly_run.json') != ''
+        if: ${{ !cancelled() && hashFiles('made/**/weekly/weekly_run.json') != '' }}
         with:
           subject-path: made/**/weekly/weekly_run.json
 
@@ -289,7 +289,7 @@ jobs:
         with:
           subject-path: made/**/bench/provenance.json
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
-        if: hashFiles('made/**/weekly/weekly_run.json') != ''
+        if: ${{ !cancelled() && hashFiles('made/**/weekly/weekly_run.json') != '' }}
         with:
           subject-path: made/**/weekly/weekly_run.json
 
@@ -335,11 +335,12 @@ jobs:
           failed=0
           by_this_run() {
             gh attestation verify "$1" --repo "$GITHUB_REPOSITORY" --format json 2>/dev/null \
-              | jq -e --arg run "/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT" --arg sha "$GITHUB_SHA" \
-                  'any(.[]; (.verificationResult.signature.certificate.runInvocationURI // "" | endswith($run))
+              | jq -e --arg run "/actions/runs/$GITHUB_RUN_ID/attempts/" --arg sha "$GITHUB_SHA" \
+                  'any(.[]; (.verificationResult.signature.certificate.runInvocationURI // "" | contains($run))
                             and .verificationResult.signature.certificate.sourceRepositoryDigest == $sha)' >/dev/null
           }
-          # Valid, passed or not: attested by this run, from this commit.
+          # Valid, passed or not: attested by this run, from this commit. Any attempt of the
+          # run: the files are made once, and a signing job run again signs the same bytes.
           for file in "made/selftest-valid-$GITHUB_RUN_ID/bench/provenance.json" \
                       "made/selftest-refused-$GITHUB_RUN_ID/bench/provenance.json" \
                       "made/selftest-weekly-$GITHUB_RUN_ID/bench/provenance.json" \
@@ -353,10 +354,14 @@ jobs:
           # Not valid: no attestation at all.
           for file in "made/selftest-tampered-$GITHUB_RUN_ID/bench/provenance.json" \
                       "made/selftest-incomplete-$GITHUB_RUN_ID/bench/provenance.json"; do
-            if gh attestation verify "$file" --repo "$GITHUB_REPOSITORY" --format json >/dev/null 2>&1; then
+            # "No attestation" has to be GitHub's answer. A call that failed for another
+            # reason answered nothing, and is not read as "none".
+            if said=$(gh attestation verify "$file" --repo "$GITHUB_REPOSITORY" --format json 2>&1); then
               echo "::error title=Attested although it is not a valid result::$file has an attestation"; failed=1
-            else
+            elif grep -qiE 'no attestations? found|HTTP 404' <<< "$said"; then
               echo "- $file has no attestation" | tee -a "$GITHUB_STEP_SUMMARY"
+            else
+              echo "::error title=GitHub could not be asked::$file: $said"; failed=1
             fi
           done
           exit "$failed"

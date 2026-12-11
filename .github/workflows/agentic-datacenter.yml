@@ -564,11 +564,16 @@ jobs:
       # run ended green, and Agentic-Datacenter refused the result of run 48412218515.
       # made/**/ matches both layouts. This step is not conditional: with nothing to
       # attest it fails.
+      #
+      # The weekly report is signed whether the step before it succeeded or not. A
+      # signing step can fail on the signing service (a 500 from the transparency log,
+      # 2026-12-11), the job is then red, and Agentic-Datacenter takes a weekly report
+      # from the first attempt of a run only: the report must not be lost with it.
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-path: made/**/bench/provenance.json
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
-        if: hashFiles('made/**/weekly/weekly_run.json') != ''
+        if: ${{ !cancelled() && hashFiles('made/**/weekly/weekly_run.json') != '' }}
         with:
           subject-path: made/**/weekly/weekly_run.json
 
