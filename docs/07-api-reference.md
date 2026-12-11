@@ -630,10 +630,10 @@ off by default because callers must first send the fields. The loop limits
 are defaults that no study has calibrated.
 
 **Meet composition (COMP-01):** every decision is the least executable of
-its components (`ABSTAIN ≡ ESCALATE < VERIFY < ACCEPT`; among equals the
-earliest component decides). An ABSTAIN that review cannot lift, by its reason
-or because its source says so, ranks below all of them: it has no approval
-route, and ESCALATE has one (`remora/policy/composition.py`, `rank`). The components are the
+its components (`ABSTAIN ≡ ESCALATE < VERIFY < ACCEPT`). Among equals the
+earliest component decides. An ABSTAIN that review cannot lift ranks below all
+of them: it has no approval route, and ESCALATE has one
+(`remora/policy/composition.py`, `rank`). The components are the
 cascade, every hard guard that fires, every conditional gate that fires, the
 rest of the policy as it would decide without them, and any external cap. A
 stricter component that fires after the first match still binds, and its
@@ -1139,11 +1139,10 @@ that identify one operation. Once an operation with a key has run, the same
 key refuses with `limit_duplicate_operation` for as long as the ledger exists:
 a second later and ten years later alike. Common idempotency designs keep a
 key for a window and accept it again afterwards; this one does not, because a
-payment that was made stays made. What it costs: a legitimately repeated
-operation, such as the same amount to the same payee next month, needs an
-argument in its key that tells the two apart (the payer's reference in the
-payment example), and the ledger keeps the record of every keyed operation that
-ran. There is no setting for a retention interval.
+payment that was made stays made. This has a cost. A legitimately repeated operation, such as the same amount
+to the same payee next month, needs an argument in its key that tells the two
+apart: the payer's reference, in the payment example. The ledger keeps the
+record of every keyed operation that ran. There is no setting for a retention interval.
 
 **Policy composition is a meet, not a combining algorithm**
 (`remora/policy/composition.py`). Every component that fires gives a cap, and
