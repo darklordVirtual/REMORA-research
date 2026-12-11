@@ -565,15 +565,29 @@ jobs:
       # made/**/ matches both layouts. This step is not conditional: with nothing to
       # attest it fails.
       #
-      # The weekly report is signed whether the step before it succeeded or not. A
-      # signing step can fail on the signing service (a 500 from the transparency log,
-      # 2026-12-11), the job is then red, and Agentic-Datacenter takes a weekly report
-      # from the first attempt of a run only: the report must not be lost with it.
+      # Each file is signed in a step that may fail once, and a second step signs it when
+      # the first failed. The signing service answered 500 from its transparency log in
+      # two of five self-test runs (2026-12-11). Agentic-Datacenter takes a
+      # weekly report from the first attempt of a run only, so a run that is started again
+      # does not help: the second try has to be inside the job. The job fails when a
+      # second try fails. The weekly report is signed whether the record was or not.
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        id: record
+        continue-on-error: true
         with:
           subject-path: made/**/bench/provenance.json
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        if: ${{ steps.record.outcome == 'failure' }}
+        with:
+          subject-path: made/**/bench/provenance.json
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        id: report
         if: ${{ !cancelled() && hashFiles('made/**/weekly/weekly_run.json') != '' }}
+        continue-on-error: true
+        with:
+          subject-path: made/**/weekly/weekly_run.json
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        if: ${{ !cancelled() && steps.report.outcome == 'failure' }}
         with:
           subject-path: made/**/weekly/weekly_run.json
 

@@ -316,11 +316,20 @@ def test_nothing_is_signed_unless_the_check_said_that_it_is_a_valid_result() -> 
     # result passed is not asked here: a valid result is signed either way.
     assert attest["if"].count("always()") == 1 and "||" not in attest["if"] and "accepted" not in attest["if"]
     attests = [s for s in attest["steps"] if "actions/attest@" in s.get("uses", "")]
+    record, record_again, report, report_again = attests
     assert [s["with"]["subject-path"] for s in attests] == [
-        "made/**/bench/provenance.json", "made/**/weekly/weekly_run.json"]
-    assert "if" not in attests[0], "the provenance attestation is not conditional"
+        "made/**/bench/provenance.json", "made/**/bench/provenance.json",
+        "made/**/weekly/weekly_run.json", "made/**/weekly/weekly_run.json"]
+    assert "if" not in record, "the provenance attestation is not conditional"
     # The weekly report is signed although the step before it failed: only its own file decides.
-    assert attests[1]["if"] == "${{ !cancelled() && hashFiles('made/**/weekly/weekly_run.json') != '' }}"
+    assert report["if"] == "${{ !cancelled() && hashFiles('made/**/weekly/weekly_run.json') != '' }}"
+    # A first try may fail without failing the job; the second try runs only then, and its
+    # failure fails the job. Without continue-on-error on the first, the second never starts.
+    assert record["continue-on-error"] == report["continue-on-error"] == "true"
+    assert (record["id"], report["id"]) == ("record", "report")
+    assert record_again["if"] == "${{ steps.record.outcome == 'failure' }}"
+    assert report_again["if"] == "${{ !cancelled() && steps.report.outcome == 'failure' }}"
+    assert "continue-on-error" not in record_again and "continue-on-error" not in report_again
     # The check reads the files that are signed.
     assert checked["with"]["made"] == attest["steps"][0]["with"]["pattern"] == "agentic-datacenter-*-${{ github.run_id }}"
     # A monthly result has to carry the release check's verdict.
