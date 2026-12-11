@@ -561,6 +561,7 @@ pytest_add_cli_args_test_selection = [
     "tests/limits/test_limits_free_toward_safe.py",
     "tests/limits/test_limits_mutation_contract.py",
     "tests/limits/test_limits_idempotency.py",
+    "tests/test_stated_semantics_of_four_rules.py",
     "tests/limits/test_limits_cumulative_matrix.py",
     "tests/limits/test_limits_ledger_topology.py",
     "tests/limits/test_limits_observed_ventilation.py",

@@ -630,8 +630,11 @@ off by default because callers must first send the fields. The loop limits
 are defaults that no study has calibrated.
 
 **Meet composition (COMP-01):** every decision is the least executable of
-its components (`ABSTAIN < ESCALATE < VERIFY < ACCEPT`). ABSTAIN is lowest
-because it has no approval route; ESCALATE has one. The components are the
+its components (`ABSTAIN ≡ ESCALATE < VERIFY < ACCEPT`). Among equals the
+earliest component decides; the opt-in `strict_monotone` profile puts ABSTAIN
+below ESCALATE. An ABSTAIN that review cannot lift ranks below all
+of them: it has no approval route, and ESCALATE has one
+(`remora/policy/composition.py`, `rank`). The components are the
 cascade, every hard guard that fires, every conditional gate that fires, the
 rest of the policy as it would decide without them, and any external cap. A
 stricter component that fires after the first match still binds, and its
@@ -1122,6 +1125,82 @@ a crash mid-dispatch leaves an authorization with no matching result, never
 a side effect with no record. Item→tenant bindings and approvals are written
 inside the same durable transaction as the queue state (SQLite/Postgres),
 restart-proven by test.
+
+### Four rules that are narrower than their names
+
+Each of these does less than a reader who knows the general model may assume.
+They are as intended. They are written down because a comparison with a
+general reference model reads each as a disagreement, and it is a difference
+in the rule, not a fault in either. Nothing below was changed to make the two
+agree. `tests/test_stated_semantics_of_four_rules.py` holds the sentences
+that name a refusal, a limit or an order; the sentences about what other
+designs do are context and are held by nothing.
+
+**An idempotency key does not expire**
+(`remora/enforcement/cumulative_limits.py`). A tool may declare the arguments
+that identify one operation. Once an operation with a key has run, the same
+key refuses with `limit_duplicate_operation`, a second later and ten years
+later alike. Common idempotency designs keep a key for a window and accept it
+again afterwards; this one has no window and no setting for one, because a
+payment that was made stays made. Time never frees a key. Three things other
+than time do. An operation whose outcome is unknown refuses the key as
+`limit_outcome_unknown` until a reviewer resolves it, and resolved as not
+executed, the key runs again. A reservation that is released gives its key
+back; `release` is for a call that provably did not run and does not itself
+check that. And the key is a hash of the tenant, the tool, the declared
+argument names and their values. A policy that declares other arguments for
+a tool, or none, no longer recognises the old keys. This has a cost. A
+legitimately repeated operation, such as the same amount to the same payee
+next month, needs an argument in its key that tells the two apart: the
+payer's reference, in the payment example. The ledger keeps the record of
+every keyed operation that ran.
+
+**`meet` is a meet, not a combining algorithm**
+(`remora/policy/composition.py`). `meet` takes the caps it is given and
+returns the least executable; among equals, the earliest. It has no
+deny-overrides, permit-overrides or first-applicable setting, and it knows no
+"not applicable" or "indeterminate" answer, as XACML and similar policy
+languages have: a component that gives no cap is not in the meet. Read
+against such a model, two things differ. A rule that would deny, in a
+component that gave no cap, does not bind. Only caps bind. A component that
+cannot evaluate has no answer of its own and must return a cap that says so;
+the flow gate returns ABSTAIN when flow state is unavailable. `meet` of no
+caps raises.
+
+That is `meet`. `RemoraDecisionEngine` uses it between components and not
+inside them, and the difference matters. The cascade is one component, it is
+first-match inside, and it always gives a cap, so the engine never meets
+nothing. The hard-guard floor is a component in every decision the engine
+makes for a caller; a private hook for counterfactual replay leaves it out.
+Conditional gates that fire are met with each other, except that estimator
+gates are dropped when a matrix gate fires. The opt-in `strict_monotone`
+profile orders ABSTAIN below ESCALATE by approvability, where `meet` ties
+them. And `remora/verification/compose.py` lowers an ACCEPT that is not
+proved to an ABSTAIN after its meet, outside it.
+
+**An action authorization is for one exact action, once**
+(`remora/governance/action_authorizations.py`, the rule Agentic-Datacenter
+publishes as ADR 0049). It holds for these arguments in canonical JSON, no
+more and no fewer. It is not a ceiling: an authorization signed for an amount
+does not hold for a smaller amount, which is another action (`other_action`).
+When several are presented, the first that holds, in the order given, is the
+one named in the answer. "Once" is the caller's to keep: the function holds
+no state and reports `used` for an id in the list of used ids it is given. A
+site that wants "up to this amount" needs a cumulative limit
+(`remora/enforcement/cumulative_limits.py`), which is a different mechanism.
+
+**A delegation that asks for another tool or a longer life is refused, not cut down**
+(`remora/capabilities/delegation.py`). A child set that names one tool outside
+its parent's is refused whole with `DelegationDenied`; it is not reduced to
+the tools the parent has. A lifetime of more than 300 seconds
+(`MAX_DELEGATION_TTL_SECONDS`) is refused, not shortened. A chain ends at
+three hops from the resolved set (`MAX_DELEGATION_DEPTH`), also when every
+link was made transitive. Two things are cut down and not refused: a lifetime
+within the cap is shortened to the parent's expiry, and a wider list of
+allowed fields for a tool is intersected with the parent's. General
+delegation models attenuate every part of a request to what the delegator
+holds and leave depth and lifetime to policy. A caller written against such a
+model sees refusals where it expects a narrowed grant.
 
 ### Governance modules (library)
 

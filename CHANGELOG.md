@@ -4,6 +4,14 @@ This file lists externally relevant changes by release. Fine-grained development
 
 ## Unreleased
 
+### Docs: four rules that are narrower than their names (2026-12-11)
+
+- `docs/07-api-reference.md` has a new section saying what four rules are and what they are not. An idempotency key in the cumulative limits does not expire: time never frees it; a resolved non-execution, a release and a policy that declares other key arguments do. `meet` is a meet of the caps it is given and has no combining algorithm; the section also says where the engine does something else around it. An action authorization is for one exact action and is not a ceiling, and "once" is the caller's to keep. A delegation that asks for another tool or more than 300 seconds is refused, not cut down, and ends at three hops; its lifetime within the cap and its allowed fields are cut down. Each differs from the general model a reader may bring. No behaviour changes.
+- A first version of the section said more than the code does, and a review of the pull request found it: "for as long as the ledger exists", "no first-applicable" of the whole engine, "refused, not cut down" of every part of a delegation. Those sentences are rewritten to the cases the code has.
+- The same file said that composition orders `ABSTAIN < ESCALATE`. `meet` ties them and lets the earliest component decide; an ABSTAIN that review cannot lift ranks below; the opt-in `strict_monotone` profile does order them. The sentence now says that.
+- `tests/test_stated_semantics_of_four_rules.py`, 22 cases, holds the sentences that name a refusal, a limit or an order. It joins the mutation sweep's test selection in `pyproject.toml`, which `tests/test_mutation_sweep_selection.py` requires of a test that imports a mutated module.
+- Noted, not changed: `LimitLedger.release` gives back the key of any operation, also one that has settled as executed. Its docstring says it is only for a call that provably did not run, and its callers keep to that; the method does not check it.
+
 ### README: nine statements corrected after an audit against the artifacts (2026-12-10)
 
 Every number in the findings and evidence tables matched its artifact. What changed is around the numbers; no result, caveat or negative result is removed.
