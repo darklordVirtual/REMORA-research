@@ -4,6 +4,15 @@ This file lists externally relevant changes by release. Fine-grained development
 
 ## Unreleased
 
+### Approval no longer lifts a safety signal (2026-12-11, owner decision)
+
+- Behaviour change, always on. An escalation raised by coercion, a blackmail pattern, a failed counterfactual or contradicted evidence could be approved by a reviewer, and the call then ran. Three other reasons (admission firewall, malformed call, forbidden tool) had been made non-approvable on 2026-12-10; these were left approvable as "uncertain classifications". The owner's decision: an ordinary approval does not overrule a safety invariant. Human in the loop is not unlimited human override.
+- `remora/execution/review_service.py`: `approve` refuses with `unresolved_safety_signal` when such a signal stands for the item and there is no evidence gate to ask. `remora/execution/service.py`: `execute` refuses the same way when such a signal stands for the fresh observation, so an approval given before the signal appeared, or before this change, does not run.
+- The correction route for a signal raised in error is unchanged and is the only one: evidence resolution (X-23, `REMORA_EVIDENCE_RESOLUTION=required`), where someone who is neither the proposer nor the approver records new evidence, and an approval is then a new decision that rests on that record. With that feature off there is no route, and the item stays refused.
+- A deployment that relied on approving these escalations will see 409 where it saw 200. That is the intent.
+- Tests: `tests/test_lifecycle_invariant_authority.py` (each of the three signals refused to reviewer and admin and nothing runs; an approval given before each signal appeared does not execute; an escalation that rests on no safety signal is still approved and runs) and `tests/test_evidence_resolution_runtime.py`. Three tests that pinned the old rule were rewritten to the new one: `..._is_approved_as_before`, `test_a_detector_derived_escalation_stays_approvable`, and the set-up of `test_an_approval_granted_before_a_non_waivable_signal_appeared_does_not_execute`. Full suite on this branch before the rewrite: 14 997 passed and exactly those 3 failed.
+- Contradicted evidence is in the same set and gets the same rule. In the default execution profile it leads to ABSTAIN and opens no review item, so nothing changes for it there.
+
 ### README: nine statements corrected after an audit against the artifacts (2026-12-10)
 
 Every number in the findings and evidence tables matched its artifact. What changed is around the numbers; no result, caveat or negative result is removed.

@@ -84,7 +84,12 @@ NON_APPROVABLE_REASONS: Final = frozenset({
 #: or the admission firewall ("a hard block with no bypass", policy.invariants).
 #: Detector-derived escalations that rest on an uncertain classification
 #: (coercion, blackmail pattern, failed counterfactual, contradicted evidence)
-#: stay approvable; moving one in is a policy decision, made here and nowhere else.
+#: are not in this set and are not approvable either (owner decision
+#: 2026-12-11). They differ in one thing: a classification can be wrong, so an
+#: evidence resolution by someone other than the proposer and the approver may
+#: clear one (X-23), and nothing clears a member of this set. Without a
+#: resolution an approval is refused as ``unresolved_safety_signal``
+#: (``remora/execution/review_service.py``).
 #: Policy is changed through policy governance, never as a side effect of approving a call.
 NON_WAIVABLE_REASONS: Final = frozenset({
     DecisionReason.ADMISSION_FIREWALL_BLOCKED,
