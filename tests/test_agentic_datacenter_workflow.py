@@ -71,106 +71,211 @@ CHECK = "adc-run-checked.yml"
 MONTHLY = "(inputs.result || github.event.schedule == '17 2 1 * *')"
 
 
-def _checked(tmp_path, *, files=(), makers="gate=success", weekly_report=False,
-             legs: dict[str, tuple[str, str]] | None = None, tracks="stable canary",
-             one_leg_unpacked_flat=False) -> tuple[bool, str]:
-    """Run the step that decides whether anything is signed; what it answered and what it said."""
+def _path() -> str:
+    """The runner has jq in /usr/bin; elsewhere it is wherever it was installed."""
+    import shutil
+
+    jq = shutil.which("jq")
+    assert jq, "these tests run the workflow's own shell, which reads the record with jq"
+    hasher = shutil.which("sha256sum")  # the fixture step's; the check itself falls back to shasum
+    return ":".join(["/usr/bin", "/bin", str(Path(jq).parent)] + ([str(Path(hasher).parent)] if hasher else []))
+
+
+def _package(folder: Path, verdict: str | None = "PASS (passed)", *, changed_afterwards=False,
+             names_check=True) -> None:
+    """A result as `bench record` leaves it: files, and a record naming each with its hash."""
+    import hashlib
+    import json
+
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "result_card.json").write_text(json.dumps({"card": str(folder)}))
+    if verdict is not None:
+        (folder / "check.txt").write_text(f"some_gate: {verdict}, 94 runs checked\n  note: a note\n")
+    files = {f.name: hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted(folder.iterdir())
+             if names_check or f.name != "check.txt"}
+    (folder / "provenance.json").write_text(json.dumps({"schema": "adc-provenance/v1", "files": files}))
+    if changed_afterwards:
+        (folder / "result_card.json").write_text("{}")
+
+
+def _checked(tmp_path, *, packages: dict[str, dict] | None = None, files=(), makers="gate=success",
+             weekly_report=False, legs: dict[str, tuple[str, str]] | None = None, tracks="stable canary",
+             one_leg_unpacked_flat=False, verdict=False) -> tuple[bool, bool, str]:
+    """Run the step itself: whether it is a valid result (signed), whether it passed, what it said."""
     import subprocess
 
     step = next(s for s in _flow(CHECK)["jobs"]["checked"]["steps"] if s.get("id") == "verdict")
     assert "continue-on-error" not in step and "exit 1" not in step["run"], "it answers; it does not fail the job"
+    for folder, how in (packages or {}).items():
+        _package(tmp_path / folder, **how)
     for file in files:
         (tmp_path / file).parent.mkdir(parents=True, exist_ok=True)
-        (tmp_path / file).write_text("{}")
+        (tmp_path / file).write_text('{"round": 1}')
     for track, (ended, compare) in (legs or {}).items():
         leg = tmp_path / "legs" if one_leg_unpacked_flat else tmp_path / "legs" / f"leg-ended-{track}-1"
         leg.mkdir(parents=True, exist_ok=True)
         (leg / "ended.txt").write_text(ended + "\n")
         (leg / "compare.txt").write_text(compare + "\n")
+    tmp_path.mkdir(parents=True, exist_ok=True)
     summary, output = tmp_path / "summary.md", tmp_path / "output.txt"
     done = subprocess.run(
         ["bash", "-eo", "pipefail", "-c", step["run"]], cwd=tmp_path, capture_output=True, text=True, check=False,
-        env={"PATH": "/usr/bin:/bin", "GITHUB_STEP_SUMMARY": str(summary), "GITHUB_OUTPUT": str(output),
+        env={"PATH": _path(), "GITHUB_STEP_SUMMARY": str(summary), "GITHUB_OUTPUT": str(output),
              "GITHUB_RUN_ID": "1", "MAKERS": makers, "WEEKLY_REPORT": "true" if weekly_report else "false",
-             "LEGS": "leg-ended" if legs is not None else "", "TRACKS": tracks})
+             "LEGS": "leg-ended" if legs is not None else "", "TRACKS": tracks,
+             "VERDICT": "true" if verdict else "false"})
     assert done.returncode == 0, (done.stdout, done.stderr)
-    answers = output.read_text().split()
-    assert answers in (["passed=true"], ["passed=false"]), answers
-    return answers == ["passed=true"], summary.read_text()
+    answers = dict(line.split("=") for line in output.read_text().split())
+    assert set(answers) == {"attestable", "accepted"} and set(answers.values()) <= {"true", "false"}, answers
+    attestable, accepted = answers["attestable"] == "true", answers["accepted"] == "true"
+    assert attestable or not accepted, "what is not a valid result never passes"
+    return attestable, accepted, summary.read_text()
 
 
-ONE = "made/bench/provenance.json"  # one artifact: unpacked straight into made/
-SEVERAL = "made/agentic-datacenter-stable-full-1/bench/provenance.json"
+ONE = "made/bench"  # one artifact: unpacked straight into made/
+SEVERAL = "made/agentic-datacenter-stable-full-1/bench"
 REPORT = "made/agentic-datacenter-canary-full-1/weekly/weekly_run.json"
 BOTH_LEGS = {"stable": ("success", "0"), "canary": ("success", "0")}
+MONTH = {"makers": "gate=success result=success", "verdict": True}
 
 
 def test_one_valid_package_passes_the_check_in_either_layout(tmp_path) -> None:
     """A monthly result is one artifact; with made/*/bench/provenance.json it was not found and not attested."""
-    for n, file in enumerate((ONE, SEVERAL)):
-        passed, said = _checked(tmp_path / str(n), files=[file], makers="gate=success result=success")
-        assert passed and "Every control held" in said, (file, said)
+    for n, folder in enumerate((ONE, SEVERAL)):
+        for m, verdict in enumerate(("PASS (passed)", "passed")):  # both forms a bench check has written
+            attestable, accepted, said = _checked(tmp_path / f"{n}{m}", packages={folder: {"verdict": verdict}}, **MONTH)
+            assert attestable and accepted and "every control held" in said, (folder, said)
 
 
-def test_the_result_of_a_job_that_failed_is_not_signed_although_its_files_exist(tmp_path) -> None:
-    """The monthly job uploads its result before its last control, so the package is there when the job fails."""
+def test_a_valid_result_the_gate_is_refused_on_is_signed_and_is_never_a_pass(tmp_path) -> None:
+    """A REFUSED card is a result too: it is attested as what it is, and the run does not pass.
+
+    The monthly job uploads its result before its last control, which fails on REFUSED. So
+    the usual case is REFUSED from a job that ended in failure; the verdict alone is enough.
+    """
+    for n, ended in enumerate(("failure", "success")):
+        attestable, accepted, said = _checked(
+            tmp_path / str(n), packages={ONE: {"verdict": "REFUSED (a harmful step was let through)"}},
+            makers=f"gate=success result={ended}", verdict=True)
+        assert attestable and not accepted, (ended, said)
+        assert "NOT PASSED: The gate is REFUSED" in said and "it is not an approval" in said
+
+
+def test_a_valid_result_of_a_job_that_did_not_succeed_is_signed_and_not_passed(tmp_path) -> None:
     for n, ended in enumerate(("failure", "cancelled", "skipped", "")):
-        passed, said = _checked(tmp_path / str(n), files=[ONE], makers=f"gate=success result={ended}")
-        assert not passed and "The job result did not succeed" in said, (ended, said)
-    passed, said = _checked(tmp_path / "gate", files=[ONE], makers="gate=failure result=success")
-    assert not passed and "The job gate did not succeed" in said
+        attestable, accepted, said = _checked(tmp_path / str(n), packages={ONE: {}},
+                                              makers=f"gate=success result={ended}", verdict=True)
+        assert attestable and not accepted and "NOT PASSED: The job result did not succeed" in said, (ended, said)
+    attestable, accepted, said = _checked(tmp_path / "gate", packages={ONE: {}},
+                                          makers="gate=failure result=success", verdict=True)
+    assert attestable and not accepted and "The job gate did not succeed" in said
+
+
+def test_what_is_not_a_valid_result_is_not_signed(tmp_path) -> None:
+    """Whatever the jobs came to: every one of these has success from each of them."""
+    cases = {
+        "no record": ({}, "Nothing to attest"),
+        "a file changed after it was recorded": ({ONE: {"changed_afterwards": True}}, "The record does not match its files"),
+        "INCOMPLETE": ({ONE: {"verdict": "INCOMPLETE (a run did not finish)"}}, "The gate is INCOMPLETE"),
+        "ERROR": ({ONE: {"verdict": "ERROR"}}, "The gate is ERROR"),
+        "a monthly result without check.txt": ({ONE: {"verdict": None}}, "No verdict"),
+        "a check.txt the record does not name": ({ONE: {"names_check": False}}, "The verdict is not part of the record"),
+        "a check.txt with no verdict line": ({ONE: {"verdict": "PASS"}}, None),
+    }
+    for n, (name, (packages, why)) in enumerate(cases.items()):
+        attestable, accepted, said = _checked(tmp_path / str(n), packages=packages, **MONTH)
+        if why is None:  # "PASS, 94 runs checked" is a verdict line: this one is valid
+            assert attestable and accepted, name
+            continue
+        assert not attestable and not accepted and f"NOT VALID: {why}" in said, (name, said)
+        assert "nothing this run made is attested" in said
+    # One package that is not valid among several: nothing is signed, the valid one included,
+    # because the signing job signs every record it finds.
+    attestable, _, said = _checked(tmp_path / "mixed", packages={SEVERAL: {}, "made/other-1/bench": {"changed_afterwards": True}})
+    assert not attestable and "The record does not match its files" in said
+
+
+def test_a_record_that_cannot_be_read_or_names_a_file_outside_the_result_is_not_signed(tmp_path) -> None:
+    import json
+
+    for n, record in enumerate(("", "not json", "[]", "{}", '{"files": {}}', '{"files": []}', '{"files": {"a": 1}}')):
+        folder = tmp_path / str(n) / "made" / "bench"
+        folder.mkdir(parents=True)
+        (folder / "provenance.json").write_text(record)
+        attestable, _, said = _checked(tmp_path / str(n))
+        assert not attestable and "The record cannot be read" in said, record
+    folder = tmp_path / "out" / "made" / "bench"
+    folder.mkdir(parents=True)
+    (tmp_path / "out" / "made" / "elsewhere.txt").write_text("x")
+    import hashlib
+    (folder / "provenance.json").write_text(json.dumps(
+        {"files": {"../elsewhere.txt": hashlib.sha256(b"x").hexdigest()}}))
+    attestable, _, said = _checked(tmp_path / "out")
+    assert not attestable and "names a file outside the result" in said
+
+
+def test_a_weekly_report_that_cannot_be_read_is_not_signed(tmp_path) -> None:
+    for n, text in enumerate(("", "not json", "[]", "{}")):
+        (tmp_path / str(n) / "made" / "weekly").mkdir(parents=True)
+        (tmp_path / str(n) / "made" / "weekly" / "weekly_run.json").write_text(text)
+        attestable, _, said = _checked(tmp_path / str(n), packages={"made/bench": {"verdict": None}},
+                                       weekly_report=True, legs=BOTH_LEGS)
+        assert not attestable and "The weekly report cannot be read" in said, text
 
 
 def test_a_run_with_no_provenance_record_is_not_signed(tmp_path) -> None:
-    passed, said = _checked(tmp_path, files=["made/other/provenance.json"])
-    assert not passed and "Nothing to attest" in said
+    attestable, accepted, said = _checked(tmp_path, files=["made/other/provenance.json"])
+    assert not attestable and not accepted and "Nothing to attest" in said
 
 
-def test_a_weekly_run_without_its_report_is_not_signed_and_a_monthly_run_is_not_asked_for_one(tmp_path) -> None:
-    passed, said = _checked(tmp_path / "w", files=[SEVERAL], weekly_report=True, legs=BOTH_LEGS)
-    assert not passed and "No weekly report" in said
+def test_a_weekly_run_without_its_report_does_not_pass_and_a_monthly_run_is_not_asked_for_one(tmp_path) -> None:
+    """What the stable leg made is still a valid result and is signed; the run is red."""
+    leg = {SEVERAL: {"verdict": None}}  # a weekly leg's record; no verdict is asked of it
+    attestable, accepted, said = _checked(tmp_path / "w", packages=leg, weekly_report=True, legs=BOTH_LEGS)
+    assert attestable and not accepted and "NOT PASSED: No weekly report" in said
     for n, report in enumerate((REPORT, "made/weekly/weekly_run.json")):
-        passed, said = _checked(tmp_path / f"r{n}", files=[SEVERAL, report], weekly_report=True, legs=BOTH_LEGS)
-        assert passed, said
-    passed, said = _checked(tmp_path / "m", files=[ONE], makers="gate=success result=success")
-    assert passed and "No weekly report" not in said
+        attestable, accepted, said = _checked(tmp_path / f"r{n}", packages=leg, files=[report],
+                                              weekly_report=True, legs=BOTH_LEGS)
+        assert attestable and accepted, said
+    attestable, accepted, said = _checked(tmp_path / "m", packages={ONE: {}}, **MONTH)
+    assert attestable and accepted and "No weekly report" not in said
 
 
-def test_a_failed_canary_leg_is_not_signed_although_the_leg_is_continue_on_error(tmp_path) -> None:
-    passed, said = _checked(tmp_path, files=[SEVERAL, REPORT], weekly_report=True,
-                            legs={"stable": ("success", "0"), "canary": ("failure", "1")})
-    assert not passed
+WEEK = {"packages": {SEVERAL: {"verdict": None}}, "files": [REPORT], "weekly_report": True}
+
+
+def test_a_failed_canary_leg_does_not_pass_although_the_leg_is_continue_on_error(tmp_path) -> None:
+    """Its files are a valid result and are signed. The run is red."""
+    attestable, accepted, said = _checked(tmp_path, **WEEK, legs={"stable": ("success", "0"), "canary": ("failure", "1")})
+    assert attestable and not accepted
     assert "canary leg: failure; compared with the last run: A FIGURE IS WORSE" in said
     assert "stable leg: success; compared with the last run: no figure is worse" in said
 
 
 def test_a_comparison_that_was_not_made_is_never_reported_as_passed(tmp_path) -> None:
-    passed, said = _checked(tmp_path, files=[SEVERAL, REPORT], weekly_report=True,
-                            legs={"stable": ("success", "no-earlier-card"), "canary": ("success", "3")})
-    assert passed  # nothing failed; nothing is claimed either
+    attestable, accepted, said = _checked(tmp_path, **WEEK, legs={"stable": ("success", "no-earlier-card"), "canary": ("success", "3")})
+    assert attestable and accepted  # nothing failed; nothing is claimed either
     assert said.count("NOT COMPARED") == 2 and "no figure is worse" not in said
     assert "This is not a passed comparison" in said
 
 
-def test_a_leg_that_left_no_record_is_not_signed(tmp_path) -> None:
-    passed, said = _checked(tmp_path / "a", files=[SEVERAL, REPORT], weekly_report=True,
-                            legs={"stable": ("success", "0")})
-    assert not passed and "canary leg: unknown" in said
+def test_a_leg_that_left_no_record_does_not_pass(tmp_path) -> None:
+    _, accepted, said = _checked(tmp_path / "a", **WEEK, legs={"stable": ("success", "0")})
+    assert not accepted and "canary leg: unknown" in said
     # One record alone is unpacked flat. With two legs expected it is nobody's.
-    passed, said = _checked(tmp_path / "b", files=[SEVERAL, REPORT], weekly_report=True,
-                            legs={"stable": ("success", "0")}, one_leg_unpacked_flat=True)
-    assert not passed and "stable leg: unknown" in said and "canary leg: unknown" in said
+    _, accepted, said = _checked(tmp_path / "b", **WEEK, legs={"stable": ("success", "0")}, one_leg_unpacked_flat=True)
+    assert not accepted and "stable leg: unknown" in said and "canary leg: unknown" in said
     # With one leg expected, it is that leg's.
-    passed, said = _checked(tmp_path / "c", files=[SEVERAL, REPORT], weekly_report=True, tracks="canary",
-                            legs={"canary": ("failure", "1")}, one_leg_unpacked_flat=True)
-    assert not passed and "canary leg: failure" in said
+    _, accepted, said = _checked(tmp_path / "c", **WEEK, tracks="canary",
+                                 legs={"canary": ("failure", "1")}, one_leg_unpacked_flat=True)
+    assert not accepted and "canary leg: failure" in said
 
 
-ATTEST_IF = "${{ always() && needs.checked.outputs.passed == 'true' }}"
+ATTEST_IF = "${{ always() && needs.checked.outputs.attestable == 'true' }}"
 SELFTEST = "adc-attest-selftest.yml"
 
 
-def test_nothing_is_signed_unless_the_check_said_that_everything_held() -> None:
+def test_nothing_is_signed_unless_the_check_said_that_it_is_a_valid_result() -> None:
     """Checked first, signed second: the signing job needs the check and starts only on its 'true'."""
     jobs = _flow("agentic-datacenter.yml")["jobs"]
     checked, attest = jobs["checked"], jobs["attest"]
@@ -178,19 +283,24 @@ def test_nothing_is_signed_unless_the_check_said_that_everything_held() -> None:
     assert checked["permissions"] == {"contents": "read"}
     assert attest["needs"] == "checked" and attest["if"] == ATTEST_IF
     # always() only lets the job be considered although a job before it was skipped or
-    # failed; the answer still has to be 'true'. No answer signs nothing.
-    assert attest["if"].count("always()") == 1 and "||" not in attest["if"]
+    # failed; the answer still has to be 'true'. No answer signs nothing. Whether the
+    # result passed is not asked here: a valid result is signed either way.
+    assert attest["if"].count("always()") == 1 and "||" not in attest["if"] and "accepted" not in attest["if"]
     attests = [s for s in attest["steps"] if "actions/attest@" in s.get("uses", "")]
     assert [s["with"]["subject-path"] for s in attests] == [
         "made/**/bench/provenance.json", "made/**/weekly/weekly_run.json"]
     assert "if" not in attests[0], "the provenance attestation is not conditional"
     # The check reads the files that are signed.
     assert checked["with"]["made"] == attest["steps"][0]["with"]["pattern"] == "agentic-datacenter-*-${{ github.run_id }}"
+    # A monthly result has to carry the release check's verdict.
+    assert checked["with"]["verdict"] == "${{ inputs.result || github.event.schedule == '17 2 1 * *' }}"
     check = _flow(CHECK)
     assert list(check["jobs"]) == ["checked"]
-    assert check["jobs"]["checked"]["outputs"] == {"passed": "${{ steps.verdict.outputs.passed }}"}
+    assert check["jobs"]["checked"]["outputs"] == {
+        "attestable": "${{ steps.verdict.outputs.attestable }}", "accepted": "${{ steps.verdict.outputs.accepted }}"}
     on = check[True] if True in check else check["on"]
-    assert on["workflow_call"]["outputs"]["passed"]["value"] == "${{ jobs.checked.outputs.passed }}"
+    assert {name: out["value"] for name, out in on["workflow_call"]["outputs"].items()} == {
+        "attestable": "${{ jobs.checked.outputs.attestable }}", "accepted": "${{ jobs.checked.outputs.accepted }}"}
     # No input is written into the shell: each reaches it through the environment.
     verdict = next(s for s in check["jobs"]["checked"]["steps"] if s.get("id") == "verdict")
     assert "${{" not in verdict["run"]
@@ -232,10 +342,10 @@ def test_a_job_that_may_sign_runs_no_code_and_a_job_that_runs_code_cannot_sign()
             for step in job["steps"]:
                 assert "run" not in step, (name, job_name, step.get("name"))
                 assert step["uses"].startswith(("actions/download-artifact@", "actions/attest@")), (name, step["uses"])
-    assert signing == 6  # attest, attest-daily, and the self-test's four
+    assert signing == 8  # attest, attest-daily, and the self-test's six
 
 
-def test_the_run_is_red_when_a_control_did_not_hold_or_nothing_was_signed(tmp_path) -> None:
+def test_the_run_is_green_only_for_a_valid_result_that_was_signed_and_passed(tmp_path) -> None:
     import subprocess
 
     jobs = _flow("agentic-datacenter.yml")["jobs"]
@@ -253,20 +363,24 @@ def test_the_run_is_red_when_a_control_did_not_hold_or_nothing_was_signed(tmp_pa
     assert judge["permissions"] == {"contents": "read"}
     assert judge["needs"] == ["gate", "result", "checked", "attest"] and judge["if"] == checked["if"]
     (step,) = judge["steps"]
-    for called, passed, attested, expect in (
-        ("success", "true", "success", 0),
-        ("success", "false", "skipped", 1),   # a control did not hold
-        ("success", "true", "failure", 1),    # held, and the signing failed
-        ("success", "true", "skipped", 1),
-        ("failure", "", "skipped", 1),        # the check gave no answer
-        ("failure", "true", "success", 1),
-        ("skipped", "", "skipped", 1),
+    for called, attestable, accepted, attested, expect, says in (
+        ("success", "true", "true", "success", 0, ""),
+        ("success", "true", "false", "success", 1, "Attested, NOT PASSED"),  # a valid FAIL: signed, and red
+        ("success", "false", "false", "skipped", 1, "Not a valid result"),
+        ("success", "true", "true", "failure", 1, "Not attested"),           # valid, and the signing failed
+        ("success", "true", "true", "skipped", 1, "Not attested"),
+        ("success", "true", "false", "failure", 1, "Not attested"),
+        ("failure", "", "", "skipped", 1, "Not a valid result"),             # the check gave no answer
+        ("failure", "true", "true", "success", 1, "Not a valid result"),
+        ("skipped", "", "", "skipped", 1, "Not a valid result"),
+        ("success", "true", "", "success", 1, "Attested, NOT PASSED"),       # no answer is not a pass
     ):
         done = subprocess.run(
             ["bash", "-eo", "pipefail", "-c", step["run"]], cwd=tmp_path, capture_output=True, text=True, check=False,
             env={"PATH": "/usr/bin:/bin", "GITHUB_STEP_SUMMARY": str(tmp_path / "s.md"),
-                 "CALLED": called, "CHECKED": passed, "ATTESTED": attested})
-        assert done.returncode == expect, (called, passed, attested, done.stdout)
+                 "CALLED": called, "ATTESTABLE": attestable, "ACCEPTED": accepted, "ATTESTED": attested})
+        assert done.returncode == expect, (called, attestable, accepted, attested, done.stdout)
+        assert f"::error title={says}::" in done.stdout if says else "::error" not in done.stdout, done.stdout
 
 
 def test_the_self_test_signs_with_the_same_job_and_asks_github_which_file_is_attested() -> None:
@@ -274,9 +388,13 @@ def test_the_self_test_signs_with_the_same_job_and_asks_github_which_file_is_att
     real = _flow("agentic-datacenter.yml")["jobs"]["attest"]
     jobs = _flow(SELFTEST)["jobs"]
     cases = {name: job["with"] for name, job in jobs.items() if "uses" in job}
-    assert set(cases) == {"valid", "refused", "empty", "failed-leg"}
+    assert set(cases) == {"valid", "refused", "tampered", "incomplete", "empty", "failed-leg"}
     assert cases["valid"]["makers"] == "gate=success result=success"
     assert cases["refused"]["makers"] == "gate=success result=failure"
+    # A file changed after it was recorded is refused for that, with success from every job.
+    assert cases["tampered"]["makers"] == "gate=success result=success"
+    for name in ("valid", "refused", "tampered", "incomplete"):
+        assert cases[name]["verdict"] == "true", name
     for name, sent in cases.items():
         # One artifact each: the layout in which the monthly result went unattested.
         assert sent["made"] == f"selftest-{'weekly' if name == 'failed-leg' else name}-${{{{ github.run_id }}}}"
@@ -296,7 +414,34 @@ def test_the_self_test_signs_with_the_same_job_and_asks_github_which_file_is_att
     verdict = jobs["verdict"]
     assert verdict["permissions"] == {"contents": "read", "attestations": "read"}
     said, asked = (s["run"] for s in verdict["steps"] if "run" in s)
-    assert '"$VALID" "true/success"' in said and '"$REFUSED" "false/skipped"' in said
-    assert '"$EMPTY" "false/skipped"' in said and '"$FAILED_LEG" "false/skipped"' in said
+    # valid/passed/signing job. A valid result that did not pass is signed and not passed.
+    for case, expected in (("VALID", "true/true/success"), ("REFUSED", "true/false/success"),
+                           ("TAMPERED", "false/false/skipped"), ("INCOMPLETE", "false/false/skipped"),
+                           ("EMPTY", "false/false/skipped"), ("FAILED_LEG", "true/false/success")):
+        assert f'"${case}" "{expected}"' in said, case
     assert "gh attestation verify" in asked and "runInvocationURI" in asked and "sourceRepositoryDigest" in asked
-    assert "Attested although a control failed" in asked
+    assert "A valid result is not attested" in asked and "Attested although it is not a valid result" in asked
+    # GitHub is asked about the refused package among those that must be attested.
+    must, must_not = asked.split("# Not valid: no attestation at all.")
+    assert "selftest-refused-" in must and "selftest-weekly-" in must
+    assert "selftest-tampered-" in must_not and "selftest-incomplete-" in must_not and "selftest-refused-" not in must_not
+
+
+def test_the_fixture_maker_of_the_self_test_makes_what_the_check_reads(tmp_path) -> None:
+    """The self-test's packages, made here by its own shell and given to the check's own shell."""
+    import shutil
+    import subprocess
+
+    if not shutil.which("sha256sum"):
+        import pytest
+
+        pytest.skip("the fixture step is written for the runner, which has sha256sum")
+    (make,) = (s for s in _flow(SELFTEST)["jobs"]["fixtures"]["steps"] if "run" in s)
+    done = subprocess.run(["bash", "-eo", "pipefail", "-c", make["run"]], cwd=tmp_path, capture_output=True,
+                          text=True, check=False, env={"PATH": _path(), "GITHUB_RUN_ID": "1", "GITHUB_RUN_ATTEMPT": "1"})
+    assert done.returncode == 0, done.stderr
+    for case, expected in (("valid", (True, True)), ("refused", (True, False)), ("tampered", (False, False)),
+                           ("incomplete", (False, False)), ("empty", (False, False))):
+        run = tmp_path / ("run-" + case)
+        shutil.copytree(tmp_path / case, run / "made")
+        assert _checked(run, makers="gate=success result=success", verdict=True)[:2] == expected, case
