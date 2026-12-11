@@ -1,0 +1,235 @@
+# The check an Agentic-Datacenter run goes through before anything it made is signed.
+#
+# It answers two questions and keeps them apart:
+#
+#   attestable  Is what the run made a valid result: a provenance record that matches the
+#               files it names, a release check's verdict that is a result to publish
+#               (PASS or REFUSED), a weekly report that can be read?
+#   accepted    Did it also pass: every job and leg succeeded, the weekly report is there,
+#               the gate is not REFUSED?
+#
+# A valid result is signed whether it passed or not. The attestation says which commit and
+# which run made these bytes. It is not an approval: a REFUSED card is signed as the
+# REFUSED card it is, the run that made it ends red, and Agentic-Datacenter works out the
+# status from the card itself (its tools/check_results.py), never from the signature.
+# What is not a valid result is not signed at all.
+#
+# It runs our own shell and cannot sign. It never fails because a control did not hold:
+# the workflow that calls it starts its signing job only on attestable "true", and fails
+# the run unless accepted is "true" (jobs "attest" and "judge" of agentic-datacenter.yml).
+#
+# The signing itself is NOT in this file, and must not be moved here. Agentic-Datacenter
+# counts a weekly report only when the certificate names agentic-datacenter.yml on the
+# registered branch as the signer (tools/weekly_seals.py, buildSignerURI). A job in a
+# called workflow signs as the called workflow, so an attestation made from here would
+# never be counted.
+#
+# adc-attest-selftest.yml calls this file in Actions on files made for the purpose: what
+# passed, what is valid and did not pass, and what is not valid.
+name: adc run checked
+
+on:
+  workflow_call:
+    inputs:
+      made:
+        description: "Name pattern of the artifacts this run made"
+        type: string
+        required: true
+      makers:
+        description: "How the jobs that made them ended: name=result, separated by spaces"
+        type: string
+        required: true
+      weekly_report:
+        description: "This run has to have made weekly/weekly_run.json"
+        type: boolean
+        default: false
+      legs:
+        description: "Name prefix of the artifacts in which each leg recorded how it ended; empty when there are none"
+        type: string
+        default: ""
+      tracks:
+        description: "The legs that must have succeeded, separated by spaces"
+        type: string
+        default: ""
+      verdict:
+        description: "Each record has to have the release check's verdict (check.txt) beside it: a monthly result"
+        type: boolean
+        default: false
+    outputs:
+      attestable:
+        description: "true when what the run made is a valid result, passed or not; anything else signs nothing"
+        value: ${{ jobs.checked.outputs.attestable }}
+      accepted:
+        description: "true when it is valid and every control of the run held; a signature never says this"
+        value: ${{ jobs.checked.outputs.accepted }}
+
+permissions: {}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  checked:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      attestable: ${{ steps.verdict.outputs.attestable }}
+      accepted: ${{ steps.verdict.outputs.accepted }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: ${{ inputs.made }}
+          path: made
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: ${{ inputs.legs != '' }}
+        with:
+          pattern: ${{ inputs.legs }}-*-${{ github.run_id }}
+          path: legs
+      # download-artifact puts each artifact in a folder of its own when several match the
+      # pattern, and straight into made/ when only one does. A monthly result run has one.
+      # find -path '*/bench/provenance.json' matches both layouts.
+      - name: Is it a valid result, and did it pass
+        id: verdict
+        env:
+          MAKERS: ${{ inputs.makers }}
+          WEEKLY_REPORT: ${{ inputs.weekly_report }}
+          LEGS: ${{ inputs.legs }}
+          TRACKS: ${{ inputs.tracks }}
+          VERDICT: ${{ inputs.verdict }}
+        run: |
+          valid=1; accepted=1
+          not_valid() { echo "::error title=Not a valid result: $1::$2"; echo "- NOT VALID: $1: $2" >> "$GITHUB_STEP_SUMMARY"; valid=0; accepted=0; }
+          not_passed() { echo "::error title=Not passed: $1::$2"; echo "- NOT PASSED: $1: $2" >> "$GITHUB_STEP_SUMMARY"; accepted=0; }
+          digest() { if command -v sha256sum >/dev/null; then sha256sum "$1"; else shasum -a 256 "$1"; fi 2>/dev/null | cut -d' ' -f1; }
+
+          # 1. Is what the run made a valid result? Only this decides whether it is signed.
+          #
+          # Without a provenance record there is nothing Agentic-Datacenter can take.
+          records=$(find made -path '*/bench/provenance.json' 2>/dev/null | sort || true)
+          if [ -z "$records" ]; then
+            not_valid "Nothing to attest" "no bench/provenance.json under made/"
+          fi
+          while IFS= read -r record; do
+            [ -n "$record" ] || continue
+            folder=$(dirname "$record")
+            echo "$record"
+            # The record names every file of the result with its hash (bench record). A
+            # file that is missing or has other bytes is not the result that was recorded.
+            # -s: an empty file is no record, and jq -e alone answers nothing about one.
+            if ! jq -es 'length == 1 and (.[0] | type == "object" and (.files | type) == "object" and (.files | length) > 0 and all(.files[]; type == "string"))' "$record" >/dev/null 2>&1; then
+              not_valid "The record cannot be read" "$record names no files with their hashes"
+              continue
+            fi
+            while IFS=$'\t' read -r name want; do
+              case "$name" in
+                /*|*..*) not_valid "The record names a file outside the result" "$record: $name"; continue ;;
+              esac
+              # A file that is not there has no digest; that is an answer, not a crash.
+              have=$(digest "$folder/$name" || true)
+              if [ "$have" != "$want" ]; then
+                not_valid "The record does not match its files" "$folder/$name is ${have:-missing}; the record says $want"
+              fi
+            done < <(jq -r '.files | to_entries[] | [.key, .value] | @tsv' "$record")
+            # A monthly result is held to what Agentic-Datacenter's verifier holds it to
+            # (verify_record, tools/check_results.py): the record names the card and the
+            # commit, no file is there that the record does not name, and the release
+            # check's verdict is beside the card, is part of the record, and is a result to
+            # publish. PASS and REFUSED are; INCOMPLETE and ERROR are not.
+            #
+            # A weekly leg's record is not held to the verdict: the Agentic seal is judged
+            # from weekly/weekly_run.json alone, and a leg whose check came to INCOMPLETE
+            # must not keep the week's report from being signed. There a verdict that is
+            # not PASS is a leg that did not pass.
+            verdicts=""
+            if [ -f "$folder/check.txt" ]; then
+              verdicts=$(sed -nE 's/^[^[:space:]]+: (passed|[A-Z_]+)( \([^)]*\))?, [0-9]+ runs checked.*$/\1/p' "$folder/check.txt")
+            fi
+            if [ "$VERDICT" = "true" ]; then
+              if ! jq -e '(.files | has("result_card.json")) and ((.code_commit // "") | tostring | length > 0)' "$record" >/dev/null 2>&1; then
+                not_valid "The record names no card or no commit" "$record"
+              fi
+              while IFS= read -r present; do
+                if ! jq -e --arg name "${present#"$folder/"}" '.files | has($name)' "$record" >/dev/null 2>&1; then
+                  not_valid "A file is not in the record" "$present"
+                fi
+              done < <(find "$folder" -type f ! -path "$record" | sort)
+              if [ ! -f "$folder/check.txt" ]; then
+                not_valid "No verdict" "$folder has no check.txt: without the release check's verdict the result is not taken"
+              elif [ -z "$verdicts" ]; then
+                not_valid "No verdict" "$folder/check.txt holds no verdict line"
+              fi
+            fi
+            for verdict in $verdicts; do
+              case "$verdict" in
+                PASS|passed) ;;
+                REFUSED) not_passed "The gate is REFUSED" "$folder is a valid result and is attested as the REFUSED result it is; it is not a pass" ;;
+                *) if [ "$VERDICT" = "true" ]; then
+                     not_valid "The gate is $verdict" "$folder: not a result to publish"
+                   else
+                     not_passed "The gate is $verdict" "$folder: the leg's release check did not come to PASS"
+                   fi ;;
+              esac
+            done
+          done <<< "$records"
+          while IFS= read -r report; do
+            [ -n "$report" ] || continue
+            if ! jq -es 'length == 1 and (.[0] | type == "object" and length > 0)' "$report" >/dev/null 2>&1; then
+              not_valid "The weekly report cannot be read" "$report"
+            fi
+          done < <(find made -path '*/weekly/weekly_run.json' 2>/dev/null | sort)
+
+          # 2. Did it pass? This decides whether the run ends green, and nothing else: a
+          # valid result that did not pass is signed all the same.
+          #
+          # A job that made the files and did not succeed. The monthly job uploads its
+          # result before its last control, so the files exist when it fails.
+          for one in $MAKERS; do
+            name=${one%%=*}; ended=${one#*=}
+            if [ "$ended" != "success" ]; then
+              not_passed "The job $name did not succeed" "it ended $ended"
+            fi
+          done
+          # The Agentic seal is judged from weekly/weekly_run.json of the week's first run.
+          # The canary leg, which makes it, is continue-on-error: when it failed, the run
+          # went on with nothing for Agentic-Datacenter to count (2026-W50: GREY, 0 of 0).
+          if [ "$WEEKLY_REPORT" = "true" ] && [ -z "$(find made -path '*/weekly/weekly_run.json' -print -quit 2>/dev/null)" ]; then
+            not_passed "No weekly report" "this run made no weekly/weekly_run.json (the canary leg failed or was skipped), so it cannot count for the Agentic seal"
+          fi
+          # A leg that failed is a failed run, continue-on-error or not. A comparison that
+          # was not made is reported as not made: never as one that found nothing worse.
+          if [ -n "$LEGS" ]; then
+            expected=$(echo $TRACKS | wc -w)
+            for track in $TRACKS; do
+              dir="legs/$LEGS-$track-$GITHUB_RUN_ID"
+              # One record downloaded is unpacked straight into legs/. It is that leg's
+              # only when one leg was expected; with more, a missing folder stays missing.
+              if [ ! -d "$dir" ] && [ "$expected" -eq 1 ]; then dir=legs; fi
+              ended=$(cat "$dir/ended.txt" 2>/dev/null || echo unknown)
+              compare=$(cat "$dir/compare.txt" 2>/dev/null || echo not-reached)
+              case "$compare" in
+                0) said="compared with the last run: no figure is worse" ;;
+                1) said="compared with the last run: A FIGURE IS WORSE" ;;
+                2) said="NOT COMPARED: a card could not be read" ;;
+                3) said="NOT COMPARED: the cards are from different benchmark versions. This is not a passed comparison" ;;
+                no-earlier-card) said="NOT COMPARED: no earlier card of this track" ;;
+                *) said="NOT COMPARED: the leg did not reach the comparison" ;;
+              esac
+              echo "- $track leg: $ended; $said" | tee -a "$GITHUB_STEP_SUMMARY"
+              if [ "$ended" != "success" ]; then
+                not_passed "The $track leg did not succeed" "it ended $ended; $said"
+              fi
+            done
+          fi
+
+          if [ "$valid" -eq 1 ]; then echo "attestable=true" >> "$GITHUB_OUTPUT"; else echo "attestable=false" >> "$GITHUB_OUTPUT"; fi
+          if [ "$accepted" -eq 1 ]; then echo "accepted=true" >> "$GITHUB_OUTPUT"; else echo "accepted=false" >> "$GITHUB_OUTPUT"; fi
+          if [ "$accepted" -eq 1 ]; then
+            echo "Valid, and every control held: what this run made may be attested, and the run may end green." | tee -a "$GITHUB_STEP_SUMMARY"
+          elif [ "$valid" -eq 1 ]; then
+            echo "Valid, NOT PASSED: what this run made is attested as the result it is, and the run fails. The attestation says where the files came from; it is not an approval." | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Not a valid result: nothing this run made is attested." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
