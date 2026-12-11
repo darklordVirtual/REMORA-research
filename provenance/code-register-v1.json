@@ -343,9 +343,9 @@
     },
     "CHANGELOG.md": {
       "concepts": [],
-      "git_blob": "2e374ec7b847d6105ccc9479680b09904122f1ca",
+      "git_blob": "a04b5f4b403f664844c77c6d768f3d214d0e0659",
       "mode": "100644",
-      "sha256": "3bb4456ecf8ec6b709c3d757f8a4f8eb6bed3f89f359cc6903ba98da6a5c163c"
+      "sha256": "0babde753654db92214e67689882312b916c7cf61f161e27a92a0ae072ca920a"
     },
     "CITATION.cff": {
       "concepts": [],
@@ -6633,9 +6633,9 @@
       "concepts": [
         "PROV-18"
       ],
-      "git_blob": "74c257626051b972f7c4bf1e2a0afe2f0ae393f4",
+      "git_blob": "6fae534ef19a4eae69af687561383e51139cffac",
       "mode": "100644",
-      "sha256": "4c6621076cff2ef319a555e6c5902d359fc7dd5d6408cdcb1381152671c3b556"
+      "sha256": "fbfd3ce369b9f36f2524538af94400cd7ae5a93b8dc9eb76b0d0b754d4b41bae"
     },
     "docs/08-security.md": {
       "concepts": [
@@ -23314,9 +23314,9 @@
     },
     "tests/test_stated_semantics_of_four_rules.py": {
       "concepts": [],
-      "git_blob": "02ed01295d61cd62ebef84860fa817bcdad7e12c",
+      "git_blob": "0d441f162b57e3fe44ffcdc3d149f1c9c5d6f36e",
       "mode": "100644",
-      "sha256": "f4f2fbb35c7136e16ede349d128aad1899e26577ff7b35a577d45896acacaea6"
+      "sha256": "152b20e58406cf688348bdf69a4756dd3d114a2587693394b9cf24d69942bdba"
     },
     "tests/test_static_jsonl_evidence_provider.py": {
       "concepts": [],
@@ -24595,7 +24595,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "d648efe6b243bb718b9b6559bb39f5237a1bc4dc7f3a7d32d823ba5c96fbe86e",
+  "register_sha256": "8da93e2e3255af702118f491b7dfdba98fad8f070b8a532519c926def6d36505",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null
