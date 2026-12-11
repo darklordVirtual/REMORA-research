@@ -11966,9 +11966,9 @@
     },
     "pyproject.toml": {
       "concepts": [],
-      "git_blob": "a72a0906fe4c2285207de84b2a492df70c7e058f",
+      "git_blob": "cdc9f6ddf0efe99a7af093499e84797748b13433",
       "mode": "100644",
-      "sha256": "4a393c07afbc15ea599d6c07e39218eaa567575908647cc00e33ffa81a75d611"
+      "sha256": "59453739a508356efb62dd7f825e61990201d9c02c8e6e817fc1cda7fe8bfe53"
     },
     "remora/README.md": {
       "concepts": [],
@@ -24601,7 +24601,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "58d9f0c83c0a61e99fc202c20798a57b00ec3f1a8f1f24aa015623d845661b24",
+  "register_sha256": "7d8709effb5b3c735d3dc1180be61211bc718c97cdc076c069ae74bbbdfe1b4f",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null
