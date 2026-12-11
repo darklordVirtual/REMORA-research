@@ -13,12 +13,34 @@ Nonnegativity of the eight cell probabilities gives
     t_low  = max(0, ab + ac - a, ab + bc - b, ac + bc - c)
     t_high = min(ab, ac, bc, 1 - a - b - c + ab + ac + bc)
 
-This is an identification result for known moments in one cohort. It is not a
-confidence interval: moments estimated from a sample carry sampling error that
-this function does not add. The derivation is held outside this repository.
+This is an identification result for known moments in one cohort.
+:func:`majority_error_bounds` is not a confidence interval: moments estimated
+from a sample carry sampling error that it does not add. Given the moments of
+one sample it misses the true majority error about every second time when the
+truth sits at an end of the identified interval, which is the usual case.
+
+:func:`majority_error_interval` adds the sampling error. It is for moments
+that are the frequencies observed in one sample of ``n`` independent items of
+one cohort. Each of the six moments is then within
+
+    eps = sqrt(ln(12 / alpha) / (2 n))
+
+of its true value, all six at once, with probability at least ``1 - alpha``
+(Hoeffding's inequality and a union bound over six two-sided statements). Both
+ends of the identified interval are the best of four linear expressions in the
+moments, so each end is moved outwards by ``eps`` times the sum of the
+absolute coefficients of each expression: 3 or 5 at the upper end, 3 or 9 at
+the lower. The result covers the whole identified interval, and with it the
+true majority error, with probability at least ``1 - alpha``.
+
+It is conservative: no distributional assumption is used, and at 2 000 items
+it adds roughly 0.1 to 0.2 at each end. It says nothing when the items are
+not independent, are not from one cohort, or the moments were not counted in
+the same sample. The derivation is held outside this repository.
 """
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 
 
@@ -53,3 +75,54 @@ def majority_error_bounds(a: float, b: float, c: float,
         unanimous_error_low=(t_low / coverage) if cov_defined else None,
         unanimous_error_high=(t_high / coverage) if cov_defined else None,
     )
+
+
+@dataclass(frozen=True)
+class MajorityInterval:
+    """An interval for the majority error that allows for the sampling error of the moments."""
+
+    low: float
+    high: float
+    confidence: float
+    n: int
+    #: How far each estimated moment may be from its true value, all six at once.
+    epsilon: float
+    #: The identified interval at the estimated moments themselves, for comparison.
+    plug_in_low: float
+    plug_in_high: float
+
+
+def majority_error_interval(a: float, b: float, c: float,
+                            ab: float, ac: float, bc: float, *,
+                            n: int, confidence: float = 0.95) -> MajorityInterval:
+    """An interval that holds the true majority error with at least ``confidence``.
+
+    The moments are the frequencies counted in one sample of ``n`` independent
+    items of one cohort; see the module text for what is assumed and how wide
+    the result is. Raises ``ValueError`` for moments that no sample can give.
+    """
+    if isinstance(n, bool) or not isinstance(n, int) or n < 1:
+        raise ValueError("n is the number of items the moments were counted in")
+    if not 0.0 < confidence < 1.0:
+        raise ValueError("confidence must lie strictly between 0 and 1")
+    plug_in = majority_error_bounds(a, b, c, ab, ac, bc)
+    eps = math.sqrt(math.log(12.0 / (1.0 - confidence)) / (2.0 * n))
+    pairs = ab + ac + bc
+    # The upper end is pairs - 2 max(0, ab+ac-a, ab+bc-b, ac+bc-c): the least of four
+    # linear expressions. The largest any of them can be inside the box bounds it.
+    high = min(
+        pairs + 3.0 * eps,
+        bc - ab - ac + 2.0 * a + 5.0 * eps,
+        ac - ab - bc + 2.0 * b + 5.0 * eps,
+        ab - ac - bc + 2.0 * c + 5.0 * eps,
+    )
+    # The lower end is pairs - 2 min(ab, ac, bc, coverage): the greatest of four.
+    low = max(
+        ac + bc - ab - 3.0 * eps,
+        ab + bc - ac - 3.0 * eps,
+        ab + ac - bc - 3.0 * eps,
+        2.0 * (a + b + c) - 2.0 - pairs - 9.0 * eps,
+    )
+    return MajorityInterval(
+        low=max(0.0, low), high=min(1.0, high), confidence=confidence, n=n, epsilon=eps,
+        plug_in_low=plug_in.majority_error_low, plug_in_high=plug_in.majority_error_high)
