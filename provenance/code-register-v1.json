@@ -343,9 +343,9 @@
     },
     "CHANGELOG.md": {
       "concepts": [],
-      "git_blob": "a24f9c4d6cb537ea86a8745621d069edf59dcffd",
+      "git_blob": "5b0172afd02c39798d25b4873b691accaf89b46f",
       "mode": "100644",
-      "sha256": "30177e8d1c21a1a23f1d6c81d474958666ebd9b0b7a41a64611e75cf1858063a"
+      "sha256": "8bb8ccab83704b3b516c3e74c55dea060fc118657216c306a9a03a829a21f302"
     },
     "CITATION.cff": {
       "concepts": [],
@@ -12952,9 +12952,9 @@
     },
     "remora/consensus_bounds.py": {
       "concepts": [],
-      "git_blob": "e491644c7f1cd5cd4add318831957967fc506f33",
+      "git_blob": "fc04ba4a8a46f1f60a7e6dd59c02e224de270672",
       "mode": "100644",
-      "sha256": "489338a2eb9d0748fafa0be230a21c011d1d00352eb5a532ed1c8712752c769f"
+      "sha256": "b368b37dbca1e3f727383129af1c5c24c9908b0688bfee8c347b65e247e07ed5"
     },
     "remora/core.py": {
       "concepts": [],
@@ -20115,9 +20115,9 @@
     },
     "tests/test_consensus_bounds.py": {
       "concepts": [],
-      "git_blob": "d87361e9de646dc5702bda11011b2fb61f8d3c59",
+      "git_blob": "55cf3ff2beaeaa66f70d28555f1052f6225f4b13",
       "mode": "100644",
-      "sha256": "4918033935ce020290a34bf9962ed239cc05a8a18c4130f314b8ab81da1a20aa"
+      "sha256": "712dc413567e5c660ad9fe660e02f5b2c58b30d2178666f20bacf7b0b582b0eb"
     },
     "tests/test_continual_realigner.py": {
       "concepts": [],
@@ -24589,7 +24589,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "e592f5fede199a76b49270e5cb565c0acc4f408b3d67dc49f3e84d823968f607",
+  "register_sha256": "40ffbb090ac01c6200b776f5be01963938fd92cefdb1d73de04c3a293162ac25",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null
