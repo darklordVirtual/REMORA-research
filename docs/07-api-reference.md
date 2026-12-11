@@ -1151,7 +1151,7 @@ no cap and takes no part. There is no deny-overrides, permit-overrides or
 first-applicable setting, and no "not applicable" or "indeterminate" answer to
 combine, as XACML and similar policy languages have. Read against such a
 model, two things differ. A rule that would deny, in a component that did not
-fire, does not bind: only caps bind, so what must always bind has to be a
+fire, does not bind. Only caps bind. What must always bind has to be a
 component that is always evaluated, as the hard guards are. A component
 that cannot evaluate has no answer of its own; it must return a cap that says
 so (the flow gate returns ABSTAIN when flow state is unavailable). The meet of
