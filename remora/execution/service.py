@@ -62,7 +62,11 @@ from remora.governance.review_queue import (
     approver_count,
 )
 from remora.governance.task_identity import TaskIdentity
-from remora.policy.decision_engine import hard_guard_refusal, non_waivable_reasons_fired
+from remora.policy.decision_engine import (
+    hard_guard_refusal,
+    non_waivable_reasons_fired,
+    unresolved_safety_signals,
+)
 from remora.policy.report import DecisionAction, DecisionReason, DecisionReport
 from remora.timebase import utc_now
 from remora.toolcall.toolspec import ToolSpecRefused
@@ -849,7 +853,9 @@ def execute_approved_item(
 ) -> dict[str, Any]:
     """Execute a previously approved item under full re-gating.
 
-    ``evidence_gate`` (X-23, opt-in; None changes nothing) re-reads the evidence resolution this
+    A safety signal that stands for the call now stops it as ``unresolved_safety_signal``,
+    approved or not, unless ``evidence_gate`` finds a valid resolution (owner decision
+    2026-12-11). ``evidence_gate`` (X-23) re-reads the evidence resolution this
     call needs against the fresh observation. A resolution that has expired, was issued under
     another policy, or no longer covers the signals refuses the execution like any other context
     refusal; the approval stays standing.
@@ -948,6 +954,12 @@ def execute_approved_item(
             "a non-waivable safety invariant holds for this call now; "
             "approval does not lift it",
             reason="non_waivable_safety_invariant")
+    if context_refusal is None and evidence_gate is None and unresolved_safety_signals(fresh_obs):
+        # No gate, so no resolution: an approval given before the signal stood, or before
+        # approval stopped lifting one, is not a licence to run now.
+        context_refusal = ApprovalContextRefused(
+            "a safety signal stands for this call now; approval does not lift it",
+            reason="unresolved_safety_signal")
     if context_refusal is None and evidence_gate is not None:
         evidence_reason, _binding = evidence_gate(
             fresh_obs, approver=None, proposal_id=assessed_proposal_id)

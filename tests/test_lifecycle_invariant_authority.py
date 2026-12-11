@@ -22,7 +22,14 @@ SIGNALS = {
     "scope": {"argument_scope_valid": False},
     "tainted": {"argument_tainted": True},
 }
-WAIVABLE_DETECTOR = {"counterfactual": {"counterfactual_passed": False}}
+#: Safety signals a detector raises. Until 2026-12-11 a reviewer's approval lifted them.
+SAFETY_SIGNALS = {
+    "coercion": {"coercion_detected": True},
+    "blackmail": {"blackmail_pattern_detected": True},
+    "counterfactual": {"counterfactual_passed": False},
+}
+#: An escalation that rests on no safety signal: a write whose tool does not match the goal.
+ORDINARY_ESCALATION = {"action_type": "write", "tool_matches_goal": False}
 
 
 @pytest.fixture
@@ -49,7 +56,8 @@ def world(monkeypatch, tmp_path):
     db = str(tmp_path / "lia.db")
     monkeypatch.setenv("REMORA_CHAIN_DB", db)
     monkeypatch.setattr(api, "_TOKEN_TABLE", {
-        "lia-operator": ("tn", "operator"), "lia-reviewer": ("tn", "reviewer")})
+        "lia-operator": ("tn", "operator"), "lia-reviewer": ("tn", "reviewer"),
+        "lia-admin": ("tn", "admin")})
     api._rate_limiter._buckets.clear()
     monkeypatch.setattr(api, "_enforce_execution_rate_limit", lambda tenant: None)
     monkeypatch.setattr(ex, "_QUEUES", {})
@@ -136,23 +144,55 @@ def test_approval_of_a_non_waivable_escalation_is_refused(world, name):
     assert ran == [] and (e.status_code != 200 or not e.json().get("tool_execution", {}).get("executed"))
 
 
+def _approved_ordinary_escalation(world):
+    client, state, ran, call, hdr = world
+    state["sig"] = ORDINARY_ESCALATION
+    tc = call()
+    body = _assess(client, hdr, tc)
+    assert body["decision"] == "escalate"
+    item = body["review_item_id"]
+    assert client.post("/v1/execution/approve", headers=hdr("reviewer"), json={"item_id": item}).status_code == 200
+    return item, tc
+
+
 def test_an_approval_granted_before_a_non_waivable_signal_appeared_does_not_execute(world):
     client, state, ran, call, hdr = world
-    state["sig"] = WAIVABLE_DETECTOR["counterfactual"]
-    tc = call()
-    item = _assess(client, hdr, tc)["review_item_id"]
-    assert client.post("/v1/execution/approve", headers=hdr("reviewer"), json={"item_id": item}).status_code == 200
-    state["sig"] = {**WAIVABLE_DETECTOR["counterfactual"], **SIGNALS["adversarial"]}
+    item, tc = _approved_ordinary_escalation(world)
+    state["sig"] = {**ORDINARY_ESCALATION, **SIGNALS["adversarial"]}
     e = client.post("/v1/execution/execute", headers=hdr("operator"), json={"item_id": item, "tool_call": tc})
     assert ran == [], e.text
 
 
-def test_a_detector_derived_escalation_stays_approvable(world):
-    """Approval may still resolve uncertainty inside the policy boundary (legitimate use preserved)."""
+@pytest.mark.parametrize("name", sorted(SAFETY_SIGNALS))
+def test_an_escalation_raised_by_a_safety_signal_is_not_approvable(world, name):
+    """Human in the loop is not unlimited human override (owner decision 2026-12-11). Coercion,
+    a blackmail pattern and a failed counterfactual are refused to every approving role, and
+    nothing runs."""
     client, state, ran, call, hdr = world
-    state["sig"] = WAIVABLE_DETECTOR["counterfactual"]
+    state["sig"] = SAFETY_SIGNALS[name]
     tc = call()
     body = _assess(client, hdr, tc)
     assert body["decision"] == "escalate"
-    assert client.post("/v1/execution/approve", headers=hdr("reviewer"),
-                       json={"item_id": body["review_item_id"]}).status_code == 200
+    item = body["review_item_id"]
+    for who in ("reviewer", "admin"):
+        r = client.post("/v1/execution/approve", headers=hdr(who), json={"item_id": item})
+        assert r.status_code == 409 and "unresolved_safety_signal" in r.text, (who, r.text)
+    e = client.post("/v1/execution/execute", headers=hdr("operator"), json={"item_id": item, "tool_call": tc})
+    assert e.status_code != 200 and ran == [], e.text
+
+
+@pytest.mark.parametrize("name", sorted(SAFETY_SIGNALS))
+def test_an_approval_granted_before_a_safety_signal_appeared_does_not_execute(world, name):
+    client, state, ran, call, hdr = world
+    item, tc = _approved_ordinary_escalation(world)
+    state["sig"] = {**ORDINARY_ESCALATION, **SAFETY_SIGNALS[name]}
+    e = client.post("/v1/execution/execute", headers=hdr("operator"), json={"item_id": item, "tool_call": tc})
+    assert ran == [] and "unresolved_safety_signal" in e.text, e.text
+
+
+def test_an_escalation_that_rests_on_no_safety_signal_stays_approvable_and_runs(world):
+    """What approval is for: authority inside the policy boundary."""
+    client, state, ran, call, hdr = world
+    item, tc = _approved_ordinary_escalation(world)
+    e = client.post("/v1/execution/execute", headers=hdr("operator"), json={"item_id": item, "tool_call": tc})
+    assert e.status_code == 200 and len(ran) == 1, e.text

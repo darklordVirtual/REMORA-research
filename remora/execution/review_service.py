@@ -40,7 +40,7 @@ from remora.governance.review_queue import (
     ItemStatus,
     RevocationAuthorityRefused,
 )
-from remora.policy.decision_engine import non_waivable_reasons_fired
+from remora.policy.decision_engine import non_waivable_reasons_fired, unresolved_safety_signals
 
 
 class ReviewNotFound(RemoraError):
@@ -137,6 +137,8 @@ class ApprovalAuthority:
 
 #: Published reason when approval would waive a non-waivable invariant (X-20).
 NON_WAIVABLE_INVARIANT = "non_waivable_safety_invariant"
+#: An approval, or an execution, of a call on which a safety signal stands that nothing resolved.
+UNRESOLVED_SAFETY_SIGNAL = "unresolved_safety_signal"
 
 
 class ReviewConflict(RemoraError):
@@ -178,10 +180,16 @@ def approve_item(
 ) -> dict[str, Any]:
     """Record an approval by the authenticated reviewer.
 
-    ``evidence_gate`` (X-23, opt-in; None leaves the behaviour unchanged) is called with the item's
-    observation and the approver. It returns ``(refusal_reason, binding)``: a reason refuses the
-    approval before anything is written; a binding (record id and digest of the evidence resolution
-    the approval rests on) is written into the approval event and returned in the response.
+    An approval does not lift a safety signal (owner decision 2026-12-11). While coercion, a
+    blackmail pattern, a failed counterfactual or contradicted evidence stands for the call, the
+    approval is refused as ``unresolved_safety_signal``, whoever approves. A reviewer adds
+    authority inside the policy boundary; a reviewer does not overrule a safety invariant. The
+    way a mistaken signal is corrected is new evidence and a new decision, and both are someone
+    else's acts: ``evidence_gate`` (X-23) is called with the item's observation and the approver
+    and returns ``(refusal_reason, binding)``. A reason refuses the approval before anything is
+    written; a binding (record id and digest of the evidence resolution the approval rests on)
+    is written into the approval event and returned in the response. Without a gate there is no
+    resolution to rest on, so there is no approval.
 
     The tenant-binding check runs INSIDE the transaction: after a process
     restart the item→tenant mirror is rehydrated from the durable store by
@@ -248,10 +256,16 @@ def approve_item(
         chain, tenant, str(proposal_id or ""), required=require_execution_context)
     if (context.digest() if context is not None else "") != item.observation.execution_context_hash:
         raise ExecutionContextRefused("execution_context_review_mismatch")
-    # Evidence resolution is a separate act from this approval (X-23): when the feature is on, a call
-    # that rests on an unresolved safety signal is not approvable without a valid resolution.
+    # Evidence resolution is a separate act from this approval (X-23): a call on which a safety
+    # signal stands is not approvable without a valid resolution. With no gate to ask there is
+    # no resolution, and the approval is refused. Before 2026-12-11 it went through.
     evidence_binding: dict[str, str] | None = None
-    if evidence_gate is not None:
+    if evidence_gate is None:
+        if unresolved_safety_signals(item.observation):
+            raise ReviewConflict(
+                "approval refused: a safety signal stands for this call and approval does not "
+                "lift it", reason=UNRESOLVED_SAFETY_SIGNAL)
+    else:
         gate_reason, evidence_binding = evidence_gate(item.observation, approver=principal)
         if gate_reason:
             raise ReviewConflict(
