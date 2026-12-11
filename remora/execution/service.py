@@ -954,12 +954,6 @@ def execute_approved_item(
             "a non-waivable safety invariant holds for this call now; "
             "approval does not lift it",
             reason="non_waivable_safety_invariant")
-    if context_refusal is None and evidence_gate is None and unresolved_safety_signals(fresh_obs):
-        # No gate, so no resolution: an approval given before the signal stood, or before
-        # approval stopped lifting one, is not a licence to run now.
-        context_refusal = ApprovalContextRefused(
-            "a safety signal stands for this call now; approval does not lift it",
-            reason="unresolved_safety_signal")
     if context_refusal is None and evidence_gate is not None:
         evidence_reason, _binding = evidence_gate(
             fresh_obs, approver=None, proposal_id=assessed_proposal_id)
@@ -1035,6 +1029,18 @@ def execute_approved_item(
             # dispatch can check a limit's second tier against it.
             authorized_approvers = (approver_count(q.item(item_id))
                                     if outcome.decision is ExecutionDecision.EXECUTE else 0)
+            if (outcome.decision is ExecutionDecision.EXECUTE and evidence_gate is None
+                    and unresolved_safety_signals(fresh_obs)):
+                # The queue found the fresh decision no riskier than the approved one,
+                # which is the case exactly when the approval itself covered the signal:
+                # an approval given while approval still lifted one. A signal that
+                # appeared after the approval never gets here; the queue voids that
+                # approval above and the item needs a new one. With no gate there is no
+                # resolution to rest on, so this does not run. Raised inside the
+                # transaction: the authorization is rolled back and nothing is consumed.
+                raise ApprovalContextRefused(
+                    "a safety signal stands for this call; approval does not lift it",
+                    reason="unresolved_safety_signal")
             if outcome.decision is not ExecutionDecision.EXECUTE:
                 # REM-047: a re-gate refusal is a terminal state transition,
                 # and its audit event now commits with it. Appended after the
@@ -1615,8 +1621,14 @@ def dispatch_pending_intent(
     ws1_gate: Ws1GatePort | None = None,
     ws1_capability: Callable[[Any, str], Any] | None = None,
     admission: AdmissionPort | None = None,
+    evidence_gate: Callable[..., tuple[str | None, dict[str, str] | None]] | None = None,
 ) -> dict[str, Any] | None:
     """Dispatch one DISPATCH_PENDING intent from a separate worker (issue #82).
+
+    A non-waivable invariant or a safety signal that stands for the call when the worker
+    reaches it stops the dispatch, as on the synchronous path: the 202 was an answer to the
+    request, not a licence that outlives the signal. ``evidence_gate`` (X-23) is asked for a
+    valid resolution; without one a safety signal refuses as ``unresolved_safety_signal``.
 
     The dispatch half of :func:`execute_approved_item`'s async mode, with
     the SAME record shapes. Order (issue #417): the EXCLUSIVE claim comes
@@ -1767,6 +1779,20 @@ def dispatch_pending_intent(
                                  and regate.fresh_action is not None
                                  else None),
             }
+    # Approval does not lift these, and the queue's re-gate above does not ask. A signal that
+    # appeared after the approval is refused there. One the approval itself covered is not:
+    # the fresh decision has the reasons that were approved, and before 2026-12-11 an item
+    # approved with a safety signal and answered 202 ran here.
+    if refusal is None:
+        assert fresh_obs is not None
+        if non_waivable_reasons_fired(fresh_obs):
+            refusal = "non_waivable_safety_invariant"
+        elif unresolved_safety_signals(fresh_obs):
+            if evidence_gate is None:
+                refusal = "unresolved_safety_signal"
+            else:
+                refusal, _binding = evidence_gate(
+                    fresh_obs, approver=None, proposal_id=str(proposal_id or "") or None)
     ws1: Ws1OutcomePort | None = None
     if refusal is None and fresh_semantic is not None:
         proposer = acting_for or actor

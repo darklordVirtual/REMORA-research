@@ -343,9 +343,9 @@
     },
     "CHANGELOG.md": {
       "concepts": [],
-      "git_blob": "2d80104d3886763c088de0778dc6557d080960b9",
+      "git_blob": "444cbbe70fc8f2fcee62620a92a38dc6730bf7db",
       "mode": "100644",
-      "sha256": "9276dc8dc1a3d00470738c7712963b0b3a689966660e4eebe90cd7b2ad265866"
+      "sha256": "af12ba4d5cbb8023afe0728c68360290ff47bd5d1aed17b9e3041215d68da16c"
     },
     "CITATION.cff": {
       "concepts": [],
@@ -6633,9 +6633,9 @@
       "concepts": [
         "PROV-18"
       ],
-      "git_blob": "3e06330666ad6c1d14d5c9302171ad9ea4e09439",
+      "git_blob": "d11748ff0e01f22ed60723a19019e0a3eb98abbd",
       "mode": "100644",
-      "sha256": "88988263bd124d60cf6283eb25c73aa2c26c00520ae17c2e84cb69bbdf93fc75"
+      "sha256": "3457deb62ce5a3d0a2ba5c218d6d598fc09b584ffa26a6a2d8ded4deb01c96e3"
     },
     "docs/08-security.md": {
       "concepts": [
@@ -13450,17 +13450,17 @@
     },
     "remora/execution/review_service.py": {
       "concepts": [],
-      "git_blob": "beeb854f0b5f02270d34db4fbe4b351ca90bf4e8",
+      "git_blob": "fc2b15a7578bdb6c9c6ee923118c5153fae0114c",
       "mode": "100644",
-      "sha256": "fcc94b1b542cfff9265591c1c9eff00b198ae3e31567cfec2e1cf66864b715f5"
+      "sha256": "3b1012d661f3080727bead80b3aeae5ebadaa850f31621c9c5e47c8cdb07ed92"
     },
     "remora/execution/service.py": {
       "concepts": [
         "PROV-08"
       ],
-      "git_blob": "b38d471df01d587e8f9f0625c6d763ad82ca88ea",
+      "git_blob": "9f0bd9d4da70105773e1c05b898ada663d2f5e53",
       "mode": "100644",
-      "sha256": "d22a15bf0fa3258da838b5bfd0602988196be8723c547bf57cfa9acf0dccb069"
+      "sha256": "71b89d00c37803cc11517c28f0e4bc296c078dee6fb516b3ac81b1ff90f3fca3"
     },
     "remora/federation/__init__.py": {
       "concepts": [],
@@ -18047,9 +18047,9 @@
       "concepts": [
         "PROV-18"
       ],
-      "git_blob": "d1feb8c39e00b41c93fae54603389c46e3e7acad",
+      "git_blob": "abec70811a72a8260337501bfba2f5c23af91e8b",
       "mode": "100644",
-      "sha256": "52f10d1db4ee6a74cae179ac67dafddc8c14c4c514260457bb6d6b6a536a9558"
+      "sha256": "fed5a89793bd0445f92a08e9f28ca670da532446882d2c447e8a8818bd6a966f"
     },
     "servers/execution_contracts.py": {
       "concepts": [],
@@ -21860,9 +21860,9 @@
     },
     "tests/test_lifecycle_invariant_authority.py": {
       "concepts": [],
-      "git_blob": "d0f34ef589ff0070aab02c43ac00040822301ad1",
+      "git_blob": "55f44d86b501c3786dc2d03d59f4a9b44201979f",
       "mode": "100644",
-      "sha256": "de6220504489b516b7b4ba7ae2e29ecfd9d4d2d18e87072bef9033a6e6cfb13d"
+      "sha256": "3b2594a5a0c9a95b8e0ae756ea6d357bfd757c7a4360557960a06bef593ac671"
     },
     "tests/test_lifecycle_read_apis.py": {
       "concepts": [],
@@ -24589,7 +24589,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "8eac595711472dcdeeeeb70a3ef322ead67a304cbfdcd99628b43c59b92336fe",
+  "register_sha256": "f068d40923f62b66440368b5998a93b3acc7fd8f76ee6336108eeed821db20f2",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null
