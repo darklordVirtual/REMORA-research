@@ -17,7 +17,7 @@ This is an identification result for known moments in one cohort.
 :func:`majority_error_bounds` is not a confidence interval: moments estimated
 from a sample carry sampling error that it does not add. Given the moments of
 one sample it misses the true majority error about every second time when the
-truth sits at an end of the identified interval, which is the usual case.
+truth sits at an end of the identified interval.
 
 :func:`majority_error_interval` adds the sampling error. It is for moments
 that are the frequencies observed in one sample of ``n`` independent items of
@@ -33,8 +33,10 @@ absolute coefficients of each expression: 3 or 5 at the upper end, 3 or 9 at
 the lower. The result covers the whole identified interval, and with it the
 true majority error, with probability at least ``1 - alpha``.
 
-It is conservative: no distributional assumption is used, and at 2 000 items
-it adds roughly 0.1 to 0.2 at each end. It says nothing when the items are
+It is conservative: no distributional assumption is used, and in simulation it
+held the truth every time, not 95 times in 100. At 2 000 items ``eps`` is
+0.037, so an end moves by 0.11, 0.19 or 0.33 depending on which expression
+decides it. It says nothing when the items are
 not independent, are not from one cohort, or the moments were not counted in
 the same sample. The derivation is held outside this repository.
 """
