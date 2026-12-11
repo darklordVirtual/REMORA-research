@@ -2,7 +2,9 @@
 """Four rules that are stricter or narrower than the model their name suggests.
 
 `docs/07-api-reference.md`, "Four rules that are narrower than their names", says
-what each rule is and what it is not. Each sentence there is held by a case here.
+what each rule is and what it is not. The sentences there that name a refusal, a limit
+or an order are held by a case here. What the engine does around `meet`, and what
+other designs do, is described there and is not tested here.
 None of this is new behaviour: the cases describe the code as it is.
 """
 from __future__ import annotations
@@ -54,11 +56,17 @@ def _cap(source, action, reason=DecisionReason.MONITOR_CAP):
     return Cap(source, action, reason)
 
 
-def test_a_component_that_gives_no_cap_takes_no_part():
-    """There is no "not applicable" or "indeterminate" answer to combine: a component
-    either caps the decision or is not in the meet."""
-    only = _cap("policy", DecisionAction.ACCEPT)
-    assert meet([only]) is only
+def test_among_equal_caps_the_earliest_decides_and_escalate_ties_with_abstain():
+    escalate = _cap("first", DecisionAction.ESCALATE)
+    abstain = _cap("second", DecisionAction.ABSTAIN)
+    assert meet([escalate, abstain]) is escalate
+    assert meet([abstain, escalate]) is abstain
+
+
+def test_an_abstain_that_review_cannot_lift_ranks_below_an_escalate_wherever_it_stands():
+    escalate = _cap("first", DecisionAction.ESCALATE)
+    final = Cap("second", DecisionAction.ABSTAIN, DecisionReason.MONITOR_CAP, approvable=False)
+    assert meet([escalate, final]) is final and meet([final, escalate]) is final
 
 
 def test_no_cap_can_raise_what_another_allows_whatever_the_order():
@@ -125,3 +133,58 @@ def test_a_chain_ends_at_three_hops_even_when_every_link_permits_more():
         assert link.delegation_depth == hop
     with pytest.raises(DelegationDenied, match="deeper than 3 hops"):
         _child(parent=link, delegatee="tool-4", transitive=True, now=NOW + timedelta(seconds=5))
+
+
+def test_two_parts_of_a_delegation_are_cut_down_and_not_refused():
+    """Its lifetime, to the parent's expiry; a wider list of allowed fields, to the parent's."""
+    from datetime import datetime
+
+    parent = _parent()
+    late = datetime.fromisoformat(parent.expires_at) - timedelta(seconds=10)
+    child = _child(parent=parent, now=late, ttl_seconds=MAX_DELEGATION_TTL_SECONDS)
+    assert child.expires_at == parent.expires_at
+    wider = _child(parent=parent, extra_constraints={
+        "email.send": {"allowed_fields": ["to", "subject", "body", "attachment"]}})
+    assert list(wider.constraints["email.send"]["allowed_fields"]) == ["body", "subject", "to"]
+
+
+def test_of_several_authorizations_the_first_that_holds_is_the_one_named():
+    import copy
+
+    from remora.governance import action_authorizations as aa
+    from remora.sdk import evaluate_action_authorization
+    from tests.governance.test_action_authorizations import VECTORS
+
+    good = _good()
+    stale = copy.deepcopy(good)   # for this step, and used: it does not hold
+    other = {**copy.deepcopy(good), "arguments": {"pod": "99", "setpoint_c": 1.0}}
+    other["id"] = aa.authorization_id(other)
+    for presented in ([good], [other, good], [good, other]):
+        found = evaluate_action_authorization(presented, VECTORS["signers"], STEP[0], STEP[1], STEP[2], 2000, ())
+        assert found.authorized and found.authorization_id == good["id"]
+    found = evaluate_action_authorization([stale], VECTORS["signers"], STEP[0], STEP[1], STEP[2], 2000, (good["id"],))
+    assert not found.authorized and found.why_not == "used"
+
+
+def test_once_is_the_callers_to_keep():
+    """The function holds no state: asked twice without the id in `used`, it holds twice."""
+    good = _good()
+    assert _ask(good).authorized and _ask(good).authorized
+
+
+def test_an_unknown_outcome_refuses_the_key_under_its_own_name_until_it_is_resolved(guard):
+    assert pay(guard, "A") is None
+    assert guard.begin("A") is None
+    guard.settle("A", ok=False)
+    assert pay(guard, "B", now=T0 + TEN_YEARS) == cl.OUTCOME_UNKNOWN
+
+
+def test_a_policy_that_declares_other_key_arguments_does_not_recognise_the_old_keys(tmp_path):
+    ledger = cl.LimitLedger(tmp_path / "ledger.db")
+    first = cl.LimitGuard(policy(), ledger, evidence=rail)
+    assert pay(first, "A") is None and first.begin("A") is None
+    first.settle("A", ok=True)
+    assert pay(first, "B") == cl.DUPLICATE
+    reordered = cl.LimitGuard(policy(idempotency={"pay": {"key_arguments": ["reference", "payee", "amount"]}}),
+                              ledger, evidence=rail)
+    assert pay(reordered, "C") is None
