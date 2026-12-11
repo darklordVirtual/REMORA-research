@@ -182,12 +182,70 @@ def test_an_escalation_raised_by_a_safety_signal_is_not_approvable(world, name):
 
 
 @pytest.mark.parametrize("name", sorted(SAFETY_SIGNALS))
-def test_an_approval_granted_before_a_safety_signal_appeared_does_not_execute(world, name):
+def test_a_safety_signal_that_appears_after_the_approval_voids_it_for_good(world, name):
+    """The approval is void, not suspended: when the signal is gone again the call still does
+    not run on it. It needs a new decision."""
     client, state, ran, call, hdr = world
     item, tc = _approved_ordinary_escalation(world)
+    execute = lambda: client.post("/v1/execution/execute", headers=hdr("operator"),  # noqa: E731
+                                  json={"item_id": item, "tool_call": tc})
     state["sig"] = {**ORDINARY_ESCALATION, **SAFETY_SIGNALS[name]}
-    e = client.post("/v1/execution/execute", headers=hdr("operator"), json={"item_id": item, "tool_call": tc})
-    assert ran == [] and "unresolved_safety_signal" in e.text, e.text
+    first = execute()
+    assert first.json().get("outcome") == "approval_invalidated" and ran == [], first.text
+    # While the signal stands the item cannot be approved again.
+    r = client.post("/v1/execution/approve", headers=hdr("reviewer"), json={"item_id": item})
+    assert r.status_code == 409 and "unresolved_safety_signal" in r.text, r.text
+    state["sig"] = ORDINARY_ESCALATION
+    assert execute().status_code != 200 and ran == [], "the old approval must not come back"
+    # The item now carries the observation on which the signal stood. It stays unapprovable:
+    # the call needs a new assessment, and with it a new decision.
+    r = client.post("/v1/execution/approve", headers=hdr("reviewer"), json={"item_id": item})
+    assert r.status_code == 409 and "unresolved_safety_signal" in r.text, r.text
+    assert execute().status_code != 200 and ran == []
+
+
+def _approved_while_approval_still_lifted_a_signal(world, monkeypatch, name):
+    """An item approved under the rule before 2026-12-11: the approval covers the signal."""
+    from remora.execution import review_service
+
+    client, state, ran, call, hdr = world
+    state["sig"] = SAFETY_SIGNALS[name]
+    tc = call()
+    item = _assess(client, hdr, tc)["review_item_id"]
+    with monkeypatch.context() as old_rule:
+        old_rule.setattr(review_service, "unresolved_safety_signals", lambda obs: ())
+        assert client.post("/v1/execution/approve", headers=hdr("reviewer"),
+                           json={"item_id": item}).status_code == 200
+    return item, tc
+
+
+@pytest.mark.parametrize("name", sorted(SAFETY_SIGNALS))
+def test_an_approval_given_under_the_old_rule_does_not_execute(world, monkeypatch, name):
+    """Here the check at execute is the only defence: the queue finds the fresh decision no
+    riskier than the approved one. Nothing is consumed, so the refusal can be repeated."""
+    client, state, ran, call, hdr = world
+    item, tc = _approved_while_approval_still_lifted_a_signal(world, monkeypatch, name)
+    for _ in range(2):
+        e = client.post("/v1/execution/execute", headers=hdr("operator"), json={"item_id": item, "tool_call": tc})
+        assert e.status_code == 409 and "unresolved_safety_signal" in e.text and ran == [], e.text
+
+
+@pytest.mark.parametrize("name", sorted(SAFETY_SIGNALS))
+def test_the_async_worker_does_not_run_an_approval_given_under_the_old_rule(world, monkeypatch, name):
+    """Answered 202 before the rule changed, still in the outbox after it: the worker refuses."""
+    from servers import execution_api as ex
+
+    client, state, ran, call, hdr = world
+    monkeypatch.setenv("REMORA_ASYNC_DISPATCH", "1")
+    item, tc = _approved_while_approval_still_lifted_a_signal(world, monkeypatch, name)
+    with monkeypatch.context() as old_rule:
+        from remora.execution import service
+        old_rule.setattr(service, "unresolved_safety_signals", lambda obs: ())
+        e = client.post("/v1/execution/execute", headers=hdr("operator"), json={"item_id": item, "tool_call": tc})
+        assert e.status_code == 202, e.text
+    results = ex.dispatch_pending_intents("tn", worker_id="w-1")
+    assert ran == [], results
+    assert any("unresolved_safety_signal" in str(r) for r in results), results
 
 
 def test_an_escalation_that_rests_on_no_safety_signal_stays_approvable_and_runs(world):

@@ -40,7 +40,10 @@ from remora.governance.review_queue import (
     ItemStatus,
     RevocationAuthorityRefused,
 )
-from remora.policy.decision_engine import non_waivable_reasons_fired, unresolved_safety_signals
+from remora.policy.decision_engine import (
+    non_waivable_reasons_fired,
+    unresolved_safety_signals,
+)
 
 
 class ReviewNotFound(RemoraError):
