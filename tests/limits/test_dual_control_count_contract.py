@@ -2,8 +2,15 @@
 
 Dual control reads how many people approved a call from the signed lease. The
 first completed mutation sweep since 2026-10-16 left seventeen mutants of this
-path alive: an unsigned lease counted as one approver, a malformed count that
-verified, a default of one. Each case below fails on one of them.
+path alive, among them an unsigned lease counted as one approver and a malformed
+count that verified. Fourteen of the seventeen fail on a case below; the cases
+that accept a well-formed count are there so that the refusals are not vacuous.
+The other three change nothing a caller can see and no case here fails on them.
+
+The first cases give `_signed_approvers` an object without `is_signed` or
+without `approver_count`. An `ExecutionLease` always has both; the function
+reads them with `getattr` so that anything shaped like a lease, and missing
+one, counts no approvers. That reading is what those cases hold.
 """
 from __future__ import annotations
 
