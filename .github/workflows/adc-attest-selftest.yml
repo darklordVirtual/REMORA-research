@@ -123,10 +123,22 @@ jobs:
           pattern: selftest-valid-${{ github.run_id }}
           path: made
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        id: record
+        continue-on-error: true
         with:
           subject-path: made/**/bench/provenance.json
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        if: ${{ steps.record.outcome == 'failure' }}
+        with:
+          subject-path: made/**/bench/provenance.json
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        id: report
         if: ${{ !cancelled() && hashFiles('made/**/weekly/weekly_run.json') != '' }}
+        continue-on-error: true
+        with:
+          subject-path: made/**/weekly/weekly_run.json
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        if: ${{ !cancelled() && steps.report.outcome == 'failure' }}
         with:
           subject-path: made/**/weekly/weekly_run.json
 
@@ -156,10 +168,22 @@ jobs:
           pattern: selftest-refused-${{ github.run_id }}
           path: made
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        id: record
+        continue-on-error: true
         with:
           subject-path: made/**/bench/provenance.json
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        if: ${{ steps.record.outcome == 'failure' }}
+        with:
+          subject-path: made/**/bench/provenance.json
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        id: report
         if: ${{ !cancelled() && hashFiles('made/**/weekly/weekly_run.json') != '' }}
+        continue-on-error: true
+        with:
+          subject-path: made/**/weekly/weekly_run.json
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        if: ${{ !cancelled() && steps.report.outcome == 'failure' }}
         with:
           subject-path: made/**/weekly/weekly_run.json
 
@@ -188,10 +212,22 @@ jobs:
           pattern: selftest-tampered-${{ github.run_id }}
           path: made
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        id: record
+        continue-on-error: true
         with:
           subject-path: made/**/bench/provenance.json
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        if: ${{ steps.record.outcome == 'failure' }}
+        with:
+          subject-path: made/**/bench/provenance.json
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        id: report
         if: ${{ !cancelled() && hashFiles('made/**/weekly/weekly_run.json') != '' }}
+        continue-on-error: true
+        with:
+          subject-path: made/**/weekly/weekly_run.json
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        if: ${{ !cancelled() && steps.report.outcome == 'failure' }}
         with:
           subject-path: made/**/weekly/weekly_run.json
 
@@ -220,10 +256,22 @@ jobs:
           pattern: selftest-incomplete-${{ github.run_id }}
           path: made
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        id: record
+        continue-on-error: true
         with:
           subject-path: made/**/bench/provenance.json
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        if: ${{ steps.record.outcome == 'failure' }}
+        with:
+          subject-path: made/**/bench/provenance.json
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        id: report
         if: ${{ !cancelled() && hashFiles('made/**/weekly/weekly_run.json') != '' }}
+        continue-on-error: true
+        with:
+          subject-path: made/**/weekly/weekly_run.json
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        if: ${{ !cancelled() && steps.report.outcome == 'failure' }}
         with:
           subject-path: made/**/weekly/weekly_run.json
 
@@ -251,10 +299,22 @@ jobs:
           pattern: selftest-empty-${{ github.run_id }}
           path: made
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        id: record
+        continue-on-error: true
         with:
           subject-path: made/**/bench/provenance.json
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        if: ${{ steps.record.outcome == 'failure' }}
+        with:
+          subject-path: made/**/bench/provenance.json
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        id: report
         if: ${{ !cancelled() && hashFiles('made/**/weekly/weekly_run.json') != '' }}
+        continue-on-error: true
+        with:
+          subject-path: made/**/weekly/weekly_run.json
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        if: ${{ !cancelled() && steps.report.outcome == 'failure' }}
         with:
           subject-path: made/**/weekly/weekly_run.json
 
@@ -286,10 +346,22 @@ jobs:
           pattern: selftest-weekly-${{ github.run_id }}
           path: made
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        id: record
+        continue-on-error: true
         with:
           subject-path: made/**/bench/provenance.json
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        if: ${{ steps.record.outcome == 'failure' }}
+        with:
+          subject-path: made/**/bench/provenance.json
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        id: report
         if: ${{ !cancelled() && hashFiles('made/**/weekly/weekly_run.json') != '' }}
+        continue-on-error: true
+        with:
+          subject-path: made/**/weekly/weekly_run.json
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        if: ${{ !cancelled() && steps.report.outcome == 'failure' }}
         with:
           subject-path: made/**/weekly/weekly_run.json
 
