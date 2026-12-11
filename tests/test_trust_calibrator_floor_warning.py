@@ -60,8 +60,44 @@ def test_a_temperature_inside_the_grid_is_reported_at_neither_end():
     assert said == []
 
 
-def test_a_wider_search_finds_what_the_floor_hid():
+def test_a_wider_search_finds_a_lower_temperature_than_the_floor_allowed():
     floor, _ = _fit(UNDER, UNDER_LABELS)
     wider, said = _fit(UNDER, UNDER_LABELS, t_min=0.02, t_steps=800)
     assert wider < floor
     assert not any("ceiling" in line for line in said)
+
+
+def _stretched(true_temperature):
+    """Calibrated scores at 0.9 and 0.1, scaled so that the fit has to find *true_temperature*."""
+    truth = [0.9] * 900 + [0.1] * 900
+    labels = ([True] * 810 + [False] * 90) + ([False] * 810 + [True] * 90)
+    return apply_temperature_scaling(truth, 1 / true_temperature), labels
+
+
+@pytest.mark.parametrize("true_temperature", [0.30, 0.33, 0.36, 0.40])
+def test_a_temperature_the_data_chose_just_above_the_floor_is_not_reported(true_temperature):
+    """An optimum inside the grid, however close to its lower end, was chosen by the data."""
+    temperature, said = _fit(*_stretched(true_temperature))
+    assert temperature == pytest.approx(true_temperature, abs=0.04)
+    assert temperature > 0.25
+    assert said == []
+
+
+def test_the_same_data_is_reported_once_the_floor_is_above_what_it_would_choose():
+    temperature, said = _fit(*_stretched(0.33), t_min=0.5)
+    assert temperature == pytest.approx(0.5)
+    assert len(said) == 1 and "t_min=0.50" in said[0]
+
+
+def test_a_loss_that_no_temperature_changes_is_not_reported_as_decided_by_the_floor():
+    # Every score is one half: scaling leaves it one half, and the first grid point is
+    # returned for want of a better one. The bound hid nothing.
+    temperature, said = _fit([0.5] * 20, [True, False] * 10)
+    assert temperature == pytest.approx(0.25)
+    assert said == []
+
+
+def test_a_grid_of_one_point_is_not_reported_as_decided_by_the_floor():
+    temperature, said = _fit(UNDER, UNDER_LABELS, t_steps=0)
+    assert temperature == pytest.approx(0.25)
+    assert said == []
