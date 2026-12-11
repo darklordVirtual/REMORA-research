@@ -4,6 +4,12 @@ This file lists externally relevant changes by release. Fine-grained development
 
 ## Unreleased
 
+### Docs: four rules that are narrower than their names (2026-12-11)
+
+- `docs/07-api-reference.md` has a new section saying what four rules are and what they are not: an idempotency key in the cumulative limits has no retention interval; policy composition is a meet of the caps that fired and has no combining algorithm; an action authorization is for one exact action, once, and is not a ceiling; a delegation that asks for more than its parent holds is refused, not cut down, and is capped at 300 seconds and three hops. Each differs from the general model a reader may bring, and a comparison with a general reference model reads each as a disagreement. No behaviour changes.
+- The same file said that composition orders `ABSTAIN < ESCALATE`. The code ties them and lets the earliest component decide; only an ABSTAIN that review cannot lift ranks below. The sentence now says that.
+- `tests/test_stated_semantics_of_four_rules.py`, 15 cases, holds each sentence of the section against the code.
+
 ### README: nine statements corrected after an audit against the artifacts (2026-12-10)
 
 Every number in the findings and evidence tables matched its artifact. What changed is around the numbers; no result, caveat or negative result is removed.
