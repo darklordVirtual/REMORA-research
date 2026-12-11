@@ -6633,9 +6633,9 @@
       "concepts": [
         "PROV-18"
       ],
-      "git_blob": "0de427cd2a6f625a41691d75f0b2252c182c6a41",
+      "git_blob": "74c257626051b972f7c4bf1e2a0afe2f0ae393f4",
       "mode": "100644",
-      "sha256": "0cf99009a572fdae3f31a9c82f5fefe896e370b7ea654535d0954cc12b53d20c"
+      "sha256": "4c6621076cff2ef319a555e6c5902d359fc7dd5d6408cdcb1381152671c3b556"
     },
     "docs/08-security.md": {
       "concepts": [
@@ -24601,7 +24601,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "46b5345c779e9a6f9962c8c6cab2904e4d40f375c47fd5da244e0c975646f33e",
+  "register_sha256": "58d9f0c83c0a61e99fc202c20798a57b00ec3f1a8f1f24aa015623d845661b24",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null
