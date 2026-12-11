@@ -4,6 +4,14 @@ This file lists externally relevant changes by release. Fine-grained development
 
 ## Unreleased
 
+### Consensus bounds: an interval that allows for the sampling error of the moments (2026-12-11)
+
+- `remora/consensus_bounds.py` (EXPERIMENTAL, no production caller) gave the identified interval of the three-voter majority error for exact moments, and said it was not a confidence interval. Measured, it is far from one: at moments estimated from 2 000 items, with the truth at an end of the identified interval, it holds the true majority error about every second time (`test_the_plug_in_bounds_are_not_such_an_interval`). The criterion fixed for any use as an interval was 95 %.
+- New: `majority_error_interval(a, b, c, ab, ac, bc, n=..., confidence=0.95)`. Each of the six estimated moments is within `sqrt(ln(12/alpha)/(2n))` of its true value, all at once, with probability at least `1 - alpha` (Hoeffding and a union bound). Each end of the identified interval is the best of four linear expressions in the moments, so each end is moved outwards by that amount times the sum of the absolute coefficients. No distributional assumption is used.
+- Measured in `tests/test_consensus_bounds.py`: five joint distributions, 200 and 2 000 items, 300 samples each, seeds named in the test; the interval holds the truth in at least 95 % of every one of the ten.
+- It is conservative, and the price is width: for moments of 0.4 and pair moments of 0.16 the identified interval is 0.32 wide, and the interval is about 0.54 wide at 2 000 items and 0.39 at 20 000. At a hundred items it says almost nothing. It assumes independent items of one cohort and moments counted in one sample, and says nothing otherwise.
+- `majority_error_bounds` is unchanged. Nothing in REMORA calls either function.
+
 ### README: nine statements corrected after an audit against the artifacts (2026-12-10)
 
 Every number in the findings and evidence tables matched its artifact. What changed is around the numbers; no result, caveat or negative result is removed.
