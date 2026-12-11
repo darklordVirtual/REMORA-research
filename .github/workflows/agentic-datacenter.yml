@@ -506,10 +506,17 @@ jobs:
         run: uv run agentic-datacenter bench check ../result/bench/result_card.json --gate "$ADC_BINDING"
 
   # What the run made is checked first and signed second. "checked" runs our shell and
-  # cannot sign (adc-run-checked.yml); "attest" may sign, runs no code of ours, and starts
-  # only when "checked" answered that every control held. A result from a job that failed,
-  # a weekly run without its report, a leg that failed: none of them is attested, so none
-  # can be counted on the strength of an attestation made before the run was judged.
+  # cannot sign (adc-run-checked.yml); "attest" may sign and runs no code of ours.
+  #
+  # The check answers two things, and they are kept apart. attestable: what the run made
+  # is a valid result (the record matches its files, the verdict is PASS or REFUSED).
+  # accepted: it also passed. A valid result is signed whether it passed or not, as
+  # Agentic-Datacenter asks ("a card your gate is REFUSED on is a result too, and is
+  # signed like any other"): the run that counts for a month is the month's first with a
+  # result, whatever it came to, and an unsigned one is turned away as unsigned instead of
+  # being shown as the REFUSED result it is. The signature is no approval: "judge" fails
+  # the run unless it was accepted, and the status is worked out from the card.
+  # What is not a valid result is not signed.
   checked:
     needs: [gate, result]
     if: ${{ always() && needs.gate.result != 'skipped' && !github.event.repository.private && github.event.schedule != '47 5 * * *' && !inputs.daily }}
@@ -525,6 +532,7 @@ jobs:
       weekly_report: ${{ !inputs.result && github.event.schedule != '17 2 1 * *' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
       legs: ${{ (!inputs.result && github.event.schedule != '17 2 1 * *') && 'leg-ended' || '' }}
       tracks: stable canary
+      verdict: ${{ inputs.result || github.event.schedule == '17 2 1 * *' }}
 
   # Only this job may sign, and it runs nothing: it downloads the files the run made and
   # attests which commit and which run made them (ADR 0050). Anyone can check one with
@@ -538,7 +546,7 @@ jobs:
   # a called workflow signs as the called workflow.
   attest:
     needs: checked
-    if: ${{ always() && needs.checked.outputs.passed == 'true' }}
+    if: ${{ always() && needs.checked.outputs.attestable == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -564,10 +572,11 @@ jobs:
         with:
           subject-path: made/**/weekly/weekly_run.json
 
-  # The run ends green only when it was checked, every control held, and what it made was
-  # attested. The check does not fail a job, so that both of its outcomes can be run in
-  # Actions (adc-attest-selftest.yml); this is where a control that did not hold fails
-  # the run.
+  # The run ends green only when what it made is a valid result, was attested, and passed.
+  # A valid result that did not pass is attested and the run is red: the two are said
+  # apart, so that nobody reads a signature as a pass. The check does not fail a job, so
+  # that each of its outcomes can be run in Actions (adc-attest-selftest.yml); this is
+  # where the run fails.
   judge:
     needs: [gate, result, checked, attest]
     if: ${{ always() && needs.gate.result != 'skipped' && !github.event.repository.private && github.event.schedule != '47 5 * * *' && !inputs.daily }}
@@ -576,19 +585,24 @@ jobs:
     permissions:
       contents: read
     steps:
-      - name: Every control held, and what was made was attested
+      - name: A valid result, attested, that passed
         env:
           CALLED: ${{ needs.checked.result }}
-          CHECKED: ${{ needs.checked.outputs.passed }}
+          ATTESTABLE: ${{ needs.checked.outputs.attestable }}
+          ACCEPTED: ${{ needs.checked.outputs.accepted }}
           ATTESTED: ${{ needs.attest.result }}
         run: |
-          echo "the check ended $CALLED; every control held: ${CHECKED:-no answer}; signing job: ${ATTESTED:-no answer}" | tee -a "$GITHUB_STEP_SUMMARY"
-          if [ "$CALLED" != "success" ] || [ "$CHECKED" != "true" ]; then
-            echo "::error title=A control did not hold::nothing this run made was attested; the job checked says which control"
+          echo "the check ended $CALLED; a valid result: ${ATTESTABLE:-no answer}; passed: ${ACCEPTED:-no answer}; signing job: ${ATTESTED:-no answer}" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "$CALLED" != "success" ] || [ "$ATTESTABLE" != "true" ]; then
+            echo "::error title=Not a valid result::nothing this run made was attested; the job checked says why"
             exit 1
           fi
           if [ "$ATTESTED" != "success" ]; then
-            echo "::error title=Not attested::every control held, but the signing job ended ${ATTESTED:-without an answer}; without an attestation Agentic-Datacenter does not take the result"
+            echo "::error title=Not attested::a valid result, but the signing job ended ${ATTESTED:-without an answer}; without an attestation Agentic-Datacenter does not take the result"
+            exit 1
+          fi
+          if [ "$ACCEPTED" != "true" ]; then
+            echo "::error title=Attested, NOT PASSED::what this run made is a valid result and was attested as the result it is. It did not pass: the job checked says which control. The attestation is not an approval"
             exit 1
           fi
 
