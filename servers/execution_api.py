@@ -868,6 +868,7 @@ def dispatch_pending_intents(tenant: str, *, worker_id: str) -> list[dict[str, A
             limits_policy_hash=_limits_policy_hash,
             rebuild_call=_rebuild_tool_call,
             assessed_record=_assessed_record,
+            evidence_gate=_evidence_gate_for(tenant),
             require_execution_context=context_required(),
             approval_policy=_approval_policy_for(tenant),
             ws1_gate=_ws1_gate(),
