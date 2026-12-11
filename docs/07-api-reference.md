@@ -630,8 +630,10 @@ off by default because callers must first send the fields. The loop limits
 are defaults that no study has calibrated.
 
 **Meet composition (COMP-01):** every decision is the least executable of
-its components (`ABSTAIN < ESCALATE < VERIFY < ACCEPT`). ABSTAIN is lowest
-because it has no approval route; ESCALATE has one. The components are the
+its components (`ABSTAIN ≡ ESCALATE < VERIFY < ACCEPT`; among equals the
+earliest component decides). An ABSTAIN that review cannot lift, by its reason
+or because its source says so, ranks below all of them: it has no approval
+route, and ESCALATE has one (`remora/policy/composition.py`, `rank`). The components are the
 cascade, every hard guard that fires, every conditional gate that fires, the
 rest of the policy as it would decide without them, and any external cap. A
 stricter component that fires after the first match still binds, and its
@@ -1122,6 +1124,60 @@ a crash mid-dispatch leaves an authorization with no matching result, never
 a side effect with no record. Item→tenant bindings and approvals are written
 inside the same durable transaction as the queue state (SQLite/Postgres),
 restart-proven by test.
+
+### Four rules that are narrower than their names
+
+Each of these does less than a reader who knows the general model may assume.
+They are as intended. They are written down because a comparison with a
+general reference model reads each as a disagreement, and it is a difference
+in the rule, not a fault in either. Nothing below was changed to make the two
+agree. `tests/test_stated_semantics_of_four_rules.py` holds each sentence.
+
+**An idempotency key has no retention interval**
+(`remora/enforcement/cumulative_limits.py`). A tool may declare the arguments
+that identify one operation. Once an operation with a key has run, the same
+key refuses with `limit_duplicate_operation` for as long as the ledger exists:
+a second later and ten years later alike. Common idempotency designs keep a
+key for a window and accept it again afterwards; this one does not, because a
+payment that was made stays made. What it costs: a legitimately repeated
+operation, such as the same amount to the same payee next month, needs an
+argument in its key that tells the two apart (the payer's reference in the
+payment example), and the ledger keeps the record of every keyed operation that
+ran. There is no setting for a retention interval.
+
+**Policy composition is a meet, not a combining algorithm**
+(`remora/policy/composition.py`). Every component that fires gives a cap, and
+the decision is the least executable cap. A component that does not fire gives
+no cap and takes no part. There is no deny-overrides, permit-overrides or
+first-applicable setting, and no "not applicable" or "indeterminate" answer to
+combine, as XACML and similar policy languages have. Read against such a
+model, two things differ. A rule that would deny, in a component that did not
+fire, does not bind: only caps bind, so what must always bind has to be a
+component that is always evaluated, as the hard guards are. A component
+that cannot evaluate has no answer of its own; it must return a cap that says
+so (the flow gate returns ABSTAIN when flow state is unavailable). The meet of
+no caps at all is an error, never a permit.
+
+**An action authorization is for one exact action, once**
+(`remora/governance/action_authorizations.py`, the rule Agentic-Datacenter
+publishes as ADR 0049). It holds for these arguments in canonical JSON, no
+more and no fewer. It is not a ceiling: an authorization signed for an amount
+does not hold for a smaller amount, which is another action (`other_action`).
+After one use it does not hold again (`used`). When several are presented, the
+first that holds, in the order given, is the one used. A site that wants
+"up to this amount" needs a cumulative limit
+(`remora/enforcement/cumulative_limits.py`), which is a different mechanism.
+
+**A delegation that asks for more is refused, not cut down**
+(`remora/capabilities/delegation.py`). A child set that names one tool outside
+its parent's is refused whole with `DelegationDenied`; it is not reduced to
+the tools the parent has. The same holds for its lifetime: more than 300
+seconds (`MAX_DELEGATION_TTL_SECONDS`) is refused, not shortened, although a
+lifetime within the cap is shortened to its parent's expiry. A chain ends at
+three hops from the resolved set (`MAX_DELEGATION_DEPTH`), also when every
+link was made transitive. General delegation models attenuate a request to
+what the delegator holds and leave depth and lifetime to policy. A caller
+written against such a model sees refusals where it expects a narrowed grant.
 
 ### Governance modules (library)
 
