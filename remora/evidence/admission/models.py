@@ -1,10 +1,6 @@
 # SPDX-License-Identifier: BUSL-1.1
 """Typed evidence-admission models (CoSAI §7.4).
 
-Clause labels C1–C6 refer to the unapproved CoSAI WS4 *Agent Containment*
-draft, §7.4, revision 84604125. Authors and status:
-docs/design/evidence-admission-v1.md, "Source and attribution".
-
 Five immutable concepts stand between a raw external observation and REMORA's
 property-verdict logic. Every one of them answers a question the frozen
 conformance checkers deliberately take as a trusted premise; these types

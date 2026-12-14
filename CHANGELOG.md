@@ -10,7 +10,7 @@ REMORA implements the draft CoSAI WS4 §7.4 clauses C1–C6 but did not name who
 
 - `docs/design/evidence-admission-v1.md`: new "Source and attribution" section pins the source (branch `feat/containment`, revision `84604125`, 2026-10-01), states that it is an unapproved draft, credits the section lead and clause contributors as the source records them, notes CC BY 4.0, and states that C7 and the observer-independence cases added later are not mapped.
 - `paper/remora_paper.md` and `.tex` (§4.6.1): the clauses are attributed to their authors instead of only noting the author's participation.
-- `remora/evidence/admission/`: module docstrings point to that attribution. Docstrings only.
+- `remora/evidence/admission/__init__.py`: the package docstring points to that attribution. Docstring only; `models.py`, which CAP-025 binds, is left unchanged.
 - `legal/THIRD_PARTY_NOTICES.md`: rows added for the vendored APS action-result-binding fixtures (Apache-2.0, Tymofii Pidlisnyi) and for the CoSAI §7.4 clauses (CC BY 4.0).
 - APS profile documents name the Agent Passport System, its specification author and the hosting lab.
 - `provenance/code-register-v1.json` refreshed for the changed files.
