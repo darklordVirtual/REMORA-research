@@ -4,6 +4,14 @@ This file lists externally relevant changes by release. Fine-grained development
 
 ## Unreleased
 
+### Signing keys can carry a validity window (2026-12-14)
+
+- `VerificationKey` (`remora/crypto/domain_signing.py`) takes optional `not_before` and `not_after`, timezone-aware, with the window `[not_before, not_after)`: inclusive start, exclusive end, as for a lease's `[issued_at, expires_at)`. A naive bound, or `not_before >= not_after`, raises `ValueError`.
+- `verify()` checks the window after the key-purpose check and before the signature, and refuses with `key_not_yet_valid` or `key_expired`. It takes `at=`: the instant the key must be valid at. The default is the time of verification; a caller verifying an archived artifact can pass its issued-at, which `verify()` does not read from the payload. Revocation is checked first and is not time-scoped, so a revoked key reports `key_revoked` at any instant.
+- Behaviour change: none for existing callers. A key without bounds verifies as before whatever `at` is, and no loader sets a window: the trusted-key environment variables hold bare public keys.
+- Tests: 15 cases added to `tests/test_domain_signing.py` (inside, before, after, both exact boundaries, other time zones, default instant, historical `at`, one-sided windows, absent window, revocation over window, check order, bound validation, naive `at`). The 35 test files that import `remora.crypto` pass unchanged (1025 passed, 13 skipped).
+- Not done: no env-var or register syntax to give a runtime key a window, so no deployment can use this yet. Documented in `docs/design/signature-format-v2.md`.
+
 ### README: nine statements corrected after an audit against the artifacts (2026-12-10)
 
 Every number in the findings and evidence tables matched its artifact. What changed is around the numbers; no result, caveat or negative result is removed.
