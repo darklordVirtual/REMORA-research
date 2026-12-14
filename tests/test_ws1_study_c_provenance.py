@@ -89,8 +89,10 @@ def test_pilot_seal_and_holdout_each_write_a_sidecar(study):
     assert prov["outcome"]["episodes"] > 0
 
     assert runner.main(["--seal", "1"]) == 0
-    prov = _sidecar(study.manifest)
-    _check_common(prov, study.manifest, "seal")
+    locked = _sha_lf(study.manifest)
+    snapshot = study.manifest.with_name(f"manifest.{locked}.json")
+    prov = _sidecar(snapshot)
+    _check_common(prov, snapshot, "seal")
     assert prov["manifest_status_after"] == "locked_never_run"
     assert prov["input_sha256"]["pilot_result"] == _sha_lf(pilot)
     assert "holdout_tasks" in prov["input_sha256"]
@@ -107,7 +109,11 @@ def test_pilot_seal_and_holdout_each_write_a_sidecar(study):
     assert prov["frozen_sha256"] == sealed
     assert prov["input_sha256"]["episode_log"] == _sha_lf(
         study.art / "study_c_holdout_v1.jsonl")
-    assert prov["input_sha256"]["manifest"] == _sha_lf(study.manifest)
+    assert prov["input_sha256"]["manifest"] == locked != _sha_lf(study.manifest)
+    assert prov["input_manifest"] == snapshot.name
+    assert _sha_lf(snapshot) == locked
+    _check_common(_sidecar(snapshot), snapshot, "seal")
+    assert not runner._sidecar_of(study.manifest).exists()
 
 
 def test_a_refused_step_writes_no_sidecar(study, capsys):

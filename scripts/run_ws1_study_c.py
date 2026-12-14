@@ -25,6 +25,7 @@ for it afterwards (docs/assurance/claim_provenance_baseline.json).
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import sys
 from pathlib import Path
@@ -47,6 +48,22 @@ def _rel(path: Path) -> str:
 
 def _sidecar_of(artifact: Path) -> Path:
     return artifact.with_name(artifact.name.rsplit(".", 1)[0] + ".provenance.json")
+
+
+def _snapshot(path: Path) -> Path:
+    """Keep the exact manifest bytes, even when holdout updates its status."""
+    from experiments.ws1_composition.study_c.procedure import StudyCRefused
+
+    data = path.read_bytes()
+    digest = hashlib.sha256(data.replace(b"\r\n", b"\n")).hexdigest()
+    snapshot = path.with_name(f"{path.stem}.{digest}.json")
+    try:
+        with snapshot.open("xb") as stream:
+            stream.write(data)
+    except FileExistsError:
+        if snapshot.read_bytes().replace(b"\r\n", b"\n") != data.replace(b"\r\n", b"\n"):
+            raise StudyCRefused("stored manifest does not match its digest") from None
+    return snapshot
 
 
 def step_files(mode: str, *, version: int | None = None
@@ -81,7 +98,8 @@ def step_files(mode: str, *, version: int | None = None
 
 def write_step_provenance(mode: str, *, pre_run: dict[str, Any], command: str,
                           version: int | None = None, resume: bool = False,
-                          outcome: dict[str, Any] | None = None) -> Path:
+                          outcome: dict[str, Any] | None = None,
+                          input_manifest: Path | None = None) -> Path:
     """Write the sidecar for a step that has just finished."""
     from experiments.ws1_composition.isp_study.agents import MODEL
     from experiments.ws1_composition.study_c import paid
@@ -89,6 +107,14 @@ def write_step_provenance(mode: str, *, pre_run: dict[str, Any], command: str,
     from result_provenance import write_sidecar
 
     artifact, inputs, written = step_files(mode, version=version)
+    if mode == "seal":
+        artifact = _snapshot(paid.MANIFEST_C)
+        written = [paid.MANIFEST_C, paid.HOLDOUT_C, artifact, _sidecar_of(artifact)]
+    if mode == "holdout":
+        if input_manifest is None:
+            raise ValueError("holdout requires its pre-run manifest")
+        inputs["manifest"] = input_manifest
+        written.append(input_manifest)
     manifest = paid.load_manifest()
     extra: dict[str, Any] = {
         "study": "WS1 composition study v2 (Study C)",
@@ -100,6 +126,7 @@ def write_step_provenance(mode: str, *, pre_run: dict[str, Any], command: str,
     if version is not None:
         extra["pilot_version"] = version
     if mode == "holdout":
+        extra["input_manifest"] = inputs["manifest"].name
         extra["resumed"] = resume
         extra["frozen_sha256"] = manifest.get("frozen_sha256", {})
     if outcome:
@@ -165,9 +192,10 @@ def main(argv: list[str] | None = None) -> int:
             write_step_provenance("pilot", pre_run=pre_run, command=command,
                                   version=args.pilot, outcome=out)
         else:
+            input_manifest = _snapshot(paid.MANIFEST_C)
             out = paid.holdout(client, resume=args.resume)
             write_step_provenance("holdout", pre_run=pre_run, command=command,
-                                  resume=args.resume, outcome=out)
+                                  resume=args.resume, outcome=out, input_manifest=input_manifest)
         print(json.dumps({k: out.get(k) for k in ("episodes", "spent_usd", "stopped_by_budget",
                                                   "status")}, indent=1))
         return 0

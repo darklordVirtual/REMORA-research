@@ -17929,9 +17929,9 @@
     },
     "scripts/run_ws1_study_c.py": {
       "concepts": [],
-      "git_blob": "74cb687a007c9da2908ad169732141bbf93dfbc5",
+      "git_blob": "f5f79b8e211b5c60f85bf9ec7d62a01a184e93c1",
       "mode": "100644",
-      "sha256": "3515870c751997ca94b59cc9f1de84e1f0ae84c28b5ea1eb06bc8710e4f67d60"
+      "sha256": "498a4b70517fff0537ceb7ff82b3f08c0a14f2e3c69390a6920a18fab5c9da21"
     },
     "scripts/score_heldout_faults.py": {
       "concepts": [],
@@ -24117,9 +24117,9 @@
     },
     "tests/test_ws1_study_c_provenance.py": {
       "concepts": [],
-      "git_blob": "55fedec9976f501d5f4e84374bb38c31644c7343",
+      "git_blob": "1bc5315937f718e45c947a1d49332907661097a0",
       "mode": "100644",
-      "sha256": "d1505b49471d7253040627c0ee78febb9fcdd88f35db68fba2519a9339f3c878"
+      "sha256": "20509d01defab987a55991b6b65cd3f58037fba12d6a1c4a97285dd0d6f6c990"
     },
     "tests/test_ws1_task_budget.py": {
       "concepts": [],
@@ -24745,7 +24745,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "ed91915560252956a67c6d20ed8b17e7b8f0c6e43541fc1925a79cffab76051b",
+  "register_sha256": "cd271b5dfcedfa30e53462b18e5976abc3638565944d8ff3932d14f8e7d63a64",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null
