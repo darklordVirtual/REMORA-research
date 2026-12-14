@@ -799,7 +799,11 @@ another change to it has not settled. `limit_changed` means a limit was
 edited under an existing `limit_id`; declare a new id instead. The last two
 are `limit_principal_missing` and `limit_ledger_unavailable`.
 `limit_expiry_missing` and `limit_expiry_passed` refuse a reservation that names no expiry, or one
-already past. The dispatcher passes the lease's.
+already past. The dispatcher passes the lease's. Expiry is exclusive, the
+same rule as the lease's `[issued_at, expires_at)`: at `now >= expires_at` a
+reservation is refused, a held one stops counting and is released, and
+`begin` then refuses it with `limit_reservation_released`. Before 2026-12-14
+the ledger treated the expiry instant as still live.
 `limit_dual_control_unmet` is the second tier's refusal (above).
 
 After the tool runs, the dispatcher records whether it ran. A write that

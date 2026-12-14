@@ -43,10 +43,34 @@ def test_an_expiry_already_past_is_refused_and_charges_nothing():
     assert g.ledger.charges("a") == []
 
 
-def test_an_expiry_at_the_instant_of_reservation_is_accepted():
-    """Expiry is inclusive everywhere in the ledger: a hold is live at its expiry instant."""
+def test_an_expiry_at_the_instant_of_reservation_is_refused():
+    """Expiry is exclusive, as for the lease: a hold whose expiry is now has ended.
+
+    Until 2026-12-14 the ledger accepted this reservation and held its amount
+    for a lease that ``lease.verify`` already refused (``now >= expires_at``;
+    the lease side is pinned by tests/test_lease_verification_completeness.py,
+    ``_verify(lease, at=expiry).reason == "lease_expired"``)."""
     g = _guard()
-    assert _reserve(g, "a", 10, T0, expires_at=T0) is None
+    assert _reserve(g, "a", 10, T0, expires_at=T0) == cl.EXPIRY_PASSED
+    assert g.ledger.charges("a") == []
+
+
+@pytest.mark.parametrize("offset, held", [(-0.001, True), (0.0, False), (0.001, False)])
+def test_a_hold_ends_at_its_expiry_instant_not_after_it(offset, held):
+    """Before, at and after the boundary: the hold counts only while ``now < expires_at``."""
+    g = _guard(cap=10, window=1)
+    assert _reserve(g, "a", 10, T0, expires_at=T0 + 60) is None
+    now = T0 + 60 + offset
+    second = _reserve(g, "b", 10, now, expires_at=now + 60)
+    assert (second == cl.EXCEEDED) is held
+    assert (second is None) is (not held)
+
+
+def test_a_hold_released_at_its_expiry_cannot_begin():
+    g = _guard(cap=10, window=1)
+    assert _reserve(g, "a", 10, T0, expires_at=T0 + 60) is None
+    assert _reserve(g, "b", 1, T0 + 60, expires_at=T0 + 120) is None  # releases "a" at T0+60
+    assert g.begin("a") == cl.RESERVATION_RELEASED
 
 
 @pytest.mark.parametrize("stamp", ["2027-01-15T08:01:00+00:00", T0 + 60])

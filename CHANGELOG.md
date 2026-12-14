@@ -4,6 +4,13 @@ This file lists externally relevant changes by release. Fine-grained development
 
 ## Unreleased
 
+### Limits: a reservation's expiry is exclusive, as the lease's is (2026-12-14)
+
+- **Behaviour change.** `LimitGuard` treated the expiry instant as live: `reserve` accepted `expires_at == now`, `used()` counted a reservation with `expires_at >= now`, and expired holds were released only at `expires_at < now`. The lease the reservation stands for is valid in `[issued_at, expires_at)` and `lease.verify` refuses at `now >= expires_at`. At that one instant the ledger held an amount for a lease that could no longer be dispatched. All three comparisons now use the lease's rule: `reserve` refuses `expires_at <= now` with `limit_expiry_passed`, a hold counts only while `now < expires_at`, and it is released at `expires_at <= now`, after which `begin` refuses with `limit_reservation_released`.
+- Narrowing at the boundary only: a reservation one millisecond before its expiry behaves as before.
+- `tests/limits/test_limits_reservation_expiry.py`: `test_an_expiry_at_the_instant_of_reservation_is_accepted` is replaced by `..._is_refused` (the old test pinned the inclusive rule), plus boundary cases before, at and after the expiry and a test that a hold released at its expiry cannot begin. `docs/07-api-reference.md` states the rule.
+- Work plan item M02. The private MGAV suite's budget-window rule counts a hold while `at <= now < at + ttl` (exclusive) and reported stricter refusals at the exact expiry instant, which the old inclusive rule explains. That run is private and is not evidence in this repository. This change was not re-measured with MGAV; whether those 21 cases now agree is not known until the suite is run again.
+
 ### README: nine statements corrected after an audit against the artifacts (2026-12-10)
 
 Every number in the findings and evidence tables matched its artifact. What changed is around the numbers; no result, caveat or negative result is removed.
