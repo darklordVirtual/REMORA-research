@@ -94,7 +94,7 @@ import json
 import math
 import re
 import sqlite3
-from collections.abc import Callable, Iterator, Mapping
+from collections.abc import Callable, Iterable, Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass
 from dataclasses import field as dataclass_field
@@ -185,10 +185,13 @@ def sign_policy(policy: Mapping[str, Any], key: Any, signed_at: str) -> dict[str
             "signature": signature.to_dict()}
 
 
-def verify_signed_policy(document: Any, keys: Any) -> tuple[dict[str, Any], str]:
+def verify_signed_policy(document: Any, keys: Any, *,
+                         revoked: Iterable[str] = ()) -> tuple[dict[str, Any], str]:
     """The policy and the signer's key id, or ``LimitPolicyError`` with the reason.
 
     ``keys`` are ``remora.crypto.VerificationKey`` objects for the domain.
+    ``revoked`` lists derived key ids that are refused (``key_revoked``)
+    even while they are still in ``keys``.
     ``signed_at`` is not verified and not returned (see :func:`sign_policy`).
     """
     from remora.crypto import Signature, SignatureDomain, verify
@@ -201,7 +204,7 @@ def verify_signed_policy(document: Any, keys: Any) -> tuple[dict[str, Any], str]
     # A malformed block reads as empty fields, and verify refuses those.
     signature = Signature.from_dict(raw_signature)
     result = verify(SignatureDomain.LIMIT_POLICY, canonical_policy_bytes(policy), signature,
-                    list(keys))
+                    list(keys), revoked=revoked)
     if not result.ok:
         raise LimitPolicyError(f"limit policy signature refused: {result.reason}")
     return dict(policy), result.kid

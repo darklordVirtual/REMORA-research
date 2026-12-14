@@ -4,6 +4,26 @@ This file lists externally relevant changes by release. Fine-grained development
 
 ## Unreleased
 
+### Keys: deny-lists for every remaining verifier, lease rotation overlap, v1 lease revocation (2026-12-14)
+
+- Closes the gaps the strict xfails in `tests/test_key_revocation_all_domains.py` and `tests/test_lease_validity_and_revocation_separate.py` recorded; the markers are removed.
+- New environment deny-lists, read where a deployment loads the artifact: `REMORA_LIMITS_REVOKED_KIDS` (limit policy), `REMORA_CAM_REVOKED_KIDS` (capability manifest), `REMORA_EFFECT_VERIFIER_REVOKED_KIDS` (effect receipts), `REMORA_THRESHOLD_PROPOSAL_REVOKED_KIDS` (AROMER threshold proposals). A listed kid is refused as `key_revoked` while the key is still trusted. Caller inputs: `revoked=` on `verify_signed_policy`, `verify_signed_manifest`, `verify_signed_receipt`, `verify_evidence`, `verify_result`; `revoked_proposal_kids=` on `AromerAdapterBridge`; `--revoked-kid` / `revoked_kids=` on the offline invocation-evidence verifier, which reports a revoked pinned key as `NOT_ESTABLISHED`, not `CONTRADICTED`.
+- **Behaviour change, narrowing only:** a live format v1 Ed25519 lease whose verifying key has a kid in `REMORA_LEASE_REVOKED_KIDS` is refused (`lease_key_revoked`). Before, the deny-list was read only for v2. Historical verification is unchanged.
+- **Behaviour change, narrowing only:** a cached ToolSpec bundle whose signer is in `REMORA_TOOLSPEC_REVOKED_IDENTITIES` is refused on the next `load_toolspec_bundle` call, and the cache is dropped.
+- Lease rotation overlap: `REMORA_LEASE_VERIFY_KEY_ED25519_PUBLIC_PREVIOUS` (comma-separated public keys) keeps retired issuers verifying, v1 and v2, until removed. Unset, the verifier holds one key as before; a comma-separated pair in the main variable is still refused. Revocation wins over the previous-key list. Declared in `credential_topology.yaml` and `key_register_v1.yaml`.
+- `remora.crypto.revoked_kids_from_text` parses the lists. Runbook: `docs/deployment/execution-quickstart.md` §9.
+- Tests: `tests/test_key_revocation_deny_lists.py` (12) drives each variable through its loader; `tests/test_key_revocation_all_domains.py` gains a rotation-overlap test and keeps the single-key test.
+- Not done: no configuration syntax for key validity windows; the provenance-manifest verifier has no deny-list; no KMS/HSM; revocation is not time-scoped.
+
+### Library: opt-in combining algorithms, quorum evaluation and capped action coverage (2026-12-14)
+
+- `remora/policy/combining.py`: `deny_overrides`, `permit_overrides`, `first_applicable` over rules with applicability `yes`/`no`/`indeterminate`, binding or advisory. Nothing applying is DENY. Disagreeing settlements of indeterminate rules give `INDETERMINATE`, never PERMIT. `meet` is unchanged and still has no algorithm setting.
+- `remora/governance/quorum.py`: `evaluate_quorum` over an approval log: distinct non-requester voters, window `[at, at + ttl)`, latest vote per approver, conflicting votes at one instant count as REJECT, any counted REJECT is DENY, threshold plus required role is ALLOW, else ESCALATE. `ReviewQueue` is unchanged.
+- `remora/governance/action_binding.py`: `verify_action_coverage`, an after-the-fact check that executed actions are covered by distinct capped approvals (maximum bipartite matching). `evaluate_action_authorization` is unchanged and still has no ceiling.
+- All three are library only: no route, queue or execution path calls them, and the four rules stated in `docs/07-api-reference.md` (no idempotency expiry, `meet` is not a combining algorithm, exact single-use authorizations, delegation refuses widening) still hold. Replay: the `/assess` idempotency store already answers DUPLICATE (same request, stored answer) and CONFLICT (`request_mismatch`) apart; key retention stays permanent (open decision M11).
+- Tests: `tests/policy/test_combining.py` (closed form checked against every settlement), `tests/governance/test_quorum.py` (checked against a direct reading in any vote order), `tests/governance/test_action_binding.py` (checked against brute-force maximum).
+- Motivation: the private MGAV governance families `policy_composition`, `quorum_approval` and `action_binding` had no REMORA component to drive, or measured only an adapter's mapping. Whether these modules agree with that suite is measured in the Vault, not here; nothing in this entry is a measurement.
+
 ### Local transfer profile (2026-12-14)
 
 - Add opt-in `transfer_restrictions_v1` for a trusted site to bind one boolean decision to each statement ID in a batch. Missing, extra and duplicate IDs are rejected. Existing mandate defaults and signed bytes are unchanged.

@@ -44,6 +44,8 @@ purposes:
     verifiers:
       - env: REMORA_LEASE_VERIFY_KEY_ED25519_PUBLIC
         component: remora/enforcement/lease_signing.py
+      - env: REMORA_LEASE_VERIFY_KEY_ED25519_PUBLIC_PREVIOUS
+        component: remora/enforcement/lease_signing.py
     publication: published
     keys:
       - public_key: d76d777f6219d88b44dc726f30a55ad8ac7c6cbbf6d3cee6a8297ee35b8600a8
