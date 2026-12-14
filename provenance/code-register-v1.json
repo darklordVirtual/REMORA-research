@@ -355,9 +355,9 @@
     },
     "CHANGELOG.md": {
       "concepts": [],
-      "git_blob": "d9ffbca404104c14eb3c5c8ceb5a327ab74a5082",
+      "git_blob": "bdfaa7e16fd07f88452801f65f7ccdce427b753e",
       "mode": "100644",
-      "sha256": "69f354273f7ead7d009dcc8221ef7e23a1ce81acdedb6a55ec8d6fa4af09f38e"
+      "sha256": "d1e80ded865d37c7284c6fc322028a1436d669320cfa0736bd5c126bb0a766b0"
     },
     "CITATION.cff": {
       "concepts": [],
@@ -13822,9 +13822,9 @@
     },
     "remora/governance/mandate_statements.py": {
       "concepts": [],
-      "git_blob": "209d522574602c66ff1b1aad87d93d9047c8518e",
+      "git_blob": "71501b1ff3d9e73192579d2bd90b488b2ea094e1",
       "mode": "100644",
-      "sha256": "a34ad00ca2a9efb4e7310efbde9e7f84a78cd25f69dc6913c849d25effb59541"
+      "sha256": "afb4c30d2830d98a14369ff7993fc087657ceee5909b0c5d4ed5d6e8a94ec88c"
     },
     "remora/governance/memory_gate.py": {
       "concepts": [],
@@ -22060,9 +22060,9 @@
     },
     "tests/test_mandate_local_transfer.py": {
       "concepts": [],
-      "git_blob": "d3b75a6e73b38b833c1850ae88e2ee351fd9abde",
+      "git_blob": "2509a1b440fd6f2b936458617b8c5fa4c9664d39",
       "mode": "100644",
-      "sha256": "41ecdc5236e494cbd7628113a04b86232fa7475a142215039d102e9eda9cd4f3"
+      "sha256": "e54ccc56d933352c07f335092a9935426803ba85378f572f0f063811ea00990d"
     },
     "tests/test_mcp_gateway_effect_receipt_contract.py": {
       "concepts": [],
@@ -24745,7 +24745,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "cd271b5dfcedfa30e53462b18e5976abc3638565944d8ff3932d14f8e7d63a64",
+  "register_sha256": "1ae72b436f104b4f83955e552c39e75cc1c8e479bb0efe82daa40d6f19dc903d",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null
