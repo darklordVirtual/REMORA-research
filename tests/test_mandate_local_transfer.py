@@ -19,6 +19,8 @@ def test_local_restriction_preserves_holder_but_stops_descendants(model):
         zip(("root", "a", "b", "c"), "abcd", strict=True)
     ):
         key = Ed25519PrivateKey.generate()
+        if holder == "b":
+            renewal_key = key
         public = key.public_key().public_bytes(
             serialization.Encoding.Raw, serialization.PublicFormat.Raw
         )
@@ -76,3 +78,22 @@ def test_local_restriction_preserves_holder_but_stops_descendants(model):
         )
     assert not check("d", blocked, contract="write").holds
     assert check("d") == baseline
+
+    # A replacement has its own content address. Holdings follows the
+    # replacement, while grant_bound keeps the old delegation unbound.
+    renewal = dict(statements[1], issued_at_ms=6, supersedes=blocked)
+    body = ms.signed_bytes(renewal)
+    renewal["id"] = "sha256:" + hashlib.sha256(body).hexdigest()
+    renewal["signature"] = {
+        "alg": "Ed25519",
+        "key_id": "a",
+        "value": base64.b64encode(renewal_key.sign(body)).decode(),
+    }
+    statements.append(renewal)
+    assert check("b", renewal["id"]).holds
+    if model == ms.HOLDINGS:
+        assert check("d", blocked).holds
+        assert check("d", renewal["id"]).kind == "non_transferable"
+    else:
+        assert check("d", blocked) == ms.MandateFinding(True, False, "unbound")
+        assert check("d", renewal["id"]) == check("d", blocked)
