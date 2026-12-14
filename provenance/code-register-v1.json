@@ -135,9 +135,9 @@
     },
     ".github/workflows/agentic-datacenter.yml": {
       "concepts": [],
-      "git_blob": "3b5866ccd495b1ac4c3b124e225920ed4bc89a5a",
+      "git_blob": "b40d4b03e80f2162d015587070670140de6de712",
       "mode": "100644",
-      "sha256": "042e2565977c34f63c9614cf96ef88ccb77c409fa7969a5f36697337b3d7a494"
+      "sha256": "12f81eecef12940e99c44595f234331a4c8739a47984b2910c3e77dfd99d4c06"
     },
     ".github/workflows/aps-interop.yml": {
       "concepts": [],
@@ -6714,9 +6714,9 @@
     },
     "docs/README.md": {
       "concepts": [],
-      "git_blob": "f079eb7180e53e6b09b8f220d4d1b76e6fb76efc",
+      "git_blob": "916e49653cedc9fdb3817972b7cb849654b63c9c",
       "mode": "100644",
-      "sha256": "0e87426d259bd0b0db18e988946cb60b99b9a70158b14634f78058c275cabc4c"
+      "sha256": "83f63bb1fd09686841718965b13cccd7e31629303c9ee19e577ab76d828bae2c"
     },
     "docs/architecture/ADR-UE-03-capability-manifest-hook-and-mode.md": {
       "concepts": [],
@@ -21851,9 +21851,9 @@
     },
     "tests/test_key_revocation_all_domains.py": {
       "concepts": [],
-      "git_blob": "79ae620c90af8d33cf0862589563e96e20b83bb8",
+      "git_blob": "c7ffb0772569d6ef8ac29502f45801eb09dc1fc8",
       "mode": "100644",
-      "sha256": "c962882e3cb9d3a621ded1f80b5d27b55c8373a831fd5a74bc0907f6c7169ce8"
+      "sha256": "ad6410e096a512fe0cf55589766c495689ee4e8190595ccde0586a1cb53bff0d"
     },
     "tests/test_knowledge_dataset.py": {
       "concepts": [],
@@ -24709,7 +24709,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "babd1fad2e7699cdb00d94cba7e198758a96460b8eb85bfeb3d82d6d121892e7",
+  "register_sha256": "132e3dcf97d9198c0aee7021ea58a143b9601a42b6b414c5c617abfd885a4508",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null

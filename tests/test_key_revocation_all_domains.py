@@ -19,6 +19,7 @@ revoked.
 """
 from __future__ import annotations
 
+import inspect
 import json
 import os
 from datetime import UTC, datetime, timedelta
@@ -352,7 +353,16 @@ def test_federation_action_verifier_refuses_a_revoked_kid() -> None:
                            revoked=[key.kid])[:2] == (False, "key_revoked")  # type: ignore[call-arg]
 
 
-@_NO_DENY_LIST
+class _MissingRevocationInput(Exception):
+    """Only an absent API parameter is an expected failure in these tests."""
+
+
+_MISSING_INPUT = pytest.mark.xfail(
+    strict=True, raises=_MissingRevocationInput, reason="no revocation input"
+)
+
+
+@_MISSING_INPUT
 def test_federation_result_verifier_refuses_a_revoked_kid() -> None:
     from remora.federation.results import RESULT_SCHEMA, result_evidence, verify_result
     from remora.federation.subjects import SubjectRef
@@ -362,20 +372,31 @@ def test_federation_result_verifier_refuses_a_revoked_kid() -> None:
     evidence = result_evidence({"schema_version": RESULT_SCHEMA, "native_claim": "claim",
                                 "subject": subject.to_dict(), "evidence_selection": {}}, key)
     keys = [key.verification_key()]
-    refused = verify_result(evidence, keys, native_claim="claim", subject=subject,
-                            revoked=[key.kid])  # type: ignore[call-arg]
+    signature = inspect.signature(verify_result)
+    signature.bind(evidence, keys, native_claim="claim", subject=subject)
+    if "revoked" not in signature.parameters:
+        raise _MissingRevocationInput("revoked")
+    request = signature.bind(evidence, keys, native_claim="claim", subject=subject,
+                             revoked=[key.kid])
+    refused = verify_result(*request.args, **request.kwargs)
     assert refused.reason == "key_revoked"
 
 
-@_NO_DENY_LIST
+@_MISSING_INPUT
 def test_threshold_proposal_verifier_refuses_a_revoked_kid(tmp_path: Path) -> None:
     from remora.aromer.integration.bridge import AromerAdapterBridge
 
     key = SigningKey.generate({D.THRESHOLD_PROPOSAL})
-    AromerAdapterBridge(state_path=tmp_path / "state.json",
-                        proposals_path=tmp_path / "proposals.json",
-                        proposal_verification_keys=[key.verification_key()],
-                        revoked_proposal_kids=[key.kid])  # type: ignore[call-arg]
+    signature = inspect.signature(AromerAdapterBridge)
+    if "revoked_proposal_kids" not in signature.parameters:
+        raise _MissingRevocationInput("revoked_proposal_kids")
+    request = signature.bind(
+        state_path=tmp_path / "state.json",
+        proposals_path=tmp_path / "proposals.json",
+        proposal_verification_keys=[key.verification_key()],
+        revoked_proposal_kids=[key.kid],
+    )
+    AromerAdapterBridge(*request.args, **request.kwargs)
 
 
 @pytest.mark.xfail(strict=True, reason=(
@@ -383,7 +404,6 @@ def test_threshold_proposal_verifier_refuses_a_revoked_kid(tmp_path: Path) -> No
     "given (--evidence-key, --grant-key, --lease-key) and has no revocation input"))
 def test_offline_invocation_evidence_verifier_has_a_revocation_input() -> None:
     import importlib.util
-    import inspect
 
     path = Path(__file__).resolve().parents[1] / "integrations" / "invocation-evidence" \
         / "verify_invocation_evidence.py"
