@@ -51,7 +51,11 @@ jobs:
               '{fixture: "adc-attest-selftest: not a result of any gate", case: $case, run: $run, attempt: $attempt}' \
               > "$1/bench/result_card.json"
             if [ -n "$3" ]; then echo "selftest_fixture: $3, 0 runs checked" > "$1/bench/check.txt"; fi
-            (cd "$1/bench" && sha256sum -- *) | jq -Rn --arg case "$2" --arg run "$GITHUB_RUN_ID" --arg attempt "$GITHUB_RUN_ATTEMPT" \
+            # Hash the files before the record exists: in a pipeline the redirect below
+            # creates an empty provenance.json while sha256sum may still be expanding *,
+            # and the record then names itself with the empty file's hash.
+            hashes=$(cd "$1/bench" && sha256sum -- *)
+            printf '%s\n' "$hashes" | jq -Rn --arg case "$2" --arg run "$GITHUB_RUN_ID" --arg attempt "$GITHUB_RUN_ATTEMPT" \
               '{schema: "adc-attest-selftest/fixture", label: "adc-attest-selftest: not a result of any gate", code_commit: "fixture", case: $case, run: $run, attempt: $attempt,
                 files: ([inputs | split("  ") | {key: .[1], value: .[0]}] | from_entries)}' \
               > "$1/bench/provenance.json"
