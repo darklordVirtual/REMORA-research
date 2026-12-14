@@ -69,3 +69,9 @@ c0d0f3e891ba4436a772f56fd4e97510cf03270a:.gitleaks.toml:private-key:104
 # redeemed the same grant. The field was named execution_token_sha256, which
 # the generic-api-key rule read as a token; it is now grant_digest16.
 f2958f1d9fcef42b301bc2da9840b4608af8df89:artifacts/ot-pilot/grounded-reads-2026-11-03/independent-scenarios/phase-a.json:generic-api-key:883
+#
+# tests/test_key_revocation_deny_lists.py at 0becbe5e, line 215: a tuple of
+# environment variable NAMES that the test clears (_LEASE_ENVS), not values.
+# The generic-api-key rule reads '..._PUBLIC", "REMORA_LEASE_SIGNING_KEY_ED25519_PRIVATE'
+# as a key and its value. No key material is on the line.
+0becbe5e419adbf7ee30ce818f9c21f64918a28f:tests/test_key_revocation_deny_lists.py:generic-api-key:215

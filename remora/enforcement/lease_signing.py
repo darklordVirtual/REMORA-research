@@ -321,6 +321,20 @@ def _v2_verification_keys() -> list[Any]:
     return keys
 
 
+def _ed25519_verifies(public: Any, signature_hex: str, payload: bytes) -> bool:
+    """True when ``public`` verifies the hex signature over ``payload``.
+
+    Any failure, a malformed hex string included, is a refusal: the same set
+    of exceptions the single-key v1 path treated as ``False`` before rotation
+    overlap was added.
+    """
+    try:
+        public.verify(bytes.fromhex(signature_hex), payload)
+    except (ValueError, Exception):
+        return False
+    return True
+
+
 def sign_payload(payload: bytes, *, alg: str) -> str:
     """Sign with the configured issuer material for ``alg``."""
     if alg == ALG_ED25519_V2:
@@ -403,16 +417,15 @@ def verify_payload(payload: bytes, signature: str, *, alg: str, kid: str = "",
         candidates = [public] + [ed.Ed25519PublicKey.from_public_bytes(raw)
                                  for raw in _previous_public_keys()]
         for candidate in candidates:
-            try:
-                candidate.verify(bytes.fromhex(signature), payload)
-            except (ValueError, Exception):
+            if not _ed25519_verifies(candidate, signature, payload):
                 continue
             # A v1 lease carries no derived kid, so revocation is read from the
             # key that verified it: the same ed25519-<sha256> id a v2 lease
             # would carry. Historical verification (live=False) ignores it.
             if live:
-                from remora.crypto import derive_kid
                 from cryptography.hazmat.primitives import serialization
+
+                from remora.crypto import derive_kid
 
                 raw_public = candidate.public_bytes(serialization.Encoding.Raw,
                                                     serialization.PublicFormat.Raw)
