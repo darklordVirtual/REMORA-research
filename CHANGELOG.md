@@ -4,7 +4,7 @@ This file lists externally relevant changes by release. Fine-grained development
 
 ## Unreleased
 
-### Attribution: CoSAI §7.4 clause authors and APS credited (2026-12-14)
+### Attribution: CoSAI §7.4 clause authors and APS credited; PACE compared on full text (2026-12-14)
 
 REMORA implements the draft CoSAI WS4 §7.4 clauses C1–C6 but did not name who wrote them. No code behaviour, result or caveat changes.
 
@@ -14,6 +14,8 @@ REMORA implements the draft CoSAI WS4 §7.4 clauses C1–C6 but did not name who
 - `legal/THIRD_PARTY_NOTICES.md`: rows added for the vendored APS action-result-binding fixtures (Apache-2.0, Tymofii Pidlisnyi) and for the CoSAI §7.4 clauses (CC BY 4.0).
 - APS profile documents name the Agent Passport System, its specification author and the hosting lab.
 - `provenance/code-register-v1.json` refreshed for the changed files.
+- `provenance/PRIOR_ART.yaml`: PACE (PA-SRC-021) compared on its full text. Two new reviews: PA-REV-018 for PROV-17 and PA-REV-019 for PROV-07. Classifications are unchanged. The 2026-10-04 reviews stay as dated records. The source note corrects the abstract-based reading: PACE's "effect verification" happens before dispatch, and its durable one-shot protocol is specified but not evaluated. It also records what PACE has that REMORA lacks. PACE predates PROV-18, PROV-19 and `remora/flow/`, and their concept notes now say so.
+- Three earlier works found through PACE's related work are registered but not yet reviewed: PACT (PA-SRC-029, 2026-05-11), AuthGraph (PA-SRC-030, 2026-05-26) and CXI (PA-SRC-031, 2026-07-07). CXI's abstract describes exact-effect authorization bound to one action manifest with lease-bound execution, before most REMORA first records. Its review is owed before PROV-03 to PROV-17 classifications are relied on.
 
 ### README: nine statements corrected after an audit against the artifacts (2026-12-10)
 

@@ -95,8 +95,24 @@ sources:
   - id: PA-SRC-021
     kind: publication
     locator: https://arxiv.org/abs/2610.01349
-    covers: "PACE: provenance-aware capability enforcement immediately before tool execution, with effect verification; abstract retrieved 2026-10-04; relevant to PROV-07, PROV-17"
-    note: "dated 2026-10-01, after every REMORA first_recorded commit it resembles; recorded as independent convergence, not as prior art"
+    covers: "Li, Wang, Hu, Li, Liu, Wu, Zhou and Wang, PACE: Provenance-Aware Capability Enforcement for Tool-Using LLM Agents, arXiv:2610.01349v1 (2026-10-01); abstract retrieved 2026-10-04; full text including appendices B to E reviewed 2026-12-14 in PA-REV-018 and PA-REV-019; relevant to PROV-03 to PROV-08, PROV-12 to PROV-14, PROV-17, PROV-18 and PROV-19"
+    note: >-
+      Dated 2026-10-01, after every REMORA first_recorded commit from PROV-01 to
+      PROV-17; recorded there as independent convergence, not as prior art. It
+      predates PROV-18 (2026-11-03), PROV-19 (2026-10-19) and the derived
+      information-flow control in remora/flow/ (first committed 2026-10-17), and
+      is earlier work for any review of those. Full-text findings (2026-12-14,
+      AI-assisted, human review pending): PACE's "effect verification" is a
+      pre-dispatch check that schema-declared effect atoms are covered by
+      request-derived capabilities, not an observation of the effect after
+      execution. Durable reservation, one-shot token spending and crash
+      reconciliation are specified in Appendix C.3 and stated to lie outside the
+      evaluated artifact. Its token is a MAC under a key shared by the verifier
+      and the executor, and binds no task identity. PACE contributes what REMORA
+      does not: an admission-time impossibility result, a provenance-graph
+      minimum cut bound to executor hooks, proofs, and an evaluation on eight
+      agent-security benchmarks. The anonymized supplementary code was not
+      reviewed.
   - id: PA-SRC-022
     kind: publication
     locator: "Shafer (1976), A Mathematical Theory of Evidence, Princeton University Press"
@@ -113,6 +129,33 @@ sources:
     kind: external_specification
     locator: https://modelcontextprotocol.io
     covers: "MCP tool descriptions: server-supplied, unsigned tool metadata; the contrast case for PROV-02"
+
+  # Identified 2026-12-14 from PACE's related work (PA-SRC-021, Appendix B.2).
+  # Abstracts and dates checked against arXiv; full texts not yet reviewed.
+  # Each predates first_recorded commits it may overlap, so a review naming the
+  # affected concepts is owed before any classification is relied on.
+  - id: PA-SRC-029
+    kind: publication
+    locator: https://arxiv.org/abs/2605.11039
+    covers: "Fan, Li, Tian, Wang, Li and Wang, The Granularity Mismatch in Agent Security: Argument-Level Provenance Solves Enforcement and Isolates the LLM Reasoning Bottleneck (PACT, Provenance-Aware Capability Contracts), arXiv:2605.11039v1 (2026-05-11); argument roles, cross-step value provenance and per-argument trust contracts; relevant to PROV-03, PROV-13 and the derived information-flow control in remora/flow/"
+    note: "Abstract only, checked 2026-12-14. Dated before every REMORA first_recorded commit (PROV-01 to PROV-20). Not yet reviewed; no classification relies on it."
+  - id: PA-SRC-030
+    kind: publication
+    locator: https://arxiv.org/abs/2605.26497
+    covers: "Wang, Li and Tian, Aligning Provenance with Authorization: A Dual-Graph Defense for LLM Agents (AuthGraph), arXiv:2605.26497v1 (2026-05-26); compares a request-derived authorization graph with execution provenance at the parameter-source level; relevant to PROV-03, PROV-05 and PROV-16"
+    note: "Abstract only, checked 2026-12-14. Dated before every REMORA first_recorded commit (PROV-01 to PROV-20). Not yet reviewed; no classification relies on it."
+  - id: PA-SRC-031
+    kind: publication
+    locator: https://arxiv.org/abs/2607.06000
+    covers: "Santos-Grueiro, Context-to-Execution Integrity for LLM Agents (CXI), arXiv:2607.06000v1 (2026-07-07); a deterministic execution-boundary gate that admits a call only when field authority, exact-effect authorization and invocation authority bind to the same action manifest, with lease-bound execution; relevant to PROV-03, PROV-04, PROV-06, PROV-07, PROV-08, PROV-14 and PROV-17"
+    note: >-
+      Abstract only, checked 2026-12-14. Highest-priority open review: the
+      abstract describes exact-effect authorization bound to one action
+      manifest and lease-bound execution. v1 is dated 2026-07-07, before the
+      first_recorded commits of PROV-02 to PROV-04, PROV-06 to PROV-12 and
+      PROV-14 to PROV-17; PROV-01, PROV-05 and PROV-13 are earlier. Not yet
+      reviewed; no classification relies on it, and none is changed by
+      registering it here.
 
 # First review round: 2026-10-04, one review per concept. Reviewer is an
 # AI-assisted pass directed by the maintainer; per docs/AI_USE.md the text is
@@ -433,3 +476,33 @@ reviews:
     outcome:
       classification: REMORA_COMPOSITION
       claimed_contribution_limited_to: "The integrated, tested chain from agent proposal to verified effect under deployment-owned authority, as one governance artifact; each link in the chain is established practice, and no link is claimed novel."
+
+# Second review round: 2026-12-14, PACE full text (PA-SRC-021). It re-examines
+# the two concepts whose 2026-10-04 reviews compared PACE on its abstract only.
+# Those reviews stand as dated records; these add to them. Same reviewer basis
+# as the first round: AI-assisted, directed by the maintainer, human review
+# pending. PA-SRC-029 to PA-SRC-031 are registered but not compared here.
+  - id: PA-REV-018
+    date: "2026-12-14"
+    reviewer: "AI-assisted review (Claude Code), directed by the maintainer; human review pending"
+    concepts: [PROV-17]
+    works:
+      - title: "PACE (arXiv:2610.01349v1, full text reviewed 2026-12-14)"
+        locator: PA-SRC-021
+        overlap: "Mediation of every tool call at the last boundary before an effect. Appendix C.3 specifies a one-shot token bound to frozen call bytes, resource versions, manifest, state version and policy epoch; a policy epoch that cancels a stale attempt when schemas or adapter code change; write-ahead dispatch records with an UNKNOWN outcome after a dispatch without receipt; and log and token keys held by different component pairs."
+        difference: "PACE's effect verification is pre-dispatch authorization of schema-declared effects, not observation of the effect after execution; its durable one-shot protocol is specified but stated to lie outside the evaluated artifact; its token key is shared by verifier and executor, so the executor is not barred from minting authority; no task identity is bound. PACE postdates the PROV-17 record (2026-07-20) and remains independent convergence. PACE in turn has a provenance-graph cut, proofs and a benchmark evaluation that REMORA does not match."
+    outcome:
+      classification: REMORA_COMPOSITION
+      claimed_contribution_limited_to: "Unchanged from PA-REV-017: the integrated, tested chain from agent proposal to verified effect under deployment-owned authority, as one governance artifact. The full text narrows what distinguishes it from PACE to implementation and three properties: durable multi-process one-time consumption, an executor that cannot sign its own authority, and observation of the declared effect after execution. No link is claimed novel, and CXI (PA-SRC-031) is still to be compared."
+  - id: PA-REV-019
+    date: "2026-12-14"
+    reviewer: "AI-assisted review (Claude Code), directed by the maintainer; human review pending"
+    concepts: [PROV-07]
+    works:
+      - title: "PACE (arXiv:2610.01349v1, full text reviewed 2026-12-14)"
+        locator: PA-SRC-021
+        overlap: "An executor at the tool boundary consumes the decision before invoking the tool, rechecks proposal, state and policy epoch, and dispatches only the certified bytes (Sections 4.3 and C.3, assumption A8)."
+        difference: "PACE assumes complete mediation (condition H2) and does not state that the agent never holds the callable or its credential; the recheck is process-local in the evaluated artifact. PACE postdates PROV-07's first record (2026-07-20)."
+    outcome:
+      classification: RELATED_PRIOR_ART
+      claimed_contribution_limited_to: "Unchanged from PA-REV-007: the dispatcher custody arrangement for LLM-agent tools, in which the agent never holds the callable or its credential, and the dispatcher re-verifies the full binding and burns the nonce."
