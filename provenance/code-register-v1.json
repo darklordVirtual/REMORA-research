@@ -13674,9 +13674,9 @@
     },
     "remora/governance/audit_checkpoint.py": {
       "concepts": [],
-      "git_blob": "b0b9b4ae4def0ed129d5ebfb422dad4022b2f1b6",
+      "git_blob": "22671b8f19cd74114633794b8e19a5b02757de1e",
       "mode": "100644",
-      "sha256": "3b9f27cade106556d5a06845733d338bdf61ba622dbd0710a3bb278f1ebafe00"
+      "sha256": "8f98aad1c7ac71e61ffe327af7e915e6d512f7bd853fe83bc2a1901d3e1f3864"
     },
     "remora/governance/audit_outbox.py": {
       "concepts": [],
@@ -24745,7 +24745,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "c5f9f2a06ec9a047b7238460459c6b848eb8985d1ec89e85e1b141906945cdde",
+  "register_sha256": "ce4bda48e232e73c677c4014f0d8374b49a3503bb2d7281e105cf31f7364a0fe",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null

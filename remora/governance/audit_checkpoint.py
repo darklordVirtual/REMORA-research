@@ -141,7 +141,7 @@ class SignedCheckpoint:
         return {"checkpoint": self.checkpoint.to_dict(), "signature": self.signature.to_dict()}
 
     @classmethod
-    def from_dict(cls, raw: Mapping[str, Any]) -> "SignedCheckpoint":
+    def from_dict(cls, raw: Mapping[str, Any]) -> SignedCheckpoint:
         """Parse without validating; :func:`verify_checkpoint` validates.
 
         Raises ``ValueError`` only when the document is not two objects or
