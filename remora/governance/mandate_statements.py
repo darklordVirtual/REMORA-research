@@ -66,7 +66,9 @@ class MandateFinding:
         holds: The principal holds a mandate for the contract now.
         kind: Without a mandate: ``ended`` when it was once held,
             ``never_held`` when it was not, ``unbound`` when, under
-            ``grant_bound``, a delegation is not under its grant. Empty when it
+            ``grant_bound``, a delegation is not under its grant. The local
+            ``non_transferable`` result means an upstream grant is restricted
+            to its holder by the site. Empty when it
             holds or nothing is established.
     """
 
@@ -266,8 +268,16 @@ def evaluate_mandate(
     first_seen: Mapping[str, int] | None = None,
     model: str = HOLDINGS,
     depth: int = MAX_DEPTH,
+    *,
+    non_transferable_ids: frozenset[str] = frozenset(),
 ) -> MandateFinding:
     """Return whether *principal* holds a mandate for *contract* at *now_ms*.
+
+    A trusted site may supply *non_transferable_ids* to restrict active
+    statement IDs to their own holders for all listed contracts. Apply the
+    same policy snapshot on every evaluation. A replacement statement has
+    a new ID and needs its own policy entry. This is local policy only.
+    It does not extend the signed ADC schema or read unsigned flags.
 
     Raises:
         ValueError: If *model* is not one of :data:`MODELS`.
@@ -293,10 +303,20 @@ def evaluate_mandate(
     if holds and head["delegation"]:
         giver = evaluate_mandate(
             statements, issuers, str(head["issuer"]), contract, now_ms, first_seen, model,
-            depth - 1,
+            depth - 1, non_transferable_ids=non_transferable_ids,
         )  # fmt: skip
         if not giver.established:
             return nothing
+        if giver.kind == "non_transferable":
+            return giver
+        if giver.holds and non_transferable_ids:
+            source = chain_of(
+                statements, issuers, str(head["issuer"]), now_ms, first_seen
+            )
+            if not source:
+                return nothing
+            if source[-1]["id"] in non_transferable_ids:
+                return MandateFinding(True, False, "non_transferable")
         holds, unbound = giver.holds, giver.kind == "unbound"
     if holds:
         return MandateFinding(True, True)
