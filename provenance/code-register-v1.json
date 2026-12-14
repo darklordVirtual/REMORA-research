@@ -105,9 +105,9 @@
     },
     ".github/workflows/adc-attest-selftest.yml": {
       "concepts": [],
-      "git_blob": "e31d40d87dfd4622ebe59ec9c691b60abdc776d3",
+      "git_blob": "b1dd6083393c01549f68c7b21d1ae9931f12c497",
       "mode": "100644",
-      "sha256": "a903604d697cb7fd8986fa7a035765ce2d31790b60661ba9f9413eba317a2c2e"
+      "sha256": "b24890c5917fedcdd0b1c595303769c41b4e35aff2c43d52daaf222f2cba3fb5"
     },
     ".github/workflows/adc-daily-readiness.yml": {
       "concepts": [],
@@ -19371,9 +19371,9 @@
     },
     "tests/test_agentic_datacenter_workflow.py": {
       "concepts": [],
-      "git_blob": "180b126f94558c8c553ce630093aab3d5806cf85",
+      "git_blob": "faa091f1b820eba99e4d3fa940e62062e74af30f",
       "mode": "100644",
-      "sha256": "7ba9f375629395f8614e701dc59acd3997c351ef93cc9004592b67acae564bb1"
+      "sha256": "acde76a94ac9015108ffe14708133d0b200df7326c8a251481f735896b31583a"
     },
     "tests/test_ai_governance_provider.py": {
       "concepts": [],
@@ -24787,7 +24787,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "461cb6ed460c2734121c9c94d3e491d9042c1d57f197c0ab62d1b765869773db",
+  "register_sha256": "c9fc53083a2144e8609688f6de1c686395ebafc1ddaba0f32f8a940d65eb0974",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null

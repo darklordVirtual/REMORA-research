@@ -487,6 +487,13 @@ def test_the_fixture_maker_of_the_self_test_makes_what_the_check_reads(tmp_path)
     done = subprocess.run(["bash", "-eo", "pipefail", "-c", make["run"]], cwd=tmp_path, capture_output=True,
                           text=True, check=False, env={"PATH": path, "GITHUB_RUN_ID": "1", "GITHUB_RUN_ATTEMPT": "1"})
     assert done.returncode == 0, done.stderr
+    import json
+
+    for case in ("valid", "refused", "tampered", "incomplete", "weekly"):
+        # The record lists the package's files and never itself: hashing in the same pipeline
+        # as the redirect that creates it let it name itself with an empty file's hash.
+        named = json.loads((tmp_path / case / "bench" / "provenance.json").read_text())["files"]
+        assert "provenance.json" not in named, case
     for case, expected in (("valid", (True, True)), ("refused", (True, False)), ("tampered", (False, False)),
                            ("incomplete", (False, False)), ("empty", (False, False))):
         run = tmp_path / ("run-" + case)
