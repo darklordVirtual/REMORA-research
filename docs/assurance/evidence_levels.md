@@ -219,6 +219,30 @@ independent external party.
 
 ---
 
+## Replication tiers (E1–E5) and how they map to these levels
+
+An external research review (2026-12-14) proposed a five-tier replication
+scale. It does not replace the eight levels above; it names the replication
+question they answer only in part. Each tier maps to the lowest level that
+satisfies it, and to the gap where none does.
+
+| Tier | Meaning | Lowest level that satisfies it | Held by any claim today |
+|---|---|---|---|
+| E1 | Internal tests | `internal_simulation` or `internal_benchmark` | yes |
+| E2 | Reproducible internal experiment (committed artifact, regression test; sealed or blinded where stated) | `internal_benchmark`, or `regression_tested` with a blinded protocol | yes |
+| E3 | External reproduction of the same experiment by another party | **no level**: `externally_benchmarked` means an external *dataset*, not an external *rerun*. Record an E3 rerun in the claim's caveat and in `docs/assurance/external_review_panel_v1.md` until a level exists | no |
+| E4 | Independent implementation and replication | `independently_replicated` | no |
+| E5 | Independent replication on new datasets and domains | `independently_replicated` across more than one domain; `field_observed` when the domain is live | no |
+
+Two consequences for the register:
+
+- A benchmark co-authored by REMORA's maintainer is not external in the sense
+  of `externally_benchmarked`, whoever hosts it. CLAIM-023 (Agentic
+  Datacenter) is therefore `internal_simulation`.
+- No claim is above E2. External replication is pending for every claim.
+
+---
+
 ## Demotion and Downgrade Rules
 
 A claim may be involuntarily demoted when:

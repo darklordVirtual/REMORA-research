@@ -4,6 +4,16 @@ This file lists externally relevant changes by release. Fine-grained development
 
 ## Unreleased
 
+### Claim register: WS1 Study C and Agentic Datacenter registered; README findings gate (2026-12-14)
+
+Follow-up to an external research review that found published results with no claim register entry.
+
+- CLAIM-022 registers the sealed WS1 Study C holdout (`internal_benchmark`, blind). Its caveat carries the §96 reading: the H_EDV margin is a threshold effect, and the preconditions did all the blocking.
+- CLAIM-023 registers the Agentic Datacenter benchmark-v1.7 figures as `internal_simulation`, not `externally_benchmarked`, because REMORA's maintainer co-authors the benchmark.
+- Both artifacts lack a `.provenance.json` sidecar and are baselined with a stated reason rather than backfilled. The WS1 paid runner wrote none, although Study C ran after the sidecar protocol.
+- `scripts/check_readme_findings_registered.py` (Makefile `audit`, Quality Gates) fails a README findings-table row that shows a number without an active CLAIM id or an existing NEGATIVE_RESULTS section.
+- `docs/assurance/evidence_levels.md` maps the review's E1–E5 replication tiers onto the eight levels. No claim is above E2, and an external rerun of the same experiment (E3) has no level yet.
+
 ### README: nine statements corrected after an audit against the artifacts (2026-12-10)
 
 Every number in the findings and evidence tables matched its artifact. What changed is around the numbers; no result, caveat or negative result is removed.

@@ -157,6 +157,13 @@ jobs:
         # recomputed here, or a stated reason none applies.
         run: python scripts/check_claim_utility_floors.py
 
+      - name: README findings gate (a shown result names its registered claim)
+        # The Evidence table is bound by claim anchors; the findings table above
+        # it was not, and published Agentic Datacenter and WS1 Study C numbers
+        # with no register entry. Each row with a number now cites an active
+        # CLAIM-NNN or an existing NEGATIVE_RESULTS section.
+        run: python scripts/check_readme_findings_registered.py
+
       - name: OpenAPI contract drift gate
         # schemas/openapi.json is the committed, reviewable contract a client
         # generator consumes; drift between it and the live app is a red
