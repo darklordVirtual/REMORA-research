@@ -11762,9 +11762,9 @@
     },
     "provenance/PRIOR_ART.yaml": {
       "concepts": [],
-      "git_blob": "dd565c846f4357f1b793fb5c676100608c6f96ee",
+      "git_blob": "9375811735d0a278f144ddf6c96f096216858e81",
       "mode": "100644",
-      "sha256": "37c70ac7f6cea4added6cc54363af1292951d31badbf02bb630f93cc3f3e3d10"
+      "sha256": "b9c44827269a10340beb79f2667da9e5d1b7b31f6d04bf56b0f093c4102cc2c3"
     },
     "provenance/README.md": {
       "concepts": [],
@@ -24595,7 +24595,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "8809caca9fef39da069fe4a7bfe668d9da727283c3a7db15bff4b37a8c4b8f7b",
+  "register_sha256": "4f10073d3904fa80418e9a6bfdaf241c689ee417970a4a276d02316d3151dda1",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null
