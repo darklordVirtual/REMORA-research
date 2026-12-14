@@ -4781,9 +4781,9 @@
     },
     "artifacts/timestamps/provenance-manifest-2026-11-04.json.ots": {
       "concepts": [],
-      "git_blob": "3e92075b0f52e907ff76a944091770a19b808869",
+      "git_blob": "28f2e6c2b17ea4de34b1477125dc1e3bb9b9ed24",
       "mode": "100644",
-      "sha256": "4a5f0008c4f00a9fe29de84e01d463171e55c63f3eddde04769f0ead371e43f9"
+      "sha256": "e427e18544180c822c31725256a40d89aa8f62be1d2e358b53bbde0cd287f3a5"
     },
     "artifacts/timestamps/seal_manifest_2026-10-18.json": {
       "concepts": [],
@@ -11792,9 +11792,9 @@
     },
     "provenance/README.md": {
       "concepts": [],
-      "git_blob": "6f73542d32a85c5fa282261cf216b977c6b44cf0",
+      "git_blob": "c6602f69701a26f8b83aea4022e8fc078af1c816",
       "mode": "100644",
-      "sha256": "dd204c39d0ab4dc5ce4e8f1998795fa9e4b96d86d3dc659ef9fc5b715b721db2"
+      "sha256": "08f27ab0e3aa145552e41229ebb1a68edf5f9236fae9daac30cb2125177b3bda"
     },
     "provenance/archive-releases.md": {
       "concepts": [],
@@ -24745,7 +24745,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "1ae72b436f104b4f83955e552c39e75cc1c8e479bb0efe82daa40d6f19dc903d",
+  "register_sha256": "bced0a78a448fc39356f81dce66fb208705052b1405a716eb790eaae33cac6b2",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null
