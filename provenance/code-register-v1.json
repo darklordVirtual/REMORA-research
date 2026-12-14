@@ -21952,9 +21952,9 @@
     },
     "tests/test_mandate_local_transfer.py": {
       "concepts": [],
-      "git_blob": "912eff4f57455df77ea15992d1eb4a4a8d3054b4",
+      "git_blob": "d3b75a6e73b38b833c1850ae88e2ee351fd9abde",
       "mode": "100644",
-      "sha256": "2075edd5ea0f58da2716a3efc52e1467084e79f90f09c1aad2516040237bb03d"
+      "sha256": "41ecdc5236e494cbd7628113a04b86232fa7475a142215039d102e9eda9cd4f3"
     },
     "tests/test_mcp_gateway_effect_receipt_contract.py": {
       "concepts": [],
@@ -24595,7 +24595,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "4d78f0dd003d275a056fff6b8b50604d3ab11e85376cac8f17f6e526a114b0db",
+  "register_sha256": "aff648f048fb48e4706d5f1f13ebdfe6412ea75858687b1090caf76c9dcfd077",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null
