@@ -4,6 +4,10 @@ This file lists externally relevant changes by release. Fine-grained development
 
 ## Unreleased
 
+### Local transfer profile (2026-12-14)
+
+- Add opt-in `transfer_restrictions_v1` for a trusted site to bind one boolean decision to each statement ID in a batch. Missing, extra and duplicate IDs are rejected. Existing mandate defaults and signed bytes are unchanged.
+
 ### Claim register: WS1 Study C and Agentic Datacenter registered; README findings gate (2026-12-14)
 
 Follow-up to an external research review that found published results with no claim register entry.

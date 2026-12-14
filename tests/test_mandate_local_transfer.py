@@ -71,6 +71,13 @@ def test_local_restriction_preserves_holder_but_stops_descendants(model):
     blocked = statements[1]["id"]
     assert check("d") == baseline
     assert check("d", statements[-1]["id"]) == baseline
+    policy = {s["id"]: s["id"] != blocked for s in statements}
+    restricted = ms.transfer_restrictions_v1(statements, site_policy=policy)
+    policy[blocked] = True
+    assert restricted == frozenset({blocked})
+    assert ms.transfer_restrictions_v1(statements, site_policy=policy) == frozenset()
+    assert check("b", *restricted).holds
+    assert check("d", *restricted).kind == "non_transferable"
     assert check("b", blocked).holds
     for holder in ("c", "d"):
         assert check(holder, blocked) == ms.MandateFinding(
@@ -109,3 +116,21 @@ def test_local_restriction_preserves_holder_but_stops_descendants(model):
     assert check("c", renewal["id"]) == ms.MandateFinding(
         True, False, "non_transferable"
     )
+
+
+@pytest.mark.parametrize(
+    ("batch", "policy"),
+    [
+        ([{"id": "new"}], {"old": False}),
+        ([{"id": "a"}], {}),
+        ([{"id": "a"}], {"a": True, "b": False}),
+        ([{"id": "a"}], {"a": 1}),
+        ([{"id": "a"}], {"a": "false"}),
+        ([{"id": "a"}, {"id": "a"}], {"a": True}),
+        ([{}], {}),
+        ([{"id": ""}], {"": True}),
+    ],
+)
+def test_transfer_profile_rejects_ambiguous_batches(batch, policy):
+    with pytest.raises(ValueError):
+        ms.transfer_restrictions_v1(batch, site_policy=policy)

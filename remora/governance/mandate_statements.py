@@ -326,3 +326,31 @@ def evaluate_mandate(
         statements, issuers, principal, contract, now_ms, first_seen, depth
     )
     return MandateFinding(True, False, "ended" if before else "never_held")
+
+
+def transfer_restrictions_v1(
+    statements: Sequence[Statement],
+    *,
+    site_policy: Mapping[str, bool],
+) -> frozenset[str]:
+    """Compile trusted site decisions for one exact batch of mandate statements.
+
+    Supply a boolean per statement ID, including roots and replacements.
+    True permits onward delegation subject to the normal mandate checks.
+    False restricts use to the holder. Never read decisions from the statements.
+    Reject incomplete or stale snapshots instead of falling back to defaults.
+    Pass the result to evaluate_mandate as non_transferable_ids with the same
+    batch. This helper does not authenticate statements or grant authority.
+    """
+    policy = dict(site_policy)
+    ids: set[str] = set()
+    for statement in statements:
+        identifier = statement.get("id")
+        if not isinstance(identifier, str) or not identifier or identifier in ids:
+            raise ValueError("expected distinct nonempty statement IDs")
+        ids.add(identifier)
+    if policy.keys() != ids:
+        raise ValueError("site policy must cover exactly the supplied statement IDs")
+    if any(type(value) is not bool for value in policy.values()):
+        raise ValueError("site transfer decisions must be boolean")
+    return frozenset(key for key, allowed in policy.items() if not allowed)
