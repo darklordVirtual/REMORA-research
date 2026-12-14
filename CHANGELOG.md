@@ -4,6 +4,19 @@ This file lists externally relevant changes by release. Fine-grained development
 
 ## Unreleased
 
+### Docs: token v3 noted beside the deployment record; three library rules and idempotency retention stated (2026-12-14)
+
+No code changes.
+
+- `docs/deployment/authority-custody-evidence.md` §8 and `docs/deployment/authority-key-topology.md` §4 say `PolicyDecisionToken` "remains HMAC". That was true of the deployment they record. The code has since gained format v3 (Ed25519 over `REMORA/POLICY-GRANT/v3`). Each now carries a dated note naming v3, its keys, tests and vector, and stating that v3 has no deployment evidence. The original sentences stay as the record.
+- `docs/07-api-reference.md` "Governance modules (library)" adds entries for `evaluate_action_authorization` and `evaluate_mandate`:
+  - exact argument binding with no amount ceiling;
+  - the three instants of key validity: issue, first observation and verification;
+  - `non_transferable_ids` (#1340);
+  - both are library only, with no route or execution path calling them.
+- `docs/07-api-reference.md` idempotency now states retention. The durable store has no time to live and deletes a row only when an assessment failed. A claim older than 300 s can be taken over.
+- Work plan items S04, M01, M06, M07 and M11. Nothing was measured for this entry.
+
 ### README: nine statements corrected after an audit against the artifacts (2026-12-10)
 
 Every number in the findings and evidence tables matched its artifact. What changed is around the numbers; no result, caveat or negative result is removed.

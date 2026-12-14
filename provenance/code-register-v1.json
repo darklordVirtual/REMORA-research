@@ -343,9 +343,9 @@
     },
     "CHANGELOG.md": {
       "concepts": [],
-      "git_blob": "491ddfeabd5d9ab151a8187dfda3a056d48a3fb1",
+      "git_blob": "f00049a9d2d341bedd6518ff6a1901515926fc19",
       "mode": "100644",
-      "sha256": "812363a2209f9780136d073266b095cb1c208b95db7d0102632d9fcb813e1d99"
+      "sha256": "2c933321ea53bdc7b0c3fde9b8b7ffd3e42ff5cf06596a374ec6a3d874f5244c"
     },
     "CITATION.cff": {
       "concepts": [],
@@ -6633,9 +6633,9 @@
       "concepts": [
         "PROV-18"
       ],
-      "git_blob": "e5204dd16a92d1e8ba260068d8ccd0d83a978e2c",
+      "git_blob": "157291e3a6c50d4432972c4e0dbf7c354b2d82a7",
       "mode": "100644",
-      "sha256": "256f92f79d68a6a6ecd94681103d92fcacc1c1c2419bd593d057e5adc8dd46b3"
+      "sha256": "5d0cc87c6f6a357a1d3c5c5198538aea7eed873ae82af545190133a4d15d9d2c"
     },
     "docs/08-security.md": {
       "concepts": [
@@ -7871,15 +7871,15 @@
     },
     "docs/deployment/authority-custody-evidence.md": {
       "concepts": [],
-      "git_blob": "d13f456e6661f3b8f00412c9e7cfa5d7c95a01a3",
+      "git_blob": "608e71ec3e0adc05cc9267f5d92d7b36080318b3",
       "mode": "100644",
-      "sha256": "a43b902f12b13bd6326ca251393719dbe6944d322234deaeafb1a2a75073bc04"
+      "sha256": "2f115ee007caabb99f7188b7b2e982de575bd2177fba67a4f9d4eb553453956b"
     },
     "docs/deployment/authority-key-topology.md": {
       "concepts": [],
-      "git_blob": "00fa9346db565e70b7b9a57dd92fe13cc5d8b3b6",
+      "git_blob": "8c5e33cfd30942e295eca99ed76ccb15082167f0",
       "mode": "100644",
-      "sha256": "31631938f1db10e0e2d6aad0779f54af6c4812c7dcc3aec7581660ba9904a576"
+      "sha256": "e29719a8e0e8802839882227623ac7bfbebf3e4fabaabd0597e6aca91515deb8"
     },
     "docs/deployment/azure-reference-architecture.md": {
       "concepts": [],
@@ -24595,7 +24595,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "aff648f048fb48e4706d5f1f13ebdfe6412ea75858687b1090caf76c9dcfd077",
+  "register_sha256": "fec02c6d9f1363ef311549e4fa1b17ee3ca89b7c81076e9a8c188f6df885fa3e",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null

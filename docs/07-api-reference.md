@@ -1044,6 +1044,13 @@ is a 409 (`idempotency_key request_mismatch`), and a key another request still
 holds after a 10 s wait is a 409 (`idempotency_key in_progress`). The store is
 durable under `REMORA_PG_DSN` or `REMORA_CHAIN_DB`; otherwise it is a bounded
 in-process LRU (10 000 entries), where an evicted key re-runs assess.
+Retention: the durable store has no time to live. A completed answer is kept
+until the database is cleared. The same key with the same request returns it
+after any interval and across restarts. A row is deleted only when an
+assessment failed and gave the key back. A claim still in progress after
+`stale_after_s` (300 s) can be taken over by a retry. Whether keys should
+expire is an open decision (work plan item M11); until it is made, this is the
+behaviour.
 
 **Trust boundary (issue #34):** the execution request is a PROPOSAL only;
 `tool_name`, exact `arguments`, requested `target_environment` (+
@@ -1137,6 +1144,29 @@ restart-proven by test.
   tamper-evident transitions) and `g4_refuses()`.
 - `remora/governance/a2a_envelope.py`, `A2AGovernanceEnvelope`, `RegisteredKey`
   (principal-bound per-link keys), `sign_delegation_link()`.
+- `remora/governance/action_authorizations.py`,
+  `evaluate_action_authorization` (exported by `remora.sdk`). A signed
+  authorization holds for one step only. Principal, `contract_id` and the
+  RFC 8785 canonical arguments must equal the step's. There is no amount
+  ceiling: a smaller amount is a different action (`other_action`), never a
+  narrowing of the approved one. Ceilings belong to `LimitGuard`. Valid in
+  `[issued_at_ms, expires_at_ms)`. Single use is enforced only if the caller
+  passes the ids already used; the module keeps no ledger. **Library only:** no
+  route in `servers/` and no execution path calls it.
+- `remora/governance/mandate_statements.py`, `evaluate_mandate` (exported by
+  `remora.sdk`). Key validity uses three instants. The issuer's key must be
+  valid at issue (`valid_from_ms <= issued_at_ms < valid_until_ms`). With
+  `first_seen`, the site must have first observed the statement between issue
+  and now, and before the key's `valid_until_ms`. Verification time is
+  `now_ms`. A statement first seen after its key expired does not count, even
+  when it was issued in time. There is no grace for late delivery. Depth is
+  capped at `MAX_DEPTH` (8). `non_transferable_ids` (keyword-only, #1340) lists
+  mandate statement ids whose holder may not pass them on. A delegation from
+  such a holder gives nothing (`kind="non_transferable"`). The finding
+  propagates down the chain. The site maintains the list. A renewed mandate has
+  a new id, and the module does not learn of it by itself. **Library only:** no
+  route in `servers/` and no execution or enforcement path calls
+  `evaluate_mandate`. No service call activates these rules today.
 - `remora/governance/activation_manifest.py`: the Capability Activation
   Manifest of SDD unified capability execution v1.1 §3 (ADR-UE-03), contract
   `capability-activation/v1` (`schemas/capability_activation_manifest_v1.yaml`).
