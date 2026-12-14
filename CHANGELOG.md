@@ -4,6 +4,15 @@ This file lists externally relevant changes by release. Fine-grained development
 
 ## Unreleased
 
+### Provenance: optional research-key signature over release manifests (2026-12-14)
+
+- New signature domain `REMORA/PROVENANCE-MANIFEST/v1` in `remora/crypto/domain_signing.py`.
+- `scripts/sign_release_manifest.py` writes a detached signature JSON (`domain`, `alg`, `kid`, `manifest_path`, `manifest_sha256`, `signed_at`, `signature`) over any manifest file, including `SHA256SUMS.txt`. The Ed25519 seed is read only from `--key-file` or the variable named by `--key-env`; a key path inside this checkout or any git work tree is refused.
+- `scripts/verify_release_manifest.py` checks a signature offline against a public key given on the command line, with distinct exit codes: 3 bad signature, 4 digest mismatch, 5 wrong domain or algorithm, 6 unknown kid. It prints that a signature is not a reproduction and not evidence that a result is correct.
+- `release.yml` gains a `research-sign` job that signs the provenance manifest and `SHA256SUMS.txt` only when the secret `REMORA_RESEARCH_SIGNING_SEED` is set, and otherwise prints that the manifests are not research-key signed. The Sigstore jobs are unchanged.
+- Tests: `tests/test_release_manifest_signing.py` (13 cases), keys generated under `tmp_path`, including the refusal of a key path inside the repository.
+- Not done: no maintainer research key is published (S03), no public key register exists, no release has been research-key signed, and the job has not run in a release.
+
 ### README: nine statements corrected after an audit against the artifacts (2026-12-10)
 
 Every number in the findings and evidence tables matched its artifact. What changed is around the numbers; no result, caveat or negative result is removed.
