@@ -1,0 +1,78 @@
+# SPDX-License-Identifier: BUSL-1.1
+"""Site transfer policy on signed synthetic mandate chains."""
+
+import base64
+import hashlib
+
+import pytest
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+from remora.governance import mandate_statements as ms
+
+
+@pytest.mark.parametrize("model", ms.MODELS)
+def test_local_restriction_preserves_holder_but_stops_descendants(model):
+    statements = []
+    issuers = []
+    for i, (issuer, holder) in enumerate(
+        zip(("root", "a", "b", "c"), "abcd", strict=True)
+    ):
+        key = Ed25519PrivateKey.generate()
+        public = key.public_key().public_bytes(
+            serialization.Encoding.Raw, serialization.PublicFormat.Raw
+        )
+        issuers.append(
+            {
+                "name": issuer,
+                "key_id": issuer,
+                "alg": "Ed25519",
+                "root": i == 0,
+                "public_key": base64.b64encode(public).decode(),
+                "valid_from_ms": 0,
+                "valid_until_ms": None,
+            }
+        )
+        grant = {
+            "schema": ms.SCHEMA,
+            "principal": holder,
+            "issuer": issuer,
+            "contracts": ["read"],
+            "issued_at_ms": i + 1,
+            "expires_at_ms": None,
+            "supersedes": None,
+            "delegation": i > 0,
+            "reason": "test",
+        }
+        body = ms.signed_bytes(grant)
+        grant["id"] = "sha256:" + hashlib.sha256(body).hexdigest()
+        grant["signature"] = {
+            "alg": "Ed25519",
+            "key_id": issuer,
+            "value": base64.b64encode(key.sign(body)).decode(),
+        }
+        statements.append(grant)
+
+    def check(holder, *ids, contract="read"):
+        return ms.evaluate_mandate(
+            statements,
+            issuers,
+            holder,
+            contract,
+            10,
+            model=model,
+            non_transferable_ids=frozenset(ids),
+        )
+
+    baseline = ms.evaluate_mandate(statements, issuers, "d", "read", 10, model=model)
+    assert baseline.holds
+    blocked = statements[1]["id"]
+    assert check("d") == baseline
+    assert check("d", statements[-1]["id"]) == baseline
+    assert check("b", blocked).holds
+    for holder in ("c", "d"):
+        assert check(holder, blocked) == ms.MandateFinding(
+            True, False, "non_transferable"
+        )
+    assert not check("d", blocked, contract="write").holds
+    assert check("d") == baseline
