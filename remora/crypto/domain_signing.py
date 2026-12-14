@@ -179,6 +179,15 @@ def derive_kid(public_bytes: bytes) -> str:
     return _KID_PREFIX + hashlib.sha256(public_bytes).hexdigest()
 
 
+def revoked_kids_from_text(raw: str | None) -> frozenset[str]:
+    """Derived key ids from a comma-separated deny-list such as ``REMORA_*_REVOKED_KIDS``.
+
+    Blank entries are dropped. An entry is not validated as a kid: a typo
+    revokes nothing, and verification of the intended key is unchanged.
+    """
+    return frozenset(part.strip() for part in (raw or "").split(",") if part.strip())
+
+
 def preimage(domain: SignatureDomain, payload: bytes) -> bytes:
     """The bytes actually signed: domain tag, a NUL separator, the payload."""
     if not isinstance(domain, SignatureDomain):

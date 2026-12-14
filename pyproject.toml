@@ -506,6 +506,7 @@ pytest_add_cli_args_test_selection = [
     "tests/test_cam_dispatch_mode_gate.py",
     "tests/test_cam_lease_binding.py",
     "tests/test_key_revocation_all_domains.py",
+    "tests/test_key_revocation_deny_lists.py",
     "tests/test_lease_validity_and_revocation_separate.py",
     "tests/test_lease_verification_completeness.py",
     "tests/test_lease_verification_contracts.py",

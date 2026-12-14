@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from remora.toolcall.callable_digest import callable_digest_for
-from remora.toolcall.toolspec import ToolSpecBundle
+from remora.toolcall.toolspec import ToolSpecBundle, ToolSpecRefused
 
 #: Comma-separated Ed25519 public keys (hex or base64) trusted to sign ToolSpec
 #: bundles. A runtime configured with these can verify bundles and author none.
@@ -78,6 +78,23 @@ def load_toolspec_bundle(environ: Any) -> ToolSpecBundle | None:
                 pinned=bool(environ.get("REMORA_TOOLSPEC_PINNED_DIGEST", "").strip()),
                 strict=policy["strict"],
             )
+    elif _TOOLSPECS is not None:
+        # The bundle is cached per path, but a revocation must reach a
+        # bundle that is already loaded: re-read the deny-list on every call
+        # and refuse a cached bundle whose signer is now on it. The cache is
+        # dropped, so the next call reloads and refuses at load as well.
+        revoked_now = {
+            i.strip() for i in
+            environ.get("REMORA_TOOLSPEC_REVOKED_IDENTITIES", "").split(",")
+            if i.strip()
+        }
+        if _TOOLSPECS.signing_identity in revoked_now:
+            identity = _TOOLSPECS.signing_identity
+            _TOOLSPECS, _TOOLSPECS_SPEC = None, None
+            raise ToolSpecRefused(
+                "toolspec_signing_identity_revoked",
+                f"signing identity {identity} of the loaded bundle is in "
+                "REMORA_TOOLSPEC_REVOKED_IDENTITIES")
     return _TOOLSPECS
 
 

@@ -52,9 +52,13 @@ def envelope_evidence(document: dict[str, Any], key: SigningKey) -> bytes:
                       sort_keys=True, separators=(",", ":")).encode("utf-8")
 
 
-def verify_evidence(evidence: bytes, keys: Iterable[VerificationKey]
+def verify_evidence(evidence: bytes, keys: Iterable[VerificationKey], *,
+                    revoked: Iterable[str] = ()
                     ) -> tuple[bool, str, dict[str, Any] | None]:
-    """(verified, reason, envelope). The Python twin of the adapter's integrity check."""
+    """(verified, reason, envelope). The Python twin of the adapter's integrity check.
+
+    A key id in ``revoked`` is refused as ``key_revoked`` while it is in ``keys``.
+    """
     try:
         outer = json.loads(evidence)
         if outer.get("format") != EVIDENCE_FORMAT:
@@ -63,7 +67,8 @@ def verify_evidence(evidence: bytes, keys: Iterable[VerificationKey]
         signature = Signature.from_dict(outer["signature"])
     except (ValueError, KeyError, TypeError, binascii.Error):
         return False, "evidence_malformed", None
-    result = verify(SignatureDomain.FEDERATION_ACTION, payload, signature, list(keys))
+    result = verify(SignatureDomain.FEDERATION_ACTION, payload, signature, list(keys),
+                    revoked=revoked)
     if not result.ok:
         return False, result.reason, None
     return True, "ok", json.loads(payload)

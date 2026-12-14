@@ -1343,7 +1343,7 @@ def _verified_limit_policy(document: Any, required: bool) -> Any:
     them, a signed envelope refuses (it cannot be checked) and a plain policy
     is accepted only when ``REMORA_REQUIRE_LIMITS`` is off.
     """
-    from remora.crypto import SignatureDomain, VerificationKey
+    from remora.crypto import SignatureDomain, VerificationKey, revoked_kids_from_text
     from remora.enforcement.cumulative_limits import SIGNED_SCHEMA, verify_signed_policy
 
     raw_keys = [k for k in _os.environ.get("REMORA_LIMITS_TRUSTED_KEYS", "").split(",")
@@ -1358,7 +1358,11 @@ def _verified_limit_policy(document: Any, required: bool) -> Any:
                              "unset, so its signature cannot be checked")
         return document
     keys = [VerificationKey.from_text(k, {SignatureDomain.LIMIT_POLICY}) for k in raw_keys]
-    policy, _kid = verify_signed_policy(document, keys)
+    # A key id in REMORA_LIMITS_REVOKED_KIDS is refused while it is still a
+    # trusted key, so a compromised limit authority can be cut off at once.
+    policy, _kid = verify_signed_policy(
+        document, keys,
+        revoked=revoked_kids_from_text(_os.environ.get("REMORA_LIMITS_REVOKED_KIDS")))
     return policy
 
 
@@ -5326,7 +5330,7 @@ def record_signed_effect_receipt(proposal_id: str, req: SignedEffectReceiptReque
             status_code=503,
             detail=("effect receipt audit store unavailable: production "
                     "requires REMORA_PG_DSN or REMORA_CHAIN_DB"))
-    from remora.crypto import Signature
+    from remora.crypto import Signature, revoked_kids_from_text
     from remora.governance.effect_receipt import resolve_lineage
     from remora.governance.effect_receipt_signing import (
         EffectReceipt,
@@ -5350,7 +5354,9 @@ def record_signed_effect_receipt(proposal_id: str, req: SignedEffectReceiptReque
         receipt = EffectReceipt.from_dict(req.receipt)
         record = verify_signed_receipt(
             receipt, Signature.from_dict(req.signature.model_dump()), registry,
-            tenant=tenant)
+            tenant=tenant,
+            revoked=revoked_kids_from_text(
+                _os.environ.get("REMORA_EFFECT_VERIFIER_REVOKED_KIDS")))
         lineage = resolve_lineage(events)
     except ReceiptRefused as exc:
         raise _receipt_refused(exc) from exc

@@ -18,10 +18,10 @@ What these tests pin:
 * ``verify_historical`` reads neither: it is evidence, not authority, and a
   revoked key's expired lease still verifies there.
 
-Revocation by key id exists only for format v2 leases (``ed25519-domain-v2``,
-issued under ``REMORA_SIGNATURE_FORMAT=v2`` or a strict v2 contract). A format
-v1 Ed25519 lease carries no derived kid, and the deny-list is not consulted for
-it; that gap is pinned as a strict xfail below rather than hidden.
+Revocation by key id covers format v2 leases (``ed25519-domain-v2``), whose kid
+is carried on the lease, and, since 2026-12-14, format v1 Ed25519 leases, whose
+kid is derived from the key that verified the signature. Until then a v1 lease
+by a revoked key still authorized; the test for it was a strict xfail.
 
 Capability-epoch revocation at dispatch (``capability_revoked``) is a third,
 separate check outside the lease and is not exercised here.
@@ -135,9 +135,6 @@ def test_the_lease_itself_carries_no_revocation_field():
     assert not {f for f in fields if "revok" in f}
 
 
-@pytest.mark.xfail(strict=True, reason=(
-    "gap: a format v1 Ed25519 lease has no derived kid and REMORA_LEASE_REVOKED_KIDS "
-    "is consulted only for ed25519-domain-v2 (lease_signing.verify_payload)"))
 def test_a_format_v1_ed25519_lease_by_a_revoked_key_is_refused(monkeypatch):
     monkeypatch.setenv("REMORA_SIGNATURE_FORMAT", "v1")
     lease = ExecutionLease.issue(decision="accept", actor_identity="agent-1",

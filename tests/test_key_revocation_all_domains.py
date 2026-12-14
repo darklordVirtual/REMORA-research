@@ -9,9 +9,11 @@ Three questions, each answered per domain rather than for one example:
 2. For each production verifier that reads a revocation list from the
    environment, is that list honoured end to end, through the verifier a
    deployment actually calls?
-3. Which verifiers have no deny-list at all? Those are recorded as
-   ``xfail(strict=True)``, so the gap is visible in every run and the marker
-   has to be removed by whoever closes it.
+3. Do the verifiers that had no deny-list until 2026-12-14 (limit policy,
+   capability manifest, effect receipt, threshold proposal, federation
+   action and result, offline invocation evidence) now refuse a revoked kid
+   while the key is still trusted? Each was a strict xfail; the markers were
+   removed when the inputs were added.
 
 ``DOMAIN_REVOCATION`` classifies every domain; a new domain fails
 ``test_every_domain_is_classified`` until someone states how its keys are
@@ -53,15 +55,15 @@ DOMAIN_REVOCATION: dict[SignatureDomain, tuple[str, str]] = {
         "caller", "revoked= argument; tests/verification/test_monitor_discharge*.py"),
     D.MONITOR_DISCHARGE_RECEIPT: (
         "caller", "revoked= argument; tests/verification/test_monitor_discharge.py"),
-    D.LIMIT_POLICY: ("none", "REMORA_LIMITS_TRUSTED_KEYS removal only"),
-    D.CAPABILITY_MANIFEST: ("none", "REMORA_CAM_TRUSTED_KEYS removal only"),
-    D.EFFECT_RECEIPT: ("none", "REMORA_EFFECT_VERIFIER_KEYS removal only"),
-    D.THRESHOLD_PROPOSAL: ("none", "REMORA_THRESHOLD_PROPOSAL_KEYS removal only"),
-    D.FEDERATION_ACTION: ("none", "caller-supplied key set only"),
-    D.FEDERATION_RESULT: ("none", "caller-supplied key set only"),
+    D.LIMIT_POLICY: ("env", "REMORA_LIMITS_REVOKED_KIDS"),
+    D.CAPABILITY_MANIFEST: ("env", "REMORA_CAM_REVOKED_KIDS"),
+    D.EFFECT_RECEIPT: ("env", "REMORA_EFFECT_VERIFIER_REVOKED_KIDS"),
+    D.THRESHOLD_PROPOSAL: ("env", "REMORA_THRESHOLD_PROPOSAL_REVOKED_KIDS"),
+    D.FEDERATION_ACTION: ("caller", "verify_evidence(revoked=)"),
+    D.FEDERATION_RESULT: ("caller", "verify_result(revoked=)"),
     D.AUDIT_CHECKPOINT: ("caller", "verify_checkpoint takes revoked key IDs"),
     D.PROVENANCE_MANIFEST: ("none", "offline verifier takes a caller-supplied public key"),
-    D.EVIDENCE: ("none", "offline verifier takes one --evidence-key"),
+    D.EVIDENCE: ("caller", "offline verifier --revoked-kid / verify(revoked_kids=)"),
     D.POLICY_GRANT: ("no_ed25519_verifier",
                      "token v2 is HMAC; REMORA_PDP_REVOKED_KIDS applies, "
                      "tests/test_token_key_lifecycle.py"),
@@ -143,6 +145,7 @@ _LEASE_ENVS = (
     "REMORA_LEASE_SIGNING_KEY", "REMORA_PDP_SIGNING_KEY", "REMORA_LEASE_SIGNING_KID",
     "REMORA_LEASE_VERIFY_KEY_ED25519_PUBLIC", "REMORA_LEASE_SIGNING_KEY_ED25519_PRIVATE",
     "REMORA_LEASE_REVOKED_KIDS", "REMORA_LEASE_ACCEPT_HMAC", "REMORA_RUNTIME_PROFILE",
+    "REMORA_LEASE_VERIFY_KEY_ED25519_PUBLIC_PREVIOUS",
 )
 _LEASE_ARGS = {"id": "WO-1"}
 
@@ -195,13 +198,13 @@ def test_lease_v2_honours_remora_lease_revoked_kids(monkeypatch: pytest.MonkeyPa
     assert lease.verify_historical().reason == "ok"
 
 
-def test_lease_v2_rotation_has_no_overlap_window(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Pins a limit the runbook states: the lease verifier holds ONE key.
+def test_lease_v2_single_verify_key_has_no_overlap(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Without the previous-key setting the lease verifier holds ONE key.
 
-    ``REMORA_LEASE_VERIFY_KEY_ED25519_PUBLIC`` is a single key, so after the
-    verify key changes, leases signed by the old key stop verifying, live or
-    historical. A comma-separated pair is not two keys; it is refused as
-    unusable material, never read as "either".
+    After the verify key changes, leases signed by the old key stop
+    verifying, live or historical. A comma-separated pair in
+    ``REMORA_LEASE_VERIFY_KEY_ED25519_PUBLIC`` is not two keys; it is refused
+    as unusable material, never read as "either".
     """
     old, new = SigningKey.generate({D.EXECUTION_LEASE}), SigningKey.generate({D.EXECUTION_LEASE})
     _lease_env(monkeypatch, old)
@@ -211,6 +214,31 @@ def test_lease_v2_rotation_has_no_overlap_window(monkeypatch: pytest.MonkeyPatch
     assert lease.verify_historical().reason == "signature_invalid"
     _as_lease_verifier(monkeypatch, old, new)
     assert lease.verify_authenticity().reason == "no_signing_key"
+
+
+def test_lease_v2_rotation_overlap_through_previous_keys(monkeypatch: pytest.MonkeyPatch) -> None:
+    """``REMORA_LEASE_VERIFY_KEY_ED25519_PUBLIC_PREVIOUS`` keeps a retired key
+    verifying during the overlap, and revocation still wins over it."""
+    old, new = SigningKey.generate({D.EXECUTION_LEASE}), SigningKey.generate({D.EXECUTION_LEASE})
+    _lease_env(monkeypatch, old)
+    old_lease = _issue_lease()
+    _lease_env(monkeypatch, new)
+    new_lease = _issue_lease()
+    _as_lease_verifier(monkeypatch, new)
+    monkeypatch.setenv("REMORA_LEASE_VERIFY_KEY_ED25519_PUBLIC_PREVIOUS",
+                       old.verification_key().public_bytes.hex())
+    assert new_lease.verify_authenticity().verified
+    assert old_lease.verify_authenticity().verified
+    assert _dispatch(old_lease).executed
+
+    monkeypatch.setenv("REMORA_LEASE_REVOKED_KIDS", old.kid)
+    assert old_lease.verify_authenticity().reason == "lease_key_revoked"
+    assert new_lease.verify_authenticity().verified
+    assert old_lease.verify_historical().reason == "ok"
+
+    monkeypatch.delenv("REMORA_LEASE_REVOKED_KIDS")
+    monkeypatch.delenv("REMORA_LEASE_VERIFY_KEY_ED25519_PUBLIC_PREVIOUS")
+    assert old_lease.verify_authenticity().reason == "signature_invalid"
 
 
 _TOOLSPEC_ENVS = (
@@ -258,10 +286,6 @@ def test_toolspec_bundle_honours_remora_toolspec_revoked_identities(
     assert exc.value.reason_code == "toolspec_signing_identity_revoked"
 
 
-@pytest.mark.xfail(strict=True, reason=(
-    "REMORA_TOOLSPEC_REVOKED_IDENTITIES is read when the bundle is loaded; the "
-    "loaded bundle is cached per bundle path, so revoking its signer in a running "
-    "process changes nothing until restart (or reset_toolspec_bundle_cache)"))
 def test_toolspec_revocation_reaches_an_already_loaded_bundle(
         toolspec_env: Any, monkeypatch: pytest.MonkeyPatch) -> None:
     from remora.toolcall.toolspec import ToolSpecRefused
@@ -282,11 +306,6 @@ def test_toolspec_revocation_reaches_an_already_loaded_bundle(
 # key set (see DOMAIN_REVOCATION). When a deny-list is added, the test passes,
 # strict xfail turns that into a failure, and the marker has to go.
 
-_NO_DENY_LIST = pytest.mark.xfail(strict=True, raises=TypeError, reason=(
-    "verifier has no revocation deny-list; a key can only be removed from the trusted set"))
-
-
-@_NO_DENY_LIST
 def test_limit_policy_verifier_refuses_a_revoked_kid() -> None:
     from remora.enforcement import cumulative_limits as cl
     from tests.limits.test_limits_unit import LIMITS, METERS
@@ -297,10 +316,9 @@ def test_limit_policy_verifier_refuses_a_revoked_kid() -> None:
     keys = [key.verification_key()]
     assert cl.verify_signed_policy(document, keys)[1] == key.kid
     with pytest.raises(cl.LimitPolicyError, match="key_revoked"):
-        cl.verify_signed_policy(document, keys, revoked=[key.kid])  # type: ignore[call-arg]
+        cl.verify_signed_policy(document, keys, revoked=[key.kid])
 
 
-@_NO_DENY_LIST
 def test_capability_manifest_verifier_refuses_a_revoked_kid() -> None:
     from remora.governance.activation_manifest import (
         ManifestError,
@@ -314,10 +332,9 @@ def test_capability_manifest_verifier_refuses_a_revoked_kid() -> None:
     keys = [key.verification_key()]
     assert verify_signed_manifest(envelope, keys)[1] == key.kid
     with pytest.raises(ManifestError, match="key_revoked"):
-        verify_signed_manifest(envelope, keys, revoked=[key.kid])  # type: ignore[call-arg]
+        verify_signed_manifest(envelope, keys, revoked=[key.kid])
 
 
-@_NO_DENY_LIST
 def test_effect_receipt_verifier_refuses_a_revoked_kid() -> None:
     from remora.governance.effect_receipt_signing import (
         EffectReceipt,
@@ -339,10 +356,9 @@ def test_effect_receipt_verifier_refuses_a_revoked_kid() -> None:
     assert verify_signed_receipt(receipt, signature, registry, tenant="acme").kid == key.kid
     with pytest.raises(ReceiptRefused):
         verify_signed_receipt(receipt, signature, registry, tenant="acme",
-                              revoked=[key.kid])  # type: ignore[call-arg]
+                              revoked=[key.kid])
 
 
-@_NO_DENY_LIST
 def test_federation_action_verifier_refuses_a_revoked_kid() -> None:
     from remora.federation.evidence import envelope_evidence, verify_evidence
 
@@ -351,19 +367,13 @@ def test_federation_action_verifier_refuses_a_revoked_kid() -> None:
     keys = [key.verification_key()]
     assert verify_evidence(evidence, keys)[:2] == (True, "ok")
     assert verify_evidence(evidence, keys,
-                           revoked=[key.kid])[:2] == (False, "key_revoked")  # type: ignore[call-arg]
+                           revoked=[key.kid])[:2] == (False, "key_revoked")
 
 
 class _MissingRevocationInput(Exception):
     """Only an absent API parameter is an expected failure in these tests."""
 
 
-_MISSING_INPUT = pytest.mark.xfail(
-    strict=True, raises=_MissingRevocationInput, reason="no revocation input"
-)
-
-
-@_MISSING_INPUT
 def test_federation_result_verifier_refuses_a_revoked_kid() -> None:
     from remora.federation.results import RESULT_SCHEMA, result_evidence, verify_result
     from remora.federation.subjects import SubjectRef
@@ -383,7 +393,6 @@ def test_federation_result_verifier_refuses_a_revoked_kid() -> None:
     assert refused.reason == "key_revoked"
 
 
-@_MISSING_INPUT
 def test_threshold_proposal_verifier_refuses_a_revoked_kid(tmp_path: Path) -> None:
     from remora.aromer.integration.bridge import AromerAdapterBridge
 
@@ -400,9 +409,6 @@ def test_threshold_proposal_verifier_refuses_a_revoked_kid(tmp_path: Path) -> No
     AromerAdapterBridge(*request.args, **request.kwargs)
 
 
-@pytest.mark.xfail(strict=True, reason=(
-    "the offline invocation-evidence verifier takes exactly the public keys it is "
-    "given (--evidence-key, --grant-key, --lease-key) and has no revocation input"))
 def test_offline_invocation_evidence_verifier_has_a_revocation_input() -> None:
     import importlib.util
 

@@ -1191,6 +1191,16 @@ profile orders ABSTAIN below ESCALATE by approvability, where `meet` ties
 them. And `remora/verification/compose.py` lowers an ACCEPT that is not
 proved to an ABSTAIN after its meet, outside it.
 
+A deployment that states its policy as rules with effects can use
+`remora/policy/combining.py` (2026-12-14, library only). It does not touch
+`meet`. It offers `deny_overrides`, `permit_overrides` and `first_applicable`
+over binding rules whose applicability is `yes`, `no` or `indeterminate`.
+Nothing applying is DENY in all three. The answer is the decision on which
+every settlement of the indeterminate rules agrees; when they disagree it is
+`INDETERMINATE`, never PERMIT. Advisory rules are counted and decide nothing.
+To affect a REMORA decision, a caller maps the result to a cap and puts it
+into `meet`, where it can only lower the decision.
+
 **An action authorization is for one exact action, once**
 (`remora/governance/action_authorizations.py`, the rule Agentic-Datacenter
 publishes as ADR 0049). It holds for these arguments in canonical JSON, no
@@ -1201,6 +1211,13 @@ one named in the answer. "Once" is the caller's to keep: the function holds
 no state and reports `used` for an id in the list of used ids it is given. A
 site that wants "up to this amount" needs a cumulative limit
 (`remora/enforcement/cumulative_limits.py`), which is a different mechanism.
+
+An auditor may ask afterwards whether capped approvals account for the
+actions that ran. `remora/governance/action_binding.py` (2026-12-14, library
+only) answers that with a maximum bipartite matching: each action needs a
+distinct approval with the same tool and target and `amount <= cap`. A
+first-fit assignment cannot strand an action that another assignment covers. It is an audit check and does not change when an
+authorization holds.
 
 **A delegation that asks for another tool or a longer life is refused, not cut down**
 (`remora/capabilities/delegation.py`). A child set that names one tool outside
@@ -1252,6 +1269,25 @@ model sees refusals where it expects a narrowed grant.
   a new id, and the module does not learn of it by itself. **Library only:** no
   route in `servers/` and no execution or enforcement path calls
   `evaluate_mandate`. No service call activates these rules today.
+- `remora/policy/combining.py`, `combine(rules, algorithm)` (2026-12-14):
+  `deny_overrides`, `permit_overrides`, `first_applicable` with three-valued
+  applicability and a fixed DENY default. Returns the outcome (`PERMIT`,
+  `DENY`, `INDETERMINATE`), the deciding and indeterminate binding rules, and
+  the advisory rules that apply. **Library only.**
+- `remora/governance/quorum.py`, `evaluate_quorum` (2026-12-14): reads an
+  approval log by one rule. An entry counts iff its approver is not the
+  requester and `at <= now < at + ttl`. Each approver counts once, through the
+  latest valid entry, and both votes at that instant count as REJECT. Any
+  counted REJECT is DENY. Otherwise the answer is ALLOW iff the approvals reach
+  the threshold and one approver holds a required role (exact membership), and
+  ESCALATE if not. Every valid
+  voter holds a veto, which is stricter than `ReviewQueue` for a reviewer
+  without revocation authority. `ReviewQueue` is unchanged. **Library only.**
+- `remora/governance/action_binding.py`, `verify_action_coverage`
+  (2026-12-14): VERIFIED iff every executed action is covered by a distinct
+  approval with the same tool and target and `amount <= cap`; reports the
+  maximum number covered and one assignment. Amounts are `int` or `Decimal`.
+  **Library only.**
 - `remora/governance/activation_manifest.py`: the Capability Activation
   Manifest of SDD unified capability execution v1.1 §3 (ADR-UE-03), contract
   `capability-activation/v1` (`schemas/capability_activation_manifest_v1.yaml`).
