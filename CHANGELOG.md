@@ -4,6 +4,13 @@ This file lists externally relevant changes by release. Fine-grained development
 
 ## Unreleased
 
+### WS1 Study C runner writes provenance sidecars (2026-12-14)
+
+- `scripts/run_ws1_study_c.py` writes a `result_provenance_v3` sidecar for every paid step: the pilot result, the sealed manifest and the holdout result. Each sidecar records the worktree state before the step, the files the step may write, the input hashes (manifest, holdout task list, episode log), the model, the step's outcome and, for the holdout, the sealed `frozen_sha256` and whether the run was resumed.
+- The sidecar is written in the script, not in `experiments/ws1_composition/study_c/paid.py`. The seal binds that file's hash, so changing it would make every later run refuse.
+- The 2026-10-21 holdout keeps no sidecar and stays in the provenance baseline; none is written after the fact.
+- Tests: `tests/test_ws1_study_c_provenance.py` drives pilot, seal and holdout through `main` with the recorded fake client.
+
 ### README: nine statements corrected after an audit against the artifacts (2026-12-10)
 
 Every number in the findings and evidence tables matched its artifact. What changed is around the numbers; no result, caveat or negative result is removed.
