@@ -4,6 +4,14 @@ This file lists externally relevant changes by release. Fine-grained development
 
 ## Unreleased
 
+### Keys: revocation checked in every signature domain; rotation and revocation runbook (2026-12-14)
+
+- `tests/test_key_revocation_all_domains.py` classifies every registered `SignatureDomain` by how its keys are revoked, and fails when a new domain is added without that classification. `remora.crypto.verify` refuses a revoked kid in all 16 domains (parametrized).
+- End to end through the verifier a deployment calls: `REMORA_PDP_REVOKED_KIDS` refuses a v3 grant at `PolicyDecisionToken.verify` and at `EnforcementGate.check`; `REMORA_LEASE_REVOKED_KIDS` refuses a v2 lease and its dispatch; `REMORA_TOOLSPEC_REVOKED_IDENTITIES` refuses an Ed25519 bundle at load. Revoking an unrelated kid changes nothing; historical verification still reads the artifact.
+- Gaps recorded as `xfail(strict=True)`, not fixed: the limit policy, capability manifest, effect receipt, threshold proposal, federation action and result verifiers and the offline invocation-evidence verifier have no deny-list (a key can only be removed from the trusted set); a ToolSpec revocation does not reach a bundle already loaded in a running process. One passing test pins that the lease verifier holds one key, so lease rotation has no overlap window.
+- `docs/deployment/execution-quickstart.md` §9: planned rotation per artifact, emergency revocation through the three deny-lists, verification of artifacts signed by retired keys, and what is not supported (no KMS or HSM, no automated rotation, no compromise recovery procedure, no time-scoped revocation).
+- No behaviour change in `remora/`.
+
 ### README: nine statements corrected after an audit against the artifacts (2026-12-10)
 
 Every number in the findings and evidence tables matched its artifact. What changed is around the numbers; no result, caveat or negative result is removed.

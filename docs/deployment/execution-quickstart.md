@@ -485,6 +485,82 @@ local variables (`remora/observability/sentry.py`), because the API handles
 tool arguments, approvals and credentials. Sentry is an operational view: the
 tenant audit chain stays the governance record.
 
+## 9. Key rotation and revocation
+
+Every Ed25519 key is named by its derived key id, `ed25519-` followed by the
+SHA-256 of the 32-byte public key. The id is never configured; compute it from
+the public key:
+
+```bash
+python -c "from remora.crypto import derive_kid; print(derive_kid(bytes.fromhex('<public key hex>')))"
+```
+
+All key material and every deny-list below is read from environment
+variables. The PDP and lease verifiers read their variables on each
+verification, but a running process's environment does not change, so in
+practice each change means setting the variable and restarting every process
+that verifies.
+
+### Planned rotation
+
+| Artifact | Overlap supported | Procedure |
+|---|---|---|
+| Grant, token v3 | yes, several verify keys | Add the new public key to `REMORA_PDP_VERIFY_KEYS_ED25519` on every redeemer (comma-separated, old key kept). Switch the PDP's `REMORA_PDP_SIGNING_KEY_ED25519_PRIVATE` to the new seed. After the longest grant lifetime has passed (300 s by default, 86400 s at most), remove the old public key. |
+| Grant, token v1/v2 (HMAC) | yes, `kid=key` list | Move the current key to `REMORA_PDP_PREVIOUS_KEYS` as `<old kid>=<old key>`, set the new `REMORA_PDP_SIGNING_KEY` and `REMORA_PDP_SIGNING_KID`, and remove the previous entry after the longest grant lifetime. Every holder of an HMAC key can also mint. |
+| Execution lease v2 | **no** | `REMORA_LEASE_VERIFY_KEY_ED25519_PUBLIC` holds one key; a comma-separated pair is refused as unusable. Change the issuer's `REMORA_LEASE_SIGNING_KEY_ED25519_PRIVATE` and the verifier's public key together. A lease issued under the old key and not yet redeemed is refused (`signature_invalid`) and has to be issued again. Lease lifetime is 120 s by default, 3600 s at most. |
+| ToolSpec bundle | yes, several verify keys | Sign the new bundle with the new seed, add its public key to `REMORA_TOOLSPEC_VERIFY_KEYS`, set `REMORA_TOOLSPEC_PINNED_DIGEST` to the new bundle digest and restart. Remove the old key afterwards. |
+| Limit policy, capability manifest, threshold proposals, effect receipts | yes, several keys | Add the new public key to `REMORA_LIMITS_TRUSTED_KEYS`, `REMORA_CAM_TRUSTED_KEYS` or `REMORA_THRESHOLD_PROPOSAL_KEYS` (comma-separated), or add an entry for it to the `REMORA_EFFECT_VERIFIER_KEYS` JSON list. Re-sign the policy, manifest or proposal with the new key, or switch the effect verifier to it, then remove the old key. |
+
+### Emergency revocation
+
+Three verifiers read a deny-list. Add the derived key id (comma-separated,
+whitespace ignored) and restart the verifying processes:
+
+| Variable | Refuses | Reason code |
+|---|---|---|
+| `REMORA_PDP_REVOKED_KIDS` | live grants, v3 and HMAC, signed under that kid; for HMAC also kid-less grants that only the revoked key could have signed | `kid_revoked` (gate: `token_verification_failed:kid_revoked`) |
+| `REMORA_LEASE_REVOKED_KIDS` | live v2 leases signed under that kid; dispatch does not run | `lease_key_revoked` |
+| `REMORA_TOOLSPEC_REVOKED_IDENTITIES` | a bundle signed by that identity (the kid, for Ed25519) when the bundle is loaded | `toolspec_signing_identity_revoked` |
+
+The ToolSpec bundle is loaded once per bundle path and cached, so the
+revocation takes effect at the next start, not in a running process.
+
+The limit policy, capability manifest, effect receipt, threshold proposal,
+federation and offline invocation-evidence verifiers have no deny-list. For
+them, revoking a key means removing it from the trusted-key variable (or, for
+the offline verifier, not passing it) and restarting. Then the verifier refuses
+the key as unknown, not as revoked.
+
+`tests/test_key_revocation_all_domains.py` checks the generic revocation
+check in every registered signature domain, the three deny-lists through the
+verifiers a deployment calls, and records each verifier without a deny-list
+as an expected failure.
+
+### Verifying artifacts signed by a retired key
+
+Revocation applies to live authority only. `PolicyDecisionToken.verify_historical()`
+and `ExecutionLease.verify_historical()` check the signature without the
+deny-list and without expiry, and report `ok` for a revoked key that is still
+configured. To check an old grant offline against a key that is no longer
+deployed, pass the key explicitly:
+`remora.sdk.evidence.verify_grant_signature(grant, public_key=..., revoked=...)`.
+Historical lease verification needs the retired public key in
+`REMORA_LEASE_VERIFY_KEY_ED25519_PUBLIC` of the verifying process, because the
+lease verifier holds one key. Keep retired public keys; without them old
+artifacts cannot be verified.
+
+### Not supported
+
+- No KMS or HSM integration. Seeds and HMAC keys are environment variables.
+- No automated or scheduled rotation, and no distribution of keys or
+  deny-lists to running processes.
+- No recovery procedure after a signing key is compromised: there is no record
+  of which artifacts a key signed after the compromise, and revocation is not
+  time-scoped. A revoked kid refuses every live artifact it signed, and
+  historical verification accepts every artifact it signed.
+- No overlap window for lease keys, and no deny-list for the verifiers listed
+  above.
+
 ## Known limits
 
 - REMORA cannot enforce a tool the agent can reach through another credential

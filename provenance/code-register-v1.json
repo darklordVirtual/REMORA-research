@@ -343,9 +343,9 @@
     },
     "CHANGELOG.md": {
       "concepts": [],
-      "git_blob": "491ddfeabd5d9ab151a8187dfda3a056d48a3fb1",
+      "git_blob": "ebec33b653d614906d1be3d5da28d4a123552d0f",
       "mode": "100644",
-      "sha256": "812363a2209f9780136d073266b095cb1c208b95db7d0102632d9fcb813e1d99"
+      "sha256": "bcc05df756df143e2363ab08b9b435f50ac281d1c5423cdae2b7c73ee9b6a945"
     },
     "CITATION.cff": {
       "concepts": [],
@@ -7898,9 +7898,9 @@
         "PROV-03",
         "PROV-18"
       ],
-      "git_blob": "9b6cbe37da123250f7555a23ef874d3711a16397",
+      "git_blob": "0c342f7cbb0c950f749cbd92ed17246681824a83",
       "mode": "100644",
-      "sha256": "93cb951f139b24901cc7efd74181fdf8ff6df62d2ff4b46d11a91043dc5f302e"
+      "sha256": "0c3bc09709e4ce9b0825bb89245c6918fb7d4bfb024f4f120caba669c65202db"
     },
     "docs/deployment/onprem-airgapped.md": {
       "concepts": [],
@@ -21771,6 +21771,12 @@
       "mode": "100644",
       "sha256": "773f670ddfe125443ce53c820319ba64337d6ed2098149efc85a2cb383cf757f"
     },
+    "tests/test_key_revocation_all_domains.py": {
+      "concepts": [],
+      "git_blob": "9c98679d7369d62eac1e68a93fcefbdb45e7e382",
+      "mode": "100644",
+      "sha256": "eda22308bc68769ce56d7a6d235654bb6f31dd9b32451dc8243e45676f9bcf6a"
+    },
     "tests/test_knowledge_dataset.py": {
       "concepts": [],
       "git_blob": "72aa3e77382a6b88fe4bea7fcab7906151c97753",
@@ -24595,7 +24601,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "aff648f048fb48e4706d5f1f13ebdfe6412ea75858687b1090caf76c9dcfd077",
+  "register_sha256": "ff28d4375ca1a6e204c9a83f30a8e8eca8bef4e463d84d077bb22c1e311514f5",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null
