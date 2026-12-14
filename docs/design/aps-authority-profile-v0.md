@@ -3,6 +3,11 @@
 Status: draft, not claimed conformant. Written 2026-08-29 in response to the
 REMORA x APS conformance feedback of 2026-08-28.
 
+APS is the Agent Passport System (specification `draft-pidlisnyi-aps`, by Tymofii
+Pidlisnyi). Its conformance corpus, `aps-conformance-suite`, is hosted by Agent
+Authority Conformance, an LF Decentralized Trust lab. REMORA is an
+external implementation assessed against that corpus.
+
 This document settles the byte layer. The semantic mapping for the four
 conformance families selected for the next run is
 [docs/interop/REMORA-APS-PROFILE-v0.1.md](../interop/REMORA-APS-PROFILE-v0.1.md),

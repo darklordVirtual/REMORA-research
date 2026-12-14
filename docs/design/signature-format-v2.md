@@ -115,6 +115,33 @@ Leases (at most `MAX_LEASE_TTL_SECONDS`) and tokens (at most
 to `review/v2` is a cutover: leases and tokens minted before it are refused as
 live authority after it, so wait out the longest TTL in flight first.
 
+### Key validity window (2026-12-14)
+
+Until this change a key had no lifetime: only artifacts expired. A
+`VerificationKey` in `remora/crypto/domain_signing.py` may now carry
+`not_before` and `not_after` (timezone-aware datetimes, either may be absent).
+The window is `[not_before, not_after)`: `not_before` is inclusive and
+`not_after` exclusive, the same half-open interval as a lease's
+`[issued_at, expires_at)`.
+
+`verify()` checks the window after the key-purpose check and before the
+signature. A key outside it is refused as `key_not_yet_valid` or
+`key_expired`, never as `signature_invalid`. Revocation is checked earlier and
+is not time-scoped, so a revoked key is reported as `key_revoked` whatever the
+instant.
+
+The instant is the time of verification by default. A caller verifying an
+archived artifact can pass `at=<issued-at>` to ask whether the key was valid
+when the artifact was issued. That caller trusts the issued-at it passes; the
+signature covers it only when the signed payload carries it, and `verify()`
+does not read it from the payload. A naive `at` raises `ValueError`.
+
+A key with neither bound is verified exactly as before, whatever `at` is.
+No loader sets a window yet: the environment variables that carry trusted
+keys (`REMORA_*_VERIFY_KEYS`, `REMORA_*_TRUSTED_KEYS` and the others) hold
+bare public keys, so every key loaded at runtime today has no window. Tests:
+`tests/test_domain_signing.py`, the cases after "Key validity window".
+
 ### Golden vectors
 
 `vectors/v1/` is immutable: the v1 formats, generated once from the code on

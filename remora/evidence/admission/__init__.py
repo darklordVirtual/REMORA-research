@@ -1,6 +1,10 @@
 # SPDX-License-Identifier: BUSL-1.1
 """Evidence admission layer (CoSAI §7.4) — public surface.
 
+Clauses C1–C6 come from the unapproved CoSAI WS4 *Agent Containment* draft,
+§7.4, revision 84604125 (2026-10-01); they are not REMORA's. Authors and
+status: docs/design/evidence-admission-v1.md, "Source and attribution".
+
 Deliberately small: five typed records, the trust configuration, the
 admission report, and three operations. No authority.
 """

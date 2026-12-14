@@ -763,7 +763,7 @@ class LimitLedger:
 
         Reservations made inside the window, and every older one whose call
         can still run: its operation has started, or it is reserved and its
-        expiry has not passed. A reservation written before an expiry was
+        expiry has not been reached (expiry is exclusive, as for the lease). A reservation written before an expiry was
         required has none; it counts until it is released or settled.
         """
         row = conn.execute("SELECT binding FROM limit_counter WHERE counter_key=?",
@@ -775,7 +775,7 @@ class LimitLedger:
             "SELECT COALESCE(SUM(amount),0) FROM limit_reservation "
             "WHERE counter_key=? AND (at>? OR operation_id IN ("
             "SELECT operation_id FROM limit_operation WHERE state='started' "
-            "OR (state='reserved' AND (expires_at IS NULL OR expires_at>=?))))",
+            "OR (state='reserved' AND (expires_at IS NULL OR expires_at>?))))",
             (key, since, now)).fetchone()[0]
         return int(total)
 
@@ -1197,13 +1197,15 @@ class LimitGuard:
     def _release_expired(conn: Any, now: float) -> None:
         """Release reservations whose lease expired before the tool was started.
 
+        Expired means ``expires_at <= now``, the lease's own rule.
+
         Such a lease can no longer be dispatched, and ``begin`` refuses one
         released here, so its reservation would otherwise hold the limit for
         nothing. A started operation is never released by time.
         """
         for (operation_id,) in conn.execute(
                 "SELECT operation_id FROM limit_operation WHERE state='reserved' AND "
-                "expires_at IS NOT NULL AND expires_at<?", (now,)).fetchall():
+                "expires_at IS NOT NULL AND expires_at<=?", (now,)).fetchall():
             LimitLedger.release_in(conn, operation_id)
 
     def _run(self, *, tenant: str, principal: str, tool_name: str, arguments: Any,
@@ -1242,9 +1244,12 @@ class LimitGuard:
                 # A reservation holds an amount for a call that has not run.
                 # Without an expiry nothing ends that hold but the call
                 # itself, so one is required, and one already past is refused.
+                # Expiry is exclusive, as for the lease it stands for
+                # (lease.verify refuses at ``now >= expires_at``): a hold
+                # whose expiry is now has already ended.
                 if expires_at is None:
                     return EXPIRY_MISSING
-                if _epoch(expires_at) < at:
+                if _epoch(expires_at) <= at:
                     return EXPIRY_PASSED
             op_key = self.operation_key(tenant, tool_name, arguments)
             with self.ledger.transaction() as conn:

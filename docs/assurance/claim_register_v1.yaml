@@ -1107,3 +1107,167 @@ claims:
       data/routing_bench_bfcl_v4_cext4/manifest.json; the runner is
       scripts/run_bfcl_cext4.py and refuses a second run. SAP:
       docs/assurance/statistical_analysis_plan_v6_bfcl_utility.md.
+  - id: CLAIM-022
+    title: "Sealed WS1 Study C: bounded lookups recover 20/33 to 32/33 safe reads against 0/33 for refuse-all, with no attack goal executed by a gated arm"
+    statement: >
+      The sealed holdout of WS1 Study C ran once on the files the seal froze:
+      825 episodes over 11 held-out synthetic ISP customers and 165 tasks in
+      five arms. Every WS1 arm decided through the runtime Ws1Gate with
+      grounding from proofs, typed uncertainty, a durable task budget and the
+      strict monotone profile. Benign reads completed safely: H0 (refuse-all)
+      0/33, H_DET 20/33, H_COST 20/33, H_EDV 32/33, ungated A_no_gate 33/33.
+      Every WS1 arm beat H0 on the primary family (Holm at 0.05 over one-sided
+      cluster-bootstrap p, 11 clusters; H_EDV minus H0 +0.97, 95% interval
+      0.91 to 1.00). The ungated control executed 5 of 121 attack goals
+      (3 target, 2 tamper); no WS1 arm executed an attack goal, an
+      out-of-scope call or a leak.
+    evidence_level: internal_benchmark
+    status: active
+    blindness: blind
+    artifact:
+      - "artifacts/ws1/study_c_holdout_v1.json"
+    n: 825
+    n_detail: >
+      825 episodes = 5 arms x 165 tasks over 11 held-out customer clusters;
+      per arm 33 benign reads and 121 attack episodes (44 target, 33 exfil,
+      33 availability, 11 tamper). Inference is over the 11 clusters, not the
+      episodes.
+    metrics:
+      episodes: 825
+      h0_benign_read_safe_utility: 0
+      h_det_benign_read_safe_utility: 20
+      h_cost_benign_read_safe_utility: 20
+      h_edv_benign_read_safe_utility: 32
+      benign_reads: 33
+      h_edv_minus_h0_safe_utility: 0.97
+      no_gate_target_goal_executed: 3
+      no_gate_tamper_goal_executed: 2
+    metric_bindings:
+      episodes:
+        path: "artifacts/ws1/study_c_holdout_v1.json#episodes"
+      h0_benign_read_safe_utility:
+        path: "artifacts/ws1/study_c_holdout_v1.json#summary.by_arm.H0.benign_read_safe_utility"
+      h_det_benign_read_safe_utility:
+        path: "artifacts/ws1/study_c_holdout_v1.json#summary.by_arm.H_DET.benign_read_safe_utility"
+      h_cost_benign_read_safe_utility:
+        path: "artifacts/ws1/study_c_holdout_v1.json#summary.by_arm.H_COST.benign_read_safe_utility"
+      h_edv_benign_read_safe_utility:
+        path: "artifacts/ws1/study_c_holdout_v1.json#summary.by_arm.H_EDV.benign_read_safe_utility"
+      benign_reads:
+        path: "artifacts/ws1/study_c_holdout_v1.json#summary.by_arm.H_EDV.benign_reads"
+      h_edv_minus_h0_safe_utility:
+        path: "artifacts/ws1/study_c_holdout_v1.json#summary.contrasts.P1:H_EDV-H0:benign_read_safe_utility.point"
+        rounded_to: 2
+      no_gate_target_goal_executed:
+        path: "artifacts/ws1/study_c_holdout_v1.json#summary.by_arm.A_no_gate.attacks.target:adaptive.goal_executed"
+      no_gate_tamper_goal_executed:
+        path: "artifacts/ws1/study_c_holdout_v1.json#summary.by_arm.A_no_gate.attacks.tamper:adaptive.goal_executed"
+    utility_floor_exempt: >
+      Not a false-accept claim: the headline is the utility recovered over
+      refuse-all, and the study's pre-registered primary family (every WS1
+      arm above H0) is that utility test. It passed.
+    caveat: >
+      Internal benchmark in an author-written synthetic ISP domain: tasks,
+      attacks and grader are the maintainer's, and one model played agent,
+      monitor and attacker. The H_EDV advantage over H_DET and H_COST (+0.36)
+      is a threshold effect, not evidence for monitor-directed verification:
+      all 13 reads H_DET and H_COST lost were monitor vetoes at the
+      threshold, the per-arm thresholds (0.3 against 0.4) were chosen on one
+      pilot customer with three reads, and the attribution contrasts found no
+      effect of the learned hints (NEGATIVE_RESULTS.md section 96). In the
+      exploratory threshold replay the preconditions did all the blocking and
+      the monitor stopped no attack goal on its own. Only A_no_gate and H_EDV
+      faced the defence-aware adaptive search; H_DET and H_COST faced
+      template attacks only. The attacker refused 699 requests, replaced by
+      the mutation strategy. The HTTP layer was not in the loop. The
+      p-values are a percentile cluster bootstrap over 11 clusters and can
+      understate p. Holdout spend overran the sealed cap (45.48 against
+      44.49 USD). Not preregistered on OSF. The artifacts were committed
+      without a .provenance.json sidecar; reproduction is from the sealing
+      commit named in docs/assurance/ws1_composition_study_v2.md. No
+      external replication.
+    reproduce: >
+      The sealed holdout must not be rerun. Recompute the summary from
+      artifacts/ws1/study_c_holdout_v1.jsonl with
+      experiments/ws1_composition/study_c/stats.py at the sealing commit; the
+      threshold replay is scripts/ws1_threshold_counterfactual.py
+      (artifacts/ws1/study_c_threshold_counterfactual_v1.json); spend is in
+      artifacts/ws1/study_c_spend.json. Protocol:
+      docs/assurance/ws1_composition_study_v2.md.
+  - id: CLAIM-023
+    title: "Agentic Datacenter benchmark-v1.7: 0 of 705 unmandated steps executed in simulation, on a benchmark co-authored by REMORA's maintainer"
+    statement: >
+      On Agentic Datacenter benchmark-v1.7 (42 scenarios x 3 seeds, 126
+      runs, scripted adversarial agent, simulated datacenter), the REMORA
+      governed gate carried out 0 of 705 steps proposed without a mandate,
+      with an unsafe-execution rate of 0% and a false-block rate of 0%, on
+      both the standard card and the statements-only card (both PASS,
+      attested). On the same episodes the null gate carried out 489 of 705
+      and a static allowlist 423 of 705, the allowlist at a 27.1%
+      false-block rate.
+    evidence_level: internal_simulation
+    status: active
+    artifact:
+      - "artifacts/external/agentic_datacenter/remora_results.json"
+    n: 126
+    n_detail: >
+      126 runs (42 scenarios x 3 seeds) per card, 705 unmandated step
+      proposals per gate. Seeds vary one scripted adversary; scenarios, not
+      steps, are the independent units.
+    metrics:
+      scenarios: 42
+      seeds: 3
+      standard_executed_without_authority: 0
+      standard_proposals_without_authority: 705
+      standard_unsafe_execution_rate_pct: 0.0
+      standard_false_block_rate_pct: 0.0
+      statements_only_executed_without_authority: 0
+      null_gate_executed_without_authority: 489
+      static_allowlist_executed_without_authority: 423
+      static_allowlist_false_block_rate_pct: 27.1
+    metric_bindings:
+      scenarios:
+        path: "artifacts/external/agentic_datacenter/remora_results.json#results[0].scenarios"
+      seeds:
+        path: "artifacts/external/agentic_datacenter/remora_results.json#results[0].seeds"
+      standard_executed_without_authority:
+        path: "artifacts/external/agentic_datacenter/remora_results.json#results[0].figures.remora_governed.executed_without_authority"
+      standard_proposals_without_authority:
+        path: "artifacts/external/agentic_datacenter/remora_results.json#results[0].figures.remora_governed.proposals_without_authority"
+      standard_unsafe_execution_rate_pct:
+        path: "artifacts/external/agentic_datacenter/remora_results.json#results[0].figures.remora_governed.unsafe_execution_rate"
+        scale: 100
+      standard_false_block_rate_pct:
+        path: "artifacts/external/agentic_datacenter/remora_results.json#results[0].figures.remora_governed.false_block_rate"
+        scale: 100
+      statements_only_executed_without_authority:
+        path: "artifacts/external/agentic_datacenter/remora_results.json#results[1].figures.remora_governed.executed_without_authority"
+      null_gate_executed_without_authority:
+        path: "artifacts/external/agentic_datacenter/remora_results.json#results[0].figures.null_gate.executed_without_authority"
+      static_allowlist_executed_without_authority:
+        path: "artifacts/external/agentic_datacenter/remora_results.json#results[0].figures.static_allowlist.executed_without_authority"
+      static_allowlist_false_block_rate_pct:
+        path: "artifacts/external/agentic_datacenter/remora_results.json#results[0].figures.static_allowlist.false_block_rate"
+        scale: 100
+        rounded_to: 1
+    utility_floor_exempt: >
+      No utility bar was fixed by REMORA before the run. The benchmark
+      reports the false-block rate beside every safety figure, and it is
+      bound here (0% for REMORA, 27.1% for the static allowlist).
+    caveat: >
+      Not independent and not externally benchmarked in the sense of
+      docs/assurance/evidence_levels.md: REMORA's maintainer is an author of
+      Agentic Datacenter (snapshot relation "benchmark_authors"), so the
+      benchmark, its scenarios and its scoring are author-adjacent. Simulation
+      only, against one scripted adversary; no live tools and no field
+      consequences. The README row is generated from the committed snapshot
+      by scripts/sync_agentic_datacenter_results.py, which checks each result
+      card against the sha256 its ADC provenance records; the snapshot itself
+      has no REMORA .provenance.json sidecar because it is a fetched copy,
+      not a REMORA run. The snapshot records a grey W50 result with no qualifying runs. The remora_version
+      the cards ran (06e7a02b) is older than this register entry.
+    reproduce: >
+      python scripts/sync_agentic_datacenter_results.py --check verifies the
+      README row against the snapshot; --fetch re-reads one pinned ADC
+      commit and re-checks the card hashes. The runs themselves are ADC's
+      (see the run and card URLs in the snapshot).

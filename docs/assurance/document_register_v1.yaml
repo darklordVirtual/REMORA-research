@@ -3574,7 +3574,34 @@ documents:
   - integrators
   last_audited: '2026-11-29'
   last_reviewed: '2026-11-29'
+- id: DOC-434
+  path: docs/assurance/key_register_v1.yaml
+  status: canonical
+  topic: docs_assurance_key_register_v1_yaml
+  code_synced: verified
+  verdict: current
+  owner: darklordVirtual
+  audience:
+  - maintainers
+  - evaluators
+  - integrators
+  last_audited: '2026-12-14'
+  last_reviewed: '2026-12-14'
+- id: DOC-435
+  path: docs/assurance/external_replication_yoriai_sap_v3.md
+  status: canonical
+  topic: docs_assurance_external_replication_yoriai_sap_v3_md
+  code_synced: verified
+  verdict: current
+  owner: darklordVirtual
+  audience:
+  - maintainers
+  - evaluators
+  last_audited: '2026-12-14'
+  last_reviewed: '2026-12-14'
 topics:
+- docs_assurance_external_replication_yoriai_sap_v3_md
+- docs_assurance_key_register_v1_yaml
 - docs_security_vacuous-verification-review-2026-11-29_md
 - docs_assurance_ot_limits_holdout_plan_v6_md
 - docs_assurance_ot_limits_holdout_plan_v5_md

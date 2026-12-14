@@ -105,6 +105,8 @@ audit: meta-audit lint test render-claims  ## Full quality gate: lint + tests + 
 	$(PYTHON) scripts/check_claim_metric_bindings.py
 	@echo "\n-- Claim utility floors (every active safety claim states its utility cost) --"
 	$(PYTHON) scripts/check_claim_utility_floors.py
+	@echo "\n-- README findings table (every shown result cites an active claim or a NEGATIVE_RESULTS section) --"
+	$(PYTHON) scripts/check_readme_findings_registered.py
 	@echo "\n-- Research shelf (source verification, adoption evidence) --"
 	$(PYTHON) scripts/check_research_shelf.py
 	@echo "\n-- Capability verification binding (verified_at_sha freshness) --"
@@ -113,6 +115,8 @@ audit: meta-audit lint test render-claims  ## Full quality gate: lint + tests + 
 	$(PYTHON) scripts/check_negative_results_status.py
 	@echo "\n-- Product truth contract (capability classes vs public copy) --"
 	$(PYTHON) scripts/check_product_truth.py
+	@echo "\n-- Public key register (derived kids, domain coverage, no private material) --"
+	$(PYTHON) scripts/check_key_register.py
 	@echo "\n-- Superseded-claims archive is current --"
 	$(PYTHON) scripts/generate_superseded_claims.py --check
 	@echo "\nFull audit passed. REMORA claims are consistent with code and artifacts."

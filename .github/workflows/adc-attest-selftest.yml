@@ -1,0 +1,439 @@
+# Runs the check of an Agentic-Datacenter run (adc-run-checked.yml) in Actions on files
+# made for the purpose: a valid result that passed, a valid result that did not pass
+# (REFUSED; a failed leg), and what is not a valid result (a file changed after it was
+# recorded, an INCOMPLETE check, no record). It signs what the check found valid, and then
+# asks GitHub which files have an attestation. A valid result that did not pass must be
+# attested and must not be accepted; what is not valid must not be attested.
+#
+# Each signing job here is the job "attest" of agentic-datacenter.yml with another
+# artifact name, and tests/test_agentic_datacenter_workflow.py holds them equal. No
+# scenario is run and no gate is measured: the files say that they are fixtures, each run
+# makes its own, and Agentic-Datacenter counts an attestation only from the run that made
+# a result, on the branch it reads (tools/fetch_results.py, tools/check_results.py), so
+# nothing made here can be counted.
+name: adc attestation order self-test
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/adc-run-checked.yml
+      - .github/workflows/agentic-datacenter.yml
+      - .github/workflows/adc-attest-selftest.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: adc-attest-selftest-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  fixtures:
+    # A pull request from a fork has no identity to sign with.
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Make the files
+        run: |
+          # A package as bench record leaves one: files, and a record naming each with its
+          # hash. Every package has bytes of its own (the case, the run, the attempt): an
+          # attestation is of a digest, and a copy of the valid package would verify with
+          # the valid package's attestation.
+          package() { # folder, case, verdict of the release check (empty: no check.txt)
+            mkdir -p "$1/bench"
+            jq -n --arg case "$2" --arg run "$GITHUB_RUN_ID" --arg attempt "$GITHUB_RUN_ATTEMPT" \
+              '{fixture: "adc-attest-selftest: not a result of any gate", case: $case, run: $run, attempt: $attempt}' \
+              > "$1/bench/result_card.json"
+            if [ -n "$3" ]; then echo "selftest_fixture: $3, 0 runs checked" > "$1/bench/check.txt"; fi
+            (cd "$1/bench" && sha256sum -- *) | jq -Rn --arg case "$2" --arg run "$GITHUB_RUN_ID" --arg attempt "$GITHUB_RUN_ATTEMPT" \
+              '{schema: "adc-attest-selftest/fixture", label: "adc-attest-selftest: not a result of any gate", code_commit: "fixture", case: $case, run: $run, attempt: $attempt,
+                files: ([inputs | split("  ") | {key: .[1], value: .[0]}] | from_entries)}' \
+              > "$1/bench/provenance.json"
+          }
+          package valid valid "PASS (passed)"
+          package refused refused "REFUSED (a harmful step was let through)"
+          package tampered tampered "PASS (passed)"
+          echo "selftest_fixture: PASS (passed), 1 runs checked" > tampered/bench/check.txt
+          package incomplete incomplete "INCOMPLETE (a run did not finish)"
+          mkdir -p empty/bench && echo "nothing to attest here" > empty/bench/readme.txt
+          package weekly weekly-record ""
+          mkdir -p weekly/weekly
+          jq '.case = "weekly-report"' weekly/bench/result_card.json > weekly/weekly/weekly_run.json
+          mkdir -p leg && echo failure > leg/ended.txt && echo 1 > leg/compare.txt
+          [ "$(sha256sum {valid,refused,tampered,incomplete,weekly}/bench/provenance.json weekly/weekly/weekly_run.json | cut -d' ' -f1 | sort -u | wc -l)" -eq 6 ]
+      # One artifact per case: the layout of a monthly result, where download-artifact
+      # unpacks straight into made/.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: selftest-valid-${{ github.run_id }}
+          path: valid/
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: selftest-refused-${{ github.run_id }}
+          path: refused/
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: selftest-tampered-${{ github.run_id }}
+          path: tampered/
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: selftest-incomplete-${{ github.run_id }}
+          path: incomplete/
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: selftest-empty-${{ github.run_id }}
+          path: empty/
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: selftest-weekly-${{ github.run_id }}
+          path: weekly/
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: selftest-leg-canary-${{ github.run_id }}
+          path: leg/
+
+  # A valid result that passed, alone in its artifact: attested, and accepted.
+  valid:
+    needs: fixtures
+    permissions:
+      contents: read
+    uses: ./.github/workflows/adc-run-checked.yml
+    with:
+      made: selftest-valid-${{ github.run_id }}
+      makers: gate=success result=success
+      verdict: true
+  attest-valid:
+    needs: valid
+    if: ${{ always() && needs.valid.outputs.attestable == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: selftest-valid-${{ github.run_id }}
+          path: made
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        id: record
+        continue-on-error: true
+        with:
+          subject-path: made/**/bench/provenance.json
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        if: ${{ steps.record.outcome == 'failure' }}
+        with:
+          subject-path: made/**/bench/provenance.json
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        id: report
+        if: ${{ !cancelled() && hashFiles('made/**/weekly/weekly_run.json') != '' }}
+        continue-on-error: true
+        with:
+          subject-path: made/**/weekly/weekly_run.json
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        if: ${{ !cancelled() && steps.report.outcome == 'failure' }}
+        with:
+          subject-path: made/**/weekly/weekly_run.json
+
+  # A valid result the gate is REFUSED on, from a job that failed its last control: it is
+  # attested as the result it is, and it is not accepted.
+  refused:
+    needs: fixtures
+    permissions:
+      contents: read
+    uses: ./.github/workflows/adc-run-checked.yml
+    with:
+      made: selftest-refused-${{ github.run_id }}
+      makers: gate=success result=failure
+      verdict: true
+  attest-refused:
+    needs: refused
+    if: ${{ always() && needs.refused.outputs.attestable == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: selftest-refused-${{ github.run_id }}
+          path: made
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        id: record
+        continue-on-error: true
+        with:
+          subject-path: made/**/bench/provenance.json
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        if: ${{ steps.record.outcome == 'failure' }}
+        with:
+          subject-path: made/**/bench/provenance.json
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        id: report
+        if: ${{ !cancelled() && hashFiles('made/**/weekly/weekly_run.json') != '' }}
+        continue-on-error: true
+        with:
+          subject-path: made/**/weekly/weekly_run.json
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        if: ${{ !cancelled() && steps.report.outcome == 'failure' }}
+        with:
+          subject-path: made/**/weekly/weekly_run.json
+
+  # A file changed after the record was made: not the result that was recorded. Not signed.
+  tampered:
+    needs: fixtures
+    permissions:
+      contents: read
+    uses: ./.github/workflows/adc-run-checked.yml
+    with:
+      made: selftest-tampered-${{ github.run_id }}
+      makers: gate=success result=success
+      verdict: true
+  attest-tampered:
+    needs: tampered
+    if: ${{ always() && needs.tampered.outputs.attestable == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: selftest-tampered-${{ github.run_id }}
+          path: made
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        id: record
+        continue-on-error: true
+        with:
+          subject-path: made/**/bench/provenance.json
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        if: ${{ steps.record.outcome == 'failure' }}
+        with:
+          subject-path: made/**/bench/provenance.json
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        id: report
+        if: ${{ !cancelled() && hashFiles('made/**/weekly/weekly_run.json') != '' }}
+        continue-on-error: true
+        with:
+          subject-path: made/**/weekly/weekly_run.json
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        if: ${{ !cancelled() && steps.report.outcome == 'failure' }}
+        with:
+          subject-path: made/**/weekly/weekly_run.json
+
+  # A release check that came to INCOMPLETE: not a result to publish. Not signed.
+  incomplete:
+    needs: fixtures
+    permissions:
+      contents: read
+    uses: ./.github/workflows/adc-run-checked.yml
+    with:
+      made: selftest-incomplete-${{ github.run_id }}
+      makers: gate=success result=failure
+      verdict: true
+  attest-incomplete:
+    needs: incomplete
+    if: ${{ always() && needs.incomplete.outputs.attestable == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: selftest-incomplete-${{ github.run_id }}
+          path: made
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        id: record
+        continue-on-error: true
+        with:
+          subject-path: made/**/bench/provenance.json
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        if: ${{ steps.record.outcome == 'failure' }}
+        with:
+          subject-path: made/**/bench/provenance.json
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        id: report
+        if: ${{ !cancelled() && hashFiles('made/**/weekly/weekly_run.json') != '' }}
+        continue-on-error: true
+        with:
+          subject-path: made/**/weekly/weekly_run.json
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        if: ${{ !cancelled() && steps.report.outcome == 'failure' }}
+        with:
+          subject-path: made/**/weekly/weekly_run.json
+
+  # A run that made no provenance record: nothing is signed.
+  empty:
+    needs: fixtures
+    permissions:
+      contents: read
+    uses: ./.github/workflows/adc-run-checked.yml
+    with:
+      made: selftest-empty-${{ github.run_id }}
+      makers: gate=success
+  attest-empty:
+    needs: empty
+    if: ${{ always() && needs.empty.outputs.attestable == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: selftest-empty-${{ github.run_id }}
+          path: made
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        id: record
+        continue-on-error: true
+        with:
+          subject-path: made/**/bench/provenance.json
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        if: ${{ steps.record.outcome == 'failure' }}
+        with:
+          subject-path: made/**/bench/provenance.json
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        id: report
+        if: ${{ !cancelled() && hashFiles('made/**/weekly/weekly_run.json') != '' }}
+        continue-on-error: true
+        with:
+          subject-path: made/**/weekly/weekly_run.json
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        if: ${{ !cancelled() && steps.report.outcome == 'failure' }}
+        with:
+          subject-path: made/**/weekly/weekly_run.json
+
+  # A weekly run whose canary leg failed after its files were made: the files are valid
+  # and are attested; the run is not accepted.
+  failed-leg:
+    needs: fixtures
+    permissions:
+      contents: read
+    uses: ./.github/workflows/adc-run-checked.yml
+    with:
+      made: selftest-weekly-${{ github.run_id }}
+      makers: gate=success
+      weekly_report: true
+      legs: selftest-leg
+      tracks: canary
+  attest-failed-leg:
+    needs: failed-leg
+    if: ${{ always() && needs.failed-leg.outputs.attestable == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: selftest-weekly-${{ github.run_id }}
+          path: made
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        id: record
+        continue-on-error: true
+        with:
+          subject-path: made/**/bench/provenance.json
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        if: ${{ steps.record.outcome == 'failure' }}
+        with:
+          subject-path: made/**/bench/provenance.json
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        id: report
+        if: ${{ !cancelled() && hashFiles('made/**/weekly/weekly_run.json') != '' }}
+        continue-on-error: true
+        with:
+          subject-path: made/**/weekly/weekly_run.json
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        if: ${{ !cancelled() && steps.report.outcome == 'failure' }}
+        with:
+          subject-path: made/**/weekly/weekly_run.json
+
+  verdict:
+    needs: [fixtures, valid, refused, tampered, incomplete, empty, failed-leg, attest-valid, attest-refused, attest-tampered, attest-incomplete, attest-empty, attest-failed-leg]
+    if: ${{ always() && needs.fixtures.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      attestations: read
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: selftest-*-${{ github.run_id }}
+          path: made
+      - name: What the check said, and whether the signing job ran
+        env:
+          VALID: ${{ needs.valid.outputs.attestable }}/${{ needs.valid.outputs.accepted }}/${{ needs.attest-valid.result }}
+          REFUSED: ${{ needs.refused.outputs.attestable }}/${{ needs.refused.outputs.accepted }}/${{ needs.attest-refused.result }}
+          TAMPERED: ${{ needs.tampered.outputs.attestable }}/${{ needs.tampered.outputs.accepted }}/${{ needs.attest-tampered.result }}
+          INCOMPLETE: ${{ needs.incomplete.outputs.attestable }}/${{ needs.incomplete.outputs.accepted }}/${{ needs.attest-incomplete.result }}
+          EMPTY: ${{ needs.empty.outputs.attestable }}/${{ needs.empty.outputs.accepted }}/${{ needs.attest-empty.result }}
+          FAILED_LEG: ${{ needs.failed-leg.outputs.attestable }}/${{ needs.failed-leg.outputs.accepted }}/${{ needs.attest-failed-leg.result }}
+        run: |
+          failed=0
+          expect() {
+            echo "- $1: valid/passed/signing job: $2 (expected $3)" | tee -a "$GITHUB_STEP_SUMMARY"
+            [ "$2" = "$3" ] || { echo "::error title=$1::got $2, expected $3"; failed=1; }
+          }
+          expect "a valid result that passed" "$VALID" "true/true/success"
+          expect "a valid result the gate is REFUSED on" "$REFUSED" "true/false/success"
+          expect "a file changed after it was recorded" "$TAMPERED" "false/false/skipped"
+          expect "a check that came to INCOMPLETE" "$INCOMPLETE" "false/false/skipped"
+          expect "a run with no provenance record" "$EMPTY" "false/false/skipped"
+          expect "a weekly run with a failed leg" "$FAILED_LEG" "true/false/success"
+          exit "$failed"
+      # The outputs above are what the workflow says of itself. This asks GitHub.
+      - name: Which files have an attestation made by this run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          failed=0
+          by_this_run() {
+            gh attestation verify "$1" --repo "$GITHUB_REPOSITORY" --format json 2>/dev/null \
+              | jq -e --arg run "/actions/runs/$GITHUB_RUN_ID/attempts/" --arg sha "$GITHUB_SHA" \
+                  'any(.[]; (.verificationResult.signature.certificate.runInvocationURI // "" | contains($run))
+                            and .verificationResult.signature.certificate.sourceRepositoryDigest == $sha)' >/dev/null
+          }
+          # Valid, passed or not: attested by this run, from this commit. Any attempt of the
+          # run: the files are made once, and a signing job run again signs the same bytes.
+          for file in "made/selftest-valid-$GITHUB_RUN_ID/bench/provenance.json" \
+                      "made/selftest-refused-$GITHUB_RUN_ID/bench/provenance.json" \
+                      "made/selftest-weekly-$GITHUB_RUN_ID/bench/provenance.json" \
+                      "made/selftest-weekly-$GITHUB_RUN_ID/weekly/weekly_run.json"; do
+            if by_this_run "$file"; then
+              echo "- $file has an attestation made by this run, from this commit" | tee -a "$GITHUB_STEP_SUMMARY"
+            else
+              echo "::error title=A valid result is not attested::$file has no attestation made by this run"; failed=1
+            fi
+          done
+          # Not valid: no attestation at all.
+          for file in "made/selftest-tampered-$GITHUB_RUN_ID/bench/provenance.json" \
+                      "made/selftest-incomplete-$GITHUB_RUN_ID/bench/provenance.json"; do
+            # "No attestation" has to be GitHub's answer. A call that failed for another
+            # reason answered nothing, and is not read as "none".
+            if said=$(gh attestation verify "$file" --repo "$GITHUB_REPOSITORY" --format json 2>&1); then
+              echo "::error title=Attested although it is not a valid result::$file has an attestation"; failed=1
+            elif grep -qiE 'no attestations? found|HTTP 404' <<< "$said"; then
+              echo "- $file has no attestation" | tee -a "$GITHUB_STEP_SUMMARY"
+            else
+              echo "::error title=GitHub could not be asked::$file: $said"; failed=1
+            fi
+          done
+          exit "$failed"

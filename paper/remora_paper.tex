@@ -1059,8 +1059,15 @@ configuration. Malformed evidence is a processing failure, not a negative
 property verdict. The module does not feed the frozen conformance checkers,
 effect verification or the execution decision; it supplies a contract for
 evaluating the provenance of future observations. Its six clauses follow
-the evidence-sufficiency premises of the CoSAI workstream on secure design
-of agentic systems (WS4, \S7.4; \path{docs/design/evidence-admission-v1.md}).
+draft clauses C1--C6 of \S7.4, ``Evidence sufficiency for absence claims'',
+in the \emph{Agent Containment} whitepaper of the CoSAI workstream on secure
+design of agentic systems (WS4). That text is an unapproved draft; REMORA
+maps revision \texttt{84604125} of 2026-10-01
+(\path{docs/design/evidence-admission-v1.md}). The section was led by
+Sankalp Gilda. Its contributor list credits Tymofii Pidlisnyi for C1--C4
+and C6, Alex Chernysh for C5 and the present author for C1, C4 and C6.
+The clause source table of that revision also names imran-siddique and
+Levaj2000.
 \texttt{NOT\_ESTABLISHED} is a conclusion reached after verification ran;
 malformed input is a processing failure; self-report is not independent
 observation. Absence needs producer visibility and coverage for the same

@@ -115,12 +115,15 @@ def world(monkeypatch, tmp_path):
     return W()
 
 
-# ---- off by default: nothing changes -------------------------------------------------------
+# ---- off by default: no resolution route, so no approval of a safety signal ----------------
 
-def test_off_by_default_a_detector_escalation_is_approved_as_before(world):
+def test_off_a_detector_escalation_cannot_be_approved_and_nothing_runs(world):
+    """With no resolution route there is nothing an approval could rest on (owner decision
+    2026-12-11). Before, the approval went through and the call ran."""
     item, tc = world.detector_item()
-    assert world.approve(item).status_code == 200
-    assert world.execute(item, tc).status_code == 200 and len(world.effects) == 1
+    r = world.approve(item)
+    assert r.status_code == 409 and "unresolved_safety_signal" in r.text
+    assert world.execute(item, tc).status_code != 200 and world.effects == []
 
 
 def test_off_by_default_the_resolve_route_reports_it_is_disabled(world):
