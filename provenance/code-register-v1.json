@@ -343,9 +343,9 @@
     },
     "CHANGELOG.md": {
       "concepts": [],
-      "git_blob": "491ddfeabd5d9ab151a8187dfda3a056d48a3fb1",
+      "git_blob": "2fd4f3d7b16a4e0d012da2dd24886bea83c8a1f6",
       "mode": "100644",
-      "sha256": "812363a2209f9780136d073266b095cb1c208b95db7d0102632d9fcb813e1d99"
+      "sha256": "340a1cb83fab9984fed790c3054ddf8f1f642ca787507b6e5b7aed4e86cb7b43"
     },
     "CITATION.cff": {
       "concepts": [],
@@ -7916,9 +7916,9 @@
     },
     "docs/design/aps-authority-profile-v0.md": {
       "concepts": [],
-      "git_blob": "86c19c76cec1ad55ef3f354dd439393cfd762872",
+      "git_blob": "09d8849417a6bd967630bc4aa0dd3b8a20911100",
       "mode": "100644",
-      "sha256": "a68e4cac03ea391897abbc38def0e63a165349d3d75b6f75413f512cb50ec015"
+      "sha256": "fcf43a69802d38c4457dc0bdc01ce255bc10bc2c2cc7140d538671d389a5160f"
     },
     "docs/design/authority-preserving-capability-mediation-v1.md": {
       "concepts": [],
@@ -7970,9 +7970,9 @@
     },
     "docs/design/evidence-admission-v1.md": {
       "concepts": [],
-      "git_blob": "7f144a8dbf3f1eb7025a6388816195995ba11bc4",
+      "git_blob": "325260bcc3b26620ea1ee82abeedb9a88f8a404b",
       "mode": "100644",
-      "sha256": "2bcd979487fd8dfe0c9219ec2ba6961be1e242e151d5483a4c9e7d9ee8a0b93f"
+      "sha256": "240f4e85dc4037d99d695a6ebec9bb8805c28465af1dd90d9ea2cdfd7e0e174c"
     },
     "docs/design/evidence-sufficiency-v1.1.md": {
       "concepts": [
@@ -8436,9 +8436,9 @@
     },
     "docs/interop/REMORA-APS-PROFILE-v0.1.md": {
       "concepts": [],
-      "git_blob": "5a331d0daec77c3122eea2fdc60f4e582ba906b8",
+      "git_blob": "912beb21c5175253bd1d8388b60134272ac48127",
       "mode": "100644",
-      "sha256": "30943df5889f7bcbe75f5a371505883404baf757a8323eac3e6ef23549d67f55"
+      "sha256": "f59f80bbf004317ec2a2e8e28367ff67cfa61da4f87f872b4a756052cb27a131"
     },
     "docs/interop/remora-boundaries-v1.schema.json": {
       "concepts": [],
@@ -11660,9 +11660,9 @@
     },
     "legal/THIRD_PARTY_NOTICES.md": {
       "concepts": [],
-      "git_blob": "1569d3de973c77bcd599f33f546a18a5992d5790",
+      "git_blob": "3d272638f2eeddfb683f4d2909f0f1d62b410c00",
       "mode": "100644",
-      "sha256": "47c4fa6884ee11ec4afbcd623aa6266a103b13c24e251da9c904a4c27cce2518"
+      "sha256": "0a3ee637f8803188e0240ba33320b356acb93ca60303c7552d33838579222555"
     },
     "legal/TRADEMARKS.md": {
       "concepts": [],
@@ -11720,9 +11720,9 @@
     },
     "paper/remora_paper.md": {
       "concepts": [],
-      "git_blob": "24e82b036e1c34cbbf80a508c03602d1c7b496c0",
+      "git_blob": "c3c57a42b709b5c21e7cf1d11e83af80b5492d09",
       "mode": "100644",
-      "sha256": "4e639d0387eeb61544b403afa3f08b92f8780ed21864e43fed09b54a1127605e"
+      "sha256": "f2ef4f4e97eb136512227af10d8fc77576cf43b38266a25708309fae091703d8"
     },
     "paper/remora_paper.pdf": {
       "concepts": [],
@@ -11732,9 +11732,9 @@
     },
     "paper/remora_paper.tex": {
       "concepts": [],
-      "git_blob": "01473935b884bd6b0d855116e6929db7256bb258",
+      "git_blob": "89a6654c8c7190093ea05d84ab2d49092766d49f",
       "mode": "100644",
-      "sha256": "c21ae0c56dda9a113980b88c4af8fd8574ebb516be91e26a0dba766c6f25ddaf"
+      "sha256": "8b0185189fd2197c9bffa26907a1093439ff17c83323dd5341f1bed6e2eaa697"
     },
     "provenance/AUTHORS.yaml": {
       "concepts": [],
@@ -13226,9 +13226,9 @@
     },
     "remora/evidence/admission/__init__.py": {
       "concepts": [],
-      "git_blob": "74dfe17497135a9dbebddadae312674cf56b6643",
+      "git_blob": "1d056d5cc87f23c6709719dff877e6cf508fb217",
       "mode": "100644",
-      "sha256": "c49c79c77a35bdd6c348ba0ee57ef76840908177c0051330ebdce1f5ee36cba7"
+      "sha256": "1a51af6d3caf198db224940d6ba9734c5a745b248c1979f535fdff54c226c2d1"
     },
     "remora/evidence/admission/admission.py": {
       "concepts": [],
@@ -13244,9 +13244,9 @@
     },
     "remora/evidence/admission/models.py": {
       "concepts": [],
-      "git_blob": "ce3fe8b5b565df618cda022984612b39772c5631",
+      "git_blob": "a3ad18e7be81fb266ffd70caa049dc75c9082961",
       "mode": "100644",
-      "sha256": "2f4ae7bbeaf51a9806449c867860fbb4e789bb0cc36701d1115f31aa020fc778"
+      "sha256": "f9276d3c30acc83b9b678867ac01eaa4278604219c579d66b8bb62ca8ebb5582"
     },
     "remora/evidence/admission/reasons.py": {
       "concepts": [],
@@ -24595,7 +24595,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "aff648f048fb48e4706d5f1f13ebdfe6412ea75858687b1090caf76c9dcfd077",
+  "register_sha256": "91eb89c203246137b91613fd011bf34a7c5cb646a0f9cfc79cdd9ae5160fda64",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null
