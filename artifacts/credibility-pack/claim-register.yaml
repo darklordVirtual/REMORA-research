@@ -1264,7 +1264,7 @@ claims:
       by scripts/sync_agentic_datacenter_results.py, which checks each result
       card against the sha256 its ADC provenance records; the snapshot itself
       has no REMORA .provenance.json sidecar because it is a fetched copy,
-      not a REMORA run. No weekly seal has been issued. The remora_version
+      not a REMORA run. The snapshot records a grey W50 result with no qualifying runs. The remora_version
       the cards ran (06e7a02b) is older than this register entry.
     reproduce: >
       python scripts/sync_agentic_datacenter_results.py --check verifies the

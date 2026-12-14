@@ -747,9 +747,9 @@
     },
     "artifacts/credibility-pack/claim-register.yaml": {
       "concepts": [],
-      "git_blob": "bb1e04d06023a771d96acd303e73d2c39f828ad7",
+      "git_blob": "8bc668c3679e5929e0d8fd3951e87bad7289eea9",
       "mode": "100644",
-      "sha256": "339b37a52283431c1bc3181ba0db01ea2985c42e0a79130b8086934e5c9fcbe6"
+      "sha256": "b5b6f12013e02e21c54d03f9db0aec1082970a31264f0be6e5ff76bce3f95fcf"
     },
     "artifacts/credibility-pack/executive-summary.md": {
       "concepts": [],
@@ -24745,7 +24745,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "ce4bda48e232e73c677c4014f0d8374b49a3503bb2d7281e105cf31f7364a0fe",
+  "register_sha256": "ed91915560252956a67c6d20ed8b17e7b8f0c6e43541fc1925a79cffab76051b",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null
