@@ -4,6 +4,14 @@ This file lists externally relevant changes by release. Fine-grained development
 
 ## Unreleased
 
+### Audit: Ed25519 checkpoints of the chain head, verifiable with the public key (2026-12-14)
+
+- New signature domain `REMORA/AUDIT-CHECKPOINT/v1` in `remora/crypto/domain_signing.py`, and `remora/governance/audit_checkpoint.py`: `issue_checkpoint` signs `log_id`, `sequence`, `head_hash`, `previous_checkpoint_digest` (null for the first), `issued_at` and `kid` as RFC 8785 canonical JSON; `verify_checkpoint` and `verify_checkpoint_chain` check them with `VerificationKey` objects only, no shared secret.
+- The verifier refuses a malformed field, another domain, an unknown or revoked `kid`, a modified field, a signed `kid` that is not the signer, another `log_id`, a sequence going backwards, a second head at one sequence, a previous-checkpoint digest mismatch, an earlier `issued_at`, and a head that is not the supplied chain's `entry_hash` at that sequence. `issue_checkpoint` refuses to sign what its verifier would refuse.
+- No behaviour change: the HMAC entry signatures and the HMAC head anchor are untouched, and no runtime path issues checkpoints.
+- Vectors: `vectors/v2/audit_checkpoint.json` from `scripts/generate_signature_vectors.py` (existing v2 files unchanged; `MANIFEST.sha256` regenerated). Tests: `tests/security/test_audit_checkpoint.py` (29 cases, among them a chain of three checkpoints and each refusal).
+- Not done: no RFC 3161 timestamp, no transparency log, no publication of checkpoints. A checkpoint shows that the signer attested this head at a time the signer chose; it does not show that every event was recorded or any external time. SDD §8.5 in `docs/design/aacp-audit-integrity-remediation-sdd-v1.md`.
+
 ### README: nine statements corrected after an audit against the artifacts (2026-12-10)
 
 Every number in the findings and evidence tables matched its artifact. What changed is around the numbers; no result, caveat or negative result is removed.
