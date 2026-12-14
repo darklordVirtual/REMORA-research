@@ -4,6 +4,15 @@ This file lists externally relevant changes by release. Fine-grained development
 
 ## Unreleased
 
+### Tests: a lease's validity window and its key's revocation are read apart (2026-12-14)
+
+- `tests/test_lease_validity_and_revocation_separate.py` (12 cases plus 1 strict xfail), with no code change.
+  - With the key not revoked, the validity answer follows `[issued_at, expires_at)` at the start, inside the window, at the expiry instant and after it.
+  - With the key in `REMORA_LEASE_REVOKED_KIDS`, a format v2 lease refuses as `lease_key_revoked` at every instant. Revocation is read before the window, so an expired lease by a revoked key reports the revocation.
+  - `verify_historical` reads neither. The signed lease carries no revocation field.
+- **Gap found, not fixed here.** Revocation by key id applies only to format v2 leases (`ed25519-domain-v2`). A format v1 Ed25519 lease carries no derived kid, and the deny-list is never consulted for it. The strict xfail `test_a_format_v1_ed25519_lease_by_a_revoked_key_is_refused` records this. It will fail loudly once the gap is closed.
+- Work plan item M13. Capability-epoch revocation at dispatch is a third check and is not exercised here.
+
 ### README: nine statements corrected after an audit against the artifacts (2026-12-10)
 
 Every number in the findings and evidence tables matched its artifact. What changed is around the numbers; no result, caveat or negative result is removed.
