@@ -152,8 +152,12 @@ sources:
       (2026-07-18); PROV-11 and PROV-17 chronology is in PA-SRC-026.
       Both Wright documents are individual Internet-Drafts, not adopted RFCs.
       No attribution to REMORA or Stian Skogbrott was identified in the reviewed
-      revisions. Absence of citation and thematic overlap do not establish
-      awareness, derivation, copying, plagiarism or a license violation.
+      revisions. The Verdict Records revision 05 predates the documented
+      December correspondence; no inference about the preparation or influence
+      of the authority profile follows from its publication date alone.
+      Direct research contact is documented separately in PA-SRC-028.
+      Absence of citation and thematic overlap do not establish derivation,
+      copying, plagiarism or a license violation.
   - id: PA-SRC-028
     kind: external_corpus
     locator: https://github.com/diggertydog/verdict-record-test-vectors/tree/bfc9ffef482536815467b2c73e29672f30704878
@@ -180,8 +184,39 @@ sources:
       This is a limited exact-text comparison, not a whole-repository,
       semantic, test-vector, dependency, or historical clone analysis.
       No conclusion on independent creation or reuse is warranted.
-      No copying or external adoption has been demonstrated; no
-      allegation is made and existing concept classifications remain unchanged.
+      No copying has been demonstrated; no allegation is made and existing
+      concept classifications remain unchanged. Subsequent review of the
+      maintainer's correspondence establishes direct research contact and
+      an acknowledged contribution, not evidence of earlier derivation.
+      On 2026-12-08 at 21:32:36 UTC, Stian Skogbrott submitted a mapping of
+      REMORA DecisionEnvelope to verdict-record/1 and eight cases with
+      reported results. The submission referenced vrcheck.py at the Wright
+      snapshot above and pinned the REMORA implementation at
+      https://github.com/darklordVirtual/REMORA-research/tree/87b99477e0b75a90465d692221f9a7d1d57ba526.
+      The contribution identified a distinction between verification of cited
+      evidence and assurance that the evidence actually informed the gate's
+      decision (case m05). All eight expected outcomes were reported as met;
+      the attachment and execution results were not independently re-run
+      during this review. On 2026-12-09 at 12:25:25 UTC, Wright acknowledged
+      the finding, noted another independently reported route to the same
+      issue, indicated intent to address it in revision 06, and committed to
+      crediting Skogbrott. At 12:58:32 UTC, Skogbrott confirmed permission
+      limited to publication of the shared field mapping and eight cases,
+      with attribution to Stian Skogbrott (Luftfiber / REMORA) and reference
+      to the original commit. REMORA implementation and other research assets
+      retain their existing license terms; no general code license or
+      redistribution permission is implied. These statements are a maintainer
+      record based on dated private correspondence reviewed 2026-12-14;
+      original messages and attachment remain in the maintainer's archive,
+      not reproduced here. Public status checked 2026-12-14: Verdict Records
+      revision 05 remains latest; revision 06 and its attribution are pending.
+      The external repository main tree at
+      https://github.com/diggertydog/verdict-record-test-vectors/tree/61c4828c7bb01fb58f8dbf0e609ee8732ffc96df
+      had no REMORA/Skogbrott/mapping path matches and no REMORA, Skogbrott
+      or Luftfiber mentions in its README. This limited check does not prove
+      absence throughout the repository. Publication and external adoption
+      are not yet verified; do not register an external adoption event until
+      a public version or commit demonstrates it.
 
 # First review round: 2026-10-04, one review per concept. Reviewer is an
 # AI-assisted pass directed by the maintainer; per docs/AI_USE.md the text is
