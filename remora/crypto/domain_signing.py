@@ -116,6 +116,10 @@ class SignatureDomain(str, Enum):
     #: and verifier that may discharge it, and the verifier's receipt.
     MONITOR_DISCHARGE_CONTRACT = "REMORA/MONITOR-DISCHARGE-CONTRACT/v1"
     MONITOR_DISCHARGE_RECEIPT = "REMORA/MONITOR-DISCHARGE-RECEIPT/v1"
+    #: A signed audit-chain checkpoint (remora.governance.audit_checkpoint):
+    #: log id, sequence, head hash and the previous checkpoint's digest, so a
+    #: third party can check a head with the public key and no shared secret.
+    AUDIT_CHECKPOINT = "REMORA/AUDIT-CHECKPOINT/v1"
     #: A detached research-key signature over a release or provenance manifest
     #: file (scripts/sign_release_manifest.py). It states who vouched for the
     #: manifest bytes; it says nothing about reproduction or result correctness.

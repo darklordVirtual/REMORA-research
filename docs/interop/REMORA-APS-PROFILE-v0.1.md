@@ -4,6 +4,11 @@ Status: proposal, normative for the next APS run, not a conformance claim.
 Written 2026-08-30, before any of the four families below was executed against
 REMORA.
 
+APS is the Agent Passport System (specification `draft-pidlisnyi-aps`, by Tymofii
+Pidlisnyi). Its conformance corpus, `aps-conformance-suite`, is hosted by Agent
+Authority Conformance, an LF Decentralized Trust lab. REMORA is an
+external implementation assessed against that corpus.
+
 This document fixes the mapping between APS conformance vocabulary and REMORA
 vocabulary in advance. It exists because a mapping drawn to fit the answers is
 not evidence. The corpus maintainer made that point against the `aae-envelope`

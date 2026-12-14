@@ -295,3 +295,14 @@ purposes:
         component: scripts/verify_release_manifest.py (public key supplied by the caller)
     publication: no_published_key
     keys: []
+
+  - id: KP-22
+    purpose: Detached tenant audit checkpoint
+    domain_tags: [REMORA/AUDIT-CHECKPOINT/v1]
+    algorithm: Ed25519
+    key_type: asymmetric
+    verifiers:
+      - env: null
+        component: remora/governance/audit_checkpoint.py (caller-supplied verification keys)
+    publication: no_published_key
+    keys: []

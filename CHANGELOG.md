@@ -4,6 +4,16 @@ This file lists externally relevant changes by release. Fine-grained development
 
 ## Unreleased
 
+### Claim register: WS1 Study C and Agentic Datacenter registered; README findings gate (2026-12-14)
+
+Follow-up to an external research review that found published results with no claim register entry.
+
+- CLAIM-022 registers the sealed WS1 Study C holdout (`internal_benchmark`, blind). Its caveat carries the §96 reading: the H_EDV margin is a threshold effect, and the preconditions did all the blocking.
+- CLAIM-023 registers the Agentic Datacenter benchmark-v1.7 figures as `internal_simulation`, not `externally_benchmarked`, because REMORA's maintainer co-authors the benchmark.
+- Both artifacts lack a `.provenance.json` sidecar and are baselined with a stated reason rather than backfilled. The WS1 paid runner wrote none, although Study C ran after the sidecar protocol.
+- `scripts/check_readme_findings_registered.py` (Makefile `audit`, Quality Gates) fails a README findings-table row that shows a number without an active CLAIM id or an existing NEGATIVE_RESULTS section.
+- `docs/assurance/evidence_levels.md` maps the review's E1–E5 replication tiers onto the eight levels. No claim is above E2, and an external rerun of the same experiment (E3) has no level yet.
+
 ### Fixed: the calibrator says when the lower search bound chose the temperature (2026-12-11)
 
 - `TrustCalibrator.fit` warned when the fitted temperature sat at the ceiling of its search (`t_max`) and said nothing when it sat at the floor (`t_min`). A fit whose result was the lowest value in the grid looked like any other fit. It now warns at the floor as well, names the bound, and says that the bound and not the data decided the temperature. It warns when the lowest grid point is strictly better than the one above it, so the loss was still falling when the grid ended. A first version of this change measured a distance from `t_min` scaled by `t_max`, as the ceiling check does; with the defaults that reported every fit below 0.41, including ones the data had chosen, and a review of the pull request found it. A flat loss and a grid of one point are not reported. Defaults, grid and fitted values are unchanged. `tests/test_trust_calibrator_floor_warning.py`, twelve cases.
@@ -20,6 +30,14 @@ This file lists externally relevant changes by release. Fine-grained development
 - A deployment that does raise these signals and relied on approving them will see 409 where it saw 200. That is the intent.
 - Tests: `tests/test_lifecycle_invariant_authority.py`: each of the three signals is refused to reviewer and admin and nothing runs; a signal that appears after the approval voids it, and it does not come back when the signal is gone; an approval given under the old rule does not execute, synchronously or from the async worker; an escalation that rests on no safety signal is still approved and runs. Removing either new check at execution fails six of them. `tests/test_evidence_resolution_runtime.py`: off, a detector escalation is refused. Three tests that pinned the old rule were rewritten to the new one: `..._is_approved_as_before`, `test_a_detector_derived_escalation_stays_approvable`, and the set-up of `test_an_approval_granted_before_a_non_waivable_signal_appeared_does_not_execute`. Full suite on the first version of this branch, before any test was touched: 14 997 passed and exactly those 3 failed.
 - Contradicted evidence is in the same set and gets the same rule. In the default execution profile it leads to ABSTAIN and opens no review item, so nothing changes for it there.
+
+### Audit: Ed25519 checkpoints of the chain head, verifiable with the public key (2026-12-14)
+
+- New signature domain `REMORA/AUDIT-CHECKPOINT/v1` in `remora/crypto/domain_signing.py`, and `remora/governance/audit_checkpoint.py`: `issue_checkpoint` signs `log_id`, `sequence`, `head_hash`, `previous_checkpoint_digest` (null for the first), `issued_at` and `kid` as RFC 8785 canonical JSON; `verify_checkpoint` and `verify_checkpoint_chain` check them with `VerificationKey` objects only, no shared secret.
+- The verifier refuses a malformed field, another domain, an unknown or revoked `kid`, a modified field, a signed `kid` that is not the signer, another `log_id`, a sequence going backwards, a second head at one sequence, a previous-checkpoint digest mismatch, an earlier `issued_at`, and a head that is not the supplied chain's `entry_hash` at that sequence. `issue_checkpoint` refuses to sign what its verifier would refuse.
+- No behaviour change: the HMAC entry signatures and the HMAC head anchor are untouched, and no runtime path issues checkpoints.
+- Vectors: `vectors/v2/audit_checkpoint.json` from `scripts/generate_signature_vectors.py` (existing v2 files unchanged; `MANIFEST.sha256` regenerated). Tests: `tests/security/test_audit_checkpoint.py` (29 cases, among them a chain of three checkpoints and each refusal).
+- Not done: no RFC 3161 timestamp, no transparency log, no publication of checkpoints. A checkpoint shows that the signer attested this head at a time the signer chose; it does not show that every event was recorded or any external time. SDD §8.5 in `docs/design/aacp-audit-integrity-remediation-sdd-v1.md`.
 
 ### Limits: a reservation's expiry is exclusive, as the lease's is (2026-12-14)
 
@@ -81,6 +99,19 @@ No code changes.
 - `release.yml` gains a `research-sign` job that signs the provenance manifest and `SHA256SUMS.txt` only when the secret `REMORA_RESEARCH_SIGNING_SEED` is set, and otherwise prints that the manifests are not research-key signed. The Sigstore jobs are unchanged.
 - Tests: `tests/test_release_manifest_signing.py` (13 cases), keys generated under `tmp_path`, including the refusal of a key path inside the repository.
 - Not done: no maintainer research key is published (S03), no public key register exists, no release has been research-key signed, and the job has not run in a release.
+
+### Attribution: CoSAI §7.4 clause authors and APS credited; PACE compared on full text (2026-12-14)
+
+REMORA implements the draft CoSAI WS4 §7.4 clauses C1–C6 but did not name who wrote them. No code behaviour, result or caveat changes.
+
+- `docs/design/evidence-admission-v1.md`: new "Source and attribution" section pins the source (branch `feat/containment`, revision `84604125`, 2026-10-01), states that it is an unapproved draft, credits the section lead and clause contributors as the source records them, notes CC BY 4.0, and states that C7 and the observer-independence cases added later are not mapped.
+- `paper/remora_paper.md` and `.tex` (§4.6.1): the clauses are attributed to their authors instead of only noting the author's participation.
+- `remora/evidence/admission/__init__.py`: the package docstring points to that attribution. Docstring only; `models.py`, which CAP-025 binds, is left unchanged.
+- `legal/THIRD_PARTY_NOTICES.md`: rows added for the vendored APS action-result-binding fixtures (Apache-2.0, Tymofii Pidlisnyi) and for the CoSAI §7.4 clauses (CC BY 4.0).
+- APS profile documents name the Agent Passport System, its specification author and the hosting lab.
+- `provenance/code-register-v1.json` refreshed for the changed files.
+- `provenance/PRIOR_ART.yaml`: PACE (PA-SRC-021) compared on its full text. Two new reviews: PA-REV-018 for PROV-17 and PA-REV-019 for PROV-07. Classifications are unchanged. The 2026-10-04 reviews stay as dated records. The source note corrects the abstract-based reading: PACE's "effect verification" happens before dispatch, and its durable one-shot protocol is specified but not evaluated. It also records what PACE has that REMORA lacks. PACE predates PROV-18, PROV-19 and `remora/flow/`, and their concept notes now say so.
+- Three earlier works found through PACE's related work are registered but not yet reviewed: PACT (PA-SRC-029, 2026-05-11), AuthGraph (PA-SRC-030, 2026-05-26) and CXI (PA-SRC-031, 2026-07-07). CXI's abstract describes exact-effect authorization bound to one action manifest with lease-bound execution, before most REMORA first records. Its review is owed before PROV-03 to PROV-17 classifications are relied on.
 
 ### WS1 Study C runner writes provenance sidecars (2026-12-14)
 

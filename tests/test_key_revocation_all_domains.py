@@ -59,6 +59,7 @@ DOMAIN_REVOCATION: dict[SignatureDomain, tuple[str, str]] = {
     D.THRESHOLD_PROPOSAL: ("none", "REMORA_THRESHOLD_PROPOSAL_KEYS removal only"),
     D.FEDERATION_ACTION: ("none", "caller-supplied key set only"),
     D.FEDERATION_RESULT: ("none", "caller-supplied key set only"),
+    D.AUDIT_CHECKPOINT: ("caller", "verify_checkpoint takes revoked key IDs"),
     D.PROVENANCE_MANIFEST: ("none", "offline verifier takes a caller-supplied public key"),
     D.EVIDENCE: ("none", "offline verifier takes one --evidence-key"),
     D.POLICY_GRANT: ("no_ed25519_verifier",
