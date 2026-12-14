@@ -113,6 +113,8 @@ audit: meta-audit lint test render-claims  ## Full quality gate: lint + tests + 
 	$(PYTHON) scripts/check_negative_results_status.py
 	@echo "\n-- Product truth contract (capability classes vs public copy) --"
 	$(PYTHON) scripts/check_product_truth.py
+	@echo "\n-- Public key register (derived kids, domain coverage, no private material) --"
+	$(PYTHON) scripts/check_key_register.py
 	@echo "\n-- Superseded-claims archive is current --"
 	$(PYTHON) scripts/generate_superseded_claims.py --check
 	@echo "\nFull audit passed. REMORA claims are consistent with code and artifacts."

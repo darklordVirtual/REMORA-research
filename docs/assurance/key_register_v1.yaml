@@ -1,0 +1,286 @@
+# Author: Stian Skogbrott
+# SPDX-License-Identifier: BUSL-1.1
+#
+# Public key register: one entry per signing purpose, and under each purpose
+# the public keys that have been published for it.
+#
+# Checked by scripts/check_key_register.py (CI: documentation-governance).
+# The checker recomputes the derived kid of every public key with
+# remora.crypto.domain_signing.derive_kid, requires every domain tag named
+# here to be a SignatureDomain value and every SignatureDomain value to be
+# named by exactly one purpose, requires each verifier environment variable
+# to be declared in credential_topology.yaml, requires each published key to
+# appear verbatim in the evidence file it cites, and refuses fields or
+# values shaped like private key material.
+#
+# This register holds PUBLIC material only. Trusted keys are still loaded at
+# runtime from the environment variables named under `verifiers`; nothing in
+# REMORA reads this file at runtime. It records which keys have been
+# published and where; it does not establish which keys a deployment
+# currently trusts.
+#
+# Publication values:
+#   published                     at least one public key is listed under keys
+#   no_published_key              asymmetric purpose; no public key for it is
+#                                 committed anywhere in this repository
+#   symmetric_no_public_material  HMAC: verifying and signing need the same
+#                                 secret, so there is nothing to publish
+#
+# Key status values: active, retired, revoked. `status_observed_at` is the
+# date of the evidence the status rests on; a status is not re-checked after
+# that date unless a later evidence entry is added.
+
+schema_version: remora-key-register-v1
+updated: '2026-12-14'
+
+purposes:
+  # ---- Ed25519, domain-separated (remora/crypto/domain_signing.py) --------
+
+  - id: KP-01
+    purpose: ExecutionLease signing
+    domain_tags: [REMORA/EXECUTION-LEASE/v2]
+    algorithm: Ed25519
+    key_type: asymmetric
+    verifiers:
+      - env: REMORA_LEASE_VERIFY_KEY_ED25519_PUBLIC
+        component: remora/enforcement/lease_signing.py
+    publication: published
+    keys:
+      - public_key: d76d777f6219d88b44dc726f30a55ad8ac7c6cbbf6d3cee6a8297ee35b8600a8
+        encoding: hex
+        kid: ed25519-07801ac026e4c470fad664a91d51cf89c077976196faf451acc0ec36f93c9bb3
+        fingerprint_sha256_prefix: 07801ac026e4c470
+        owner_role: lease issuer in the authority container
+        environment: remora-mcp-gateway Cloudflare deployment, jurisdiction eu, tenant eu-pilot
+        valid_from: null
+        valid_until: null
+        status: active
+        status_observed_at: '2026-08-24'
+        source_evidence: docs/deployment/authority-custody-evidence.md
+        note: >-
+          The evidence table (lines 40-42) records the key, its 8-byte
+          fingerprint and "kid not set". At that deployment leases were the
+          frozen v1 `ed25519` format, which is untagged and carries no derived
+          kid. The kid above is what derive_kid gives for this key and is the
+          kid a v2 (`ed25519-domain-v2`) lease signed with the same seed would
+          carry; whether the deployment has since issued v2 leases is not
+          recorded. No valid_from/valid_until was published.
+
+  - id: KP-02
+    purpose: PolicyDecisionToken v3 (asymmetric grant)
+    domain_tags: [REMORA/POLICY-GRANT/v3]
+    algorithm: Ed25519
+    key_type: asymmetric
+    verifiers:
+      - env: REMORA_PDP_VERIFY_KEYS_ED25519
+        component: remora/enforcement/token.py
+    publication: no_published_key
+    keys: []
+
+  - id: KP-03
+    purpose: ToolSpec bundle signing
+    domain_tags: [REMORA/TOOLSPEC-BUNDLE/v1]
+    algorithm: Ed25519
+    key_type: asymmetric
+    verifiers:
+      - env: REMORA_TOOLSPEC_VERIFY_KEYS
+        component: remora/execution/authorization.py
+    publication: no_published_key
+    keys: []
+
+  - id: KP-04
+    purpose: Per-invocation evidence export
+    domain_tags: [REMORA/EVIDENCE/v1]
+    algorithm: Ed25519
+    key_type: asymmetric
+    verifiers:
+      - env: null
+        component: offline verifier of the export served by servers/execution_api.py; no runtime verifier in this repository
+    publication: no_published_key
+    keys: []
+
+  - id: KP-05
+    purpose: Federation action envelope
+    domain_tags: [REMORA/FEDERATION-ACTION/v1]
+    algorithm: Ed25519
+    key_type: asymmetric
+    verifiers:
+      - env: null
+        component: remora/federation/evidence.py (keys passed by the calling adapter)
+    publication: no_published_key
+    keys: []
+
+  - id: KP-06
+    purpose: Federation result
+    domain_tags: [REMORA/FEDERATION-RESULT/v1]
+    algorithm: Ed25519
+    key_type: asymmetric
+    verifiers:
+      - env: null
+        component: remora/federation/results.py (keys passed by the calling adapter)
+    publication: no_published_key
+    keys: []
+
+  - id: KP-07
+    purpose: Operator statement (reserved)
+    domain_tags: [REMORA/OPERATOR-STATEMENT/v1]
+    algorithm: Ed25519
+    key_type: asymmetric
+    verifiers: []
+    publication: no_published_key
+    keys: []
+    note: The domain is defined in domain_signing.py; no code signs or verifies in it.
+
+  - id: KP-08
+    purpose: Effect receipt from a verifier domain (CAPR-06)
+    domain_tags: [REMORA/EFFECT-RECEIPT/v1]
+    algorithm: Ed25519
+    key_type: asymmetric
+    verifiers:
+      - env: REMORA_EFFECT_VERIFIER_KEYS
+        component: remora/governance/effect_receipt_signing.py
+    publication: no_published_key
+    keys: []
+
+  - id: KP-09
+    purpose: Cumulative-limit policy
+    domain_tags: [REMORA/LIMIT-POLICY/v1]
+    algorithm: Ed25519
+    key_type: asymmetric
+    verifiers:
+      - env: REMORA_LIMITS_TRUSTED_KEYS
+        component: servers/execution_api.py
+    publication: no_published_key
+    keys: []
+
+  - id: KP-10
+    purpose: A2A delegation link (Ed25519 form)
+    domain_tags: [REMORA/A2A-DELEGATION-LINK/v1]
+    algorithm: Ed25519
+    key_type: asymmetric
+    verifiers:
+      - env: null
+        component: remora/governance/a2a_envelope.py (RegisteredKey registry passed by the caller)
+    publication: no_published_key
+    keys: []
+    note: The HMAC form of the same link is KP-19.
+
+  - id: KP-11
+    purpose: Friction-optimizer threshold proposal
+    domain_tags: [REMORA/THRESHOLD-PROPOSAL/v1]
+    algorithm: Ed25519
+    key_type: asymmetric
+    verifiers:
+      - env: REMORA_THRESHOLD_PROPOSAL_KEYS
+        component: remora/aromer/integration/bridge.py
+    publication: no_published_key
+    keys: []
+
+  - id: KP-12
+    purpose: Capability Activation Manifest
+    domain_tags: [REMORA/CAPABILITY-MANIFEST/v1]
+    algorithm: Ed25519
+    key_type: asymmetric
+    verifiers:
+      - env: REMORA_CAM_TRUSTED_KEYS
+        component: remora/governance/activation_manifest.py
+    publication: no_published_key
+    keys: []
+
+  - id: KP-13
+    purpose: Monitor discharge contract and receipt (library_only prototype)
+    domain_tags: [REMORA/MONITOR-DISCHARGE-CONTRACT/v1, REMORA/MONITOR-DISCHARGE-RECEIPT/v1]
+    algorithm: Ed25519
+    key_type: asymmetric
+    verifiers:
+      - env: null
+        component: remora/verification/monitor_discharge.py (keys passed by the caller)
+    publication: no_published_key
+    keys: []
+
+  # ---- HMAC-SHA256, domain-separated preimage --------------------------
+
+  - id: KP-14
+    purpose: PolicyDecisionToken v2 (symmetric grant)
+    domain_tags: [REMORA/POLICY-GRANT/v2]
+    algorithm: HMAC-SHA256
+    key_type: symmetric
+    verifiers:
+      - env: REMORA_PDP_SIGNING_KEY
+        component: remora/enforcement/token.py
+    publication: symmetric_no_public_material
+    keys: []
+
+  - id: KP-15
+    purpose: Tenant audit chain entry v2
+    domain_tags: [REMORA/AUDIT/v2]
+    algorithm: HMAC-SHA256
+    key_type: symmetric
+    verifiers:
+      - env: REMORA_AUDIT_SIGNING_KEY
+        component: remora/governance/tenant_chain.py reads the key; remora/governance/audit_signing.py verifies
+    publication: symmetric_no_public_material
+    keys: []
+
+  # ---- HMAC-SHA256, untagged (frozen v1 and other formats) ---------------
+
+  - id: KP-16
+    purpose: ExecutionLease v1 `hmac-sha256` (frozen)
+    domain_tags: []
+    algorithm: HMAC-SHA256
+    key_type: symmetric
+    verifiers:
+      - env: REMORA_LEASE_SIGNING_KEY
+        component: remora/enforcement/lease_signing.py
+    publication: symmetric_no_public_material
+    keys: []
+    note: >-
+      Falls back to REMORA_PDP_SIGNING_KEY outside strict v2. The 2026-08-24
+      custody evidence records this secret as deleted from that deployment's
+      Worker secret store.
+
+  - id: KP-17
+    purpose: PolicyDecisionToken v1 (frozen) and tenant audit entry v1 (frozen)
+    domain_tags: []
+    algorithm: HMAC-SHA256
+    key_type: symmetric
+    verifiers:
+      - env: REMORA_PDP_SIGNING_KEY
+        component: remora/enforcement/token.py
+      - env: REMORA_AUDIT_SIGNING_KEY
+        component: remora/governance/tenant_chain.py reads the key; remora/governance/audit_signing.py verifies
+    publication: symmetric_no_public_material
+    keys: []
+
+  - id: KP-18
+    purpose: Decision envelope signing
+    domain_tags: []
+    algorithm: HMAC-SHA256
+    key_type: symmetric
+    verifiers:
+      - env: REMORA_ENVELOPE_SIGNING_KEY
+        component: servers/api.py
+    publication: symmetric_no_public_material
+    keys: []
+
+  - id: KP-19
+    purpose: A2A envelope and delegation link (HMAC form)
+    domain_tags: []
+    algorithm: HMAC-SHA256
+    key_type: symmetric
+    verifiers:
+      - env: REMORA_A2A_SIGNING_KEY
+        component: remora/governance/a2a_envelope.py
+    publication: symmetric_no_public_material
+    keys: []
+
+  - id: KP-20
+    purpose: ToolSpec bundle v1 (HMAC, refused under strict profiles)
+    domain_tags: []
+    algorithm: HMAC-SHA256
+    key_type: symmetric
+    verifiers:
+      - env: REMORA_TOOLSPEC_SIGNING_KEY
+        component: remora/execution/authorization.py
+    publication: symmetric_no_public_material
+    keys: []

@@ -4,6 +4,13 @@ This file lists externally relevant changes by release. Fine-grained development
 
 ## Unreleased
 
+### Public key register for signing purposes (2026-12-14)
+
+- `docs/assurance/key_register_v1.yaml` lists 20 signing purposes: one per `SignatureDomain` (two monitor-discharge domains share one entry) and the untagged HMAC formats. Each entry names its algorithm, verifier environment variable and component, and whether a public key is published. It holds public material only.
+- One key is listed: the ExecutionLease Ed25519 public key from `docs/deployment/authority-custody-evidence.md` (lines 40-42), status `active` as observed on 2026-08-24, with its derived kid `ed25519-07801ac0…`. The first 8 bytes of that digest equal the fingerprint the evidence publishes. The deployment's leases carried no kid then (v1 `ed25519`). Every other asymmetric purpose is `no_published_key`; HMAC purposes are `symmetric_no_public_material`. No key, owner or validity window was added that the repository does not already record.
+- `scripts/check_key_register.py` (CI `documentation-governance`, `make audit`) recomputes each kid with `derive_kid`, requires every domain tag to be a `SignatureDomain` value and every value to be registered once, requires verifier env names to be declared in `credential_topology.yaml` and each published key to appear verbatim in its cited evidence file, and refuses private-material field names, PEM private-key blocks and 64-byte values. `tests/test_check_key_register.py`: 19 cases, each breaking one property.
+- Not done: runtime code does not read the register, so it does not show which keys a deployment trusts. A 32-byte seed pasted as `public_key` has the shape of a public key; the evidence-binding check is the only guard against that. The register sits in `docs/assurance/` beside `credential_topology.yaml` rather than in `provenance/`, which holds concept provenance and is a signature-gated path.
+
 ### README: nine statements corrected after an audit against the artifacts (2026-12-10)
 
 Every number in the findings and evidence tables matched its artifact. What changed is around the numbers; no result, caveat or negative result is removed.

@@ -503,6 +503,15 @@ jobs:
         # as both together, never this gate alone.
         run: python scripts/check_credential_topology.py
 
+      - name: Public key register (published public material only)
+        # docs/assurance/key_register_v1.yaml lists one entry per signing
+        # purpose and the public keys published for it. This gate recomputes
+        # each key's derived kid, requires every SignatureDomain to be
+        # registered, binds each published key to the evidence file it cites
+        # and refuses private-key-shaped fields and values. It does not check
+        # which keys a deployment trusts at runtime.
+        run: python scripts/check_key_register.py
+
       - name: OT pilot credential and network topology (AACP E, deployment half)
         # deploy/ot-pilot/credential_topology.yaml against docker-compose.yml
         # and the pilot's code: which container carries which secret, which
