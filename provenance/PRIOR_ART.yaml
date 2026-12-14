@@ -114,6 +114,75 @@ sources:
     locator: https://modelcontextprotocol.io
     covers: "MCP tool descriptions: server-supplied, unsigned tool metadata; the contrast case for PROV-02"
 
+  # Later related work, not prior art against the cited REMORA records.
+  # Source registration only: no change to classifications or adoption claims.
+  - id: PA-SRC-026
+    kind: external_specification
+    locator: https://datatracker.ietf.org/doc/draft-wright-verdict-record/05/
+    covers: "Darren Wright, Verdict Records: Results on Claims that Cite Receipts as Evidence; revision 05 dated 2026-12-01; sections 3, 4.3-4.5, 5 and 6; relevant to PROV-11 and PROV-17."
+    note: >-
+      Reviewed 2026-12-14 (AI-assisted, human review pending).
+      Initial revision 00 dated 2026-10-28:
+      https://datatracker.ietf.org/doc/draft-wright-verdict-record/00/.
+      Related work on evidence verification, reproducible rule evaluation,
+      missing evidence and bounded conclusions. Wright specifies a receipt-based
+      record checker, not REMORA's live policy gate or authority-to-effect chain.
+      REMORA's PROV-11 record identifies commit
+      https://github.com/darklordVirtual/REMORA-research/commit/f10ca2a493755f64df9225a8ccb5636aa344a43a
+      (2026-09-10); PROV-17 identifies
+      https://github.com/darklordVirtual/REMORA-research/commit/26888d623422b94f45cb0e0a4b300cc510444d99
+      (2026-07-20) and decision-to-effect conformance publication
+      https://github.com/darklordVirtual/REMORA-research/commit/52ef4af83b97c18d13706ead39cf96f40ad7fb1e
+      (2026-09-01), as recorded in the corresponding concept files.
+      These dates establish the recorded chronology, not invention, influence,
+      public availability at the exact commit time, or exclusive rights.
+  - id: PA-SRC-027
+    kind: external_specification
+    locator: https://datatracker.ietf.org/doc/draft-wright-agent-authority-record/00/
+    covers: "Darren Wright, Agent Authority at the Moment of Action: a Verdict Record Profile; revision 00 dated 2026-12-09; section 5.6 and security considerations (section 7); relevant to PROV-04, PROV-11 and PROV-17."
+    note: >-
+      Reviewed 2026-12-14 (AI-assisted, human review pending).
+      The profile assesses cited evidence of grant authority, revocation,
+      event ordering and the point of no return. This is related to REMORA's
+      execution-time authority checks and distinction between authorization
+      and effect; a retrospective evidence judgment is not equivalent to
+      pre-dispatch enforcement or a one-time execution lease.
+      PROV-04 identifies
+      https://github.com/darklordVirtual/REMORA-research/commit/5741508ba36068257cf66048db53af38db41f59b
+      (2026-07-18); PROV-11 and PROV-17 chronology is in PA-SRC-026.
+      Both Wright documents are individual Internet-Drafts, not adopted RFCs.
+      No attribution to REMORA or Stian Skogbrott was identified in the reviewed
+      revisions. Absence of citation and thematic overlap do not establish
+      awareness, derivation, copying, plagiarism or a license violation.
+  - id: PA-SRC-028
+    kind: external_corpus
+    locator: https://github.com/diggertydog/verdict-record-test-vectors/tree/bfc9ffef482536815467b2c73e29672f30704878
+    covers: "Limited source comparison, 2026-12-14; reference checker and expected-answer commitments; related work, not an external adoption event."
+    note: >-
+      REMORA snapshot b0e0cbee7a2d4b557b64fbe785ebfbfcfc73d4cf
+      (https://github.com/darklordVirtual/REMORA-research/tree/b0e0cbee7a2d4b557b64fbe785ebfbfcfc73d4cf):
+      remora/policy/decision_engine.py (Git blob 1c8be50e401ce03a5f9925cbd09687e1a4962fb7),
+      remora/provenance.py, remora/policy/invariants.py.
+      Wright snapshot bfc9ffef482536815467b2c73e29672f30704878:
+      vrcheck.py (Git blob 2eb1614d378adb4d5db1b558804690a15862ec28),
+      tools/answer_seal.py (Git blob 85a42921c6f3a42fdeff062643bc73ee5e40ca1d),
+      blind-checker.py. Method: split each file on newline, trim lines,
+      discard empty lines and lines beginning with a hash character,
+      collect distinct four-consecutive-retained-line blocks of at least
+      80 characters including separators, and intersect sets for each
+      of the nine cross-project file pairs. Observed zero matches in all
+      nine pairs. No REMORA imports identified in the inspected Wright
+      reference checker or answer commitment module. The latter commits
+      expected answers with salted SHA-256; this is a related test
+      methodology, not proof of common origin. GitHub issue searches
+      for REMORA in the Wright repository and for the respective account
+      comments returned no results; search coverage is incomplete.
+      This is a limited exact-text comparison, not a whole-repository,
+      semantic, test-vector, dependency, or historical clone analysis.
+      No conclusion on independent creation or reuse is warranted.
+      No copying or external adoption has been demonstrated; no
+      allegation is made and existing concept classifications remain unchanged.
+
 # First review round: 2026-10-04, one review per concept. Reviewer is an
 # AI-assisted pass directed by the maintainer; per docs/AI_USE.md the text is
 # not evidence by itself, and each entry is written to be checkable against
