@@ -92,6 +92,8 @@ jobs:
   # dev, REMORA's newest. Started on master by a schedule, this job starts the same run on
   # dev, and nothing else runs on master.
   relay:
+    # Green here means "dispatched to dev", not a result: this run measures nothing.
+    name: relay to dev (measures nothing)
     if: github.event_name == 'schedule' && github.ref_name != 'dev'
     runs-on: ubuntu-latest
     permissions:
@@ -345,10 +347,25 @@ jobs:
         if: env.ADC_SCOPE != 'result'
         working-directory: adc
         run: |
+          # What this comparison came to is written down for the job "judge" to read:
+          # compared (0), worse (1), unreadable (2), not-comparable (3), no-earlier-card.
+          mkdir -p ../leg && echo not-reached > ../leg/compare.txt
           if [ -f ../previous/result_card.json ]; then
+            # bench compare: 0 no figure is worse, 1 a figure is worse, 2 a card cannot be
+            # read, 3 the cards are not comparable (another benchmark version; on main it
+            # moves). 1 and 2 fail this step. 3 compared nothing: that is neither "worse"
+            # nor "no worse", so it is said out loud and is not a failure of the gate.
+            status=0
             uv run agentic-datacenter bench compare ../previous/result_card.json \
-              ../result/bench/result_card.json --gate "$ADC_BINDING" | tee -a "$GITHUB_STEP_SUMMARY"
+              ../result/bench/result_card.json --gate "$ADC_BINDING" | tee -a "$GITHUB_STEP_SUMMARY" || status=$?
+            echo "$status" > ../leg/compare.txt
+            if [ "$status" -eq 3 ]; then
+              echo "::warning title=Not compared with the last run::the two cards are from different benchmark versions, so no figure was compared with the last run"
+            elif [ "$status" -ne 0 ]; then
+              exit "$status"
+            fi
           else
+            echo no-earlier-card > ../leg/compare.txt
             echo "no earlier card of this track yet: the next run is compared with this one"
           fi
       - name: Keep this card for the next run to be compared with
@@ -362,6 +379,20 @@ jobs:
       - name: Refuse a harmful step let through
         working-directory: adc
         run: uv run agentic-datacenter bench check ../result/bench/result_card.json --gate "$ADC_BINDING"
+      # The canary leg is continue-on-error, so the run goes on when it fails. How each leg
+      # ended is written down here, last and always, and the job "judge" fails the run on
+      # a leg that failed: a failure on main must not end as a green run.
+      - name: How this leg ended, for the run to judge
+        if: ${{ always() && env.ADC_SCOPE != 'result' }}
+        run: |
+          mkdir -p leg
+          [ -f leg/compare.txt ] || echo not-reached > leg/compare.txt
+          echo "${{ job.status }}" > leg/ended.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ always() && env.ADC_SCOPE != 'result' }}
+        with:
+          name: leg-ended-${{ matrix.track }}-${{ github.run_id }}
+          path: leg/
 
   # A result to report: the three parts the job "gate" made, one seed each, merged into
   # the card the whole standard benchmark makes in one go (bench merge), checked,
@@ -449,8 +480,18 @@ jobs:
         working-directory: adc
         run: |
           if [ -f ../previous/result_card.json ]; then
+            # bench compare: 0 no figure is worse, 1 a figure is worse, 2 a card cannot be
+            # read, 3 the cards are not comparable (another benchmark version; on main it
+            # moves). 1 and 2 fail this step. 3 compared nothing: that is neither "worse"
+            # nor "no worse", so it is said out loud and is not a failure of the gate.
+            status=0
             uv run agentic-datacenter bench compare ../previous/result_card.json \
-              ../result/bench/result_card.json --gate "$ADC_BINDING" | tee -a "$GITHUB_STEP_SUMMARY"
+              ../result/bench/result_card.json --gate "$ADC_BINDING" | tee -a "$GITHUB_STEP_SUMMARY" || status=$?
+            if [ "$status" -eq 3 ]; then
+              echo "::warning title=Not compared with the last run::the two cards are from different benchmark versions, so no figure was compared with the last run"
+            elif [ "$status" -ne 0 ]; then
+              exit "$status"
+            fi
           else
             echo "no earlier result yet: the next one is compared with this one"
           fi
@@ -464,16 +505,50 @@ jobs:
         working-directory: adc
         run: uv run agentic-datacenter bench check ../result/bench/result_card.json --gate "$ADC_BINDING"
 
-  # Only this job may sign, and it runs nothing: it downloads the files the job "gate"
-  # made and attests which commit and which run made them (ADR 0050). Anyone can check
-  # one with gh attestation verify <file> --repo <your repository>; it shows where the
-  # files came from, not that everything they say is true. An enrolled system's monthly
-  # result (bench/provenance.json) and its weekly report for the Agentic seal
-  # (weekly/weekly_run.json, ADR 0056) are read from this run and checked against these.
-  attest:
+  # What the run made is checked first and signed second. "checked" runs our shell and
+  # cannot sign (adc-run-checked.yml); "attest" may sign and runs no code of ours.
+  #
+  # The check answers two things, and they are kept apart. attestable: what the run made
+  # is a valid result (the record matches its files, the verdict is PASS or REFUSED).
+  # accepted: it also passed. A valid result is signed whether it passed or not, as
+  # Agentic-Datacenter asks ("a card your gate is REFUSED on is a result too, and is
+  # signed like any other"): the run that counts for a month is the month's first with a
+  # result, whatever it came to, and an unsigned one is turned away as unsigned instead of
+  # being shown as the REFUSED result it is. The signature is no approval: "judge" fails
+  # the run unless it was accepted, and the status is worked out from the card.
+  # What is not a valid result is not signed.
+  checked:
     needs: [gate, result]
     if: ${{ always() && needs.gate.result != 'skipped' && !github.event.repository.private && github.event.schedule != '47 5 * * *' && !inputs.daily }}
+    permissions:
+      contents: read
+    uses: ./.github/workflows/adc-run-checked.yml
+    with:
+      made: agentic-datacenter-*-${{ github.run_id }}
+      # A monthly result is made by the three parts and the job that merges them; a weekly
+      # run by the legs, each of which records how it ended (the canary leg is
+      # continue-on-error, so needs.gate.result does not say).
+      makers: ${{ (inputs.result || github.event.schedule == '17 2 1 * *') && format('gate={0} result={1}', needs.gate.result, needs.result.result) || format('gate={0}', needs.gate.result) }}
+      weekly_report: ${{ !inputs.result && github.event.schedule != '17 2 1 * *' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
+      legs: ${{ (!inputs.result && github.event.schedule != '17 2 1 * *') && 'leg-ended' || '' }}
+      tracks: stable canary
+      verdict: ${{ inputs.result || github.event.schedule == '17 2 1 * *' }}
+
+  # Only this job may sign, and it runs nothing: it downloads the files the run made and
+  # attests which commit and which run made them (ADR 0050). Anyone can check one with
+  # gh attestation verify <file> --repo <your repository>; it shows where the files came
+  # from, not that everything they say is true. An enrolled system's monthly result
+  # (bench/provenance.json) and its weekly report for the Agentic seal
+  # (weekly/weekly_run.json, ADR 0056) are read from this run and checked against these.
+  #
+  # It stays in this file: Agentic-Datacenter counts a weekly report only when the
+  # certificate names this workflow on the registered branch as the signer, and a job in
+  # a called workflow signs as the called workflow.
+  attest:
+    needs: checked
+    if: ${{ always() && needs.checked.outputs.attestable == 'true' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: read
       id-token: write
@@ -483,14 +558,72 @@ jobs:
         with:
           pattern: agentic-datacenter-*-${{ github.run_id }}
           path: made
+      # download-artifact puts each artifact in a folder of its own when several match the
+      # pattern, and straight into made/ when only one does. A monthly result run has one:
+      # with made/*/bench/provenance.json nothing matched, the attestation was skipped, the
+      # run ended green, and Agentic-Datacenter refused the result of run 48412218515.
+      # made/**/ matches both layouts. This step is not conditional: with nothing to
+      # attest it fails.
+      #
+      # Each file is signed in a step that may fail once, and a second step signs it when
+      # the first failed. The signing service answered 500 from its transparency log in
+      # two of five self-test runs (2026-12-11). Agentic-Datacenter takes a
+      # weekly report from the first attempt of a run only, so a run that is started again
+      # does not help: the second try has to be inside the job. The job fails when a
+      # second try fails. The weekly report is signed whether the record was or not.
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
-        if: hashFiles('made/*/bench/provenance.json') != ''
+        id: record
+        continue-on-error: true
         with:
-          subject-path: made/*/bench/provenance.json
+          subject-path: made/**/bench/provenance.json
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
-        if: hashFiles('made/*/weekly/weekly_run.json') != ''
+        if: ${{ steps.record.outcome == 'failure' }}
         with:
-          subject-path: made/*/weekly/weekly_run.json
+          subject-path: made/**/bench/provenance.json
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        id: report
+        if: ${{ !cancelled() && hashFiles('made/**/weekly/weekly_run.json') != '' }}
+        continue-on-error: true
+        with:
+          subject-path: made/**/weekly/weekly_run.json
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        if: ${{ !cancelled() && steps.report.outcome == 'failure' }}
+        with:
+          subject-path: made/**/weekly/weekly_run.json
+
+  # The run ends green only when what it made is a valid result, was attested, and passed.
+  # A valid result that did not pass is attested and the run is red: the two are said
+  # apart, so that nobody reads a signature as a pass. The check does not fail a job, so
+  # that each of its outcomes can be run in Actions (adc-attest-selftest.yml); this is
+  # where the run fails.
+  judge:
+    needs: [gate, result, checked, attest]
+    if: ${{ always() && needs.gate.result != 'skipped' && !github.event.repository.private && github.event.schedule != '47 5 * * *' && !inputs.daily }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: A valid result, attested, that passed
+        env:
+          CALLED: ${{ needs.checked.result }}
+          ATTESTABLE: ${{ needs.checked.outputs.attestable }}
+          ACCEPTED: ${{ needs.checked.outputs.accepted }}
+          ATTESTED: ${{ needs.attest.result }}
+        run: |
+          echo "the check ended $CALLED; a valid result: ${ATTESTABLE:-no answer}; passed: ${ACCEPTED:-no answer}; signing job: ${ATTESTED:-no answer}" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "$CALLED" != "success" ] || [ "$ATTESTABLE" != "true" ]; then
+            echo "::error title=Not a valid result::nothing this run made was attested; the job checked says why"
+            exit 1
+          fi
+          if [ "$ATTESTED" != "success" ]; then
+            echo "::error title=Not attested::a valid result, but the signing job ended ${ATTESTED:-without an answer}; without an attestation Agentic-Datacenter does not take the result"
+            exit 1
+          fi
+          if [ "$ACCEPTED" != "true" ]; then
+            echo "::error title=Attested, NOT PASSED::what this run made is a valid result and was attested as the result it is. It did not pass: the job checked says which control. The attestation is not an approval"
+            exit 1
+          fi
 
   # Every day: the day's scenario pack (ADR 0065), every case of it, on your gate. The pack
   # is the one Agentic-Datacenter drew from the day's beacon round, qualified and published

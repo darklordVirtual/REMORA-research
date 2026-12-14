@@ -408,8 +408,10 @@ jobs:
         run: |
           python scripts/check_code_provenance.py --check
           python scripts/check_code_provenance.py --check-snapshot provenance/manifests/code-snapshot-2026-11-04.json
+          python scripts/check_code_provenance.py --check-snapshot provenance/manifests/code-snapshot-2026-12-11.json
           python scripts/build_provenance_manifest.py --validate
           python scripts/build_provenance_manifest.py --check --out provenance/manifests/provenance-manifest-2026-11-04.json
+          python scripts/build_provenance_manifest.py --check --out provenance/manifests/provenance-manifest-2026-12-11.json
           python scripts/build_provenance_manifest.py --check --out provenance/manifests/provenance-manifest-2026-10-30.json
 
       - name: Federation outbound contribution provenance (scope and licence boundary)
@@ -502,6 +504,15 @@ jobs:
         # tests/conformance/test_execution_boundary.py; property E is reported
         # as both together, never this gate alone.
         run: python scripts/check_credential_topology.py
+
+      - name: Public key register (published public material only)
+        # docs/assurance/key_register_v1.yaml lists one entry per signing
+        # purpose and the public keys published for it. This gate recomputes
+        # each key's derived kid, requires every SignatureDomain to be
+        # registered, binds each published key to the evidence file it cites
+        # and refuses private-key-shaped fields and values. It does not check
+        # which keys a deployment trusts at runtime.
+        run: python scripts/check_key_register.py
 
       - name: OT pilot credential and network topology (AACP E, deployment half)
         # deploy/ot-pilot/credential_topology.yaml against docker-compose.yml

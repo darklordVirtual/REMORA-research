@@ -24,6 +24,13 @@ Three further rules, each closing a way the topology could silently weaken:
   the label either is the digest of the key that verifies, or verification
   fails.
 
+A ``VerificationKey`` may also carry a validity window, ``not_before``
+(inclusive) and ``not_after`` (exclusive), the same half-open interval as a
+lease's ``[issued_at, expires_at)``. ``verify`` checks it at ``at``, which is
+the time of verification unless the caller passes another instant, such as
+an artifact's issued-at for historical verification. A key with neither
+bound is checked exactly as before.
+
 Verification never needs signing material: a process configured with
 ``VerificationKey`` values can check every signature and produce none.
 
@@ -38,6 +45,7 @@ import base64
 import binascii
 import hashlib
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
 from enum import Enum
 from typing import Any, Iterable, Mapping
 
@@ -108,6 +116,10 @@ class SignatureDomain(str, Enum):
     #: and verifier that may discharge it, and the verifier's receipt.
     MONITOR_DISCHARGE_CONTRACT = "REMORA/MONITOR-DISCHARGE-CONTRACT/v1"
     MONITOR_DISCHARGE_RECEIPT = "REMORA/MONITOR-DISCHARGE-RECEIPT/v1"
+    #: A detached research-key signature over a release or provenance manifest
+    #: file (scripts/sign_release_manifest.py). It states who vouched for the
+    #: manifest bytes; it says nothing about reproduction or result correctness.
+    PROVENANCE_MANIFEST = "REMORA/PROVENANCE-MANIFEST/v1"
 
 
 class SigningUnavailable(RemoraError, RuntimeError):
@@ -179,22 +191,56 @@ def _domains(domains: Iterable[SignatureDomain]) -> frozenset[SignatureDomain]:
     return out
 
 
+def _aware(value: datetime, *, what: str) -> datetime:
+    """Refuse a naive datetime: its instant depends on the host's zone."""
+    if not isinstance(value, datetime):
+        raise TypeError(f"{what} must be a datetime")
+    if value.tzinfo is None or value.utcoffset() is None:
+        raise ValueError(f"{what} must be timezone-aware")
+    return value
+
+
 @dataclass(frozen=True)
 class VerificationKey:
-    """An Ed25519 public key, its derived id, and the domains it may verify."""
+    """An Ed25519 public key, its derived id, the domains it may verify, and
+    an optional validity window ``[not_before, not_after)``.
+
+    Either bound may be ``None`` (unbounded on that side). Both must be
+    timezone-aware, and ``not_before`` must precede ``not_after``.
+    """
 
     public_bytes: bytes
     domains: frozenset[SignatureDomain]
     kid: str = field(init=False)
+    not_before: datetime | None = None
+    not_after: datetime | None = None
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "public_bytes", _decode_32(self.public_bytes, what="public key"))
         object.__setattr__(self, "domains", _domains(self.domains))
         object.__setattr__(self, "kid", derive_kid(self.public_bytes))
+        if self.not_before is not None:
+            _aware(self.not_before, what="not_before")
+        if self.not_after is not None:
+            _aware(self.not_after, what="not_after")
+        if (self.not_before is not None and self.not_after is not None
+                and not self.not_before < self.not_after):
+            raise ValueError("not_before must be earlier than not_after")
 
     @classmethod
-    def from_text(cls, raw: str, domains: Iterable[SignatureDomain]) -> "VerificationKey":
-        return cls(_decode_32(raw, what="public key"), frozenset(domains))
+    def from_text(cls, raw: str, domains: Iterable[SignatureDomain], *,
+                  not_before: datetime | None = None,
+                  not_after: datetime | None = None) -> "VerificationKey":
+        return cls(_decode_32(raw, what="public key"), frozenset(domains),
+                   not_before=not_before, not_after=not_after)
+
+    def validity_at(self, at: datetime) -> str | None:
+        """``None`` when the key is valid at ``at``, else the refusal reason."""
+        if self.not_before is not None and at < self.not_before:
+            return "key_not_yet_valid"
+        if self.not_after is not None and at >= self.not_after:
+            return "key_expired"
+        return None
 
 
 @dataclass(frozen=True)
@@ -286,14 +332,26 @@ def verify(
     keys: Mapping[str, VerificationKey] | Iterable[VerificationKey],
     *,
     revoked: Iterable[str] = (),
+    at: datetime | None = None,
 ) -> VerificationResult:
     """Check ``signature`` over ``payload`` in ``domain`` against trusted keys.
 
     Order: algorithm, domain, revocation, key lookup by derived id, key
-    purpose, then the signature itself. Each failure has its own reason, so a
-    revoked key is never reported as a bad signature and a bad signature never
-    as an unknown key.
+    purpose, key validity window, then the signature itself. Each failure has
+    its own reason, so a revoked key is never reported as a bad signature and
+    a bad signature never as an unknown key.
+
+    ``at`` is the instant the key must be valid at (``not_before <= at <
+    not_after``). It defaults to the time of verification. A caller verifying
+    an archived artifact may pass the artifact's issued-at instead, to ask
+    whether the key was valid when it was issued; that caller is then
+    trusting the issued-at it reads, which the signature covers only if the
+    payload carries it. Revocation is not time-scoped: a revoked key is
+    refused whatever ``at`` is. A key with no window ignores ``at``. A naive
+    ``at`` raises ``ValueError``: it is a caller error, not a verdict.
     """
+    if at is not None:
+        _aware(at, what="at")
     if signature.algorithm != ALGORITHM:
         return VerificationResult(False, "algorithm_unsupported", signature.kid)
     if signature.domain != domain.value:
@@ -306,6 +364,11 @@ def verify(
         return VerificationResult(False, "unknown_kid", signature.kid)
     if domain not in key.domains:
         return VerificationResult(False, "key_purpose_mismatch", signature.kid)
+    if key.not_before is not None or key.not_after is not None:
+        when = datetime.now(timezone.utc) if at is None else at
+        outside = key.validity_at(when)
+        if outside is not None:
+            return VerificationResult(False, outside, signature.kid)
     try:
         raw = base64.b64decode(signature.value, validate=True)
     except (binascii.Error, ValueError):

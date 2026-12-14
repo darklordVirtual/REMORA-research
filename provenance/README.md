@@ -34,6 +34,8 @@ concept record (PROV-xx)
 | `manifests/code-snapshot-2026-11-04.json` | complete file inventory frozen at `b9865d320ae68119a806a73d332c60792a66aaa8`, the commit that added PROV-18 to PROV-20 |
 | `manifests/provenance-manifest-2026-11-04.json` | concept-file digests for the twenty records at the same commit; the v1 manifest was rewritten to this snapshot and the 2026-10-30 manifests remain intact |
 | `../artifacts/timestamps/provenance-manifest-2026-11-04.json.ots` | OpenTimestamps proof for that manifest's SHA-256 (803963f9…), submitted 2026-11-04 to four public calendars; pending until a Bitcoin block attests it (`ots upgrade`), then `ots verify` against the manifest file |
+| `manifests/code-snapshot-2026-12-11.json` | complete file inventory frozen at `9666fdcda993a81833a65836527d686c9102e735`, `dev` after the assurance pull requests #1315 to #1320, #1328 and #1332 |
+| `manifests/provenance-manifest-2026-12-11.json` | concept-file digests for the twenty records at the same commit; the v1 manifest was rewritten to this snapshot and the earlier manifests remain intact. Not timestamped |
 
 ## Current code coverage
 
@@ -151,6 +153,39 @@ workflow.
 touches a protected path and whether GitHub verified its signature. It
 fails only once `signatures.enforced_from` in `POLICY.yaml` names a commit;
 until then it reports.
+
+## Research-key signature on a manifest
+
+The release workflow attests its artifacts with keyless Sigstore. That shows
+which workflow built them at which commit. A research-key signature is a
+separate, optional statement: the holder of a named Ed25519 key signed these
+manifest bytes. It is made in the domain `REMORA/PROVENANCE-MANIFEST/v1`
+(`remora/crypto/domain_signing.py`). The output is a detached JSON file. Its
+fields are `domain`, `alg`, `kid`, `manifest_path`, `manifest_sha256`,
+`signed_at` and `signature`. Any manifest file can be signed: the provenance manifest, the
+release manifest or `SHA256SUMS.txt`.
+
+```bash
+python scripts/sign_release_manifest.py --new-key ~/keys/research.seed
+python scripts/sign_release_manifest.py dist/SHA256SUMS.txt --key-file ~/keys/research.seed
+python scripts/verify_release_manifest.py dist/SHA256SUMS.txt \
+    dist/SHA256SUMS.txt.research-sig.json --public-key <hex>
+```
+
+The signer reads the seed only from `--key-file` or from the environment
+variable named by `--key-env`. It refuses a key path inside this checkout or
+any other git work tree. The verifier runs offline. Its exit codes: 3 bad
+signature, 4 manifest digest differs from the signed one, 5 wrong domain or
+algorithm, 6 the signature names a key other than the one supplied. It prints what it did not check: a valid signature is not a
+reproduction of the build or the results, and says nothing about whether a
+result is correct.
+
+No maintainer research key has been published yet (S03 is open), so there is
+no key register and the verifier takes the public key as an argument. The
+`research-sign` job in `release.yml` runs only when the secret
+`REMORA_RESEARCH_SIGNING_SEED` is set; otherwise it prints that the release
+manifests are not research-key signed. No release so far carries such a
+signature.
 
 ## Operator steps outside the repository
 

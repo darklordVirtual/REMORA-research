@@ -360,8 +360,13 @@ def _report_distance_from_head(manifest: dict[str, Any], snapshot: str) -> None:
     """--check proves the manifest reproduces from its own snapshot. It does not
     prove the manifest describes this tree; say how far apart they are."""
     behind, differ, total = distance_from_head(manifest, snapshot)
-    if differ or behind > 0:
-        where = f"{behind} commit(s) behind HEAD" if behind >= 0 else "at a distance from HEAD that could not be counted"
+    where = f"{behind} commit(s) behind HEAD" if behind >= 0 else "at a distance from HEAD that could not be counted"
+    if not differ:
+        # A manifest is committed after its snapshot, so it is always at least one commit
+        # behind. That is not staleness; a recorded file that has changed since is.
+        print(f"[OK] snapshot {snapshot[:12]} is {where}; all {total} recorded files are unchanged in this tree")
+        return
+    if differ:
         print(f"[STALE] the current manifest describes snapshot {snapshot[:12]}, {where}: "
               f"{differ} of {total} recorded files differ from this tree")
         print(f"::warning title=Provenance manifest is behind the tree::snapshot {snapshot[:12]} is {where}; "
