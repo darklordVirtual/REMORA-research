@@ -25,7 +25,7 @@ measurable approach to operational evaluation.
 
 Documented contributions include:
 
-- **Validation and technical review:** comparison of the research paper with
+- Validation and technical review: comparison of the research paper with
   implementation behaviour, including seven issue reports submitted in July
   2026 ([#10](https://github.com/darklordVirtual/REMORA-research/issues/10),
   [#11](https://github.com/darklordVirtual/REMORA-research/issues/11),
@@ -38,17 +38,17 @@ Documented contributions include:
   execution semantics, packaging, persistent state, and policy binding.
   They were subsequently closed by the project; closure is not evidence
   of direct code authorship.
-- **Methodology and operational validation:** proposed a bounded shadow-mode
+- Methodology and operational validation: proposed a bounded shadow-mode
   pilot, fixed software and configuration, human reference judgements,
   prespecified measures, acceptance criteria and stopping conditions.
   His framework informed the proposed pilot evaluation protocol
   ([PR #91](https://github.com/darklordVirtual/REMORA-research/pull/91)).
   This acknowledges methodological input, not a completed live pilot.
-- **Research analysis and communication:** contributed comparative analyses,
+- Research analysis and communication: contributed comparative analyses,
   technical reassessments, reviews of research claims and experimental
   assumptions, and research communication drafts, including discussion
   of REMORA in a federation and operational technology context.
-- **Evaluation methodology:** contributed corrections to an external BoolQ
+- Evaluation methodology: contributed corrections to an external BoolQ
   evaluation in December 2026, including record matching and interpretation
   of a recount as a sensitivity check. These are methodological contributions,
   not a claim of independent or blinded evaluation.
@@ -66,8 +66,8 @@ The project extends its sincere thanks to Erlend for challenging assumptions,
 identifying inconsistencies, and helping improve the scientific discipline
 and practical relevance of REMORA. His contribution is acknowledged as
 research and review input, distinct from authorship of the original model,
-core software implementation or OT testbed. This record does not constitute
-a formal authorship appointment or an assertion of independent certification.
+core software implementation or OT testbed. This record is neither a formal
+authorship appointment nor an assertion of independent certification.
 
 *Contribution record updated 15 December 2026.*
 
