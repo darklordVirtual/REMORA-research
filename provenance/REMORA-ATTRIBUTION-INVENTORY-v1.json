@@ -278,14 +278,14 @@
           "as_of": "2026-12-15",
           "basis": "third_party_recheck",
           "carrier": "referenced",
-          "git_blob": "77d49c77478a61449cc8fcb1adb6d5a54b670b21",
+          "git_blob": "dd316af486aca6c73eb3ed2ba3aa40847ab0da5f",
           "id": "PA-SRC-003-XR0001",
           "observer": "reviewer",
           "path": "provenance/attribution/external-reviews-v1.json",
           "ref": "https://github.com/orgs/NOSAI-Federation/discussions/14#discussioncomment-20433683",
           "revision": null,
           "scope": "independent documentary spot-check of two records, on inventory v1.1; recorded as the reviewer scoped it",
-          "sha256": "af97a10b83311aa038003269afd277acca1253f3448ab663ba3e8ad295ca6f32",
+          "sha256": "5b32fccb4ab1e91268ea66144b1badc895f90038b3b001db453f4c7c8b1aac4b",
           "url": "https://github.com/orgs/NOSAI-Federation/discussions/14#discussioncomment-20433683"
         }
       ],
@@ -18287,14 +18287,14 @@
           "as_of": "2026-12-15",
           "basis": "third_party_recheck",
           "carrier": "referenced",
-          "git_blob": "77d49c77478a61449cc8fcb1adb6d5a54b670b21",
+          "git_blob": "dd316af486aca6c73eb3ed2ba3aa40847ab0da5f",
           "id": "EXT-APS-06-XR0001",
           "observer": "reviewer",
           "path": "provenance/attribution/external-reviews-v1.json",
           "ref": "https://github.com/orgs/NOSAI-Federation/discussions/14#discussioncomment-20433683",
           "revision": null,
           "scope": "independent documentary spot-check of two records, on inventory v1.1; recorded as the reviewer scoped it",
-          "sha256": "af97a10b83311aa038003269afd277acca1253f3448ab663ba3e8ad295ca6f32",
+          "sha256": "5b32fccb4ab1e91268ea66144b1badc895f90038b3b001db453f4c7c8b1aac4b",
           "url": "https://github.com/orgs/NOSAI-Federation/discussions/14#discussioncomment-20433683"
         }
       ],

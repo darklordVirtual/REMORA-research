@@ -6,11 +6,11 @@
       "size": 3031
     },
     "provenance/REMORA-ATTRIBUTION-INVENTORY-v1.json": {
-      "sha256": "bee84fce095600b350b9e6396c03935b3073d6660664f984bb32a949c8389513",
+      "sha256": "f0cf5c936926dc428dd8f113dd7079cd8d6626809fa880cb1d10f207db919833",
       "size": 883876
     },
     "provenance/REMORA-ATTRIBUTION-INVENTORY-v1.md": {
-      "sha256": "e7d4f69f7130c67f5144aca0224074610de82714ed4732efb86cda7ed6bfdbed",
+      "sha256": "100fe6a884422c319327e30503f1338e68f77d335d7474e42c6e0651255dcd88",
       "size": 111177
     },
     "provenance/attribution/README.md": {
@@ -18,8 +18,8 @@
       "size": 4980
     },
     "provenance/attribution/external-reviews-v1.json": {
-      "sha256": "af97a10b83311aa038003269afd277acca1253f3448ab663ba3e8ad295ca6f32",
-      "size": 4119
+      "sha256": "5b32fccb4ab1e91268ea66144b1badc895f90038b3b001db453f4c7c8b1aac4b",
+      "size": 4364
     },
     "provenance/attribution/inventory-v1.schema.json": {
       "sha256": "a497c80caf43132f3f56bf47a85d9c007e8798eedb25190eb9f8a71323919115",
