@@ -2928,8 +2928,8 @@ capabilities:
       (Ws1Deployment.grounding) is opt-in. Study C measured it once through the
       runtime Ws1Gate and engine, not through the HTTP routes, on an
       author-written synthetic domain (section 96); Study B's recovery ran
-      through its own harness (sections 94 and 95). No utility claim is
-      registered, and section 94 stays open until a run through the routes.
+      through its own harness (sections 94 and 95). CLAIM-022 records the synthetic Study C utility result, not a production
+      or HTTP-route utility claim. Section 94 stays open pending its stated closure evidence.
       The verifiers and resolvers in the tests are fixtures. Producer-written
       code and tests; independence NOT_ESTABLISHED.
     hook:
