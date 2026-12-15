@@ -140,7 +140,10 @@ def apply_corrections(records, corrections):
         r = by_id.get(c["record"])
         if r is None:
             raise ValueError(f"correction for unknown record {c['record']}")
-        holder, key = (r["source"], c["field"]) if c["field"] in SOURCE_FIELDS else (r, c["field"])
+        if c["field"].startswith("source."):
+            holder, key = r["source"], c["field"][len("source."):]
+        else:
+            holder, key = (r["source"], c["field"]) if c["field"] in SOURCE_FIELDS else (r, c["field"])
         if holder.get(key) != c["from"]:
             raise ValueError(f"{c['record']}: correction 'from' does not match the recorded {c['field']}")
         holder[key] = c["to"]
@@ -317,9 +320,12 @@ def build(root=ROOT, snapshot_dir=None):
         r["assessment"] = assessment(r)
     result = {k:v for k,v in curated.items() if k not in {"records","source_manifest"}}
     result.update(records=records, counts=dict(Counter(r["category"] for r in records)), prior_art_review_count=len(prior["reviews"]), source_manifest=source_manifest,
+                  prior_art_review_basis=dict(Counter(rv["reviewer"] for rv in prior["reviews"])),
                   revision_status_counts=dict(Counter(r["source"]["revision_status"] for r in records)),
                   corrections_count=len(resolution["corrections"]),
                   external_reviews=[{"id": x["id"], "reviewer": x["reviewer"]["github"], "date": x["date"], "venue": x["venue"], "reviewed_version": x["reviewed_artifact"]["version"], "scope": x["scope"], "records": [f["record"] for f in x["findings"]], "re_review": x["producer_response"]["re_review"]} for x in read_json(root, REVIEWS)["reviews"]])
+    if any("pending" not in k for k in result["prior_art_review_basis"]):
+        raise ValueError("prior-art review basis changed; update the disclosure wording before regenerating")
     validate(result, read_json(root, SCHEMA))
     return result
 
@@ -405,7 +411,7 @@ def markdown(inv, json_data):
     lines += [f"| {k} | {n} |" for k, n in sorted(inv["revision_status_counts"].items())]
     lines += ["", "## Coverage", "", "| Category | Records |", "|---|---:|"]
     lines += [f"| {cell(k)} | {n} |" for k,n in sorted(inv["counts"].items())]
-    lines += ["", f"Total: {len(inv['records'])}; overlapping records are not unique contributions. Prior-art reviews: {inv['prior_art_review_count']}. The source snapshot code register covers 4,093 files, of which 98 have explicit concept links; this is integrity coverage, not attribution coverage.", "",
+    lines += ["", f"Total: {len(inv['records'])}; overlapping records are not unique contributions. Prior-art reviews: {inv['prior_art_review_count']}. All are AI-assisted and directed by the maintainer, and none has had its human review yet. The concept classifications rest on them. Reviewer basis: {'; '.join(f'{n} by {k.split(',')[0]}' for k, n in sorted(inv['prior_art_review_basis'].items()))}. The source snapshot code register covers 4,093 files, of which 98 have explicit concept links; this is integrity coverage, not attribution coverage.", "",
         "**Evidence semantics:** producer declarations are candidates pending relationship review; unknown is not a pass. Signature validity, source correspondence and claim support are reported separately (supported, contradicted, insufficient_evidence, not_evaluated); the producer evaluates none of them for itself. An external author's credit is not independent verification of implementation. A signature or timestamp cannot prove claim truth.", ""]
     for cat in sorted(inv["counts"]):
         lines += [f"## {cat.replace('_',' ').title()}", "", "| Record | Relation / declaration | Outcome | Claim support | Revision | Source |", "|---|---|---|---|---|---|"]

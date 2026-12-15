@@ -5,9 +5,11 @@
     "PA-SRC-003 pinned to an upper-bound suite revision with paths, linked to the three pinned APS runs, and its claim corrected: the A to G property model is REMORA's own Agent Authority Conformance v0.1, not part of the APS suite.",
     "Every source now carries a revision or a typed revision_status with basis. v1.1 left 165 of 192 revisions null; an unpinned mutable locator now fails the build.",
     "Short upstream commits in material and licence records expanded to full commits from REMORA's own lock and manifest files; branch-only locators (EXT-0002, REUSE-ADC) resolved to the commits they name.",
-    "Related-work attribution errors corrected: dropped first authors in RW-021, RW-024 and RW-027; author-year-only entries given full titles and arXiv identifiers from the research control matrix; vague section references located.",
+    "Attribution errors corrected: dropped first authors in RW-021, RW-024 and RW-027; a dropped middle author (Johnna Liu) in RW-020 and SHELF-036, checked against arXiv v1; author-year-only entries given full titles and arXiv identifiers; vague section references located.",
     "Signature validity, source correspondence and claim support reported as separate axes with the four outcomes supported, contradicted, insufficient_evidence and not_evaluated.",
-    "Six research-shelf sources marked not_verifiable: the shelf never confirmed them by retrieval.",
+    "The six research-shelf sources never confirmed by the shelf were looked up on 2026-12-16 by the producer: all exist. SHELF-004 gains its authors, SHELF-006 and SHELF-028 their published titles, SHELF-028 a record locator instead of a rolling listing; SHELF-007 is the same work as SHELF-042. The shelf's own UNVERIFIED status is unchanged.",
+    "arXiv versions pinned where the submission history settles them: PA-SRC-029 to 031 (v1, already recorded in the native register), RW-014, RW-016, RW-017, RW-019, RW-020 and RW-021.",
+    "The 19 prior-art reviews behind the concept classifications are now disclosed as AI-assisted with human review pending.",
     "REUSE-APS-PROFILE now records its licence (Apache-2.0, checked against LICENSE at the pinned suite revision).",
     "Open gaps kept visible rather than closed by assertion: dataset snapshots for REUSE-01 and REUSE-06 to REUSE-09, the arXiv versions behind 36 dated retrievals, four editable discussion sources, and six unverified shelf sources."
   ],

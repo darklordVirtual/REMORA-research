@@ -767,20 +767,23 @@ components:
   - id: SHELF-028
     name: "Independent runtime witness outside the agent's control"
     source:
-      title: "HANSARD: Forensic Readiness and Runtime Witnessing for Multi-Agent AI"
+      title: "HANSARD: A Reference Architecture for Forensic Readiness, Runtime Witnessing, and Graded Attribution in Autonomous Multi-Agent AI Systems"
       authors: "unconfirmed"
       venue: "arXiv preprint"
-      url: "https://arxiv.org/list/cs.AI/new"
+      url: "https://arxiv.org/abs/2608.22512"
       verification: UNVERIFIED
       verified: null
       reported_results: >-
         None recorded. Reached this shelf via an internal research brief on
         2026-08-25 whose citation was the rolling cs.AI listing page rather
-        than a record. A title search on 2026-08-25 did not surface it. The
-        summary attributed to it (capture at five choke points outside agent
-        control, pre-sealed readiness profile, typed provenance graph,
-        post-incident replay) is therefore UNATTRIBUTED and must not be
-        repeated as this work's claim until the record is retrieved.
+        than a record. A title search on 2026-08-25 did not surface it. On
+        2026-12-16 a title search located the record as arXiv:2608.22512,
+        under the longer title above; authors and version are not yet
+        confirmed and the paper has not been read. The summary attributed to
+        it (capture at five choke points outside agent control, pre-sealed
+        readiness profile, typed provenance graph, post-incident replay) is
+        therefore still UNATTRIBUTED and must not be repeated as this work's
+        claim until the record is read.
     roadmap_ref: "RF-10"
     remora_status: >-
       Not evaluated, and not adoptable while the source is UNVERIFIED. The
@@ -931,7 +934,7 @@ components:
     name: "Assume-guarantee temporal contracts over tool-call traces"
     source:
       title: "Symbolic Temporal Supervision of LLM Agents Using Contracts"
-      authors: "Yifeng Xiao, Pierluigi Nuzzo"
+      authors: "Yifeng Xiao, Johnna Liu, Pierluigi Nuzzo"
       venue: "arXiv preprint"
       url: "https://arxiv.org/abs/2609.18128"
       verification: VERIFIED_RETRIEVED

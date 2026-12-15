@@ -5,13 +5,15 @@
     "PA-SRC-003 pinned to an upper-bound suite revision with paths, linked to the three pinned APS runs, and its claim corrected: the A to G property model is REMORA's own Agent Authority Conformance v0.1, not part of the APS suite.",
     "Every source now carries a revision or a typed revision_status with basis. v1.1 left 165 of 192 revisions null; an unpinned mutable locator now fails the build.",
     "Short upstream commits in material and licence records expanded to full commits from REMORA's own lock and manifest files; branch-only locators (EXT-0002, REUSE-ADC) resolved to the commits they name.",
-    "Related-work attribution errors corrected: dropped first authors in RW-021, RW-024 and RW-027; author-year-only entries given full titles and arXiv identifiers from the research control matrix; vague section references located.",
+    "Attribution errors corrected: dropped first authors in RW-021, RW-024 and RW-027; a dropped middle author (Johnna Liu) in RW-020 and SHELF-036, checked against arXiv v1; author-year-only entries given full titles and arXiv identifiers; vague section references located.",
     "Signature validity, source correspondence and claim support reported as separate axes with the four outcomes supported, contradicted, insufficient_evidence and not_evaluated.",
-    "Six research-shelf sources marked not_verifiable: the shelf never confirmed them by retrieval.",
+    "The six research-shelf sources never confirmed by the shelf were looked up on 2026-12-16 by the producer: all exist. SHELF-004 gains its authors, SHELF-006 and SHELF-028 their published titles, SHELF-028 a record locator instead of a rolling listing; SHELF-007 is the same work as SHELF-042. The shelf's own UNVERIFIED status is unchanged.",
+    "arXiv versions pinned where the submission history settles them: PA-SRC-029 to 031 (v1, already recorded in the native register), RW-014, RW-016, RW-017, RW-019, RW-020 and RW-021.",
+    "The 19 prior-art reviews behind the concept classifications are now disclosed as AI-assisted with human review pending.",
     "REUSE-APS-PROFILE now records its licence (Apache-2.0, checked against LICENSE at the pinned suite revision).",
     "Open gaps kept visible rather than closed by assertion: dataset snapshots for REUSE-01 and REUSE-06 to REUSE-09, the arXiv versions behind 36 dated retrievals, four editable discussion sources, and six unverified shelf sources."
   ],
-  "corrections_count": 51,
+  "corrections_count": 58,
   "counts": {
     "collaboration": 3,
     "contributors": 3,
@@ -55,6 +57,10 @@
   "previous_inventory_doi": "10.5281/zenodo.25253833",
   "previous_inventory_sha256": "5fd60a6558e479b69165240f6b60fceb237c45100fe5e5673b5701873b7a5074",
   "previous_inventory_url": "https://github.com/darklordVirtual/REMORA-research/blob/6c9ec7266289988849aec109b87c7b520e7ee654/provenance/REMORA-ATTRIBUTION-INVENTORY-v1.json",
+  "prior_art_review_basis": {
+    "AI-assisted review (Claude Code), directed by the maintainer; human review pending": 2,
+    "AI-assisted review (GitHub Copilot), directed by the maintainer; human spot-check pending": 17
+  },
   "prior_art_review_count": 19,
   "records": [
     {
@@ -2114,9 +2120,7 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [
-          "source_revision_not_recorded"
-        ],
+        "reason_codes": [],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -2164,12 +2168,10 @@
         "locator": "https://arxiv.org/abs/2605.11039",
         "revision": "arXiv:2605.11039v1",
         "revision_resolution": {
-          "basis": "added 2026-12-14 without a version; v1 was the only version listed on 2026-10-07; whether a later version existed on 2026-12-14 was not checked",
-          "bound": "lower",
-          "observed": "2026-10-07",
+          "basis": "version v1 (2026-05-11) recorded in the native register's covers text; arXiv listed v1 as the only version on 2026-10-07",
           "use_date": "2026-12-14"
         },
-        "revision_status": "not_recorded_at_use"
+        "revision_status": "pinned_version"
       },
       "source_revision_added_since_previous": true,
       "subject": {
@@ -2197,9 +2199,7 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [
-          "source_revision_not_recorded"
-        ],
+        "reason_codes": [],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -2247,12 +2247,10 @@
         "locator": "https://arxiv.org/abs/2605.26497",
         "revision": "arXiv:2605.26497v1",
         "revision_resolution": {
-          "basis": "added 2026-12-14 without a version; v1 was the only version listed on 2026-10-07; whether a later version existed on 2026-12-14 was not checked",
-          "bound": "lower",
-          "observed": "2026-10-07",
+          "basis": "version v1 (2026-05-26) recorded in the native register's covers text; arXiv listed v1 as the only version on 2026-10-07",
           "use_date": "2026-12-14"
         },
-        "revision_status": "not_recorded_at_use"
+        "revision_status": "pinned_version"
       },
       "source_revision_added_since_previous": true,
       "subject": {
@@ -2280,9 +2278,7 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [
-          "source_revision_not_recorded"
-        ],
+        "reason_codes": [],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -2330,12 +2326,10 @@
         "locator": "https://arxiv.org/abs/2607.06000",
         "revision": "arXiv:2607.06000v1",
         "revision_resolution": {
-          "basis": "added 2026-12-14 without a version; v1 was the only version listed on 2026-10-07; whether a later version existed on 2026-12-14 was not checked",
-          "bound": "lower",
-          "observed": "2026-10-07",
+          "basis": "version v1 (2026-07-07) recorded in the native register's covers text; arXiv listed v1 as the only version on 2026-10-07",
           "use_date": "2026-12-14"
         },
-        "revision_status": "not_recorded_at_use"
+        "revision_status": "pinned_version"
       },
       "source_revision_added_since_previous": true,
       "subject": {
@@ -2884,9 +2878,7 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [
-          "source_existence_unverified"
-        ],
+        "reason_codes": [],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -2894,6 +2886,14 @@
       "claim": "No trajectory graph. PolicyObservation's session fields are explicitly caller-populated, and session_id is used only for audit correlation, so nothing authoritative explains why a later call is legitimate.",
       "claim_evaluated": "The described source relationship, not merely the existence of a declaration.",
       "claim_id": "remora-attribution-v1:SHELF-004",
+      "corrections": [
+        {
+          "basis": "ACL Anthology page 2025.emnlp-main.53, retrieved 2026-12-16",
+          "field": "source.authors",
+          "from": "Not yet confirmed against the publisher page",
+          "to": "Hengyu An, Jinghuai Zhang, Tianyu Du, Chunyi Zhou, Qingming Li, Tao Lin, Shouling Ji"
+        }
+      ],
       "declaration_status": "recorded_not_independently_verified",
       "declined_parts": null,
       "evidence": [
@@ -2932,19 +2932,25 @@
       },
       "scope": "Public producer records and bounded observations only; not a finding of exclusive origin, licensing compliance or causal lineage.",
       "source": {
-        "authors": "Not yet confirmed against the publisher page",
-        "revision": null,
+        "authors": "Hengyu An, Jinghuai Zhang, Tianyu Du, Chunyi Zhou, Qingming Li, Tao Lin, Shouling Ji",
+        "revision": "acl:2025.emnlp-main.53",
         "revision_resolution": {
-          "basis": "the shelf marks this source UNVERIFIED: existence, authors and content were not confirmed by retrieval; no relationship should be read from it until verified",
-          "existence_verified": false
+          "basis": "ACL Anthology identifier; existence and authors confirmed by producer retrieval, not by the shelf",
+          "existence_check": {
+            "basis": "retrieval of the publisher or arXiv page (stored copy)",
+            "by": "darklordVirtual (producer)",
+            "date": "2026-12-16",
+            "seen": "title and authors as corrected"
+          }
         },
-        "revision_status": "not_verifiable",
+        "revision_status": "immutable_identifier",
         "title": "IPIGuard: A Novel Tool Dependency Graph-Based Defense Against Indirect Prompt Injection in LLM Agents",
         "url": "https://aclanthology.org/2025.emnlp-main.53/",
         "venue": "EMNLP 2025 (peer-reviewed)",
         "verification": "UNVERIFIED",
         "verified": null
       },
+      "source_revision_added_since_previous": true,
       "source_verification": "UNVERIFIED",
       "subject": {
         "paths": [],
@@ -2972,9 +2978,7 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [
-          "source_existence_unverified"
-        ],
+        "reason_codes": [],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -3021,18 +3025,24 @@
       "scope": "Public producer records and bounded observations only; not a finding of exclusive origin, licensing compliance or causal lineage.",
       "source": {
         "authors": "Junda Lin et al.",
-        "revision": null,
+        "revision": "acl:2026.acl-long.443",
         "revision_resolution": {
-          "basis": "the shelf marks this source UNVERIFIED: existence, authors and content were not confirmed by retrieval; no relationship should be read from it until verified",
-          "existence_verified": false
+          "basis": "ACL Anthology identifier; existence confirmed by producer retrieval, not by the shelf",
+          "existence_check": {
+            "basis": "retrieval of the publisher or arXiv page (stored copy)",
+            "by": "darklordVirtual (producer)",
+            "date": "2026-12-16",
+            "seen": "title as recorded; first author Junda Lin"
+          }
         },
-        "revision_status": "not_verifiable",
+        "revision_status": "immutable_identifier",
         "title": "VIGIL: Defending LLM Agents Against Tool-Stream Injection via Verify-Before-Commit",
         "url": "https://aclanthology.org/2026.acl-long.443/",
         "venue": "ACL 2026 (peer-reviewed)",
         "verification": "UNVERIFIED",
         "verified": null
       },
+      "source_revision_added_since_previous": true,
       "source_verification": "UNVERIFIED",
       "subject": {
         "paths": [],
@@ -3061,7 +3071,7 @@
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
         "reason_codes": [
-          "source_existence_unverified"
+          "source_revision_not_recorded"
         ],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
@@ -3070,6 +3080,20 @@
       "claim": "session_count and cumulative_risk exist as PolicyObservation fields but are caller-supplied, so they are integration context rather than an authoritative safety state built from observed events.",
       "claim_evaluated": "The described source relationship, not merely the existence of a declaration.",
       "claim_id": "remora-attribution-v1:SHELF-006",
+      "corrections": [
+        {
+          "basis": "current arXiv title of 2605.03228 (v2) has no 'MAGE:' prefix; whether v1 had it was not checked",
+          "field": "title",
+          "from": "MAGE: Safeguarding LLM Agents against Long-Horizon Threats via Shadow Memory",
+          "to": "Safeguarding LLM Agents against Long-Horizon Threats via Shadow Memory"
+        },
+        {
+          "basis": "as for the record title",
+          "field": "source.title",
+          "from": "MAGE: Safeguarding LLM Agents against Long-Horizon Threats via Shadow Memory",
+          "to": "Safeguarding LLM Agents against Long-Horizon Threats via Shadow Memory"
+        }
+      ],
       "declaration_status": "recorded_not_independently_verified",
       "declined_parts": null,
       "evidence": [
@@ -3111,11 +3135,17 @@
         "authors": "Yuhui Wang et al.",
         "revision": null,
         "revision_resolution": {
-          "basis": "the shelf marks this source UNVERIFIED: existence, authors and content were not confirmed by retrieval; no relationship should be read from it until verified",
-          "existence_verified": false
+          "basis": "exists (v2 2026-09-23 current on 2026-10-07); the shelf records no use date, so the version meant is not resolved",
+          "existence_check": {
+            "basis": "retrieval of the publisher or arXiv page (stored copy)",
+            "by": "darklordVirtual (producer)",
+            "date": "2026-12-16",
+            "seen": "current title lacks the 'MAGE:' prefix; authors Yuhui Wang, Tanqiu Jiang, Jiacheng Liang, Charles Fleming, Ting Wang"
+          },
+          "identifier": "arXiv:2605.03228"
         },
-        "revision_status": "not_verifiable",
-        "title": "MAGE: Safeguarding LLM Agents against Long-Horizon Threats via Shadow Memory",
+        "revision_status": "not_recorded_at_use",
+        "title": "Safeguarding LLM Agents against Long-Horizon Threats via Shadow Memory",
         "url": "https://arxiv.org/abs/2605.03228",
         "venue": "arXiv preprint",
         "verification": "UNVERIFIED",
@@ -3127,7 +3157,7 @@
         "repo": "https://github.com/darklordVirtual/REMORA-research",
         "revision": "59cfc3c5f6548baed291ab78531b8091d9f961a6"
       },
-      "title": "MAGE: Safeguarding LLM Agents against Long-Horizon Threats via Shadow Memory",
+      "title": "Safeguarding LLM Agents against Long-Horizon Threats via Shadow Memory",
       "validity": {
         "as_of": "2026-12-16",
         "independent_timestamp": null,
@@ -3149,7 +3179,7 @@
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
         "reason_codes": [
-          "source_existence_unverified"
+          "source_revision_not_recorded"
         ],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
@@ -3199,10 +3229,17 @@
         "authors": "Manuel Costa et al.",
         "revision": null,
         "revision_resolution": {
-          "basis": "the shelf marks this source UNVERIFIED: existence, authors and content were not confirmed by retrieval; no relationship should be read from it until verified",
-          "existence_verified": false
+          "basis": "Microsoft Research page for the same work as SHELF-042 (arXiv:2505.23643v2); the page itself is mutable",
+          "duplicate_of": "SHELF-042",
+          "existence_check": {
+            "basis": "retrieval of the publisher or arXiv page (stored copy)",
+            "by": "darklordVirtual (producer)",
+            "date": "2026-12-16",
+            "seen": "title as recorded; the page links arXiv:2505.23643"
+          },
+          "identifier": "arXiv:2505.23643"
         },
-        "revision_status": "not_verifiable",
+        "revision_status": "not_recorded_at_use",
         "title": "Securing AI Agents with Information-Flow Control (Fides)",
         "url": "https://www.microsoft.com/en-us/research/publication/securing-ai-agents-with-information-flow-control/",
         "venue": "Microsoft Research; publication entry lists TMLR",
@@ -3415,7 +3452,7 @@
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
         "reason_codes": [
-          "source_existence_unverified"
+          "source_revision_not_recorded"
         ],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
@@ -3465,10 +3502,16 @@
         "authors": "Kaiyue Yang et al.",
         "revision": null,
         "revision_resolution": {
-          "basis": "the shelf marks this source UNVERIFIED: existence, authors and content were not confirmed by retrieval; no relationship should be read from it until verified",
-          "existence_verified": false
+          "basis": "exists (v1 2026-06-18, v2 2026-07-07); the shelf records no use date, so the version meant is not resolved",
+          "existence_check": {
+            "basis": "retrieval of the publisher or arXiv page (stored copy)",
+            "by": "darklordVirtual (producer)",
+            "date": "2026-12-16",
+            "seen": "title as recorded; first author Kaiyue Yang"
+          },
+          "identifier": "arXiv:2606.20023"
         },
-        "revision_status": "not_verifiable",
+        "revision_status": "not_recorded_at_use",
         "title": "When Lower Privileges Suffice: Investigating Over-Privileged Tool Selection in LLM Agents",
         "url": "https://arxiv.org/abs/2606.20023",
         "venue": "arXiv preprint",
@@ -4726,7 +4769,7 @@
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
         "reason_codes": [
-          "source_existence_unverified"
+          "source_revision_not_recorded"
         ],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
@@ -4735,6 +4778,26 @@
       "claim": "Not evaluated, and not adoptable while the source is UNVERIFIED. The underlying question stands on its own regardless of the paper: REMORA's audit chain is written by the same process that executes, so it is tamper-evident against later modification but not independent of the producer. That is a known property, not a new finding.",
       "claim_evaluated": "The described source relationship, not merely the existence of a declaration.",
       "claim_id": "remora-attribution-v1:SHELF-028",
+      "corrections": [
+        {
+          "basis": "title of arXiv:2608.22512, located 2026-12-16; canonical shelf corrected on dev",
+          "field": "title",
+          "from": "HANSARD: Forensic Readiness and Runtime Witnessing for Multi-Agent AI",
+          "to": "HANSARD: A Reference Architecture for Forensic Readiness, Runtime Witnessing, and Graded Attribution in Autonomous Multi-Agent AI Systems"
+        },
+        {
+          "basis": "the listing page is a rolling list, not a record",
+          "field": "url",
+          "from": "https://arxiv.org/list/cs.AI/new",
+          "to": "https://arxiv.org/abs/2608.22512"
+        },
+        {
+          "basis": "as for the record title",
+          "field": "source.title",
+          "from": "HANSARD: Forensic Readiness and Runtime Witnessing for Multi-Agent AI",
+          "to": "HANSARD: A Reference Architecture for Forensic Readiness, Runtime Witnessing, and Graded Attribution in Autonomous Multi-Agent AI Systems"
+        }
+      ],
       "declaration_status": "recorded_not_independently_verified",
       "declined_parts": null,
       "evidence": [
@@ -4776,12 +4839,18 @@
         "authors": "unconfirmed",
         "revision": null,
         "revision_resolution": {
-          "basis": "the shelf marks this source UNVERIFIED: existence, authors and content were not confirmed by retrieval; no relationship should be read from it until verified",
-          "existence_verified": false
+          "basis": "the shelf cited the rolling cs.AI listing; the work is arXiv:2608.22512, located 2026-12-16 by title search. Authors and version not yet confirmed; the shelf's summary stays unattributed until the record is read",
+          "existence_check": {
+            "basis": "retrieval of the publisher or arXiv page (stored copy)",
+            "by": "darklordVirtual (producer)",
+            "date": "2026-12-16",
+            "seen": "title as corrected, from the arXiv PDF and a citing paper"
+          },
+          "identifier": "arXiv:2608.22512"
         },
-        "revision_status": "not_verifiable",
-        "title": "HANSARD: Forensic Readiness and Runtime Witnessing for Multi-Agent AI",
-        "url": "https://arxiv.org/list/cs.AI/new",
+        "revision_status": "not_recorded_at_use",
+        "title": "HANSARD: A Reference Architecture for Forensic Readiness, Runtime Witnessing, and Graded Attribution in Autonomous Multi-Agent AI Systems",
+        "url": "https://arxiv.org/abs/2608.22512",
         "venue": "arXiv preprint",
         "verification": "UNVERIFIED",
         "verified": null
@@ -4792,7 +4861,7 @@
         "repo": "https://github.com/darklordVirtual/REMORA-research",
         "revision": "59cfc3c5f6548baed291ab78531b8091d9f961a6"
       },
-      "title": "HANSARD: Forensic Readiness and Runtime Witnessing for Multi-Agent AI",
+      "title": "HANSARD: A Reference Architecture for Forensic Readiness, Runtime Witnessing, and Graded Attribution in Autonomous Multi-Agent AI Systems",
       "validity": {
         "as_of": "2026-12-16",
         "independent_timestamp": null,
@@ -5496,6 +5565,14 @@
       "claim": "A finite-state subset implemented (Q7.7): each of the four obligation shapes is an automaton with one bit of memory, and one monitor serves online checking (GovernedToolDispatcher.bind_procedure refuses a step that would violate a safety obligation) and replay; an exhaustive test over 1296 traces pins that the two agree. PARTIAL because general temporal logic and assume-guarantee composition are deliberately not implemented.",
       "claim_evaluated": "The described source relationship, not merely the existence of a declaration.",
       "claim_id": "remora-attribution-v1:SHELF-036",
+      "corrections": [
+        {
+          "basis": "arXiv 2609.18128v1 lists three authors (checked 2026-12-16); the middle author was dropped although the shelf marks the source VERIFIED_RETRIEVED; canonical shelf corrected on dev",
+          "field": "source.authors",
+          "from": "Yifeng Xiao, Pierluigi Nuzzo",
+          "to": "Yifeng Xiao, Johnna Liu, Pierluigi Nuzzo"
+        }
+      ],
       "declaration_status": "recorded_not_independently_verified",
       "declined_parts": null,
       "evidence": [
@@ -5538,7 +5615,7 @@
       },
       "scope": "Public producer records and bounded observations only; not a finding of exclusive origin, licensing compliance or causal lineage.",
       "source": {
-        "authors": "Yifeng Xiao, Pierluigi Nuzzo",
+        "authors": "Yifeng Xiao, Johnna Liu, Pierluigi Nuzzo",
         "revision": "arXiv:2609.18128",
         "revision_resolution": {
           "basis": "unversioned arXiv identifier; the version current on the recorded retrieval date is the one meant, and arXiv's submission history resolves it",
@@ -15136,9 +15213,7 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [
-          "source_version_by_date_only"
-        ],
+        "reason_codes": [],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -15214,12 +15289,12 @@
       },
       "scope": "Public producer records and bounded observations only; not a finding of exclusive origin, licensing compliance or causal lineage.",
       "source": {
-        "revision": "arXiv:2608.27443",
+        "revision": "arXiv:2608.27443v1",
         "revision_resolution": {
-          "basis": "identifier from the full citation in docs/research/research_control_matrix_v1.yaml@59cfc3c5f6548baed291ab78531b8091d9f961a6; version not recorded; the version current when the citation entered docs/09-related-work.md is meant",
+          "basis": "v1 submitted 2026-08-28, v2 2026-11-02; first use 2026-09-02 falls under v1; arXiv abstract page retrieved by the producer on 2026-12-16 (stored copy)",
           "use_date": "2026-09-02"
         },
-        "revision_status": "dated_retrieval",
+        "revision_status": "pinned_version",
         "section": "11",
         "url": "https://arxiv.org/abs/2608.27443"
       },
@@ -15329,7 +15404,7 @@
       "source": {
         "revision": "arXiv:2608.27141",
         "revision_resolution": {
-          "basis": "identifier from the full citation in docs/research/research_control_matrix_v1.yaml@59cfc3c5f6548baed291ab78531b8091d9f961a6; version not recorded; the version current when the citation entered docs/09-related-work.md is meant",
+          "basis": "identifier from the full citation in docs/research/research_control_matrix_v1.yaml@59cfc3c5f6548baed291ab78531b8091d9f961a6; version not recorded; the version current when the citation entered docs/09-related-work.md is meant; arXiv showed v6 (2026-09-22) on 2026-10-07 without per-version dates, so the version at 2026-09-02 is not resolved",
           "use_date": "2026-09-02"
         },
         "revision_status": "dated_retrieval",
@@ -15362,9 +15437,7 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [
-          "source_version_by_date_only"
-        ],
+        "reason_codes": [],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -15440,12 +15513,12 @@
       },
       "scope": "Public producer records and bounded observations only; not a finding of exclusive origin, licensing compliance or causal lineage.",
       "source": {
-        "revision": "arXiv:2609.25686",
+        "revision": "arXiv:2609.25686v1",
         "revision_resolution": {
-          "basis": "identifier from the full citation in docs/research/research_control_matrix_v1.yaml@59cfc3c5f6548baed291ab78531b8091d9f961a6; version not recorded; the version current when the citation entered docs/09-related-work.md is meant",
+          "basis": "v1 2026-09-22 was the only version on 2026-10-07, after first use; arXiv abstract page retrieved by the producer on 2026-12-16 (stored copy)",
           "use_date": "2026-09-28"
         },
-        "revision_status": "dated_retrieval",
+        "revision_status": "pinned_version",
         "section": "12",
         "url": "https://arxiv.org/abs/2609.25686"
       },
@@ -15475,9 +15548,7 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [
-          "source_version_by_date_only"
-        ],
+        "reason_codes": [],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -15553,12 +15624,12 @@
       },
       "scope": "Public producer records and bounded observations only; not a finding of exclusive origin, licensing compliance or causal lineage.",
       "source": {
-        "revision": "arXiv:2609.19425",
+        "revision": "arXiv:2609.19425v1",
         "revision_resolution": {
-          "basis": "identifier from the full citation in docs/research/research_control_matrix_v1.yaml@59cfc3c5f6548baed291ab78531b8091d9f961a6; version not recorded; the version current when the citation entered docs/09-related-work.md is meant",
+          "basis": "v1 2026-09-16 was the only version on 2026-10-07, after first use; arXiv abstract page retrieved by the producer on 2026-12-16 (stored copy)",
           "use_date": "2026-09-28"
         },
-        "revision_status": "dated_retrieval",
+        "revision_status": "pinned_version",
         "section": "12",
         "url": "https://arxiv.org/abs/2609.19425"
       },
@@ -15698,9 +15769,7 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [
-          "source_version_by_date_only"
-        ],
+        "reason_codes": [],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -15776,12 +15845,12 @@
       },
       "scope": "Public producer records and bounded observations only; not a finding of exclusive origin, licensing compliance or causal lineage.",
       "source": {
-        "revision": "arXiv:2609.09458",
+        "revision": "arXiv:2609.09458v1",
         "revision_resolution": {
-          "basis": "identifier from the full citation in docs/research/research_control_matrix_v1.yaml@59cfc3c5f6548baed291ab78531b8091d9f961a6; version not recorded; the version current when the citation entered docs/09-related-work.md is meant",
+          "basis": "v1 2026-09-08 was the only version on 2026-10-07, after first use; arXiv abstract page retrieved by the producer on 2026-12-16 (stored copy)",
           "use_date": "2026-09-28"
         },
-        "revision_status": "dated_retrieval",
+        "revision_status": "pinned_version",
         "section": "12",
         "url": "https://arxiv.org/abs/2609.09458"
       },
@@ -15811,9 +15880,7 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [
-          "source_version_by_date_only"
-        ],
+        "reason_codes": [],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -15823,10 +15890,10 @@
       "claim_id": "remora-attribution-v1:RW-020",
       "corrections": [
         {
-          "basis": "author-year only; full citation in docs/research/research_control_matrix_v1.yaml at the native source revision",
+          "basis": "author-year only, and REMORA's own registers drop the middle author: the arXiv record of 2609.18128 lists Yifeng Xiao, Johnna Liu and Pierluigi Nuzzo (checked 2026-12-16); canonical documents corrected on dev",
           "field": "title",
           "from": "Xiao and Nuzzo (2026)",
-          "to": "Xiao, Y. & Nuzzo, P. (2026), Symbolic Temporal Supervision of LLM Agents Using Contracts"
+          "to": "Xiao, Y., Liu, J. & Nuzzo, P. (2026), Symbolic Temporal Supervision of LLM Agents Using Contracts"
         },
         {
           "basis": "locator absent; identifier from docs/research/research_control_matrix_v1.yaml",
@@ -15889,12 +15956,12 @@
       },
       "scope": "Public producer records and bounded observations only; not a finding of exclusive origin, licensing compliance or causal lineage.",
       "source": {
-        "revision": "arXiv:2609.18128",
+        "revision": "arXiv:2609.18128v1",
         "revision_resolution": {
-          "basis": "identifier from the full citation in docs/research/research_control_matrix_v1.yaml@59cfc3c5f6548baed291ab78531b8091d9f961a6; version not recorded; the version current when the citation entered docs/09-related-work.md is meant",
+          "basis": "v1 2026-09-17, v2 2026-11-10; first use 2026-09-28 falls under v1; arXiv abstract page retrieved by the producer on 2026-12-16 (stored copy)",
           "use_date": "2026-09-28"
         },
-        "revision_status": "dated_retrieval",
+        "revision_status": "pinned_version",
         "section": "12",
         "url": "https://arxiv.org/abs/2609.18128"
       },
@@ -15904,7 +15971,7 @@
         "repo": "https://github.com/darklordVirtual/REMORA-research",
         "revision": "59cfc3c5f6548baed291ab78531b8091d9f961a6"
       },
-      "title": "Xiao, Y. & Nuzzo, P. (2026), Symbolic Temporal Supervision of LLM Agents Using Contracts",
+      "title": "Xiao, Y., Liu, J. & Nuzzo, P. (2026), Symbolic Temporal Supervision of LLM Agents Using Contracts",
       "validity": {
         "as_of": "2026-12-16",
         "independent_timestamp": null,
@@ -15924,9 +15991,7 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [
-          "source_version_by_date_only"
-        ],
+        "reason_codes": [],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -16002,12 +16067,12 @@
       },
       "scope": "Public producer records and bounded observations only; not a finding of exclusive origin, licensing compliance or causal lineage.",
       "source": {
-        "revision": "arXiv:2609.20812",
+        "revision": "arXiv:2609.20812v3",
         "revision_resolution": {
-          "basis": "identifier from the full citation in docs/research/research_control_matrix_v1.yaml@59cfc3c5f6548baed291ab78531b8091d9f961a6; version not recorded; the version current when the citation entered docs/09-related-work.md is meant",
+          "basis": "v1 2026-09-17, v2 2026-09-21, v3 2026-09-22; v3 was current at first use 2026-09-28 and still the latest on 2026-10-31; arXiv abstract page retrieved by the producer on 2026-12-16 (stored copy)",
           "use_date": "2026-09-28"
         },
-        "revision_status": "dated_retrieval",
+        "revision_status": "pinned_version",
         "section": "12",
         "url": "https://arxiv.org/abs/2609.20812"
       },
@@ -18384,14 +18449,13 @@
   ],
   "revision_status_counts": {
     "bibliographic_citation": 36,
-    "dated_retrieval": 36,
-    "immutable_identifier": 16,
+    "dated_retrieval": 30,
+    "immutable_identifier": 18,
     "mutable_discussion": 4,
     "not_applicable": 6,
-    "not_recorded_at_use": 14,
-    "not_verifiable": 6,
+    "not_recorded_at_use": 15,
     "pinned_commit": 54,
-    "pinned_version": 20
+    "pinned_version": 29
   },
   "schema_version": "remora-nosai-attribution-inventory-v1",
   "scope": {

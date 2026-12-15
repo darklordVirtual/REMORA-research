@@ -565,7 +565,7 @@ recorder is down. How separate the process really is depends on the
 deployment's OS boundary, which REMORA does not configure.
 
 **Procedure and completion (RES-018).** Singh, Kumar, Agarwal et al. (2026)
-match procedural obligations against traces. Xiao and Nuzzo (2026)
+match procedural obligations against traces. Xiao, Liu and Nuzzo (2026)
 supervise tool-call traces with temporal contracts, and Smyth,
 Mantilla-Ramos, Tikeng Notsawo et al. (2026) measure agents claiming
 completion they did not reach. REMORA takes a small finite-state part: four

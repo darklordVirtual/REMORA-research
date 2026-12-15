@@ -304,27 +304,21 @@
       "revision_status": "pinned_commit"
     },
     "PA-SRC-029": {
-      "basis": "added 2026-12-14 without a version; v1 was the only version listed on 2026-10-07; whether a later version existed on 2026-12-14 was not checked",
-      "bound": "lower",
-      "observed": "2026-10-07",
+      "revision_status": "pinned_version",
       "revision": "arXiv:2605.11039v1",
-      "revision_status": "not_recorded_at_use",
+      "basis": "version v1 (2026-05-11) recorded in the native register's covers text; arXiv listed v1 as the only version on 2026-10-07",
       "use_date": "2026-12-14"
     },
     "PA-SRC-030": {
-      "basis": "added 2026-12-14 without a version; v1 was the only version listed on 2026-10-07; whether a later version existed on 2026-12-14 was not checked",
-      "bound": "lower",
-      "observed": "2026-10-07",
+      "revision_status": "pinned_version",
       "revision": "arXiv:2605.26497v1",
-      "revision_status": "not_recorded_at_use",
+      "basis": "version v1 (2026-05-26) recorded in the native register's covers text; arXiv listed v1 as the only version on 2026-10-07",
       "use_date": "2026-12-14"
     },
     "PA-SRC-031": {
-      "basis": "added 2026-12-14 without a version; v1 was the only version listed on 2026-10-07; whether a later version existed on 2026-12-14 was not checked",
-      "bound": "lower",
-      "observed": "2026-10-07",
+      "revision_status": "pinned_version",
       "revision": "arXiv:2607.06000v1",
-      "revision_status": "not_recorded_at_use",
+      "basis": "version v1 (2026-07-07) recorded in the native register's covers text; arXiv listed v1 as the only version on 2026-10-07",
       "use_date": "2026-12-14"
     },
     "PEOPLE-01": {
@@ -638,27 +632,27 @@
       "revision_status": "pinned_version"
     },
     "RW-014": {
-      "basis": "identifier from the full citation in docs/research/research_control_matrix_v1.yaml@59cfc3c5f6548baed291ab78531b8091d9f961a6; version not recorded; the version current when the citation entered docs/09-related-work.md is meant",
-      "revision": "arXiv:2608.27443",
-      "revision_status": "dated_retrieval",
+      "revision_status": "pinned_version",
+      "revision": "arXiv:2608.27443v1",
+      "basis": "v1 submitted 2026-08-28, v2 2026-11-02; first use 2026-09-02 falls under v1; arXiv abstract page retrieved by the producer on 2026-12-16 (stored copy)",
       "use_date": "2026-09-02"
     },
     "RW-015": {
-      "basis": "identifier from the full citation in docs/research/research_control_matrix_v1.yaml@59cfc3c5f6548baed291ab78531b8091d9f961a6; version not recorded; the version current when the citation entered docs/09-related-work.md is meant",
+      "basis": "identifier from the full citation in docs/research/research_control_matrix_v1.yaml@59cfc3c5f6548baed291ab78531b8091d9f961a6; version not recorded; the version current when the citation entered docs/09-related-work.md is meant; arXiv showed v6 (2026-09-22) on 2026-10-07 without per-version dates, so the version at 2026-09-02 is not resolved",
       "revision": "arXiv:2608.27141",
       "revision_status": "dated_retrieval",
       "use_date": "2026-09-02"
     },
     "RW-016": {
-      "basis": "identifier from the full citation in docs/research/research_control_matrix_v1.yaml@59cfc3c5f6548baed291ab78531b8091d9f961a6; version not recorded; the version current when the citation entered docs/09-related-work.md is meant",
-      "revision": "arXiv:2609.25686",
-      "revision_status": "dated_retrieval",
+      "revision_status": "pinned_version",
+      "revision": "arXiv:2609.25686v1",
+      "basis": "v1 2026-09-22 was the only version on 2026-10-07, after first use; arXiv abstract page retrieved by the producer on 2026-12-16 (stored copy)",
       "use_date": "2026-09-28"
     },
     "RW-017": {
-      "basis": "identifier from the full citation in docs/research/research_control_matrix_v1.yaml@59cfc3c5f6548baed291ab78531b8091d9f961a6; version not recorded; the version current when the citation entered docs/09-related-work.md is meant",
-      "revision": "arXiv:2609.19425",
-      "revision_status": "dated_retrieval",
+      "revision_status": "pinned_version",
+      "revision": "arXiv:2609.19425v1",
+      "basis": "v1 2026-09-16 was the only version on 2026-10-07, after first use; arXiv abstract page retrieved by the producer on 2026-12-16 (stored copy)",
       "use_date": "2026-09-28"
     },
     "RW-018": {
@@ -667,21 +661,21 @@
       "revision_status": "pinned_version"
     },
     "RW-019": {
-      "basis": "identifier from the full citation in docs/research/research_control_matrix_v1.yaml@59cfc3c5f6548baed291ab78531b8091d9f961a6; version not recorded; the version current when the citation entered docs/09-related-work.md is meant",
-      "revision": "arXiv:2609.09458",
-      "revision_status": "dated_retrieval",
+      "revision_status": "pinned_version",
+      "revision": "arXiv:2609.09458v1",
+      "basis": "v1 2026-09-08 was the only version on 2026-10-07, after first use; arXiv abstract page retrieved by the producer on 2026-12-16 (stored copy)",
       "use_date": "2026-09-28"
     },
     "RW-020": {
-      "basis": "identifier from the full citation in docs/research/research_control_matrix_v1.yaml@59cfc3c5f6548baed291ab78531b8091d9f961a6; version not recorded; the version current when the citation entered docs/09-related-work.md is meant",
-      "revision": "arXiv:2609.18128",
-      "revision_status": "dated_retrieval",
+      "revision_status": "pinned_version",
+      "revision": "arXiv:2609.18128v1",
+      "basis": "v1 2026-09-17, v2 2026-11-10; first use 2026-09-28 falls under v1; arXiv abstract page retrieved by the producer on 2026-12-16 (stored copy)",
       "use_date": "2026-09-28"
     },
     "RW-021": {
-      "basis": "identifier from the full citation in docs/research/research_control_matrix_v1.yaml@59cfc3c5f6548baed291ab78531b8091d9f961a6; version not recorded; the version current when the citation entered docs/09-related-work.md is meant",
-      "revision": "arXiv:2609.20812",
-      "revision_status": "dated_retrieval",
+      "revision_status": "pinned_version",
+      "revision": "arXiv:2609.20812v3",
+      "basis": "v1 2026-09-17, v2 2026-09-21, v3 2026-09-22; v3 was current at first use 2026-09-28 and still the latest on 2026-10-31; arXiv abstract page retrieved by the producer on 2026-12-16 (stored copy)",
       "use_date": "2026-09-28"
     },
     "RW-022": {
@@ -833,28 +827,51 @@
       "revision_status": "immutable_identifier"
     },
     "SHELF-004": {
-      "basis": "the shelf marks this source UNVERIFIED: existence, authors and content were not confirmed by retrieval; no relationship should be read from it until verified",
-      "existence_verified": false,
-      "revision": null,
-      "revision_status": "not_verifiable"
+      "revision_status": "immutable_identifier",
+      "revision": "acl:2025.emnlp-main.53",
+      "basis": "ACL Anthology identifier; existence and authors confirmed by producer retrieval, not by the shelf",
+      "existence_check": {
+        "by": "darklordVirtual (producer)",
+        "date": "2026-12-16",
+        "basis": "retrieval of the publisher or arXiv page (stored copy)",
+        "seen": "title and authors as corrected"
+      }
     },
     "SHELF-005": {
-      "basis": "the shelf marks this source UNVERIFIED: existence, authors and content were not confirmed by retrieval; no relationship should be read from it until verified",
-      "existence_verified": false,
-      "revision": null,
-      "revision_status": "not_verifiable"
+      "revision_status": "immutable_identifier",
+      "revision": "acl:2026.acl-long.443",
+      "basis": "ACL Anthology identifier; existence confirmed by producer retrieval, not by the shelf",
+      "existence_check": {
+        "by": "darklordVirtual (producer)",
+        "date": "2026-12-16",
+        "basis": "retrieval of the publisher or arXiv page (stored copy)",
+        "seen": "title as recorded; first author Junda Lin"
+      }
     },
     "SHELF-006": {
-      "basis": "the shelf marks this source UNVERIFIED: existence, authors and content were not confirmed by retrieval; no relationship should be read from it until verified",
-      "existence_verified": false,
+      "revision_status": "not_recorded_at_use",
       "revision": null,
-      "revision_status": "not_verifiable"
+      "identifier": "arXiv:2605.03228",
+      "basis": "exists (v2 2026-09-23 current on 2026-10-07); the shelf records no use date, so the version meant is not resolved",
+      "existence_check": {
+        "by": "darklordVirtual (producer)",
+        "date": "2026-12-16",
+        "basis": "retrieval of the publisher or arXiv page (stored copy)",
+        "seen": "current title lacks the 'MAGE:' prefix; authors Yuhui Wang, Tanqiu Jiang, Jiacheng Liang, Charles Fleming, Ting Wang"
+      }
     },
     "SHELF-007": {
-      "basis": "the shelf marks this source UNVERIFIED: existence, authors and content were not confirmed by retrieval; no relationship should be read from it until verified",
-      "existence_verified": false,
+      "revision_status": "not_recorded_at_use",
       "revision": null,
-      "revision_status": "not_verifiable"
+      "identifier": "arXiv:2505.23643",
+      "basis": "Microsoft Research page for the same work as SHELF-042 (arXiv:2505.23643v2); the page itself is mutable",
+      "existence_check": {
+        "by": "darklordVirtual (producer)",
+        "date": "2026-12-16",
+        "basis": "retrieval of the publisher or arXiv page (stored copy)",
+        "seen": "title as recorded; the page links arXiv:2505.23643"
+      },
+      "duplicate_of": "SHELF-042"
     },
     "SHELF-008": {
       "basis": "unversioned arXiv identifier; the version current on the recorded retrieval date is the one meant, and arXiv's submission history resolves it",
@@ -869,10 +886,16 @@
       "use_date": "2026-08-07"
     },
     "SHELF-010": {
-      "basis": "the shelf marks this source UNVERIFIED: existence, authors and content were not confirmed by retrieval; no relationship should be read from it until verified",
-      "existence_verified": false,
+      "revision_status": "not_recorded_at_use",
       "revision": null,
-      "revision_status": "not_verifiable"
+      "identifier": "arXiv:2606.20023",
+      "basis": "exists (v1 2026-06-18, v2 2026-07-07); the shelf records no use date, so the version meant is not resolved",
+      "existence_check": {
+        "by": "darklordVirtual (producer)",
+        "date": "2026-12-16",
+        "basis": "retrieval of the publisher or arXiv page (stored copy)",
+        "seen": "title as recorded; first author Kaiyue Yang"
+      }
     },
     "SHELF-011": {
       "basis": "unversioned arXiv identifier; the version current on the recorded retrieval date is the one meant, and arXiv's submission history resolves it",
@@ -961,10 +984,16 @@
       "use_date": "2026-08-25"
     },
     "SHELF-028": {
-      "basis": "the shelf marks this source UNVERIFIED: existence, authors and content were not confirmed by retrieval; no relationship should be read from it until verified",
-      "existence_verified": false,
+      "revision_status": "not_recorded_at_use",
       "revision": null,
-      "revision_status": "not_verifiable"
+      "identifier": "arXiv:2608.22512",
+      "basis": "the shelf cited the rolling cs.AI listing; the work is arXiv:2608.22512, located 2026-12-16 by title search. Authors and version not yet confirmed; the shelf's summary stays unattributed until the record is read",
+      "existence_check": {
+        "by": "darklordVirtual (producer)",
+        "date": "2026-12-16",
+        "basis": "retrieval of the publisher or arXiv page (stored copy)",
+        "seen": "title as corrected, from the arXiv PDF and a citing paper"
+      }
     },
     "SHELF-029": {
       "basis": "unversioned arXiv identifier; the version current on the recorded retrieval date is the one meant, and arXiv's submission history resolves it",
@@ -1212,8 +1241,8 @@
       "record": "RW-020",
       "field": "title",
       "from": "Xiao and Nuzzo (2026)",
-      "to": "Xiao, Y. & Nuzzo, P. (2026), Symbolic Temporal Supervision of LLM Agents Using Contracts",
-      "basis": "author-year only; full citation in docs/research/research_control_matrix_v1.yaml at the native source revision"
+      "to": "Xiao, Y., Liu, J. & Nuzzo, P. (2026), Symbolic Temporal Supervision of LLM Agents Using Contracts",
+      "basis": "author-year only, and REMORA's own registers drop the middle author: the arXiv record of 2609.18128 lists Yifeng Xiao, Johnna Liu and Pierluigi Nuzzo (checked 2026-12-16); canonical documents corrected on dev"
     },
     {
       "record": "RW-014",
@@ -1494,6 +1523,55 @@
       "from": null,
       "to": "Apache-2.0 (LICENSE at the pinned suite revision); not relicensed",
       "basis": "licence missing from the record; LICENSE at aps-conformance-suite cd5cce18 is the Apache License 2.0, as recorded for REUSE-13 and REUSE-APS-ARB"
+    },
+    {
+      "record": "SHELF-004",
+      "field": "source.authors",
+      "from": "Not yet confirmed against the publisher page",
+      "to": "Hengyu An, Jinghuai Zhang, Tianyu Du, Chunyi Zhou, Qingming Li, Tao Lin, Shouling Ji",
+      "basis": "ACL Anthology page 2025.emnlp-main.53, retrieved 2026-12-16"
+    },
+    {
+      "record": "SHELF-006",
+      "field": "title",
+      "from": "MAGE: Safeguarding LLM Agents against Long-Horizon Threats via Shadow Memory",
+      "to": "Safeguarding LLM Agents against Long-Horizon Threats via Shadow Memory",
+      "basis": "current arXiv title of 2605.03228 (v2) has no 'MAGE:' prefix; whether v1 had it was not checked"
+    },
+    {
+      "record": "SHELF-028",
+      "field": "title",
+      "from": "HANSARD: Forensic Readiness and Runtime Witnessing for Multi-Agent AI",
+      "to": "HANSARD: A Reference Architecture for Forensic Readiness, Runtime Witnessing, and Graded Attribution in Autonomous Multi-Agent AI Systems",
+      "basis": "title of arXiv:2608.22512, located 2026-12-16; canonical shelf corrected on dev"
+    },
+    {
+      "record": "SHELF-028",
+      "field": "url",
+      "from": "https://arxiv.org/list/cs.AI/new",
+      "to": "https://arxiv.org/abs/2608.22512",
+      "basis": "the listing page is a rolling list, not a record"
+    },
+    {
+      "record": "SHELF-006",
+      "field": "source.title",
+      "from": "MAGE: Safeguarding LLM Agents against Long-Horizon Threats via Shadow Memory",
+      "to": "Safeguarding LLM Agents against Long-Horizon Threats via Shadow Memory",
+      "basis": "as for the record title"
+    },
+    {
+      "record": "SHELF-028",
+      "field": "source.title",
+      "from": "HANSARD: Forensic Readiness and Runtime Witnessing for Multi-Agent AI",
+      "to": "HANSARD: A Reference Architecture for Forensic Readiness, Runtime Witnessing, and Graded Attribution in Autonomous Multi-Agent AI Systems",
+      "basis": "as for the record title"
+    },
+    {
+      "record": "SHELF-036",
+      "field": "source.authors",
+      "from": "Yifeng Xiao, Pierluigi Nuzzo",
+      "to": "Yifeng Xiao, Johnna Liu, Pierluigi Nuzzo",
+      "basis": "arXiv 2609.18128v1 lists three authors (checked 2026-12-16); the middle author was dropped although the shelf marks the source VERIFIED_RETRIEVED; canonical shelf corrected on dev"
     }
   ]
 }
