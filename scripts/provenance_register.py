@@ -264,7 +264,7 @@ def python_fingerprints(directory: Path) -> dict[str, set[str]]:
     theirs: dict[str, set[str]] = {}
     for path in sorted(directory.rglob("*.py")):
         rel = path.relative_to(directory)
-        if any(part in _SKIP_DIRS for part in rel.parts):
+        if path.is_symlink() or any(part in _SKIP_DIRS for part in rel.parts):
             continue
         try:
             theirs[str(rel)] = set(fingerprints(path.read_text(encoding="utf-8", errors="replace")))
@@ -352,6 +352,10 @@ def main(argv: list[str]) -> int:
     if args.out and not args.snapshot:
         parser.error("--out requires --snapshot")
     if args.compare:
+        if not args.compare.is_dir():
+            parser.error("--compare requires an existing directory")
+        if not (0 <= args.min_share <= 1 and 0 <= args.min_cover <= 1):
+            parser.error("thresholds must be between zero and one")
         register = json.loads(args.register.read_text(encoding="utf-8"))
         report = compare(args.compare, register, args.min_share, args.min_cover)
         if args.json:
