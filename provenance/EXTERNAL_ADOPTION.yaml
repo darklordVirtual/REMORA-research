@@ -224,3 +224,19 @@ events:
       maintainer_overlap: false
     recorded_in: provenance/EXTERNAL_ADOPTION.yaml
     note: "Inspected 2026-12-15 by reading files, without executing third-party code. Credit and notices are preserved at source. The wheel's top-level License metadata states Apache-2.0 only, while the bundled REMORA files carry BUSL-1.1; this is recorded as a labelling observation for the maintainers to raise with Probity, not as a finding of infringement. Not a new run."
+
+  - id: EXT-0017
+    date: '2026-10-04'
+    project: Probity
+    event_type: verifier_pin_accepted
+    concepts: []
+    source:
+      url: https://github.com/darklordVirtual/REMORA-research/issues/707#issuecomment-5982027211
+    attribution:
+      explicit: true
+      wording: "pins for exact-call-binding-v1, fresh-authority-v1 and effect-evidence-v1 at REMORA fe324dd7 confirmed to Probity"
+    relationship:
+      claimed_by_external_source: "a named verifier accepted the frozen pins of the three boundary packages; the runs that followed are EXT-0015"
+      maintainer_overlap: false
+    recorded_in: artifacts/interop/index.json
+    note: "Counterpart of EXT-0003 for the boundary packages, taken from pin_confirmed_to in the interop index. No reviewed PROV mapping is asserted."
