@@ -1,0 +1,1499 @@
+{
+  "schema_version": "remora-attribution-source-resolution-v1",
+  "as_of": "2026-12-16",
+  "recorded_by": "darklordVirtual",
+  "prompted_by": "XR-0001",
+  "status_vocabulary": {
+    "pinned_commit": "a full 40-character Git commit",
+    "pinned_version": "a versioned identifier (arXiv vN, Internet-Draft -NN, dated specification revision)",
+    "immutable_identifier": "an identifier whose content is fixed by its issuer (RFC, DOI, ACL Anthology ID, OASIS Standard edition)",
+    "bibliographic_citation": "a published, fixed work cited by author and year; reference_complete says whether venue and identifier are recorded",
+    "dated_retrieval": "an unversioned identifier; the version current on use_date is the one meant",
+    "not_recorded_at_use": "a mutable source whose revision at use was not recorded; a revision, where given, is a bound, not an observation",
+    "mutable_discussion": "an editable issue or comment thread, not content-hashed",
+    "not_applicable": "a person, organisation or reference with no source artifact",
+    "not_verifiable": "existence or content of the source was not confirmed by retrieval"
+  },
+  "sources": {
+    "EXT-0001": {
+      "basis": "commit recorded in the source and in the locator URL",
+      "revision": "05f7a087b6462400f4eb9ea9e4fb7d4aa023ccd3",
+      "revision_status": "pinned_commit"
+    },
+    "EXT-0002": {
+      "basis": "locator names branch main; interop/remora-edd8a4e/SOURCE.md has a single revision upstream, 6912fe44 (2026-08-31), which is the merge of REMORA's own PR #41 (OUT-0001)",
+      "note": "the record entered the corpus through REMORA's own submission; the external element is the corpus maintainer's acceptance and criticism, not an independent run",
+      "revision": "6912fe44d86c67da2d3f413c65f9f5d84fd8bcb9",
+      "revision_status": "pinned_commit"
+    },
+    "EXT-0003": {
+      "basis": "issue or comment thread; editable after observation and not content-hashed here",
+      "revision": null,
+      "revision_status": "mutable_discussion",
+      "use_date": "2026-10-02"
+    },
+    "EXT-0004": {
+      "basis": "commit recorded in the source and in the locator URL",
+      "revision": "750c9a1c780a996a21c5bff75cb197650a710b63",
+      "revision_status": "pinned_commit"
+    },
+    "EXT-0005": {
+      "basis": "issue or comment thread; editable after observation and not content-hashed here",
+      "revision": null,
+      "revision_status": "mutable_discussion",
+      "use_date": "2026-10-02"
+    },
+    "EXT-0006": {
+      "basis": "issue or comment thread; editable after observation and not content-hashed here",
+      "revision": null,
+      "revision_status": "mutable_discussion",
+      "use_date": "2026-09-09"
+    },
+    "EXT-0007": {
+      "basis": "commit recorded in the source and in the locator URL",
+      "revision": "24190cf7bef7677415989936c23d650b47d95fc0",
+      "revision_status": "pinned_commit"
+    },
+    "EXT-0008": {
+      "basis": "issue or comment thread; editable after observation and not content-hashed here",
+      "revision": null,
+      "revision_status": "mutable_discussion",
+      "use_date": "2026-09-11"
+    },
+    "EXT-0009": {
+      "basis": "commit recorded in the source and in the locator URL",
+      "revision": "e4b71a0ab9fbbedbd9bb68d6d4cee0517affd58b",
+      "revision_status": "pinned_commit"
+    },
+    "EXT-0010": {
+      "basis": "commit recorded in the source and in the locator URL",
+      "revision": "cb29e1bffc410e5342f85c3a0763d6abd86767a0",
+      "revision_status": "pinned_commit"
+    },
+    "EXT-APS-06": {
+      "revision_status": "pinned_version",
+      "revision": "draft-pidlisnyi-aps-06",
+      "basis": "versioned Internet-Draft; reviewed in XR-0001"
+    },
+    "GAP-01": {
+      "basis": "commit in the locator URL",
+      "revision": "59cfc3c5f6548baed291ab78531b8091d9f961a6",
+      "revision_status": "pinned_commit"
+    },
+    "GAP-02": {
+      "basis": "commit in the locator URL",
+      "revision": "59cfc3c5f6548baed291ab78531b8091d9f961a6",
+      "revision_status": "pinned_commit"
+    },
+    "GAP-03": {
+      "basis": "commit in the locator URL",
+      "revision": "59cfc3c5f6548baed291ab78531b8091d9f961a6",
+      "revision_status": "pinned_commit"
+    },
+    "GAP-04": {
+      "basis": "commit in the locator URL",
+      "revision": "59cfc3c5f6548baed291ab78531b8091d9f961a6",
+      "revision_status": "pinned_commit"
+    },
+    "GAP-05": {
+      "basis": "commit in the locator URL",
+      "revision": "59cfc3c5f6548baed291ab78531b8091d9f961a6",
+      "revision_status": "pinned_commit"
+    },
+    "OUT-0001": {
+      "revision_status": "pinned_commit",
+      "revision": "6912fe44d86c67da2d3f413c65f9f5d84fd8bcb9",
+      "basis": "merge commit of the outbound pull request"
+    },
+    "OUT-0002": {
+      "revision_status": "pinned_commit",
+      "revision": "28ce126827fd30426d602a2c4ef30a77ca75c304",
+      "basis": "merge commit of the outbound pull request"
+    },
+    "OUT-0003": {
+      "revision_status": "pinned_commit",
+      "revision": "089c1cfcb75c0f318fe3e964027dada623e1aa86",
+      "basis": "merge commit of the outbound pull request"
+    },
+    "PA-SRC-001": {
+      "basis": "producer repository document read at the inventory's native source revision",
+      "paths": [
+        "docs/09-related-work.md"
+      ],
+      "revision": "59cfc3c5f6548baed291ab78531b8091d9f961a6",
+      "revision_status": "pinned_commit"
+    },
+    "PA-SRC-002": {
+      "basis": "producer repository document read at the inventory's native source revision",
+      "paths": [
+        "docs/research/adjacent-systems-crosswalk-v2.md"
+      ],
+      "revision": "59cfc3c5f6548baed291ab78531b8091d9f961a6",
+      "revision_status": "pinned_commit"
+    },
+    "PA-SRC-003": {
+      "basis": "The suite revision consulted by the 2026-10-04 prior-art review was not recorded. The given revision is an upper bound: the latest suite commit dated at or before that review (commit 4d41d907, 2026-10-02), not a revision observed at use.",
+      "bound": "upper",
+      "paths": [
+        "docs/",
+        "fixtures/",
+        "interop/remora-edd8a4e/"
+      ],
+      "pinned_runs": [
+        {
+          "evidence": "artifacts/interop/aps-ba8e540-profile-v0.1/SOURCE.md",
+          "record": "REUSE-APS-PROFILE",
+          "revision": "cd5cce183fa3a5c58c00723f61383b1e1ea6ac40"
+        },
+        {
+          "evidence": "artifacts/interop/aps-b64cc8df-action-result-binding/REPORT.md",
+          "record": "REUSE-APS-ARB",
+          "revision": "b64cc8dfa889b493bbf285fbb115a988ac54566b"
+        },
+        {
+          "evidence": "interop/remora-edd8a4e/ landed in the suite",
+          "record": "OUT-0001",
+          "revision": "6912fe44d86c67da2d3f413c65f9f5d84fd8bcb9"
+        }
+      ],
+      "revision": "4d41d907ba3b68c3a93393b13a85379c8f97926e",
+      "revision_status": "not_recorded_at_use",
+      "use_date": "2026-10-04"
+    },
+    "PA-SRC-004": {
+      "basis": "published, fixed work cited by author, year and venue; the locator, where given, is a landing or copy page, not a content pin",
+      "reference_complete": true,
+      "revision": null,
+      "revision_status": "bibliographic_citation"
+    },
+    "PA-SRC-005": {
+      "basis": "published RFCs are not revised in place",
+      "revision": "rfc6962",
+      "revision_status": "immutable_identifier"
+    },
+    "PA-SRC-006": {
+      "basis": "published, fixed work cited by author, year and venue; the locator, where given, is a landing or copy page, not a content pin",
+      "reference_complete": true,
+      "revision": null,
+      "revision_status": "bibliographic_citation"
+    },
+    "PA-SRC-007": {
+      "basis": "OASIS Standard edition (os); errata are separate documents",
+      "revision": "xacml-3.0-core-spec-os",
+      "revision_status": "immutable_identifier"
+    },
+    "PA-SRC-008": {
+      "basis": "published RFCs are not revised in place",
+      "revision": "rfc7519",
+      "revision_status": "immutable_identifier"
+    },
+    "PA-SRC-009": {
+      "basis": "published, fixed work cited by author, year and venue; the locator, where given, is a landing or copy page, not a content pin",
+      "reference_complete": true,
+      "revision": null,
+      "revision_status": "bibliographic_citation"
+    },
+    "PA-SRC-010": {
+      "basis": "published, fixed work cited by author, year and venue; the locator, where given, is a landing or copy page, not a content pin",
+      "reference_complete": true,
+      "revision": null,
+      "revision_status": "bibliographic_citation"
+    },
+    "PA-SRC-011": {
+      "basis": "DOI of the published article",
+      "revision": "doi:10.1109/PROC.1975.9939",
+      "revision_status": "immutable_identifier"
+    },
+    "PA-SRC-012": {
+      "basis": "published RFCs are not revised in place",
+      "revision": "rfc2693",
+      "revision_status": "immutable_identifier"
+    },
+    "PA-SRC-013": {
+      "basis": "published, fixed work cited by author, year and venue; the locator, where given, is a landing or copy page, not a content pin",
+      "reference_complete": true,
+      "revision": null,
+      "revision_status": "bibliographic_citation"
+    },
+    "PA-SRC-014": {
+      "basis": "published RFCs are not revised in place",
+      "revision": "rfc8785",
+      "revision_status": "immutable_identifier"
+    },
+    "PA-SRC-015": {
+      "basis": "published RFCs are not revised in place",
+      "revision": "rfc4120",
+      "revision_status": "immutable_identifier"
+    },
+    "PA-SRC-016": {
+      "basis": "published, fixed work cited by author, year and venue; the locator, where given, is a landing or copy page, not a content pin",
+      "reference_complete": true,
+      "revision": null,
+      "revision_status": "bibliographic_citation"
+    },
+    "PA-SRC-017": {
+      "basis": "published RFCs are not revised in place",
+      "revision": "rfc8707",
+      "revision_status": "immutable_identifier"
+    },
+    "PA-SRC-018": {
+      "basis": "published RFCs are not revised in place",
+      "revision": "rfc9449",
+      "revision_status": "immutable_identifier"
+    },
+    "PA-SRC-019": {
+      "basis": "published, fixed work cited by author, year and venue; the locator, where given, is a landing or copy page, not a content pin",
+      "reference_complete": true,
+      "revision": null,
+      "revision_status": "bibliographic_citation"
+    },
+    "PA-SRC-020": {
+      "basis": "arXiv listed v1 as the only version in a copy retrieved 2026-10-07, after first use; no later version was in use",
+      "observed": "2026-10-07",
+      "revision": "arXiv:2607.21835v1",
+      "revision_status": "pinned_version",
+      "use_date": "2026-10-05"
+    },
+    "PA-SRC-021": {
+      "basis": "arXiv listed v1 as the only version in a copy retrieved 2026-10-07, after first use; no later version was in use",
+      "observed": "2026-10-07",
+      "revision": "arXiv:2610.01349v1",
+      "revision_status": "pinned_version",
+      "use_date": "2026-10-05"
+    },
+    "PA-SRC-022": {
+      "basis": "published, fixed work cited by author, year and venue; the locator, where given, is a landing or copy page, not a content pin",
+      "reference_complete": true,
+      "revision": null,
+      "revision_status": "bibliographic_citation"
+    },
+    "PA-SRC-023": {
+      "basis": "published, fixed work cited by author, year and venue; the locator, where given, is a landing or copy page, not a content pin",
+      "reference_complete": true,
+      "revision": null,
+      "revision_status": "bibliographic_citation"
+    },
+    "PA-SRC-024": {
+      "basis": "published, fixed work cited by author, year and venue; the locator, where given, is a landing or copy page, not a content pin",
+      "reference_complete": true,
+      "revision": null,
+      "revision_status": "bibliographic_citation"
+    },
+    "PA-SRC-025": {
+      "basis": "site root of a versioned specification; the specification revision consulted was not recorded. SHELF-052 records revision 2025-11-25.",
+      "revision": null,
+      "revision_status": "not_recorded_at_use",
+      "see": [
+        "SHELF-052"
+      ],
+      "use_date": "2026-10-04"
+    },
+    "PA-SRC-026": {
+      "basis": "versioned Internet-Draft locator",
+      "revision": "draft-wright-verdict-record-05",
+      "revision_status": "pinned_version"
+    },
+    "PA-SRC-027": {
+      "basis": "versioned Internet-Draft locator",
+      "revision": "draft-wright-agent-authority-record-00",
+      "revision_status": "pinned_version"
+    },
+    "PA-SRC-028": {
+      "basis": "commit in the locator URL",
+      "revision": "bfc9ffef482536815467b2c73e29672f30704878",
+      "revision_status": "pinned_commit"
+    },
+    "PA-SRC-029": {
+      "basis": "added 2026-12-14 without a version; v1 was the only version listed on 2026-10-07; whether a later version existed on 2026-12-14 was not checked",
+      "bound": "lower",
+      "observed": "2026-10-07",
+      "revision": "arXiv:2605.11039v1",
+      "revision_status": "not_recorded_at_use",
+      "use_date": "2026-12-14"
+    },
+    "PA-SRC-030": {
+      "basis": "added 2026-12-14 without a version; v1 was the only version listed on 2026-10-07; whether a later version existed on 2026-12-14 was not checked",
+      "bound": "lower",
+      "observed": "2026-10-07",
+      "revision": "arXiv:2605.26497v1",
+      "revision_status": "not_recorded_at_use",
+      "use_date": "2026-12-14"
+    },
+    "PA-SRC-031": {
+      "basis": "added 2026-12-14 without a version; v1 was the only version listed on 2026-10-07; whether a later version existed on 2026-12-14 was not checked",
+      "bound": "lower",
+      "observed": "2026-10-07",
+      "revision": "arXiv:2607.06000v1",
+      "revision_status": "not_recorded_at_use",
+      "use_date": "2026-12-14"
+    },
+    "PEOPLE-01": {
+      "basis": "identity locator for a person, not a source artifact",
+      "revision": null,
+      "revision_status": "not_applicable"
+    },
+    "PEOPLE-02": {
+      "basis": "identity locator for a person, not a source artifact",
+      "revision": null,
+      "revision_status": "not_applicable"
+    },
+    "PEOPLE-03": {
+      "basis": "commit in the locator URL",
+      "revision": "59cfc3c5f6548baed291ab78531b8091d9f961a6",
+      "revision_status": "pinned_commit"
+    },
+    "PROV-01": {
+      "basis": "revision recorded in the source",
+      "revision": "131476910be1cd270f13ae34f6e4b932fcc1b3fe",
+      "revision_status": "pinned_commit"
+    },
+    "PROV-02": {
+      "basis": "revision recorded in the source",
+      "revision": "a85227059a0990c2af8916316f389f3a0bb8ec26",
+      "revision_status": "pinned_commit"
+    },
+    "PROV-03": {
+      "basis": "revision recorded in the source",
+      "revision": "3e5dc19c528231fd69d64de7ade6fa32660a7708",
+      "revision_status": "pinned_commit"
+    },
+    "PROV-04": {
+      "basis": "revision recorded in the source",
+      "revision": "5741508ba36068257cf66048db53af38db41f59b",
+      "revision_status": "pinned_commit"
+    },
+    "PROV-05": {
+      "basis": "revision recorded in the source",
+      "revision": "3ba703664a89cd399230547468ea5b7def0c25eb",
+      "revision_status": "pinned_commit"
+    },
+    "PROV-06": {
+      "basis": "revision recorded in the source",
+      "revision": "9109c878713f35e20bda942fd50215bc9e160f50",
+      "revision_status": "pinned_commit"
+    },
+    "PROV-07": {
+      "basis": "revision recorded in the source",
+      "revision": "26888d623422b94f45cb0e0a4b300cc510444d99",
+      "revision_status": "pinned_commit"
+    },
+    "PROV-08": {
+      "basis": "revision recorded in the source",
+      "revision": "ae78183bc81e728d3043be44a2b8aac5dee6afdf",
+      "revision_status": "pinned_commit"
+    },
+    "PROV-09": {
+      "basis": "revision recorded in the source",
+      "revision": "3e8462312f4dbc7129ed4d5ed974a72a80ea9a59",
+      "revision_status": "pinned_commit"
+    },
+    "PROV-10": {
+      "basis": "revision recorded in the source",
+      "revision": "d4b62c4fb31e6772d551d4a9ebf4fd35f675316d",
+      "revision_status": "pinned_commit"
+    },
+    "PROV-11": {
+      "basis": "revision recorded in the source",
+      "revision": "f10ca2a493755f64df9225a8ccb5636aa344a43a",
+      "revision_status": "pinned_commit"
+    },
+    "PROV-12": {
+      "basis": "revision recorded in the source",
+      "revision": "3e8462312f4dbc7129ed4d5ed974a72a80ea9a59",
+      "revision_status": "pinned_commit"
+    },
+    "PROV-13": {
+      "basis": "revision recorded in the source",
+      "revision": "ccf77613353d7a3bf3d9b54155ccc12269dc718c",
+      "revision_status": "pinned_commit"
+    },
+    "PROV-14": {
+      "basis": "revision recorded in the source",
+      "revision": "26888d623422b94f45cb0e0a4b300cc510444d99",
+      "revision_status": "pinned_commit"
+    },
+    "PROV-15": {
+      "basis": "revision recorded in the source",
+      "revision": "da47b8c67a70eea9492183b81be90e88a0f51cd2",
+      "revision_status": "pinned_commit"
+    },
+    "PROV-16": {
+      "basis": "revision recorded in the source",
+      "revision": "ad044fa890f818a591b706a8ca4dfb4d2f2a8af6",
+      "revision_status": "pinned_commit"
+    },
+    "PROV-17": {
+      "basis": "revision recorded in the source",
+      "revision": "26888d623422b94f45cb0e0a4b300cc510444d99",
+      "revision_status": "pinned_commit"
+    },
+    "PROV-18": {
+      "basis": "revision recorded in the source",
+      "revision": "d4039894c321db2b7540682a44414bff397bae14",
+      "revision_status": "pinned_commit"
+    },
+    "PROV-19": {
+      "basis": "revision recorded in the source",
+      "revision": "e6c56e11517f94dda13a825e240c85a57b438aed",
+      "revision_status": "pinned_commit"
+    },
+    "PROV-20": {
+      "basis": "revision recorded in the source",
+      "revision": "8686fc1e8fac3c16890959569d6ff8609454fe2a",
+      "revision_status": "pinned_commit"
+    },
+    "REUSE-01": {
+      "basis": "the dataset release used for the imported artifact was not recorded; the citing paper is arXiv:2410.09024, whose current version at REMORA's use was v3 (2025-04-18)",
+      "paper_version": "arXiv:2410.09024v3",
+      "revision": null,
+      "revision_status": "not_recorded_at_use"
+    },
+    "REUSE-02": {
+      "basis": "short commit in legal/THIRD_PARTY_NOTICES.md expanded from the full commit recorded in data/routing_bench_v1/manifest.json at the native source revision",
+      "revision": "363133ada1936491fb5bcec33cd62c3518a99f65",
+      "revision_status": "pinned_commit",
+      "short_form": "363133a"
+    },
+    "REUSE-03": {
+      "basis": "short commit in legal/THIRD_PARTY_NOTICES.md expanded from the full commit recorded in data/routing_bench_v1/manifest.json at the native source revision",
+      "revision": "089ed468cf3ed0322acc66b0211f26d9d90dbf60",
+      "revision_status": "pinned_commit",
+      "short_form": "089ed46"
+    },
+    "REUSE-04": {
+      "additional_revisions": [
+        {
+          "evidence": "data/routing_bench_bfcl_v4/manifest.json",
+          "label": "v4",
+          "revision": "6ea57973c7a6097fd7c5915698c54c17c5b1b6c8"
+        }
+      ],
+      "basis": "short commit in legal/THIRD_PARTY_NOTICES.md expanded from the full commit recorded in data/routing_bench_bfcl/manifest.json at the native source revision",
+      "revision": "c15b2a151662cac9839c96d7dfb1493b5329c975",
+      "revision_status": "pinned_commit",
+      "short_form": "c15b2a1"
+    },
+    "REUSE-05": {
+      "basis": "no ToolSandbox material is committed; data/routing_bench_v1/manifest.json records branch main for local builds",
+      "revision": null,
+      "revision_status": "not_applicable"
+    },
+    "REUSE-06": {
+      "basis": "dataset release or snapshot used for the committed subset was not recorded; open gap",
+      "revision": null,
+      "revision_status": "not_recorded_at_use"
+    },
+    "REUSE-07": {
+      "basis": "dataset release or snapshot used for the committed subset was not recorded; open gap",
+      "revision": null,
+      "revision_status": "not_recorded_at_use"
+    },
+    "REUSE-08": {
+      "basis": "dataset release or snapshot used for the committed subset was not recorded; open gap",
+      "revision": null,
+      "revision_status": "not_recorded_at_use"
+    },
+    "REUSE-09": {
+      "basis": "dataset release or snapshot used for the committed subset was not recorded; open gap",
+      "revision": null,
+      "revision_status": "not_recorded_at_use"
+    },
+    "REUSE-10": {
+      "basis": "project reference; the CI binary pin is tracked by the workflow, not by this record",
+      "revision": null,
+      "revision_status": "not_applicable"
+    },
+    "REUSE-11": {
+      "basis": "short commit in legal/THIRD_PARTY_NOTICES.md expanded from the full commit recorded in integrations/agentrust-trace/upstream-lock.json at the native source revision",
+      "revision": "4c7d6eccc468c87f2d00e02118b29164a4a5479b",
+      "revision_status": "pinned_commit",
+      "short_form": "4c7d6ec"
+    },
+    "REUSE-12": {
+      "basis": "short commit in legal/THIRD_PARTY_NOTICES.md expanded from the full commit recorded in integrations/acta-e6/upstream-lock.json at the native source revision",
+      "revision": "8d8fc50ae2b4fdb498fcbb65b4f2268683a79a41",
+      "revision_status": "pinned_commit",
+      "short_form": "8d8fc50"
+    },
+    "REUSE-13": {
+      "basis": "short commit in legal/THIRD_PARTY_NOTICES.md expanded from the full commit recorded in artifacts/interop/aps-b64cc8df-action-result-binding/REPORT.md at the native source revision",
+      "revision": "b64cc8dfa889b493bbf285fbb115a988ac54566b",
+      "revision_status": "pinned_commit",
+      "short_form": "b64cc8d"
+    },
+    "REUSE-14": {
+      "basis": "short commit in legal/THIRD_PARTY_NOTICES.md expanded from the full commit recorded in provenance/attribution/review-input-v1.json (REUSE-COSAI-7-4) at the native source revision",
+      "revision": "84604125869469926968acdf433501f87d1d1665",
+      "revision_status": "pinned_commit",
+      "short_form": "8460412"
+    },
+    "REUSE-15": {
+      "basis": "commit in the locator URL",
+      "revision": "bf294ec7d01033cd967f45a0eb6b65c5b50ecc56",
+      "revision_status": "pinned_commit"
+    },
+    "REUSE-16": {
+      "basis": "licensor of the licence text, not a source artifact",
+      "revision": null,
+      "revision_status": "not_applicable"
+    },
+    "REUSE-17": {
+      "basis": "providers of hosted model outputs, not a source artifact",
+      "revision": null,
+      "revision_status": "not_applicable"
+    },
+    "REUSE-ADC": {
+      "basis": "locator names branch main; the grant-bound vector is byte-matched at this upstream commit (tag benchmark-v1.7) in observations-v1.json; the second vector's pin is not established",
+      "partial": true,
+      "revision": "3fa54117e23e91d2cd05d96bb6836a4e7c7195cc",
+      "revision_status": "pinned_commit"
+    },
+    "REUSE-APS-ARB": {
+      "basis": "revision recorded in the source",
+      "revision": "b64cc8dfa889b493bbf285fbb115a988ac54566b",
+      "revision_status": "pinned_commit"
+    },
+    "REUSE-APS-PROFILE": {
+      "basis": "revision recorded in the source",
+      "revision": "cd5cce183fa3a5c58c00723f61383b1e1ea6ac40",
+      "revision_status": "pinned_commit"
+    },
+    "REUSE-COSAI-7-4": {
+      "basis": "revision recorded in the source",
+      "revision": "84604125869469926968acdf433501f87d1d1665",
+      "revision_status": "pinned_commit"
+    },
+    "RW-001": {
+      "basis": "unversioned arXiv identifier; date of first use not established from history",
+      "revision": null,
+      "revision_status": "not_recorded_at_use",
+      "identifier": "arXiv:2208.02814"
+    },
+    "RW-002": {
+      "basis": "DOI",
+      "revision": "doi:10.1214/20-AOS1991",
+      "revision_status": "immutable_identifier"
+    },
+    "RW-003": {
+      "basis": "cited in docs/09-related-work.md by author and year only; venue and identifier not recorded there",
+      "reference_complete": false,
+      "revision": null,
+      "revision_status": "bibliographic_citation"
+    },
+    "RW-004": {
+      "basis": "unversioned arXiv identifier; the version current when the citation entered docs/09-related-work.md is meant",
+      "revision": "arXiv:2608.06370",
+      "revision_status": "dated_retrieval",
+      "use_date": "2026-08-10"
+    },
+    "RW-005": {
+      "basis": "unversioned arXiv identifier; the version current when the citation entered docs/09-related-work.md is meant",
+      "revision": "arXiv:2603.16586",
+      "revision_status": "dated_retrieval",
+      "use_date": "2026-08-26"
+    },
+    "RW-006": {
+      "basis": "unversioned arXiv identifier; the version current when the citation entered docs/09-related-work.md is meant",
+      "revision": "arXiv:2606.26524",
+      "revision_status": "dated_retrieval",
+      "use_date": "2026-08-26"
+    },
+    "RW-007": {
+      "basis": "cited in docs/09-related-work.md by author and year only; venue and identifier not recorded there",
+      "reference_complete": false,
+      "revision": null,
+      "revision_status": "bibliographic_citation"
+    },
+    "RW-008": {
+      "basis": "personal or institutional page; content at use was not captured",
+      "revision": null,
+      "revision_status": "not_recorded_at_use"
+    },
+    "RW-009": {
+      "basis": "cited in docs/09-related-work.md by author and year only; venue and identifier not recorded there",
+      "reference_complete": false,
+      "revision": null,
+      "revision_status": "bibliographic_citation"
+    },
+    "RW-010": {
+      "basis": "personal or institutional page; content at use was not captured",
+      "revision": null,
+      "revision_status": "not_recorded_at_use"
+    },
+    "RW-011": {
+      "basis": "cited in docs/09-related-work.md by author and year only; venue and identifier not recorded there",
+      "reference_complete": false,
+      "revision": null,
+      "revision_status": "bibliographic_citation"
+    },
+    "RW-012": {
+      "basis": "cited in docs/09-related-work.md by author and year only; venue and identifier not recorded there",
+      "reference_complete": false,
+      "revision": null,
+      "revision_status": "bibliographic_citation"
+    },
+    "RW-013": {
+      "basis": "versioned arXiv locator",
+      "revision": "arXiv:2608.20341v1",
+      "revision_status": "pinned_version"
+    },
+    "RW-014": {
+      "basis": "identifier from the full citation in docs/research/research_control_matrix_v1.yaml@59cfc3c5f6548baed291ab78531b8091d9f961a6; version not recorded; the version current when the citation entered docs/09-related-work.md is meant",
+      "revision": "arXiv:2608.27443",
+      "revision_status": "dated_retrieval",
+      "use_date": "2026-09-02"
+    },
+    "RW-015": {
+      "basis": "identifier from the full citation in docs/research/research_control_matrix_v1.yaml@59cfc3c5f6548baed291ab78531b8091d9f961a6; version not recorded; the version current when the citation entered docs/09-related-work.md is meant",
+      "revision": "arXiv:2608.27141",
+      "revision_status": "dated_retrieval",
+      "use_date": "2026-09-02"
+    },
+    "RW-016": {
+      "basis": "identifier from the full citation in docs/research/research_control_matrix_v1.yaml@59cfc3c5f6548baed291ab78531b8091d9f961a6; version not recorded; the version current when the citation entered docs/09-related-work.md is meant",
+      "revision": "arXiv:2609.25686",
+      "revision_status": "dated_retrieval",
+      "use_date": "2026-09-28"
+    },
+    "RW-017": {
+      "basis": "identifier from the full citation in docs/research/research_control_matrix_v1.yaml@59cfc3c5f6548baed291ab78531b8091d9f961a6; version not recorded; the version current when the citation entered docs/09-related-work.md is meant",
+      "revision": "arXiv:2609.19425",
+      "revision_status": "dated_retrieval",
+      "use_date": "2026-09-28"
+    },
+    "RW-018": {
+      "basis": "identifier and version from the full citation in docs/research/research_control_matrix_v1.yaml@59cfc3c5f6548baed291ab78531b8091d9f961a6",
+      "revision": "arXiv:2609.03340v2",
+      "revision_status": "pinned_version"
+    },
+    "RW-019": {
+      "basis": "identifier from the full citation in docs/research/research_control_matrix_v1.yaml@59cfc3c5f6548baed291ab78531b8091d9f961a6; version not recorded; the version current when the citation entered docs/09-related-work.md is meant",
+      "revision": "arXiv:2609.09458",
+      "revision_status": "dated_retrieval",
+      "use_date": "2026-09-28"
+    },
+    "RW-020": {
+      "basis": "identifier from the full citation in docs/research/research_control_matrix_v1.yaml@59cfc3c5f6548baed291ab78531b8091d9f961a6; version not recorded; the version current when the citation entered docs/09-related-work.md is meant",
+      "revision": "arXiv:2609.18128",
+      "revision_status": "dated_retrieval",
+      "use_date": "2026-09-28"
+    },
+    "RW-021": {
+      "basis": "identifier from the full citation in docs/research/research_control_matrix_v1.yaml@59cfc3c5f6548baed291ab78531b8091d9f961a6; version not recorded; the version current when the citation entered docs/09-related-work.md is meant",
+      "revision": "arXiv:2609.20812",
+      "revision_status": "dated_retrieval",
+      "use_date": "2026-09-28"
+    },
+    "RW-022": {
+      "basis": "identifier and version from the full citation in docs/research/research_control_matrix_v1.yaml@59cfc3c5f6548baed291ab78531b8091d9f961a6",
+      "revision": "arXiv:2503.18813v2",
+      "revision_status": "pinned_version"
+    },
+    "RW-023": {
+      "basis": "cited in docs/09-related-work.md by author and year only; venue and identifier not recorded there",
+      "reference_complete": false,
+      "revision": null,
+      "revision_status": "bibliographic_citation"
+    },
+    "RW-024": {
+      "basis": "cited in docs/09-related-work.md by author and year only; venue and identifier not recorded there",
+      "reference_complete": false,
+      "revision": null,
+      "revision_status": "bibliographic_citation"
+    },
+    "RW-025": {
+      "basis": "cited in docs/09-related-work.md by author and year only; venue and identifier not recorded there",
+      "reference_complete": false,
+      "revision": null,
+      "revision_status": "bibliographic_citation"
+    },
+    "RW-026": {
+      "basis": "cited in docs/09-related-work.md by author and year only; venue and identifier not recorded there",
+      "reference_complete": false,
+      "revision": null,
+      "revision_status": "bibliographic_citation"
+    },
+    "RW-027": {
+      "basis": "cited in docs/09-related-work.md by author and year only; venue and identifier not recorded there",
+      "reference_complete": false,
+      "revision": null,
+      "revision_status": "bibliographic_citation"
+    },
+    "RW-028": {
+      "basis": "cited in docs/09-related-work.md by author and year only; venue and identifier not recorded there",
+      "reference_complete": false,
+      "revision": null,
+      "revision_status": "bibliographic_citation"
+    },
+    "RW-029": {
+      "basis": "cited in docs/09-related-work.md by author and year only; venue and identifier not recorded there",
+      "reference_complete": false,
+      "revision": null,
+      "revision_status": "bibliographic_citation"
+    },
+    "RW-030": {
+      "basis": "cited in docs/09-related-work.md by author and year only; venue and identifier not recorded there",
+      "reference_complete": false,
+      "revision": null,
+      "revision_status": "bibliographic_citation"
+    },
+    "RW-031": {
+      "basis": "cited in docs/09-related-work.md by author and year only; venue and identifier not recorded there",
+      "reference_complete": false,
+      "revision": null,
+      "revision_status": "bibliographic_citation"
+    },
+    "RW-032": {
+      "basis": "cited in docs/09-related-work.md by author and year only; venue and identifier not recorded there",
+      "reference_complete": false,
+      "revision": null,
+      "revision_status": "bibliographic_citation"
+    },
+    "RW-033": {
+      "basis": "cited in docs/09-related-work.md by author and year only; venue and identifier not recorded there",
+      "reference_complete": false,
+      "revision": null,
+      "revision_status": "bibliographic_citation"
+    },
+    "RW-034": {
+      "basis": "cited in docs/09-related-work.md by author and year only; venue and identifier not recorded there",
+      "reference_complete": false,
+      "revision": null,
+      "revision_status": "bibliographic_citation"
+    },
+    "RW-035": {
+      "basis": "cited in docs/09-related-work.md by author and year only; venue and identifier not recorded there",
+      "reference_complete": false,
+      "revision": null,
+      "revision_status": "bibliographic_citation"
+    },
+    "RW-036": {
+      "basis": "cited in docs/09-related-work.md by author and year only; venue and identifier not recorded there",
+      "reference_complete": false,
+      "revision": null,
+      "revision_status": "bibliographic_citation"
+    },
+    "RW-037": {
+      "basis": "cited in docs/09-related-work.md by author and year only; venue and identifier not recorded there",
+      "reference_complete": false,
+      "revision": null,
+      "revision_status": "bibliographic_citation"
+    },
+    "RW-038": {
+      "basis": "cited in docs/09-related-work.md by author and year only; venue and identifier not recorded there",
+      "reference_complete": false,
+      "revision": null,
+      "revision_status": "bibliographic_citation"
+    },
+    "RW-039": {
+      "basis": "cited in docs/09-related-work.md by author and year only; venue and identifier not recorded there",
+      "reference_complete": false,
+      "revision": null,
+      "revision_status": "bibliographic_citation"
+    },
+    "RW-040": {
+      "basis": "cited in docs/09-related-work.md by author and year only; venue and identifier not recorded there",
+      "reference_complete": false,
+      "revision": null,
+      "revision_status": "bibliographic_citation"
+    },
+    "RW-041": {
+      "basis": "cited in docs/09-related-work.md by author and year only; venue and identifier not recorded there",
+      "reference_complete": false,
+      "revision": null,
+      "revision_status": "bibliographic_citation"
+    },
+    "RW-042": {
+      "basis": "cited in docs/09-related-work.md by author and year only; venue and identifier not recorded there",
+      "reference_complete": false,
+      "revision": null,
+      "revision_status": "bibliographic_citation"
+    },
+    "RW-043": {
+      "basis": "cited in docs/09-related-work.md by author and year only; venue and identifier not recorded there",
+      "reference_complete": false,
+      "revision": null,
+      "revision_status": "bibliographic_citation"
+    },
+    "SHELF-001": {
+      "basis": "unversioned arXiv identifier; the version current on the recorded retrieval date is the one meant, and arXiv's submission history resolves it",
+      "revision": "arXiv:2607.21835",
+      "revision_status": "dated_retrieval",
+      "use_date": "2026-08-03"
+    },
+    "SHELF-002": {
+      "basis": "unversioned arXiv identifier; the version current on the recorded retrieval date is the one meant, and arXiv's submission history resolves it",
+      "revision": "arXiv:2506.02918",
+      "revision_status": "dated_retrieval",
+      "use_date": "2026-08-03"
+    },
+    "SHELF-003": {
+      "basis": "ACL Anthology identifier of a published paper",
+      "revision": "acl:2025.acl-long.1435",
+      "revision_status": "immutable_identifier"
+    },
+    "SHELF-004": {
+      "basis": "the shelf marks this source UNVERIFIED: existence, authors and content were not confirmed by retrieval; no relationship should be read from it until verified",
+      "existence_verified": false,
+      "revision": null,
+      "revision_status": "not_verifiable"
+    },
+    "SHELF-005": {
+      "basis": "the shelf marks this source UNVERIFIED: existence, authors and content were not confirmed by retrieval; no relationship should be read from it until verified",
+      "existence_verified": false,
+      "revision": null,
+      "revision_status": "not_verifiable"
+    },
+    "SHELF-006": {
+      "basis": "the shelf marks this source UNVERIFIED: existence, authors and content were not confirmed by retrieval; no relationship should be read from it until verified",
+      "existence_verified": false,
+      "revision": null,
+      "revision_status": "not_verifiable"
+    },
+    "SHELF-007": {
+      "basis": "the shelf marks this source UNVERIFIED: existence, authors and content were not confirmed by retrieval; no relationship should be read from it until verified",
+      "existence_verified": false,
+      "revision": null,
+      "revision_status": "not_verifiable"
+    },
+    "SHELF-008": {
+      "basis": "unversioned arXiv identifier; the version current on the recorded retrieval date is the one meant, and arXiv's submission history resolves it",
+      "revision": "arXiv:2503.18813",
+      "revision_status": "dated_retrieval",
+      "use_date": "2026-08-07"
+    },
+    "SHELF-009": {
+      "basis": "unversioned arXiv identifier; the version current on the recorded retrieval date is the one meant, and arXiv's submission history resolves it",
+      "revision": "arXiv:2504.11703",
+      "revision_status": "dated_retrieval",
+      "use_date": "2026-08-07"
+    },
+    "SHELF-010": {
+      "basis": "the shelf marks this source UNVERIFIED: existence, authors and content were not confirmed by retrieval; no relationship should be read from it until verified",
+      "existence_verified": false,
+      "revision": null,
+      "revision_status": "not_verifiable"
+    },
+    "SHELF-011": {
+      "basis": "unversioned arXiv identifier; the version current on the recorded retrieval date is the one meant, and arXiv's submission history resolves it",
+      "revision": "arXiv:2607.10059",
+      "revision_status": "dated_retrieval",
+      "use_date": "2026-08-03"
+    },
+    "SHELF-012": {
+      "basis": "unversioned arXiv identifier; the version current on the recorded retrieval date is the one meant, and arXiv's submission history resolves it",
+      "revision": "arXiv:2512.23738",
+      "revision_status": "dated_retrieval",
+      "use_date": "2026-08-03"
+    },
+    "SHELF-013": {
+      "basis": "unversioned arXiv identifier; the version current on the recorded retrieval date is the one meant, and arXiv's submission history resolves it",
+      "revision": "arXiv:2606.06284",
+      "revision_status": "dated_retrieval",
+      "use_date": "2026-08-03"
+    },
+    "SHELF-014": {
+      "basis": "unversioned arXiv identifier; the version current on the recorded retrieval date is the one meant, and arXiv's submission history resolves it",
+      "revision": "arXiv:2405.20003",
+      "revision_status": "dated_retrieval",
+      "use_date": "2026-08-03"
+    },
+    "SHELF-015": {
+      "basis": "unversioned arXiv identifier; the version current on the recorded retrieval date is the one meant, and arXiv's submission history resolves it",
+      "revision": "arXiv:2406.15927",
+      "revision_status": "dated_retrieval",
+      "use_date": "2026-08-03"
+    },
+    "SHELF-020": {
+      "basis": "internal finding; the record itself is the source, read at the native source revision",
+      "paths": [
+        "docs/research/research_shelf_v1.yaml"
+      ],
+      "revision": "59cfc3c5f6548baed291ab78531b8091d9f961a6",
+      "revision_status": "pinned_commit"
+    },
+    "SHELF-021": {
+      "basis": "internal finding; the record itself is the source, read at the native source revision",
+      "paths": [
+        "docs/research/research_shelf_v1.yaml"
+      ],
+      "revision": "59cfc3c5f6548baed291ab78531b8091d9f961a6",
+      "revision_status": "pinned_commit"
+    },
+    "SHELF-022": {
+      "basis": "internal finding; the record itself is the source, read at the native source revision",
+      "paths": [
+        "docs/research/research_shelf_v1.yaml"
+      ],
+      "revision": "59cfc3c5f6548baed291ab78531b8091d9f961a6",
+      "revision_status": "pinned_commit"
+    },
+    "SHELF-023": {
+      "basis": "internal finding; the record itself is the source, read at the native source revision",
+      "paths": [
+        "docs/research/research_shelf_v1.yaml"
+      ],
+      "revision": "59cfc3c5f6548baed291ab78531b8091d9f961a6",
+      "revision_status": "pinned_commit"
+    },
+    "SHELF-024": {
+      "basis": "unversioned arXiv identifier; the version current on the recorded retrieval date is the one meant, and arXiv's submission history resolves it",
+      "revision": "arXiv:2608.06370",
+      "revision_status": "dated_retrieval",
+      "use_date": "2026-08-10"
+    },
+    "SHELF-025": {
+      "basis": "unversioned arXiv identifier; the version current on the recorded retrieval date is the one meant, and arXiv's submission history resolves it",
+      "revision": "arXiv:2608.20341",
+      "revision_status": "dated_retrieval",
+      "use_date": "2026-08-24"
+    },
+    "SHELF-026": {
+      "basis": "unversioned arXiv identifier; the version current on the recorded retrieval date is the one meant, and arXiv's submission history resolves it",
+      "revision": "arXiv:2608.21363",
+      "revision_status": "dated_retrieval",
+      "use_date": "2026-08-25"
+    },
+    "SHELF-027": {
+      "basis": "unversioned arXiv identifier; the version current on the recorded retrieval date is the one meant, and arXiv's submission history resolves it",
+      "revision": "arXiv:2608.21159",
+      "revision_status": "dated_retrieval",
+      "use_date": "2026-08-25"
+    },
+    "SHELF-028": {
+      "basis": "the shelf marks this source UNVERIFIED: existence, authors and content were not confirmed by retrieval; no relationship should be read from it until verified",
+      "existence_verified": false,
+      "revision": null,
+      "revision_status": "not_verifiable"
+    },
+    "SHELF-029": {
+      "basis": "unversioned arXiv identifier; the version current on the recorded retrieval date is the one meant, and arXiv's submission history resolves it",
+      "revision": "arXiv:2609.25686",
+      "revision_status": "dated_retrieval",
+      "use_date": "2026-09-28"
+    },
+    "SHELF-030": {
+      "basis": "unversioned arXiv identifier; the version current on the recorded retrieval date is the one meant, and arXiv's submission history resolves it",
+      "revision": "arXiv:2609.30266",
+      "revision_status": "dated_retrieval",
+      "use_date": "2026-09-28"
+    },
+    "SHELF-031": {
+      "basis": "unversioned arXiv identifier; the version current on the recorded retrieval date is the one meant, and arXiv's submission history resolves it",
+      "revision": "arXiv:2608.27141",
+      "revision_status": "dated_retrieval",
+      "use_date": "2026-09-28"
+    },
+    "SHELF-032": {
+      "basis": "unversioned arXiv identifier; the version current on the recorded retrieval date is the one meant, and arXiv's submission history resolves it",
+      "revision": "arXiv:2609.03340",
+      "revision_status": "dated_retrieval",
+      "use_date": "2026-09-28"
+    },
+    "SHELF-033": {
+      "basis": "unversioned arXiv identifier; the version current on the recorded retrieval date is the one meant, and arXiv's submission history resolves it",
+      "revision": "arXiv:2609.19425",
+      "revision_status": "dated_retrieval",
+      "use_date": "2026-09-28"
+    },
+    "SHELF-034": {
+      "basis": "unversioned arXiv identifier; the version current on the recorded retrieval date is the one meant, and arXiv's submission history resolves it",
+      "revision": "arXiv:2609.22573",
+      "revision_status": "dated_retrieval",
+      "use_date": "2026-09-28"
+    },
+    "SHELF-035": {
+      "basis": "unversioned arXiv identifier; the version current on the recorded retrieval date is the one meant, and arXiv's submission history resolves it",
+      "revision": "arXiv:2609.09458",
+      "revision_status": "dated_retrieval",
+      "use_date": "2026-09-28"
+    },
+    "SHELF-036": {
+      "basis": "unversioned arXiv identifier; the version current on the recorded retrieval date is the one meant, and arXiv's submission history resolves it",
+      "revision": "arXiv:2609.18128",
+      "revision_status": "dated_retrieval",
+      "use_date": "2026-09-28"
+    },
+    "SHELF-037": {
+      "basis": "unversioned arXiv identifier; the version current on the recorded retrieval date is the one meant, and arXiv's submission history resolves it",
+      "revision": "arXiv:2609.20812",
+      "revision_status": "dated_retrieval",
+      "use_date": "2026-09-28"
+    },
+    "SHELF-038": {
+      "basis": "unversioned arXiv identifier; the version current on the recorded retrieval date is the one meant, and arXiv's submission history resolves it",
+      "revision": "arXiv:2609.20211",
+      "revision_status": "dated_retrieval",
+      "use_date": "2026-09-28"
+    },
+    "SHELF-039": {
+      "basis": "unversioned arXiv identifier; the version current on the recorded retrieval date is the one meant, and arXiv's submission history resolves it",
+      "revision": "arXiv:2609.20625",
+      "revision_status": "dated_retrieval",
+      "use_date": "2026-09-28"
+    },
+    "SHELF-040": {
+      "basis": "unversioned arXiv identifier; the version current on the recorded retrieval date is the one meant, and arXiv's submission history resolves it",
+      "revision": "arXiv:2609.26048",
+      "revision_status": "dated_retrieval",
+      "use_date": "2026-09-28"
+    },
+    "SHELF-041": {
+      "basis": "unversioned arXiv identifier; the version current on the recorded retrieval date is the one meant, and arXiv's submission history resolves it",
+      "revision": "arXiv:2609.06124",
+      "revision_status": "dated_retrieval",
+      "use_date": "2026-09-28"
+    },
+    "SHELF-042": {
+      "basis": "versioned arXiv locator",
+      "revision": "arXiv:2505.23643v2",
+      "revision_status": "pinned_version"
+    },
+    "SHELF-043": {
+      "basis": "versioned arXiv locator",
+      "revision": "arXiv:2409.19091v2",
+      "revision_status": "pinned_version"
+    },
+    "SHELF-044": {
+      "basis": "versioned arXiv locator",
+      "revision": "arXiv:2403.04960v2",
+      "revision_status": "pinned_version"
+    },
+    "SHELF-045": {
+      "basis": "versioned arXiv locator",
+      "revision": "arXiv:2501.17070v3",
+      "revision_status": "pinned_version"
+    },
+    "SHELF-046": {
+      "basis": "versioned arXiv locator",
+      "revision": "arXiv:2502.05174v4",
+      "revision_status": "pinned_version"
+    },
+    "SHELF-047": {
+      "basis": "versioned arXiv locator",
+      "revision": "arXiv:2412.16682v1",
+      "revision_status": "pinned_version"
+    },
+    "SHELF-048": {
+      "basis": "versioned arXiv locator",
+      "revision": "arXiv:2403.14720v1",
+      "revision_status": "pinned_version"
+    },
+    "SHELF-049": {
+      "basis": "versioned arXiv locator",
+      "revision": "arXiv:2402.06363v2",
+      "revision_status": "pinned_version"
+    },
+    "SHELF-050": {
+      "basis": "versioned arXiv locator",
+      "revision": "arXiv:2410.05451v3",
+      "revision_status": "pinned_version"
+    },
+    "SHELF-051": {
+      "basis": "versioned arXiv locator",
+      "revision": "arXiv:2506.08837v3",
+      "revision_status": "pinned_version"
+    },
+    "SHELF-052": {
+      "basis": "dated specification revision in the locator",
+      "revision": "2025-11-25",
+      "revision_status": "pinned_version"
+    },
+    "SHELF-053": {
+      "basis": "project website; content at retrieval was not captured",
+      "revision": null,
+      "revision_status": "not_recorded_at_use",
+      "use_date": "2026-10-18"
+    },
+    "SHELF-054": {
+      "basis": "published RFCs are not revised in place",
+      "revision": "rfc9396",
+      "revision_status": "immutable_identifier"
+    },
+    "SHELF-055": {
+      "basis": "OASIS Standard edition (os)",
+      "revision": "xacml-3.0-core-spec-os",
+      "revision_status": "immutable_identifier"
+    },
+    "SHELF-056": {
+      "basis": "versioned arXiv locator",
+      "revision": "arXiv:2403.04651v2",
+      "revision_status": "pinned_version"
+    },
+    "SHELF-057": {
+      "basis": "DOI",
+      "revision": "doi:10.1145/317087.317089",
+      "revision_status": "immutable_identifier"
+    },
+    "SHELF-058": {
+      "basis": "published RFCs are not revised in place",
+      "revision": "rfc6962",
+      "revision_status": "immutable_identifier"
+    },
+    "SHELF-059": {
+      "basis": "published RFCs are not revised in place",
+      "revision": "rfc9162",
+      "revision_status": "immutable_identifier"
+    }
+  },
+  "corrections": [
+    {
+      "record": "PA-SRC-003",
+      "field": "claim",
+      "from": "Agent Passport System conformance vocabulary and fixtures; the A to G property model REMORA was assessed against",
+      "to": "Agent Passport System conformance vocabulary and fixtures, used as an external comparator in the 2026-10-04 prior-art review. The A to G property model is REMORA's own Agent Authority Conformance v0.1 (docs/benchmarks/agent-authority-conformance-v0.1.md), not part of this suite.",
+      "basis": "no A to G property model is defined in the suite at 4d41d907 (whole tree searched for the strings A to G, A–G, Receipt Integrity and Agent Authority Conformance v0); the model is defined in docs/benchmarks/agent-authority-conformance-v0.1.md, first committed 010eae2d on 2026-10-01",
+      "prompted_by": "XR-0001"
+    },
+    {
+      "record": "RW-021",
+      "field": "title",
+      "from": "Mantilla-Ramos, Tikeng Notsawo et al. (2026)",
+      "to": "Smyth, Mantilla-Ramos, Tikeng Notsawo et al. (2026), Quantifying Overclaiming Propensity in Frontier LLM Agents",
+      "basis": "first author dropped; full citation in docs/research/research_control_matrix_v1.yaml; docs/09-related-work.md names Smyth"
+    },
+    {
+      "record": "RW-024",
+      "field": "title",
+      "from": "Angluin (1982)",
+      "to": "Budd and Angluin (1982)",
+      "basis": "first author dropped; docs/09-related-work.md section 14 cites Budd and Angluin (1982)"
+    },
+    {
+      "record": "RW-027",
+      "field": "title",
+      "from": "Labiche (2005)",
+      "to": "Andrews, Briand and Labiche (2005)",
+      "basis": "first two authors dropped; docs/09-related-work.md section 14 cites Andrews, Briand and Labiche (2005)"
+    },
+    {
+      "record": "RW-014",
+      "field": "title",
+      "from": "Yan (2026)",
+      "to": "Yan, T. (2026), Do User-Authored Permission Policies Improve Protection Against AI Agent Overreach?",
+      "basis": "author-year only; full citation in docs/research/research_control_matrix_v1.yaml at the native source revision"
+    },
+    {
+      "record": "RW-015",
+      "field": "title",
+      "from": "Wu et al. (2026)",
+      "to": "Wu, C. et al. (2026), Safety Does Not Compose: Non-Decaying Loop State for Autonomous LLM Agents",
+      "basis": "author-year only; full citation in docs/research/research_control_matrix_v1.yaml at the native source revision"
+    },
+    {
+      "record": "RW-016",
+      "field": "title",
+      "from": "Zhang, Kweon and Han (2026)",
+      "to": "Zhang, C., Kweon, W. & Han, J. (2026), How Strongly Should Task State Influence an LLM Agent?",
+      "basis": "author-year only; full citation in docs/research/research_control_matrix_v1.yaml at the native source revision"
+    },
+    {
+      "record": "RW-017",
+      "field": "title",
+      "from": "Iyer (2026)",
+      "to": "Iyer, L. G. (2026), Closed-World Resolution Against Tool Hallucination in LLM Agents",
+      "basis": "author-year only; full citation in docs/research/research_control_matrix_v1.yaml at the native source revision"
+    },
+    {
+      "record": "RW-018",
+      "field": "title",
+      "from": "Chen, Wang and Brinton (2026)",
+      "to": "Chen, E., Wang, S. & Brinton, C. G. (2026), Fresh Memory, Stale Plans: Derivation Currency for Distributed LLM-Agent Memory",
+      "basis": "author-year only; full citation in docs/research/research_control_matrix_v1.yaml at the native source revision"
+    },
+    {
+      "record": "RW-019",
+      "field": "title",
+      "from": "Singh, Kumar, Agarwal et al. (2026)",
+      "to": "Singh, P., Kumar, S., Agarwal, A. et al. (2026), ContractEval: Query-Conditioned Execution Matching for Procedural Instruction Conformance",
+      "basis": "author-year only; full citation in docs/research/research_control_matrix_v1.yaml at the native source revision"
+    },
+    {
+      "record": "RW-020",
+      "field": "title",
+      "from": "Xiao and Nuzzo (2026)",
+      "to": "Xiao, Y. & Nuzzo, P. (2026), Symbolic Temporal Supervision of LLM Agents Using Contracts",
+      "basis": "author-year only; full citation in docs/research/research_control_matrix_v1.yaml at the native source revision"
+    },
+    {
+      "record": "RW-014",
+      "field": "url",
+      "from": null,
+      "to": "https://arxiv.org/abs/2608.27443",
+      "basis": "locator absent; identifier from docs/research/research_control_matrix_v1.yaml"
+    },
+    {
+      "record": "RW-015",
+      "field": "url",
+      "from": null,
+      "to": "https://arxiv.org/abs/2608.27141",
+      "basis": "locator absent; identifier from docs/research/research_control_matrix_v1.yaml"
+    },
+    {
+      "record": "RW-016",
+      "field": "url",
+      "from": null,
+      "to": "https://arxiv.org/abs/2609.25686",
+      "basis": "locator absent; identifier from docs/research/research_control_matrix_v1.yaml"
+    },
+    {
+      "record": "RW-017",
+      "field": "url",
+      "from": null,
+      "to": "https://arxiv.org/abs/2609.19425",
+      "basis": "locator absent; identifier from docs/research/research_control_matrix_v1.yaml"
+    },
+    {
+      "record": "RW-018",
+      "field": "url",
+      "from": null,
+      "to": "https://arxiv.org/abs/2609.03340v2",
+      "basis": "locator absent; identifier from docs/research/research_control_matrix_v1.yaml"
+    },
+    {
+      "record": "RW-019",
+      "field": "url",
+      "from": null,
+      "to": "https://arxiv.org/abs/2609.09458",
+      "basis": "locator absent; identifier from docs/research/research_control_matrix_v1.yaml"
+    },
+    {
+      "record": "RW-020",
+      "field": "url",
+      "from": null,
+      "to": "https://arxiv.org/abs/2609.18128",
+      "basis": "locator absent; identifier from docs/research/research_control_matrix_v1.yaml"
+    },
+    {
+      "record": "RW-021",
+      "field": "url",
+      "from": null,
+      "to": "https://arxiv.org/abs/2609.20812",
+      "basis": "locator absent; identifier from docs/research/research_control_matrix_v1.yaml"
+    },
+    {
+      "record": "RW-022",
+      "field": "url",
+      "from": null,
+      "to": "https://arxiv.org/abs/2503.18813v2",
+      "basis": "locator absent; identifier from docs/research/research_control_matrix_v1.yaml"
+    },
+    {
+      "record": "RW-023",
+      "field": "section",
+      "from": "see cited document",
+      "to": "14",
+      "basis": "section located in docs/09-related-work.md at the native source revision"
+    },
+    {
+      "record": "RW-024",
+      "field": "section",
+      "from": "see cited document",
+      "to": "14",
+      "basis": "section located in docs/09-related-work.md at the native source revision"
+    },
+    {
+      "record": "RW-025",
+      "field": "section",
+      "from": "see cited document",
+      "to": "14",
+      "basis": "section located in docs/09-related-work.md at the native source revision"
+    },
+    {
+      "record": "RW-026",
+      "field": "section",
+      "from": "see cited document",
+      "to": "14",
+      "basis": "section located in docs/09-related-work.md at the native source revision"
+    },
+    {
+      "record": "RW-027",
+      "field": "section",
+      "from": "see cited document",
+      "to": "14",
+      "basis": "section located in docs/09-related-work.md at the native source revision"
+    },
+    {
+      "record": "RW-028",
+      "field": "section",
+      "from": "see cited document",
+      "to": "14",
+      "basis": "section located in docs/09-related-work.md at the native source revision"
+    },
+    {
+      "record": "RW-029",
+      "field": "section",
+      "from": "see cited document",
+      "to": "14",
+      "basis": "section located in docs/09-related-work.md at the native source revision"
+    },
+    {
+      "record": "RW-030",
+      "field": "section",
+      "from": "see cited document",
+      "to": "14",
+      "basis": "section located in docs/09-related-work.md at the native source revision"
+    },
+    {
+      "record": "RW-031",
+      "field": "section",
+      "from": "see cited document",
+      "to": "14",
+      "basis": "section located in docs/09-related-work.md at the native source revision"
+    },
+    {
+      "record": "RW-032",
+      "field": "section",
+      "from": "see cited document",
+      "to": "14",
+      "basis": "section located in docs/09-related-work.md at the native source revision"
+    },
+    {
+      "record": "RW-033",
+      "field": "section",
+      "from": "see cited document",
+      "to": "14",
+      "basis": "section located in docs/09-related-work.md at the native source revision"
+    },
+    {
+      "record": "RW-034",
+      "field": "section",
+      "from": "see cited document",
+      "to": "14",
+      "basis": "section located in docs/09-related-work.md at the native source revision"
+    },
+    {
+      "record": "RW-035",
+      "field": "section",
+      "from": "see cited document",
+      "to": "14",
+      "basis": "section located in docs/09-related-work.md at the native source revision"
+    },
+    {
+      "record": "RW-036",
+      "field": "section",
+      "from": "see cited document",
+      "to": "14",
+      "basis": "section located in docs/09-related-work.md at the native source revision"
+    },
+    {
+      "record": "RW-037",
+      "field": "section",
+      "from": "see cited document",
+      "to": "14",
+      "basis": "section located in docs/09-related-work.md at the native source revision"
+    },
+    {
+      "record": "RW-038",
+      "field": "section",
+      "from": "see cited document",
+      "to": "14",
+      "basis": "section located in docs/09-related-work.md at the native source revision"
+    },
+    {
+      "record": "RW-039",
+      "field": "section",
+      "from": "see cited document",
+      "to": "16",
+      "basis": "section located in docs/09-related-work.md at the native source revision"
+    },
+    {
+      "record": "RW-040",
+      "field": "section",
+      "from": "see cited document",
+      "to": "16",
+      "basis": "section located in docs/09-related-work.md at the native source revision"
+    },
+    {
+      "record": "RW-041",
+      "field": "section",
+      "from": "see cited document",
+      "to": "17",
+      "basis": "section located in docs/09-related-work.md at the native source revision"
+    },
+    {
+      "record": "RW-042",
+      "field": "section",
+      "from": "see cited document",
+      "to": "18",
+      "basis": "section located in docs/09-related-work.md at the native source revision"
+    },
+    {
+      "record": "RW-043",
+      "field": "section",
+      "from": "see cited document",
+      "to": "19",
+      "basis": "section located in docs/09-related-work.md at the native source revision"
+    },
+    {
+      "record": "RW-016",
+      "field": "section",
+      "from": "see cited document",
+      "to": "12",
+      "basis": "section located in docs/09-related-work.md at the native source revision"
+    },
+    {
+      "record": "RW-017",
+      "field": "section",
+      "from": "see cited document",
+      "to": "12",
+      "basis": "section located in docs/09-related-work.md at the native source revision"
+    },
+    {
+      "record": "RW-018",
+      "field": "section",
+      "from": "see cited document",
+      "to": "12",
+      "basis": "section located in docs/09-related-work.md at the native source revision"
+    },
+    {
+      "record": "RW-019",
+      "field": "section",
+      "from": "see cited document",
+      "to": "12",
+      "basis": "section located in docs/09-related-work.md at the native source revision"
+    },
+    {
+      "record": "RW-020",
+      "field": "section",
+      "from": "see cited document",
+      "to": "12",
+      "basis": "section located in docs/09-related-work.md at the native source revision"
+    },
+    {
+      "record": "RW-021",
+      "field": "section",
+      "from": "see cited document",
+      "to": "12",
+      "basis": "section located in docs/09-related-work.md at the native source revision"
+    },
+    {
+      "record": "RW-014",
+      "field": "section",
+      "from": "see cited document",
+      "to": "11",
+      "basis": "section located in docs/09-related-work.md at the native source revision"
+    },
+    {
+      "record": "RW-015",
+      "field": "section",
+      "from": "see cited document",
+      "to": "11",
+      "basis": "section located in docs/09-related-work.md at the native source revision"
+    },
+    {
+      "record": "RW-022",
+      "field": "section",
+      "from": "see cited document",
+      "to": "13",
+      "basis": "section located in docs/09-related-work.md at the native source revision"
+    },
+    {
+      "record": "REUSE-APS-PROFILE",
+      "field": "license_or_terms_as_recorded",
+      "from": null,
+      "to": "Apache-2.0 (LICENSE at the pinned suite revision); not relicensed",
+      "basis": "licence missing from the record; LICENSE at aps-conformance-suite cd5cce18 is the Apache License 2.0, as recorded for REUSE-13 and REUSE-APS-ARB"
+    }
+  ]
+}

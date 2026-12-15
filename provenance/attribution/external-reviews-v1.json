@@ -1,0 +1,81 @@
+{
+  "schema_version": "remora-attribution-external-reviews-v1",
+  "purpose": "Ledger of third-party reviews of the published attribution inventory. A review is recorded as the reviewer scoped it; the producer response is recorded separately and never changes the reviewer's finding.",
+  "outcome_vocabulary": {
+    "supported": "the reviewer found the stated claim supported within the stated scope",
+    "contradicted": "the reviewer found the evidence contradicts the claim",
+    "insufficient_evidence": "the recorded evidence does not let the reviewer check the claim; not a finding that the claim is false",
+    "not_evaluated": "outside the review's scope"
+  },
+  "reviews": [
+    {
+      "id": "XR-0001",
+      "reviewer": {
+        "github": "eddyflores100-lang",
+        "affiliation_as_stated": "AliceLabs",
+        "maintainer_overlap": false
+      },
+      "venue": "https://github.com/orgs/NOSAI-Federation/discussions/14#discussioncomment-20433683",
+      "reply_to": "https://github.com/orgs/NOSAI-Federation/discussions/14#discussioncomment-20432714",
+      "date": "2026-12-15",
+      "reviewed_artifact": {
+        "version": "1.1",
+        "path": "provenance/REMORA-ATTRIBUTION-INVENTORY-v1.json",
+        "revision": "6c9ec7266289988849aec109b87c7b520e7ee654",
+        "sha256": "5fd60a6558e479b69165240f6b60fceb237c45100fe5e5673b5701873b7a5074"
+      },
+      "scope": "documentary spot-check of two records",
+      "not_in_scope": [
+        "UTA run",
+        "signature or attestation verification",
+        "review of the remaining 190 records"
+      ],
+      "findings": [
+        {
+          "record": "EXT-APS-06",
+          "signature_validity": "not_evaluated",
+          "source_correspondence": "supported",
+          "claim_support": "supported",
+          "supported_scope": "APS Internet-Draft revision 06 cites REMORA at the recorded commit",
+          "not_established": [
+            "implementation lineage",
+            "IETF endorsement"
+          ],
+          "reason_codes": []
+        },
+        {
+          "record": "PA-SRC-003",
+          "signature_validity": "not_evaluated",
+          "source_correspondence": "insufficient_evidence",
+          "claim_support": "insufficient_evidence",
+          "supported_scope": "the APS conformance suite is reachable at the recorded locator",
+          "not_established": [
+            "which suite revision, vocabulary and fixtures the claim refers to"
+          ],
+          "reason_codes": [
+            "source_revision_absent",
+            "source_paths_absent"
+          ],
+          "treated_as_contradiction": false
+        }
+      ],
+      "statement_capture": {
+        "form": "producer paraphrase of the published comment",
+        "byte_exact_copy": false,
+        "note": "The comment at the venue URL is the authoritative text. If this paraphrase and the comment differ, the comment wins and this entry is corrected."
+      },
+      "producer_response": {
+        "recorded_by": "darklordVirtual",
+        "recorded_at": "2026-12-16",
+        "accepted": true,
+        "actions": [
+          "PA-SRC-003: source pinned to the latest suite revision dated at or before the prior-art review it supported, with paths, recorded as an upper bound, not as the revision observed at use",
+          "PA-SRC-003: claim corrected; the A to G property model is REMORA's own Agent Authority Conformance v0.1, not part of the APS suite; the original native wording is preserved beside the correction",
+          "inventory-wide: every source now carries an explicit revision or a typed revision_status with basis; an unpinned mutable source fails the build",
+          "inventory-wide: signature validity, source correspondence and claim support are reported as separate axes"
+        ],
+        "re_review": "requested; the reviewer's v1.1 findings stand until a reviewer rechecks v1.2"
+      }
+    }
+  ]
+}

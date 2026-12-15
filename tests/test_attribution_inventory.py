@@ -89,3 +89,94 @@ def test_synthetic_attribution_controls_all_pass() -> None:
     report = controls.run()
     failed = [case["id"] for case in report["cases"] if not case["pass"]]
     assert report["status"] == "PASS", failed
+
+
+def _record(**source) -> dict:
+    return {"id": "T-1", "source": dict({"revision_resolution": {"basis": "test"}}, **source)}
+
+
+@pytest.mark.parametrize("source", [
+    {"revision": None, "revision_status": "pinned_commit"},
+    {"revision": "363133a", "revision_status": "pinned_commit"},
+    {"revision": "main", "revision_status": "pinned_version", "locator": "https://github.com/o/r"},
+    {"revision": "arXiv:2208.02814", "revision_status": "pinned_version", "url": "https://arxiv.org/abs/2208.02814"},
+    {"revision": "arXiv:2208.02814v1", "revision_status": "pinned_version", "url": "https://arxiv.org/abs/2208.02814v2"},
+    {"revision": "a" * 40, "revision_status": "pinned_commit", "url": "https://github.com/o/r/tree/" + "b" * 40},
+    {"revision": "a" * 40, "revision_status": "not_recorded_at_use"},
+    {"revision": "arXiv:2208.02814", "revision_status": "dated_retrieval"},
+    {"revision": None, "revision_status": "pinned_somehow"},
+])
+def test_a_source_that_cannot_be_checked_does_not_pass_as_pinned(source: dict) -> None:
+    with pytest.raises(ValueError):
+        INV.check_source(_record(**source))
+
+
+def test_a_source_without_a_basis_is_rejected() -> None:
+    with pytest.raises(ValueError, match="basis"):
+        INV.check_source({"id": "T-1", "source": {"revision": None, "revision_status": "not_applicable", "revision_resolution": {}}})
+
+
+@pytest.mark.parametrize("source", [
+    {"revision": "a" * 40, "revision_status": "pinned_commit", "url": "https://github.com/o/r/tree/" + "a" * 40},
+    {"revision": "a" * 40, "revision_status": "not_recorded_at_use", "revision_resolution": {"basis": "t", "bound": "upper"}},
+    {"revision": None, "revision_status": "not_recorded_at_use", "locator": "https://github.com/o/r"},
+    {"revision": "arXiv:2208.02814", "revision_status": "dated_retrieval", "revision_resolution": {"basis": "t", "use_date": "2026-10-04"}},
+    {"revision": None, "revision_status": "bibliographic_citation", "locator": "Hardy (1988)"},
+])
+def test_a_pinned_or_honestly_typed_source_passes(source: dict) -> None:
+    INV.check_source(_record(**source))
+
+
+def test_a_correction_must_name_the_value_it_replaces() -> None:
+    records = [{"id": "RW-1", "title": "Angluin (1982)", "source": {}}]
+    with pytest.raises(ValueError, match="does not match"):
+        INV.apply_corrections(records, [{"record": "RW-1", "field": "title", "from": "Someone (1982)", "to": "Budd and Angluin (1982)", "basis": "t"}])
+    INV.apply_corrections(records, [{"record": "RW-1", "field": "title", "from": "Angluin (1982)", "to": "Budd and Angluin (1982)", "basis": "t"}])
+    assert records[0]["title"] == "Budd and Angluin (1982)"
+    assert records[0]["corrections"][0]["from"] == "Angluin (1982)"
+
+
+def test_a_corrected_claim_keeps_the_native_wording() -> None:
+    records = [{"id": "PA-1", "claim": "old", "source": {}}]
+    INV.apply_corrections(records, [{"record": "PA-1", "field": "claim", "from": "old", "to": "new", "basis": "t"}])
+    assert (records[0]["claim"], records[0]["native_claim"]) == ("new", "old")
+
+
+def test_every_record_needs_a_source_resolution_entry() -> None:
+    with pytest.raises(ValueError, match="coverage drift"):
+        INV.resolve_sources([{"id": "A", "source": {}}, {"id": "B", "source": {}}],
+                            {"A": {"revision": None, "revision_status": "not_applicable", "basis": "t"}})
+
+
+def test_resolution_may_not_overwrite_a_recorded_revision() -> None:
+    with pytest.raises(ValueError, match="disagrees"):
+        INV.resolve_sources([{"id": "A", "source": {"revision": "a" * 40}}],
+                            {"A": {"revision": "b" * 40, "revision_status": "pinned_commit", "basis": "t"}})
+
+
+def _review(**over) -> dict:
+    xr = {"id": "XR-9", "reviewer": {"github": "r", "maintainer_overlap": False}, "date": "2026-12-15", "venue": "https://x",
+          "scope": "spot-check", "reviewed_artifact": {"version": "1.1", "sha256": "p" * 64},
+          "producer_response": {"re_review": "requested"},
+          "findings": [{"record": "A", "signature_validity": "not_evaluated", "source_correspondence": "supported",
+                        "claim_support": "supported", "supported_scope": "citation only", "reason_codes": []}]}
+    xr.update(over)
+    return {"reviews": [xr]}
+
+
+def test_a_review_by_an_overlapping_maintainer_is_not_recorded_as_external() -> None:
+    with pytest.raises(ValueError, match="maintainer overlap"):
+        INV.attach_reviews([{"id": "A", "evidence": []}], _review(reviewer={"github": "me", "maintainer_overlap": True}), "p" * 64, b"x")
+
+
+def test_a_review_must_be_of_the_previous_inventory() -> None:
+    with pytest.raises(ValueError, match="previous inventory"):
+        INV.attach_reviews([{"id": "A", "evidence": []}], _review(), "q" * 64, b"x")
+
+
+def test_a_review_is_recorded_as_scoped_with_reviewer_evidence() -> None:
+    records = [{"id": "A", "evidence": [], "source": {"revision_status": "pinned_version", "revision_resolution": {"basis": "t"}, "revision": "v"}}]
+    INV.attach_reviews(records, _review(), "p" * 64, b"x")
+    assert records[0]["evidence"][0]["observer"] == "reviewer"
+    a = INV.assessment(records[0])
+    assert (a["claim_support"], a["supported_scope"]) == ("supported", "citation only")

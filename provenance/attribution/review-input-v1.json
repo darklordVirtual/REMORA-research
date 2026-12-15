@@ -1,5 +1,16 @@
 {
-  "as_of": "2026-12-15",
+  "as_of": "2026-12-16",
+  "changes": [
+    "External review XR-0001 (reviewer eddyflores100-lang, NOSAI Discussion #14) recorded with its scope and per-record findings; the findings apply to v1.1 and are not altered by the response.",
+    "PA-SRC-003 pinned to an upper-bound suite revision with paths, linked to the three pinned APS runs, and its claim corrected: the A to G property model is REMORA's own Agent Authority Conformance v0.1, not part of the APS suite.",
+    "Every source now carries a revision or a typed revision_status with basis. v1.1 left 165 of 192 revisions null; an unpinned mutable locator now fails the build.",
+    "Short upstream commits in material and licence records expanded to full commits from REMORA's own lock and manifest files; branch-only locators (EXT-0002, REUSE-ADC) resolved to the commits they name.",
+    "Related-work attribution errors corrected: dropped first authors in RW-021, RW-024 and RW-027; author-year-only entries given full titles and arXiv identifiers from the research control matrix; vague section references located.",
+    "Signature validity, source correspondence and claim support reported as separate axes with the four outcomes supported, contradicted, insufficient_evidence and not_evaluated.",
+    "Six research-shelf sources marked not_verifiable: the shelf never confirmed them by retrieval.",
+    "REUSE-APS-PROFILE now records its licence (Apache-2.0, checked against LICENSE at the pinned suite revision).",
+    "Open gaps kept visible rather than closed by assertion: dataset snapshots for REUSE-01 and REUSE-06 to REUSE-09, the arXiv versions behind 36 dated retrievals, four editable discussion sources, and six unverified shelf sources."
+  ],
   "declared_by": {
     "github": "darklordVirtual",
     "name": "Stian Skogbrott",
@@ -12,8 +23,9 @@
     "standard_adopted": false,
     "working_record": "https://github.com/NOSAI-Federation/community/pull/15"
   },
-  "previous_inventory_sha256": "2a566562cd16cd169b9a8f5f18d33edc993a29cb21737dc17178f0807a2eab0c",
-  "previous_inventory_url": "https://github.com/darklordVirtual/REMORA-research/blob/d6ac0c29224c2051ac86993ac09f0a07fe2bd9ae/provenance/REMORA-ATTRIBUTION-INVENTORY-v1.json",
+  "previous_inventory_doi": "10.5281/zenodo.25253833",
+  "previous_inventory_sha256": "5fd60a6558e479b69165240f6b60fceb237c45100fe5e5673b5701873b7a5074",
+  "previous_inventory_url": "https://github.com/darklordVirtual/REMORA-research/blob/6c9ec7266289988849aec109b87c7b520e7ee654/provenance/REMORA-ATTRIBUTION-INVENTORY-v1.json",
   "records": [
     {
       "category": "prior_art_and_comparison",
@@ -4855,6 +4867,6 @@
       "url": "https://github.com/darklordVirtual/REMORA-research/blob/59cfc3c5f6548baed291ab78531b8091d9f961a6/tests/governance/vectors/README.md"
     }
   },
-  "status": "self-declared public review draft",
-  "version": "1.1"
+  "status": "unreleased review draft; not yet deposited or attested, held for further external review",
+  "version": "1.2"
 }

@@ -59,6 +59,29 @@ def run(root=ROOT):
     check("AT-014-unverified-signature",lambda:not binding(payload,rev,h,dict(valid,signature_verified=False)))
     check("AT-015-same-maintainer-not-independent",lambda:rejected(lambda d:next(r for r in d["records"] if r["id"]=="REUSE-ADC")["evidence"][0].update(basis="third_party_recheck",observer="reviewer")))
     check("AT-016-byte-change-detected",lambda:blob(payload)!=blob(payload+b"x"))
+    # Source revisions (prompted by XR-0001: a null revision left a claim uncheckable)
+    def rec(d, rid): return next(r for r in d["records"] if r["id"]==rid)
+    def null_without_status(d):
+        s=rec(d,"PA-SRC-003")["source"]; s["revision"]=None; s.pop("revision_status")
+    check("AT-017-null-revision-without-status",lambda:rejected(null_without_status))
+    def unpinned_as_pinned(d):
+        s=rec(d,"PA-SRC-003")["source"]; s["revision_status"]="pinned_version"; s["revision"]="main"
+    check("AT-018-unpinned-repository-presented-as-fixed",lambda:rejected(unpinned_as_pinned))
+    check("AT-019-short-commit-not-a-pin",lambda:rejected(lambda d:rec(d,"REUSE-02")["source"].update(revision="363133a")))
+    check("AT-020-locator-commit-disagrees",lambda:rejected(lambda d:rec(d,"PA-SRC-028")["source"].update(revision="c"*40)))
+    def bound_as_observation(d):
+        rec(d,"PA-SRC-003")["source"]["revision_resolution"].pop("bound")
+    check("AT-021-upper-bound-presented-as-observed",lambda:rejected(bound_as_observation))
+    def unversioned_arxiv_pinned(d):
+        s=rec(d,"RW-001")["source"]; s.update(revision_status="pinned_version",revision="arXiv:2208.02814")
+    check("AT-022-unversioned-arxiv-presented-as-pinned",lambda:rejected(unversioned_arxiv_pinned))
+    # Assessment axes: no transitive credit, no producer self-assessment
+    check("AT-023-self-asserted-claim-support",lambda:rejected(lambda d:rec(d,"PA-SRC-004")["assessment"].update(claim_support="supported",supported_scope="producer says so")))
+    check("AT-024-scope-dropped-from-supported-finding",lambda:rejected(lambda d:rec(d,"EXT-APS-06")["assessment"].update(supported_scope=None)))
+    check("AT-025-outcome-outside-vocabulary",lambda:rejected(lambda d:rec(d,"PA-SRC-003")["assessment"].update(source_correspondence="probably")))
+    def reviewer_evidence_removed(d):
+        r=rec(d,"EXT-APS-06"); r["evidence"]=[e for e in r["evidence"] if e["observer"]!="reviewer"]
+    check("AT-026-review-attribution-without-reviewer-evidence",lambda:rejected(reviewer_evidence_removed))
     return {"schema_version":"remora-attribution-control-report-v1","profile":"attribution-assurance-public-v1","fixture_kind":"synthetic; signature verification flag is a modeled prerequisite, not a cryptographic signature test","inventory_sha256":digest((root/(STEM+".json")).read_bytes()),"cases":cases,"passed":sum(c["pass"] for c in cases),"total":len(cases),"status":"PASS" if all(c["pass"] for c in cases) else "FAIL"}
 
 
