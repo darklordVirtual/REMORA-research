@@ -1,7 +1,7 @@
 {
   "schema_version": "remora-provenance-manifest-v1",
-  "snapshot": "a49d1c77eac04a9eb9c2daaa74d2fcd8126baa07",
-  "snapshot_committed": "2026-12-15T22:29:11+00:00",
+  "snapshot": "c94b4b047530e36762d8895e87aff2f44214a32f",
+  "snapshot_committed": "2026-12-15T22:37:47+00:00",
   "release": null,
   "rule": "digests are taken from the tree of the recorded snapshot commit, so the manifest reproduces byte for byte until a new snapshot is written",
   "concepts": {
@@ -978,8 +978,8 @@
       "sha256": "93196f00860feb725d5ce7f131ff2642ccca0c5a740dd422fa29cbca0a7bb2e0"
     },
     "provenance/EXTERNAL_ADOPTION.yaml": {
-      "blob": "6bcbd9bcaa4805b0480a9347c72e549d23bff98c",
-      "sha256": "ece18a677ea7fa2874e13119e05d7fb5c2cb6cbfa718037881dd152a44738da7"
+      "blob": "2f7e4bc9b81b74b3684209a7b893b682e94b3d9f",
+      "sha256": "909a392518c8fd2cfceae2779ba07bf2cf750649b39cf133f0231ca5e28e1320"
     },
     "provenance/AUTHORS.yaml": {
       "blob": "3e551c48563e044148871f659329900cba5b9180",
@@ -990,6 +990,6 @@
       "sha256": "127fdad31e8a37856332aa277439fb8a431ef48965351a1f691f6d66dbd0f08b"
     }
   },
-  "ledger_sha256": "28315f6098fd1a5be4df55ef0980449d4fe6af3a497903c68a7756ec28241696",
-  "generated_at": "2026-12-15T22:30:00+00:00"
+  "ledger_sha256": "d80dbe0b37a182bc22ee2e2f7a1448c09c1a91968c6ea5d95fa1181aa210a0d2",
+  "generated_at": "2026-12-15T22:37:47+00:00"
 }
