@@ -7427,9 +7427,9 @@
     },
     "docs/assurance/external_replication_yoriai_sap_v3.md": {
       "concepts": [],
-      "git_blob": "98fc0f2a252a5d5bb4017651535bb84e8f85c248",
+      "git_blob": "eb322a1e0b41cfb91dc06288e1dc2179760cd114",
       "mode": "100644",
-      "sha256": "4e0af139615ab5289b6d31381a3e08314a6689aded983ec4489e0df8ba2a0823"
+      "sha256": "f06c640175fe7d6fed885c007ee33f30de2c05fd1c2a378c34d55e2da7104ace"
     },
     "docs/assurance/external_review_panel_v1.md": {
       "concepts": [],
@@ -11660,9 +11660,9 @@
     },
     "legal/ATTRIBUTION_REVIEW.md": {
       "concepts": [],
-      "git_blob": "0e68e55bae7f2a7dfa8f20c0c20d0064e5010f20",
+      "git_blob": "969cbc52f584deccd5ce75f7115cee6b0f3847c4",
       "mode": "100644",
-      "sha256": "9b83acf8ffc5298f5019947f6e1894bb472902abb63588912a8672afc5e5954e"
+      "sha256": "f117629107f7a0521e6af62fd8e381ea654db86775df7cdf36498b9924ae1db1"
     },
     "legal/COMMERCIAL_LICENSE.md": {
       "concepts": [],
@@ -22622,9 +22622,9 @@
     },
     "tests/test_provenance_register.py": {
       "concepts": [],
-      "git_blob": "fc1ae2b3a83cafc7e82534d93770fdf472ab9679",
+      "git_blob": "01a6d4c0ee4b0955fd1348f8cc28233934ebe060",
       "mode": "100644",
-      "sha256": "edce57fb9e205eaf525d1e976564e7c89ffcdacf4cac2b92640dc26bff43de19"
+      "sha256": "611a4c22e8dfa4a533ef526375f2be4e7aff5d4bab43598118c273977f4ff67f"
     },
     "tests/test_ptc_gptc.py": {
       "concepts": [],
@@ -24805,7 +24805,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "8b919773b567af29fe76bb09f5c72f8e52e9308555afc1baf547dc94090a0a27",
+  "register_sha256": "f9bee0bb28fa3d1f9a4eab390b307838f75bef854d1b4be2bdc2fe19ec359c54",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null
