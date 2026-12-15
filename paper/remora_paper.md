@@ -1260,7 +1260,7 @@ REMORA's declared release profile is CONTROLLED_PILOT, an owner decision that cl
 
 ## Acknowledgements
 
-Benchmarks use publicly available datasets: BoolQ (Clark et al., 2019), TruthfulQA (Lin et al., 2022), MultiNLI (Williams et al., 2018), ARC-Challenge, and MMLU-Pro. Oracle inference via the Groq API (earlier rounds) and Cloudflare Workers AI (the 2026-07 clean round). Policy evaluation via Open Policy Agent. The authors thank all reviewers who identified scope corrections and limitations documented in NEGATIVE_RESULTS.md. We thank contributor Erlend Barli (github.com/erlendbarli) for contributions to the project (see CONTRIBUTORS.md).
+Benchmarks use publicly available datasets: BoolQ (Clark et al., 2019), TruthfulQA (Lin et al., 2022), MultiNLI (Williams et al., 2018), ARC-Challenge, and MMLU-Pro. Oracle inference via the Groq API (earlier rounds) and Cloudflare Workers AI (the 2026-07 clean round). Policy evaluation via Open Policy Agent. The authors thank all reviewers who identified scope corrections and limitations documented in NEGATIVE_RESULTS.md. Special thanks are extended to **Erlend Bårli-Olsen** ([erlendbarli](https://github.com/erlendbarli)), research contributor in AI governance, technical assurance and operational validation, for his sustained critical reviews, identification of discrepancies between research claims and implementation, and contributions to shadow-mode pilot design and evaluation methodology. His constructive feedback, including the July 2026 issue reports and subsequent methodological input, helped strengthen the project's claim discipline and practical evaluation framework. See the [contribution record](../docs/CONTRIBUTORS.md) for the scope and evidence of his contributions.
 
 ---
 
