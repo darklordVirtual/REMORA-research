@@ -1,0 +1,35 @@
+name: One-off Probity evidence timestamp
+on:
+  push:
+    branches:
+      - provenance/ots-probity-20261215
+    paths:
+      - .github/workflows/one-off-probity-ots.yml
+permissions:
+  contents: read
+jobs:
+  stamp:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ca50dda8204646d0693b1dfdc385e5115dbde70d
+          persist-credentials: false
+      - name: Stamp the two public pinned artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m venv /tmp/remora-ots
+          /tmp/remora-ots/bin/pip install opentimestamps-client==0.7.2
+          cd "$(mktemp -d)"
+          cp "$GITHUB_WORKSPACE/provenance/evidence/probity-open-evidence-lab-352-2026-12-15.json" .
+          cp "$GITHUB_WORKSPACE/provenance/manifests/provenance-manifest-2026-12-15.json" .
+          printf '%s\n' '50455c17d9cd38def73c8b151a71b2547d5d0e61d13ee9d578ddd9cbc0cff709  probity-open-evidence-lab-352-2026-12-15.json' 'f6c9f0ee9f4467827cc9eb77266a9d616a0fd21c8aa85e477c7625725e911e9e  provenance-manifest-2026-12-15.json' | sha256sum -c -
+          /tmp/remora-ots/bin/ots stamp probity-open-evidence-lab-352-2026-12-15.json provenance-manifest-2026-12-15.json
+          for proof in *.ots; do
+            /tmp/remora-ots/bin/ots info "$proof"
+            printf 'OTS_PROOF %s ' "$proof"
+            base64 -w0 "$proof"
+            printf '\n'
+          done
