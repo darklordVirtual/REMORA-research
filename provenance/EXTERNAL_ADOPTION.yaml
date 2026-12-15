@@ -156,3 +156,71 @@ events:
       maintainer_overlap: false
     recorded_in: docs/assurance/statistical_analysis_plan_v3.md
     note: "Credit: Toshikatsu (YORIAI / Yakumo Co., Ltd.) for the methodological finding. Public recount: https://github.com/ogasurfproject-jpg/yoriai/actions/runs/47738156202 ; publication safeguard: https://github.com/ogasurfproject-jpg/yoriai/commit/2a0ee72762234204ba852170f79e1269c86e53cb . Results remain subject to the external publication process; no unpublished figures are asserted here. This is reanalysis of fixed data, not fresh experimental replication, and no new concept mapping or rights transfer is claimed."
+
+  # EXT-0011 and EXT-0012 are reserved by the open APS -06 review (PR #1359).
+  - id: EXT-0013
+    date: '2026-10-08'
+    project: Probity (probityai/agent-evidence-vectors, Sankalp Gilda)
+    event_type: independent_reproduction
+    concepts: [PROV-09]
+    source:
+      url: https://github.com/probityai/agent-evidence-atlas/blob/0e0a986f24dd2994446051db42a3e40692d7fa41/experiments/remora-e7-selfservice-2026-10-08/external-run-record-v1.json
+      commit: 0e0a986f24dd2994446051db42a3e40692d7fa41
+    attribution:
+      explicit: true
+      wording: "external-run-record-v1 for runtime-surface-e7-v0.1 at REMORA e4fe474f, package digest sha256:01dfdb78...; verifier Probity, implementation revision 8e9cc6c3, operator EXTERNAL"
+    relationship:
+      claimed_by_external_source: "a separately maintained reader evaluated the five native E7 fixtures without importing REMORA runtime code or the reference verifier, and repeated the claim ceiling and non-claims; the record classifies itself SECOND_IMPLEMENTATION and INDEPENDENT"
+      maintainer_overlap: false
+    recorded_in: artifacts/interop/index.json
+    note: "Follows the pin recorded in EXT-0003, whose 'no run record exists yet' was true on 2026-10-02 and is kept unchanged. Fixture-only result; runtime_capability_surface_completeness stays NOT_ESTABLISHED and no effect custody or production enforcement is established."
+
+  - id: EXT-0014
+    date: '2026-10-09'
+    project: Probity (probityai/agent-evidence-vectors, Sankalp Gilda)
+    event_type: independent_reproduction
+    concepts: [PROV-09]
+    source:
+      url: https://github.com/probityai/agent-evidence-atlas/blob/80f2679f56d4509d4e3b76f8997d633f6d537fe7/experiments/remora-e7-pip-2026-10-09/external-run-record-v1.json
+      commit: 80f2679f56d4509d4e3b76f8997d633f6d537fe7
+    attribution:
+      explicit: true
+      wording: "external-run-record-v1 for runtime-surface-e7-v0.1 at REMORA e4fe474f from the published wheel agent-evidence-vectors==0.17.6, operator EXTERNAL"
+    relationship:
+      claimed_by_external_source: "the same E7 reader, installed from PyPI rather than a checkout, reproduced the E7 run; REMORA's CI replays this pinned wheel as AUTHOR (.github/workflows/probity-e7-reproduction.yml)"
+      maintainer_overlap: false
+    recorded_in: artifacts/interop/index.json
+    note: "Same verifier and same fixtures as EXT-0013, so it is a packaging reproduction, not a second independent party. The REMORA-side CI replay is author-operated and is not counted as external evidence."
+
+  - id: EXT-0015
+    date: '2026-10-04'
+    project: Probity REMORA boundary reader (probityai/agent-evidence-vectors, Sankalp Gilda)
+    event_type: external_record
+    concepts: []
+    source:
+      url: https://github.com/probityai/agent-evidence-vectors/actions/runs/37232420650
+    attribution:
+      explicit: true
+      wording: "external-run-record-v1 for exact-call-binding-v1, fresh-authority-v1 and effect-evidence-v1 at REMORA fe324dd7; verifier implementation revision 308c5b44 (committed 2026-10-04 by Sankalp Gilda), operator EXTERNAL"
+    relationship:
+      claimed_by_external_source: "a second implementation read the three frozen boundary packages (15, 14 and 12 fixtures at the vendored source) without importing REMORA runtime or the reference verifiers; each record classifies itself NOT_INDEPENDENT"
+      maintainer_overlap: false
+    recorded_in: artifacts/interop/index.json
+    note: "Recorded as external_record, not independent_reproduction, because the records themselves say NOT_INDEPENDENT. The date is the verifier revision's commit date; published_at is null in the records. No reviewed PROV mapping is asserted for these three packages here."
+
+  - id: EXT-0016
+    date: '2026-12-15'
+    project: Probity (probityai/agent-evidence-vectors, Sankalp Gilda)
+    event_type: external_record
+    concepts: [PROV-09]
+    source:
+      url: https://github.com/probityai/agent-evidence-vectors/tree/8c0cdc7b543d8879dc965491f95f1413aa018fc1/interop/remora-boundary-readers
+      commit: 8c0cdc7b543d8879dc965491f95f1413aa018fc1
+    attribution:
+      explicit: true
+      wording: "Original REMORA fixture text, schemas, manifests and notices in source retain the upstream license and notice; the reader and qualification code use this repository's Apache license"
+    relationship:
+      claimed_by_external_source: "the repository vendors REMORA's E7 package (packaging/agent_evidence_vectors/remora_e7/upstream/) and the three boundary packages with REMORA's BUSL-1.1 LICENSE and NOTICE; the E7 package also ships inside the PyPI wheel (inspected at 0.41.0)"
+      maintainer_overlap: false
+    recorded_in: provenance/EXTERNAL_ADOPTION.yaml
+    note: "Inspected 2026-12-15 by reading files, without executing third-party code. Credit and notices are preserved at source. The wheel's top-level License metadata states Apache-2.0 only, while the bundled REMORA files carry BUSL-1.1; this is recorded as a labelling observation for the maintainers to raise with Probity, not as a finding of infringement. Not a new run."
