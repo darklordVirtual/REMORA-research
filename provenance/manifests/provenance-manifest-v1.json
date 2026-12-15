@@ -1,7 +1,7 @@
 {
   "schema_version": "remora-provenance-manifest-v1",
-  "snapshot": "93acb130d6bfddeef042e6c663aa0683813da361",
-  "snapshot_committed": "2026-12-15T04:30:38+00:00",
+  "snapshot": "a4db41f9b3127a03ec9332e3b7f901c7861d2849",
+  "snapshot_committed": "2026-12-15T23:00:03+00:00",
   "release": null,
   "rule": "digests are taken from the tree of the recorded snapshot commit, so the manifest reproduces byte for byte until a new snapshot is written",
   "concepts": {
@@ -900,8 +900,8 @@
       "sha256": "017914d9111fee005aab9e4aafb62a11bbb1c8ac75eaedd29cb3f9c87f4a7487"
     },
     "provenance/concepts/PROV-09.yaml": {
-      "blob": "3fbf4b46af33a10450fc7c2774856f603deafa1e",
-      "sha256": "c1d2dadd4fba0d1896c2d8cde69a9897edb90fd8a6ce3f7a850265d3d3851e64"
+      "blob": "cd771728b46d47f1a81bcbfb79be90f8b7b7cb64",
+      "sha256": "6699b36310629f267c0c67b7ad94c151e77b0efd2ca5a3057ba98fed619e98b7"
     },
     "provenance/concepts/PROV-10.yaml": {
       "blob": "4bec8b8e58f85580059fa19071a1176f40ff20ad",
@@ -954,8 +954,8 @@
       "sha256": "b5b6f12013e02e21c54d03f9db0aec1082970a31264f0be6e5ff76bce3f95fcf"
     },
     "docs/assurance/capability_register_v1.yaml": {
-      "blob": "8ac13b407576480cfa4dbc97dfb2f54f1317ca11",
-      "sha256": "c075e307fad89a8f6a3b0ef3efd6405dd84baa457d504bf65eaeeaac1f68b76b"
+      "blob": "4ac1437f3bb1ca09ffb3876105b32a20c7f4d2e4",
+      "sha256": "c40d53cfc268eeb7075026749c46c3e1891fd01eafb385b77b583089fa43750e"
     },
     "docs/assurance/provenance_concepts_v1.yaml": {
       "blob": "9c09397b8707f248989a9e74fa6adce36518908c",
@@ -978,8 +978,8 @@
       "sha256": "93196f00860feb725d5ce7f131ff2642ccca0c5a740dd422fa29cbca0a7bb2e0"
     },
     "provenance/EXTERNAL_ADOPTION.yaml": {
-      "blob": "14079c099b2f5c6d74a371edf5cec4ea307c7589",
-      "sha256": "baeb41a045a36a40b103e8bac0f52183b0b8ef8529365ea8cca68f6338a90340"
+      "blob": "7e58d94d7079e5568ef1912b3019ec94cdcbebbf",
+      "sha256": "29395f6a6fae3bdf9688bf6b707d03c77ffa41e739eec188e860b67ae5416a3e"
     },
     "provenance/AUTHORS.yaml": {
       "blob": "3e551c48563e044148871f659329900cba5b9180",
@@ -990,5 +990,6 @@
       "sha256": "127fdad31e8a37856332aa277439fb8a431ef48965351a1f691f6d66dbd0f08b"
     }
   },
-  "ledger_sha256": "4b21ea8f2a09385c3ca786f51b393ad2543002aa193b08b8b82e592c9b8ea025"
+  "ledger_sha256": "1322ef7927b183f5e6e84b171e2fb62a9caa5d929c31c3c23418d2b3388b7122",
+  "generated_at": "2026-12-15T23:05:41+00:00"
 }
