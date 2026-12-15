@@ -11768,9 +11768,9 @@
     },
     "provenance/EXTERNAL_ADOPTION.yaml": {
       "concepts": [],
-      "git_blob": "95b269f5cd76577167579ec3e60c2c3d1413913f",
+      "git_blob": "6bcbd9bcaa4805b0480a9347c72e549d23bff98c",
       "mode": "100644",
-      "sha256": "a95e23fc8e8f059b6bad65140955df019b40786f046d5f5cffe3b1ca47cd1221"
+      "sha256": "ece18a677ea7fa2874e13119e05d7fb5c2cb6cbfa718037881dd152a44738da7"
     },
     "provenance/OUTBOUND_CONTRIBUTIONS.yaml": {
       "concepts": [],
@@ -11924,9 +11924,9 @@
     },
     "provenance/evidence/probity-open-evidence-lab-352-2026-12-15.json": {
       "concepts": [],
-      "git_blob": "4af4acbe0c0df355a5aa60a1051807e2b14b81c0",
+      "git_blob": "c5c21a38ce2ec1cb9f19f21c68d11da8e6f79056",
       "mode": "100644",
-      "sha256": "4f9b91bd30d508b4069baf4f9fae97097351b47045b07ac8e1dd902230a51459"
+      "sha256": "50455c17d9cd38def73c8b151a71b2547d5d0e61d13ee9d578ddd9cbc0cff709"
     },
     "provenance/manifests/code-snapshot-2026-10-30.json": {
       "concepts": [],
@@ -24793,7 +24793,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "4e4b7f8fd540f8f0f709ba7f6e8a3b4a20541f6cad05ea7fced68639001b58b5",
+  "register_sha256": "589b3e3697d221267075460d7c66d1dc82a7d6e2a4e4cea91bff87a7a99ff0d3",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null

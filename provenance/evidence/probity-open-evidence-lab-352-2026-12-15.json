@@ -257,9 +257,20 @@
       "verification": "Recomputed from fetched UTF-8 bytes; matches the two cited comments."
     },
     {
-      "url": "https://github.com/probityai/agent-evidence-observer/blob/b8ec935107385177ac3fd04772b8962899eb9d6f/docs/REMORA-EFFECT-BRIDGE.md",
+      "url": "https://github.com/probityai-archive/agent-evidence-observer/blob/b8ec935107385177ac3fd04772b8962899eb9d6f/docs/REMORA-EFFECT-BRIDGE.md",
       "commit": "b8ec935107385177ac3fd04772b8962899eb9d6f",
-      "verification": "Referenced by comments; fetch failed, bytes and digest not verified."
+      "git_blob": "4ba48c6bffc0e7ed73403257e2a9c906315e5ae1",
+      "sha256": "399026a59544358d9fdd6287a7a10563ed6b5db00dbf930601497296a63c5afe",
+      "utf8_bytes": 1646,
+      "verification": "Recomputed SHA-256 from fetched UTF-8 content at the pinned revision; not a reproduction of the experiment."
+    },
+    {
+      "url": "https://github.com/probityai-archive/agent-evidence-observer/blob/b8ec935107385177ac3fd04772b8962899eb9d6f/docs/reference/REMORA-EFFECT-BRIDGE.md",
+      "commit": "b8ec935107385177ac3fd04772b8962899eb9d6f",
+      "git_blob": "cd7ca16635e2e2651389a2306a8657085a960772",
+      "sha256": "f643d7f5b5977fd1b7fb5740d9f1a49824f0baa98075f6e2cd89eeb317d81aa8",
+      "utf8_bytes": 3728,
+      "verification": "Recomputed SHA-256 from fetched UTF-8 content at the pinned revision; not a reproduction of the experiment."
     }
   ],
   "limitations": [
@@ -267,5 +278,23 @@
     "Digests establish captured content identity, not authorship, priority, license compliance, or redistribution permission.",
     "No full independent REMORA reproduction, release/package audit or new PROV concept mapping.",
     "Comments are mutable and metadata-only capture cannot reconstruct deleted or edited bodies. No external timestamp/signature attestation obtained."
-  ]
+  ],
+  "bridge_source_resolution": {
+    "original_repository": "probityai/agent-evidence-observer",
+    "canonical_repository": "probityai-archive/agent-evidence-observer",
+    "repository_id": 1396645247,
+    "archived": true,
+    "observed_on": "2026-12-15",
+    "commit": "b8ec935107385177ac3fd04772b8962899eb9d6f",
+    "commit_author_date": "2026-10-08T10:59:20Z",
+    "commit_committer_date": "2026-10-08T10:59:20Z",
+    "github_commit_signature_verified": true,
+    "scope": "The commit dates identify the pinned revision, not the first appearance of the work. GitHub verification is platform-reported, not an independent timestamp.",
+    "findings": [
+      "The worked example explicitly states that it takes six REMORA cases and applies them to local file writes.",
+      "Technical reference pins the original REMORA commit and exact SHA-256 and states that source bytes are required before cases run.",
+      "The local experiment is an adaptation, not a full conformance run of REMORA: no reachable alternate tool for AR-03, no external credential validation or financial ledger, no independent operator, no coverage proof for alternate routes.",
+      "Credit is explicit in these documents; package distribution and license compliance have not been examined."
+    ]
+  }
 }
