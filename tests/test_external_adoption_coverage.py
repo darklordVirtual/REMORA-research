@@ -1,6 +1,7 @@
 # Author: Stian Skogbrott
 # SPDX-License-Identifier: BUSL-1.1
 """External pins and runs in the interop index must be credited in the ledger."""
+
 from __future__ import annotations
 
 import copy
@@ -34,7 +35,11 @@ def test_uncredited_external_run_fails(repo_root):
     module, index, ledger = _load(repo_root)
     index = copy.deepcopy(index)
     index["contracts"][0].setdefault("external_runs", []).append(
-        {"operator": "EXTERNAL", "run_ref": "https://example.org/run/1", "verifier": {"project": "X"}}
+        {
+            "operator": "EXTERNAL",
+            "run_ref": "https://example.org/run/1",
+            "verifier": {"project": "X"},
+        }
     )
     errors = module.coverage_errors(index, ledger)
     assert any("https://example.org/run/1" in e and "external run" in e for e in errors)
@@ -45,9 +50,15 @@ def test_uncredited_pin_fails(repo_root):
     module, index, ledger = _load(repo_root)
     index = copy.deepcopy(index)
     index["contracts"][0].setdefault("pin_confirmed_to", []).append(
-        {"verifier": "Y", "where": "https://example.org/pin/1", "confirmed_at": "2026-01-01"}
+        {
+            "verifier": "Y",
+            "where": "https://example.org/pin/1",
+            "confirmed_at": "2026-01-01",
+        }
     )
-    assert any("https://example.org/pin/1" in e for e in module.coverage_errors(index, ledger))
+    assert any(
+        "https://example.org/pin/1" in e for e in module.coverage_errors(index, ledger)
+    )
 
 
 @pytest.mark.docgate

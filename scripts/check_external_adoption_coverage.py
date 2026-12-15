@@ -15,6 +15,7 @@ operator AUTHOR are producer-operated and are not external adoption, so they
 are skipped. The check is offline and asserts nothing about the external
 sources themselves.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -38,7 +39,9 @@ def coverage_errors(index: dict, ledger: dict) -> list[str]:
         for pin in contract.get("pin_confirmed_to", []):
             where = pin.get("where")
             if not where:
-                errors.append(f"{cid}: pin for {pin.get('verifier', '?')} has no 'where'")
+                errors.append(
+                    f"{cid}: pin for {pin.get('verifier', '?')} has no 'where'"
+                )
             elif where not in urls:
                 errors.append(
                     f"{cid}: pin confirmed to {pin.get('verifier', '?')} at {where} "
@@ -61,7 +64,9 @@ def coverage_errors(index: dict, ledger: dict) -> list[str]:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--check", action="store_true", help="exit 1 on any gap (default)")
+    parser.add_argument(
+        "--check", action="store_true", help="exit 1 on any gap (default)"
+    )
     parser.add_argument("--root", type=Path, default=ROOT)
     args = parser.parse_args(argv)
     index = json.loads((args.root / INDEX).read_text(encoding="utf-8"))
@@ -79,7 +84,9 @@ def main(argv: list[str] | None = None) -> int:
         for r in c.get("external_runs", [])
         if r.get("operator") != "AUTHOR"
     )
-    print(f"[PASS] external adoption coverage: {pins} pins and {runs} external runs recorded in the ledger")
+    print(
+        f"[PASS] external adoption coverage: {pins} pins and {runs} external runs recorded in the ledger"
+    )
     return 0
 
 

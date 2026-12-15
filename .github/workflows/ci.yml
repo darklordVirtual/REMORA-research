@@ -420,6 +420,9 @@ jobs:
       - name: External adoption coverage (every external pin and run is credited)
         run: python scripts/check_external_adoption_coverage.py --check
 
+      - name: External PyPI attestation record (offline consistency with the ledger)
+        run: python scripts/verify_external_attestations.py
+
       - name: Provenance signature gate (reports until POLICY.yaml arms it)
         # Anchored outside the change it judges: the gate runs as it is at the base
         # revision and reads POLICY.yaml (start commit, approved signers) from there,
