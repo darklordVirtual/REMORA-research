@@ -11768,9 +11768,9 @@
     },
     "provenance/EXTERNAL_ADOPTION.yaml": {
       "concepts": [],
-      "git_blob": "127e318800bd773553d294a962f43fb162f97029",
+      "git_blob": "8773e63030a11b8d7214359ec8cfafd6f1649218",
       "mode": "100644",
-      "sha256": "5079953149dbdfd426aeb232f67ca80b200baaf5390cd70f57fdda393d75b707"
+      "sha256": "62b064849343200d27709c3f4bd5eb8bac73130b4451260b66e01fc28d056dcd"
     },
     "provenance/OUTBOUND_CONTRIBUTIONS.yaml": {
       "concepts": [],
@@ -24799,7 +24799,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "f8379a56d535d4f3d8d29f79384dde0a1aab249745fa5fbbefc45583bf55b769",
+  "register_sha256": "9f4c0b47453f61552dd9c703fdab43175859c07a1af4a2e6f7f02f6adcc043a8",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null

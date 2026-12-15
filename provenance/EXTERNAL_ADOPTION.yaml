@@ -190,7 +190,7 @@ events:
       claimed_by_external_source: "the same E7 reader, installed from PyPI rather than a checkout, reproduced the E7 run; REMORA's CI replays this pinned wheel as AUTHOR (.github/workflows/probity-e7-reproduction.yml)"
       maintainer_overlap: false
     recorded_in: artifacts/interop/index.json
-    note: "Same verifier and same fixtures as EXT-0013, so it is a packaging reproduction, not a second independent party. The REMORA-side CI replay is author-operated and is not counted as external evidence."
+    note: "PyPI records the upload of agent-evidence-vectors 0.17.6 (wheel sha256 7031adfb1b30b66754190599cfdfddd855bdb66e79e3d7bbc2ab4c0581a5d57d) at 2026-10-09T14:19:34Z, the first release whose wheel contains remora_e7 and its REMORA NOTICE; this server-side time is independent of both projects. Same verifier and same fixtures as EXT-0013, so it is a packaging reproduction, not a second independent party. The REMORA-side CI replay is author-operated and is not counted as external evidence."
 
   - id: EXT-0015
     date: '2026-10-04'
@@ -234,9 +234,43 @@ events:
       url: https://github.com/darklordVirtual/REMORA-research/issues/707#issuecomment-5982027211
     attribution:
       explicit: true
-      wording: "pins for exact-call-binding-v1, fresh-authority-v1 and effect-evidence-v1 at REMORA fe324dd7 confirmed to Probity"
+      wording: "astrogilda (Probity), 2026-10-04T16:20:46Z: confirms all three frozen packages at fe324dd734734d9227aa894330ac52c2bb916b94; installed readers and retained qualification green in probityai/agent-evidence-vectors#351"
     relationship:
       claimed_by_external_source: "a named verifier accepted the frozen pins of the three boundary packages; the runs that followed are EXT-0015"
       maintainer_overlap: false
     recorded_in: artifacts/interop/index.json
     note: "Counterpart of EXT-0003 for the boundary packages, taken from pin_confirmed_to in the interop index. No reviewed PROV mapping is asserted."
+
+  - id: EXT-0018
+    date: '2026-10-18'
+    project: Probity invocation_axes corpus (probityai/agent-evidence-vectors, Sankalp Gilda)
+    event_type: citation
+    concepts: []
+    source:
+      url: https://github.com/probityai/agent-evidence-vectors/blob/8c0cdc7b543d8879dc965491f95f1413aa018fc1/packaging/agent_evidence_vectors/invocation_axes/README.md
+      commit: 8c0cdc7b543d8879dc965491f95f1413aa018fc1
+    attribution:
+      explicit: true
+      wording: "The execution bundle follows the state rules of REMORA's effect-evidence-v1 contract: NOT_DISPATCHED, DISPATCHED, a reported success, and a verified effect stay distinct"
+    relationship:
+      claimed_by_external_source: "a 25-case corpus states that its dispatch outcomes use REMORA's effect-evidence-v1 values; REMORA replays the pinned corpus in CI (.github/workflows/probity-invocation-axes-reproduction.yml), which Probity lists in docs/USED-BY.md"
+      maintainer_overlap: false
+    recorded_in: artifacts/interop/index.json
+    note: "Date is the PyPI upload of 0.20.0 (2026-10-18T08:32:02Z, wheel sha256 389d09bb67a820beb1154aaf5c2aaa89ed185d5d97ee52e3ccab33b805f24604), the first wheel containing invocation_axes. The corpus is Probity's own work; only the state vocabulary is attributed to REMORA. The REMORA-side replay is author-operated. No reviewed PROV mapping is asserted."
+
+  - id: EXT-0019
+    date: '2026-10-28'
+    project: Probity ot_federation corpus (probityai/agent-evidence-vectors, Sankalp Gilda)
+    event_type: external_record
+    concepts: []
+    source:
+      url: https://github.com/probityai/agent-evidence-vectors/blob/8c0cdc7b543d8879dc965491f95f1413aa018fc1/packaging/agent_evidence_vectors/ot_federation/README.md
+      commit: 8c0cdc7b543d8879dc965491f95f1413aa018fc1
+    attribution:
+      explicit: true
+      wording: "This corpus judges decision trails of the ot-federation-case/v1 shape, the format the autonomous-ot-control testbed uses for its sealed fixture sets (links github.com/darklordVirtual/autonomous-ot-control)"
+    relationship:
+      claimed_by_external_source: "a 42-case corpus of building-control decision trails is written against the maintainer's autonomous-ot-control trail format; its case fields are named remora_envelope and remora_evidence"
+      maintainer_overlap: false
+    recorded_in: provenance/EXTERNAL_ADOPTION.yaml
+    note: "Date is the PyPI upload of 0.29.3 (2026-10-28T22:29:33Z, wheel sha256 a36a65b5dc080611144eda430cf060e69b27682266e8f2e10113fc6546816622), the first wheel containing ot_federation. The attributed format belongs to autonomous-ot-control, a separate repository of the same maintainer, not REMORA Core. The 42 cases are Probity's own; no copying is inferred."
