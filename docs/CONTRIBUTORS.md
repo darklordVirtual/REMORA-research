@@ -5,14 +5,71 @@
 **Stian** (darklordVirtual)
 Contact: support@luftfiber.no
 
-REMORA's research problem, architecture, experiments, and claims are the work
-of a single primary human author; additional contributors are listed below.
+REMORA's primary research problem, architecture, implementation and research
+leadership are attributed to its primary human author. Additional research,
+review and methodological contributions are acknowledged below.
 The following describes the nature of the author's contribution to make it
 auditable and defensible.
 
 ## Contributors
 
-- **Erlend Barli** ([erlendbarli](https://github.com/erlendbarli))
+### Erlend Bårli-Olsen ([erlendbarli](https://github.com/erlendbarli))
+
+**Research Contributor – AI Governance, Technical Assurance and Operational Validation**
+
+The REMORA project gratefully acknowledges Erlend's sustained, constructive
+and critical contributions from May to December 2026. His technical and
+scientific reviews have helped the project distinguish supported research
+claims from intended capabilities, clarify limitations, and develop a
+measurable approach to operational evaluation.
+
+Documented contributions include:
+
+- Validation and technical review: comparison of the research paper with
+  implementation behaviour, including seven issue reports submitted in July
+  2026 ([#10](https://github.com/darklordVirtual/REMORA-research/issues/10),
+  [#11](https://github.com/darklordVirtual/REMORA-research/issues/11),
+  [#12](https://github.com/darklordVirtual/REMORA-research/issues/12),
+  [#13](https://github.com/darklordVirtual/REMORA-research/issues/13),
+  [#14](https://github.com/darklordVirtual/REMORA-research/issues/14),
+  [#15](https://github.com/darklordVirtual/REMORA-research/issues/15),
+  [#16](https://github.com/darklordVirtual/REMORA-research/issues/16)).
+  The issues concerned configuration, claim accuracy, regression coverage,
+  execution semantics, packaging, persistent state, and policy binding.
+  They were subsequently closed by the project; closure is not evidence
+  of direct code authorship.
+- Methodology and operational validation: proposed a bounded shadow-mode
+  pilot, fixed software and configuration, human reference judgements,
+  prespecified measures, acceptance criteria and stopping conditions.
+  His framework informed the proposed pilot evaluation protocol
+  ([PR #91](https://github.com/darklordVirtual/REMORA-research/pull/91)).
+  This acknowledges methodological input, not a completed live pilot.
+- Research analysis and communication: contributed comparative analyses,
+  technical reassessments, reviews of research claims and experimental
+  assumptions, and research communication drafts, including discussion
+  of REMORA in a federation and operational technology context.
+- Evaluation methodology: contributed corrections to an external BoolQ
+  evaluation in December 2026, including record matching and interpretation
+  of a recount as a sensitivity check. These are methodological contributions,
+  not a claim of independent or blinded evaluation.
+
+**CRediT-aligned contribution roles:** Validation; Methodology;
+Writing – Review & Editing; Formal Analysis (AI-assisted); Investigation;
+and Writing – Original Draft (research communication). Additional input
+included proposed use cases and pilot planning.
+
+Erlend used AI-assisted tools in his analysis and review work. The credit
+here recognises his direction, critical judgement and documented
+contributions, not AI-generated output as evidence in itself.
+
+The project extends its sincere thanks to Erlend for challenging assumptions,
+identifying inconsistencies, and helping improve the scientific discipline
+and practical relevance of REMORA. His contribution is acknowledged as
+research and review input, distinct from authorship of the original model,
+core software implementation or OT testbed. This record is neither a formal
+authorship appointment nor an assertion of independent certification.
+
+*Contribution record updated 15 December 2026.*
 
 ---
 
