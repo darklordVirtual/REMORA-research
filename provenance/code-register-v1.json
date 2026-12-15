@@ -11964,11 +11964,17 @@
       "mode": "100644",
       "sha256": "ff6e27b5825636ee549698e230922162331c7cb315d4c54b99bf9fd53d11b9f2"
     },
+    "provenance/manifests/provenance-manifest-2026-12-15.json": {
+      "concepts": [],
+      "git_blob": "05cc87d35f0b3fd68adb8bd13da53cca5119a97f",
+      "mode": "100644",
+      "sha256": "f6c9f0ee9f4467827cc9eb77266a9d616a0fd21c8aa85e477c7625725e911e9e"
+    },
     "provenance/manifests/provenance-manifest-v1.json": {
       "concepts": [],
-      "git_blob": "acc828e4dc4290ff37dea331eac2363976811f2c",
+      "git_blob": "05cc87d35f0b3fd68adb8bd13da53cca5119a97f",
       "mode": "100644",
-      "sha256": "5653020c4fa101899b9e8dbe4593eafb0ff164d9f089b82c17931537f02065f0"
+      "sha256": "f6c9f0ee9f4467827cc9eb77266a9d616a0fd21c8aa85e477c7625725e911e9e"
     },
     "provenance/prior-art-review-2026-10-04.md": {
       "concepts": [],
@@ -24793,7 +24799,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "589b3e3697d221267075460d7c66d1dc82a7d6e2a4e4cea91bff87a7a99ff0d3",
+  "register_sha256": "881e0d54d776e70ca80c12d8f9ff6fecfe52fc31302f1e2c359a2e4021e3e292",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null
