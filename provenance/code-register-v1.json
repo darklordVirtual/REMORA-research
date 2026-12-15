@@ -11768,9 +11768,9 @@
     },
     "provenance/EXTERNAL_ADOPTION.yaml": {
       "concepts": [],
-      "git_blob": "682a9257e8f914f47b95dddf9e67cb8a282f6d51",
+      "git_blob": "14079c099b2f5c6d74a371edf5cec4ea307c7589",
       "mode": "100644",
-      "sha256": "255f27dbe73c89b0730125773b14aa079fa1abcfae2afae8c89c24af0711ecda"
+      "sha256": "baeb41a045a36a40b103e8bac0f52183b0b8ef8529365ea8cca68f6338a90340"
     },
     "provenance/OUTBOUND_CONTRIBUTIONS.yaml": {
       "concepts": [],
@@ -11801,6 +11801,12 @@
       "git_blob": "ceb13f42cf5af1a4ae59e0b4553561b1c268b5a0",
       "mode": "100644",
       "sha256": "29f5b408d9466bc467102fd1320eed3e9120d713a58c83fc560e5449e0a25271"
+    },
+    "provenance/chronology-review-2026-12-15.md": {
+      "concepts": [],
+      "git_blob": "7b9dbcf185d6cc4af7822ee647f6b63d0c82bcf7",
+      "mode": "100644",
+      "sha256": "de5428f556fabd0f9501c43f949b15545ea4c77c28c095511c7e8b0908793173"
     },
     "provenance/concepts/PROV-01.yaml": {
       "concepts": [],
@@ -11900,9 +11906,9 @@
     },
     "provenance/concepts/PROV-17.yaml": {
       "concepts": [],
-      "git_blob": "d6cb2a8816b50d043f7f5ab48b60155122578299",
+      "git_blob": "e722e92d466b4db86035051fd75852385495b97a",
       "mode": "100644",
-      "sha256": "291ffb9c95d7501b8712b86c73a9670291126b2e351c130fe4eb921be9700ff6"
+      "sha256": "522e988665ad43585756ed2dcc8350beefd1deb5ef678487e804f0ca24d438d2"
     },
     "provenance/concepts/PROV-18.yaml": {
       "concepts": [],
@@ -11960,9 +11966,9 @@
     },
     "provenance/manifests/provenance-manifest-v1.json": {
       "concepts": [],
-      "git_blob": "acc828e4dc4290ff37dea331eac2363976811f2c",
+      "git_blob": "726a5f468c3db1b0f2af87119c85b7e691bea427",
       "mode": "100644",
-      "sha256": "5653020c4fa101899b9e8dbe4593eafb0ff164d9f089b82c17931537f02065f0"
+      "sha256": "b42066a6a40273064dfa5561cabb09a19d05133e62f0ecb106b4e510aa7b484e"
     },
     "provenance/prior-art-review-2026-10-04.md": {
       "concepts": [],
@@ -24787,7 +24793,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "c9fc53083a2144e8609688f6de1c686395ebafc1ddaba0f32f8a940d65eb0974",
+  "register_sha256": "81e4169c65d21d350f6ea1aa18d96874dac89f4e873fc8d8c23f57e846bcad71",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null
