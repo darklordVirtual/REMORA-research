@@ -1,0 +1,221 @@
+{
+  "$defs": {
+    "evidence": {
+      "properties": {
+        "basis": {
+          "enum": [
+            "declared_by_producer",
+            "artifact_manifest",
+            "runtime_record",
+            "artifact_analysis",
+            "third_party_recheck"
+          ]
+        },
+        "carrier": {
+          "enum": [
+            "emitted",
+            "inferable",
+            "referenced"
+          ]
+        },
+        "git_blob": {
+          "pattern": "^[a-f0-9]{40}$",
+          "type": "string"
+        },
+        "observer": {
+          "enum": [
+            "producer_self",
+            "runtime_local",
+            "platform_or_third_party",
+            "reviewer"
+          ]
+        },
+        "revision": {
+          "pattern": "^[a-f0-9]{40}$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "scope": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "path",
+        "sha256",
+        "git_blob",
+        "revision",
+        "url",
+        "as_of",
+        "basis",
+        "observer",
+        "carrier",
+        "scope",
+        "ref"
+      ],
+      "type": "object"
+    },
+    "record": {
+      "properties": {
+        "aggregation": {
+          "required": [
+            "rule"
+          ],
+          "type": "object"
+        },
+        "assertion": {
+          "required": [
+            "by",
+            "at",
+            "kind"
+          ],
+          "type": "object"
+        },
+        "category": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "claim_id": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/evidence"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "id": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "not_established": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "outcome": {
+          "enum": [
+            "candidate_for_review",
+            "relation_supported",
+            "refuted",
+            "disputed",
+            "not_assessed"
+          ]
+        },
+        "review": {
+          "properties": {
+            "state": {
+              "enum": [
+                "pending",
+                "accepted",
+                "rejected",
+                "disputed",
+                "not_applicable"
+              ]
+            }
+          },
+          "required": [
+            "state",
+            "by",
+            "at",
+            "basis"
+          ],
+          "type": "object"
+        },
+        "scope": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "source": {
+          "type": "object"
+        },
+        "subject": {
+          "required": [
+            "repo",
+            "revision",
+            "paths"
+          ],
+          "type": "object"
+        },
+        "title": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "validity": {
+          "required": [
+            "as_of",
+            "scope_revision",
+            "independent_timestamp"
+          ],
+          "type": "object"
+        }
+      },
+      "required": [
+        "id",
+        "claim_id",
+        "category",
+        "title",
+        "claim",
+        "relationship",
+        "source",
+        "subject",
+        "assertion",
+        "evidence",
+        "outcome",
+        "review",
+        "validity",
+        "aggregation",
+        "not_established",
+        "scope",
+        "declaration_status"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "counts": {
+      "additionalProperties": {
+        "minimum": 0,
+        "type": "integer"
+      },
+      "type": "object"
+    },
+    "previous_inventory_sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "type": "string"
+    },
+    "records": {
+      "items": {
+        "$ref": "#/$defs/record"
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "version": {
+      "const": "1.1"
+    }
+  },
+  "required": [
+    "schema_version",
+    "version",
+    "scope",
+    "records",
+    "counts",
+    "source_manifest",
+    "previous_inventory_sha256"
+  ],
+  "type": "object"
+}

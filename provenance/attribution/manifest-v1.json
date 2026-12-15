@@ -1,0 +1,45 @@
+{
+  "establishes": "digest binding only; no claim of signer, time, independent review or priority",
+  "files": {
+    ".github/workflows/attribution-assurance.yml": {
+      "sha256": "21e2c031bfbb4eef09980bb8750fbcf8742298637efa22647034a10a11746672",
+      "size": 3134
+    },
+    "provenance/REMORA-ATTRIBUTION-INVENTORY-v1.json": {
+      "sha256": "5fd60a6558e479b69165240f6b60fceb237c45100fe5e5673b5701873b7a5074",
+      "size": 733060
+    },
+    "provenance/REMORA-ATTRIBUTION-INVENTORY-v1.md": {
+      "sha256": "1544955bf7fb72cc80331d681eb436080a83ef442b6b614c89d1a044d2d065c7",
+      "size": 93038
+    },
+    "provenance/attribution/README.md": {
+      "sha256": "082e71064510bf80114f9a8853f4cdf9ba5760e74841ba3d6a0ce8afa61b8c69",
+      "size": 3349
+    },
+    "provenance/attribution/inventory-v1.schema.json": {
+      "sha256": "7c731dbfbc4d6ab978f4be8951ad9edf66adfcfdc02ea503d92105c8233c7598",
+      "size": 4491
+    },
+    "provenance/attribution/observations-v1.json": {
+      "sha256": "8a85328f1d149c68403475d81bb32bbbd08d8773a6218f797f9252ca0524f817",
+      "size": 14139
+    },
+    "provenance/attribution/review-input-v1.json": {
+      "sha256": "5c47100274880ea925ecaf2ea69a518001d40e7d7523cc76d2245c8e43c0e6c6",
+      "size": 228218
+    },
+    "scripts/build_attribution_inventory.py": {
+      "sha256": "ead75424a43419076ba5627eeda80dd5521c62ad06ec19f13dc37f715b82fd93",
+      "size": 15572
+    },
+    "scripts/run_attribution_controls.py": {
+      "sha256": "af29b04349e76e967f85829307e56b978e90f6cf0ea8208fd51136032e4bcfe3",
+      "size": 4344
+    }
+  },
+  "previous_inventory_sha256": "2a566562cd16cd169b9a8f5f18d33edc993a29cb21737dc17178f0807a2eab0c",
+  "schema_version": "remora-attribution-manifest-v1",
+  "source_revision": "59cfc3c5f6548baed291ab78531b8091d9f961a6",
+  "version": "1.1"
+}
