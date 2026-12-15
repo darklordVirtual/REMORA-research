@@ -4779,11 +4779,29 @@
       "mode": "100644",
       "sha256": "c06941adaf023e3c6052897ea1c72a89ac748b6c015b6ea0c68d8c6ab1919f78"
     },
+    "artifacts/timestamps/probity-lab-352-2026-12-15.timestamp.json": {
+      "concepts": [],
+      "git_blob": "87c299875a7de7832b6bb2ec1ea57f2e218075c8",
+      "mode": "100644",
+      "sha256": "c101be58a51d4e2db25ae8ab1d3b3bbf8107f9671404497440b5ad01d78daae0"
+    },
+    "artifacts/timestamps/probity-open-evidence-lab-352-2026-12-15.json.ots": {
+      "concepts": [],
+      "git_blob": "d48120912af9d6e74b0150ba8a747a8856984e7a",
+      "mode": "100644",
+      "sha256": "cd637f38bf8e7830b8e2f003e7a0df1564d95d7a845bcebea519d88d680148cc"
+    },
     "artifacts/timestamps/provenance-manifest-2026-11-04.json.ots": {
       "concepts": [],
       "git_blob": "28f2e6c2b17ea4de34b1477125dc1e3bb9b9ed24",
       "mode": "100644",
       "sha256": "e427e18544180c822c31725256a40d89aa8f62be1d2e358b53bbde0cd287f3a5"
+    },
+    "artifacts/timestamps/provenance-manifest-2026-12-15.json.ots": {
+      "concepts": [],
+      "git_blob": "2f9f1ffbd43058ea59b7df4b0b97ba69bc5ff221",
+      "mode": "100644",
+      "sha256": "022d4e00cbae9b1e95f352aa05b4a5530fb283f299b6990573cdad0afa0f26c3"
     },
     "artifacts/timestamps/seal_manifest_2026-10-18.json": {
       "concepts": [],
@@ -24799,7 +24817,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "881e0d54d776e70ca80c12d8f9ff6fecfe52fc31302f1e2c359a2e4021e3e292",
+  "register_sha256": "9d924cd0a2e135e67cfbdd9b31e0fd24f8ecd5d10d1ba7ca858bd1de2bd0a945",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null
