@@ -11,7 +11,13 @@
     "arXiv versions pinned where the submission history settles them: PA-SRC-029 to 031 (v1, already recorded in the native register), RW-014, RW-016, RW-017, RW-019, RW-020 and RW-021.",
     "The 19 prior-art reviews behind the concept classifications are now disclosed as AI-assisted with human review pending.",
     "REUSE-APS-PROFILE now records its licence (Apache-2.0, checked against LICENSE at the pinned suite revision).",
-    "Open gaps kept visible rather than closed by assertion: dataset snapshots for REUSE-01 and REUSE-06 to REUSE-09, the arXiv versions behind 36 dated retrievals, four editable discussion sources, and six unverified shelf sources."
+    "Attribution errors in the native prior-art register corrected: PA-SRC-004 carried a wrong title (the work is 'Secure Audit Logs to Support Computer Forensics') and PA-SRC-009 a wrong venue (Macaroons appeared at NDSS 2014, not USENIX Security); RW-008 gains the published plural title and venue.",
+    "All 26 author-year-only related-work entries identified by producer web search with venue and, where one exists, DOI; each lookup source is recorded.",
+    "Dataset snapshots pinned for REUSE-01 and REUSE-06 to REUSE-09: each loader reads an upstream main branch whose latest commit predates REMORA's earliest dated record, so the revision fetched is determined.",
+    "PA-SRC-003 also records b64cc8df, the newest suite revision REMORA itself held when the prior-art review ran, beside the upper bound.",
+    "arXiv versions resolved for 56 sources from submission histories; one (SHELF-002) stays unresolved and a few are bounds.",
+    "Five shelf sources upgraded to VERIFIED_RETRIEVED in the canonical shelf after their record pages were retrieved; none was read, and HANSARD stays UNVERIFIED.",
+    "Still open, and not closable by the producer: human review of the 19 AI-assisted prior-art reviews; editable discussion sources (EXT-0003, 0005, 0006, 0008); web pages whose content at use was not captured; the APS suite revision actually read for PA-SRC-003."
   ],
   "declared_by": {
     "github": "darklordVirtual",

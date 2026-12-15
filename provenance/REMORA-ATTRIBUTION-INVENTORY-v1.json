@@ -11,9 +11,15 @@
     "arXiv versions pinned where the submission history settles them: PA-SRC-029 to 031 (v1, already recorded in the native register), RW-014, RW-016, RW-017, RW-019, RW-020 and RW-021.",
     "The 19 prior-art reviews behind the concept classifications are now disclosed as AI-assisted with human review pending.",
     "REUSE-APS-PROFILE now records its licence (Apache-2.0, checked against LICENSE at the pinned suite revision).",
-    "Open gaps kept visible rather than closed by assertion: dataset snapshots for REUSE-01 and REUSE-06 to REUSE-09, the arXiv versions behind 36 dated retrievals, four editable discussion sources, and six unverified shelf sources."
+    "Attribution errors in the native prior-art register corrected: PA-SRC-004 carried a wrong title (the work is 'Secure Audit Logs to Support Computer Forensics') and PA-SRC-009 a wrong venue (Macaroons appeared at NDSS 2014, not USENIX Security); RW-008 gains the published plural title and venue.",
+    "All 26 author-year-only related-work entries identified by producer web search with venue and, where one exists, DOI; each lookup source is recorded.",
+    "Dataset snapshots pinned for REUSE-01 and REUSE-06 to REUSE-09: each loader reads an upstream main branch whose latest commit predates REMORA's earliest dated record, so the revision fetched is determined.",
+    "PA-SRC-003 also records b64cc8df, the newest suite revision REMORA itself held when the prior-art review ran, beside the upper bound.",
+    "arXiv versions resolved for 56 sources from submission histories; one (SHELF-002) stays unresolved and a few are bounds.",
+    "Five shelf sources upgraded to VERIFIED_RETRIEVED in the canonical shelf after their record pages were retrieved; none was read, and HANSARD stays UNVERIFIED.",
+    "Still open, and not closable by the producer: human review of the 19 AI-assisted prior-art reviews; editable discussion sources (EXT-0003, 0005, 0006, 0008); web pages whose content at use was not captured; the APS suite revision actually read for PA-SRC-003."
   ],
-  "corrections_count": 58,
+  "corrections_count": 110,
   "counts": {
     "collaboration": 3,
     "contributors": 3,
@@ -341,8 +347,14 @@
         "locator": "https://github.com/Agent-Authority-Conformance/aps-conformance-suite",
         "revision": "4d41d907ba3b68c3a93393b13a85379c8f97926e",
         "revision_resolution": {
-          "basis": "The suite revision consulted by the 2026-10-04 prior-art review was not recorded. The given revision is an upper bound: the latest suite commit dated at or before that review (commit 4d41d907, 2026-10-02), not a revision observed at use.",
+          "basis": "The suite revision consulted by the 2026-10-04 prior-art review was not recorded. The given revision is an upper bound: the latest suite commit dated at or before that review (commit 4d41d907, 2026-10-02), not a revision observed at use. The newest suite revision REMORA itself held at the review is recorded beside it (held_in_tree_at_review).",
           "bound": "upper",
+          "held_in_tree_at_review": {
+            "date": "2026-09-21",
+            "evidence": "the newest of the six suite commits referenced anywhere in REMORA's docs/, artifacts/, provenance/ and conformance/ at the review commit 01979990b545614dcd480924761d3010a98bcb0d; vendored as tests/fixtures/aps-action-result-binding-b64cc8df/ (REUSE-13)",
+            "meaning": "the suite revision whose bytes REMORA held when the review ran; not proof of what the review read",
+            "revision": "b64cc8dfa889b493bbf285fbb115a988ac54566b"
+          },
           "paths": [
             "docs/",
             "fixtures/",
@@ -403,6 +415,14 @@
       "claim": "hash-chained, authenticated audit logs that survive a compromised writer; relevant to PROV-01",
       "claim_evaluated": "The described source relationship, not merely the existence of a declaration.",
       "claim_id": "remora-attribution-v1:PA-SRC-004",
+      "corrections": [
+        {
+          "basis": "wrong title: the work is 'Secure Audit Logs to Support Computer Forensics' (author's page and SHELF-057, VERIFIED_RETRIEVED 2026-10-18); volume kept as recorded, which follows Crossref; canonical register corrected on dev",
+          "field": "source.locator",
+          "from": "Schneier & Kelsey (1999), Secure Audit Logs to Withstand Computer Break-ins, ACM TISSEC 2(2); https://www.schneier.com/academic/paperfiles/paper-auditlogs.pdf",
+          "to": "Schneier & Kelsey (1999), Secure Audit Logs to Support Computer Forensics, ACM TISSEC 2(2):159-176 (per Crossref; the author's page says 1(3)); doi:10.1145/317087.317089; https://www.schneier.com/academic/paperfiles/paper-auditlogs.pdf"
+        }
+      ],
       "declaration_status": "recorded_not_independently_verified",
       "evidence": [
         {
@@ -440,14 +460,14 @@
       "scope": "Public producer records and bounded observations only; not a finding of exclusive origin, licensing compliance or causal lineage.",
       "source": {
         "kind": "publication",
-        "locator": "Schneier & Kelsey (1999), Secure Audit Logs to Withstand Computer Break-ins, ACM TISSEC 2(2); https://www.schneier.com/academic/paperfiles/paper-auditlogs.pdf",
-        "revision": null,
+        "locator": "Schneier & Kelsey (1999), Secure Audit Logs to Support Computer Forensics, ACM TISSEC 2(2):159-176 (per Crossref; the author's page says 1(3)); doi:10.1145/317087.317089; https://www.schneier.com/academic/paperfiles/paper-auditlogs.pdf",
+        "revision": "doi:10.1145/317087.317089",
         "revision_resolution": {
-          "basis": "published, fixed work cited by author, year and venue; the locator, where given, is a landing or copy page, not a content pin",
-          "reference_complete": true
+          "basis": "DOI of the published article, as recorded for SHELF-057"
         },
-        "revision_status": "bibliographic_citation"
+        "revision_status": "immutable_identifier"
       },
+      "source_revision_added_since_previous": true,
       "subject": {
         "paths": [],
         "repo": "https://github.com/darklordVirtual/REMORA-research",
@@ -599,7 +619,7 @@
         "locator": "Torres-Arias et al. (2019), in-toto: Providing farm-to-table guarantees for bits and bytes, USENIX Security; https://www.usenix.org/conference/usenixsecurity19/presentation/torres-arias",
         "revision": null,
         "revision_resolution": {
-          "basis": "published, fixed work cited by author, year and venue; the locator, where given, is a landing or copy page, not a content pin",
+          "basis": "published, fixed work cited by author, year and venue; the locator, where given, is a landing or copy page, not a content pin; venue confirmed: 28th USENIX Security Symposium, pp. 1393-1410 (checked 2026-12-16)",
           "reference_complete": true
         },
         "revision_status": "bibliographic_citation"
@@ -793,6 +813,14 @@
       "claim": "bearer tokens with contextual caveats attenuating exact operations; relevant to PROV-03, PROV-06, PROV-16",
       "claim_evaluated": "The described source relationship, not merely the existence of a declaration.",
       "claim_id": "remora-attribution-v1:PA-SRC-009",
+      "corrections": [
+        {
+          "basis": "wrong venue: the NDSS 2014 programme and the Chalmers record list the paper at NDSS 2014, not USENIX Security (checked 2026-12-16); canonical register corrected on dev",
+          "field": "source.locator",
+          "from": "Birgisson et al. (2014), Macaroons: Cookies with Contextual Caveats, USENIX Security; https://research.google/pubs/macaroons-cookies-with-contextual-caveats/",
+          "to": "Birgisson et al. (2014), Macaroons: Cookies with Contextual Caveats for Decentralized Authorization in the Cloud, NDSS 2014; doi:10.14722/ndss.2014.23212; https://research.google/pubs/macaroons-cookies-with-contextual-caveats/"
+        }
+      ],
       "declaration_status": "recorded_not_independently_verified",
       "evidence": [
         {
@@ -830,14 +858,14 @@
       "scope": "Public producer records and bounded observations only; not a finding of exclusive origin, licensing compliance or causal lineage.",
       "source": {
         "kind": "publication",
-        "locator": "Birgisson et al. (2014), Macaroons: Cookies with Contextual Caveats, USENIX Security; https://research.google/pubs/macaroons-cookies-with-contextual-caveats/",
-        "revision": null,
+        "locator": "Birgisson et al. (2014), Macaroons: Cookies with Contextual Caveats for Decentralized Authorization in the Cloud, NDSS 2014; doi:10.14722/ndss.2014.23212; https://research.google/pubs/macaroons-cookies-with-contextual-caveats/",
+        "revision": "doi:10.14722/ndss.2014.23212",
         "revision_resolution": {
-          "basis": "published, fixed work cited by author, year and venue; the locator, where given, is a landing or copy page, not a content pin",
-          "reference_complete": true
+          "basis": "DOI of the NDSS 2014 paper, from the Chalmers record of the version of record"
         },
-        "revision_status": "bibliographic_citation"
+        "revision_status": "immutable_identifier"
       },
+      "source_revision_added_since_previous": true,
       "subject": {
         "paths": [],
         "repo": "https://github.com/darklordVirtual/REMORA-research",
@@ -1105,6 +1133,14 @@
       "claim": "why authority must be bound to the concrete operation, not ambient; relevant to PROV-03, PROV-10",
       "claim_evaluated": "The described source relationship, not merely the existence of a declaration.",
       "claim_id": "remora-attribution-v1:PA-SRC-013",
+      "corrections": [
+        {
+          "basis": "venue and DOI added from the Crossref-indexed record (checked 2026-12-16)",
+          "field": "source.locator",
+          "from": "Hardy (1988), The Confused Deputy; http://cap-lore.com/CapTheory/ConfusedDeputy.html",
+          "to": "Hardy (1988), The Confused Deputy (or why capabilities might have been invented), ACM SIGOPS Operating Systems Review 22(4):36-38; doi:10.1145/54289.871709; http://cap-lore.com/CapTheory/ConfusedDeputy.html"
+        }
+      ],
       "declaration_status": "recorded_not_independently_verified",
       "evidence": [
         {
@@ -1142,14 +1178,14 @@
       "scope": "Public producer records and bounded observations only; not a finding of exclusive origin, licensing compliance or causal lineage.",
       "source": {
         "kind": "publication",
-        "locator": "Hardy (1988), The Confused Deputy; http://cap-lore.com/CapTheory/ConfusedDeputy.html",
-        "revision": null,
+        "locator": "Hardy (1988), The Confused Deputy (or why capabilities might have been invented), ACM SIGOPS Operating Systems Review 22(4):36-38; doi:10.1145/54289.871709; http://cap-lore.com/CapTheory/ConfusedDeputy.html",
+        "revision": "doi:10.1145/54289.871709",
         "revision_resolution": {
-          "basis": "published, fixed work cited by author, year and venue; the locator, where given, is a landing or copy page, not a content pin",
-          "reference_complete": true
+          "basis": "DOI of the 1988 Operating Systems Review publication"
         },
-        "revision_status": "bibliographic_citation"
+        "revision_status": "immutable_identifier"
       },
+      "source_revision_added_since_previous": true,
       "subject": {
         "paths": [],
         "repo": "https://github.com/darklordVirtual/REMORA-research",
@@ -1379,7 +1415,7 @@
         "locator": "Provos, Friedl & Honeyman (2003), Preventing Privilege Escalation, USENIX Security (privilege separation); CITI Technical Report 03-2",
         "revision": null,
         "revision_resolution": {
-          "basis": "published, fixed work cited by author, year and venue; the locator, where given, is a landing or copy page, not a content pin",
+          "basis": "published, fixed work cited by author, year and venue; the locator, where given, is a landing or copy page, not a content pin; venue confirmed: 12th USENIX Security Symposium, pp. 231-242 (checked 2026-12-16)",
           "reference_complete": true
         },
         "revision_status": "bibliographic_citation"
@@ -1613,7 +1649,7 @@
         "locator": "Miller, Yee & Shapiro (2003), Capability Myths Demolished; https://erights.org/elib/capability/dual.html",
         "revision": null,
         "revision_resolution": {
-          "basis": "published, fixed work cited by author, year and venue; the locator, where given, is a landing or copy page, not a content pin",
+          "basis": "published, fixed work cited by author, year and venue; the locator, where given, is a landing or copy page, not a content pin; confirmed as Technical Report SRL2003-02, Johns Hopkins University (checked 2026-12-16)",
           "reference_complete": true
         },
         "revision_status": "bibliographic_citation"
@@ -1929,7 +1965,7 @@
         "locator": "Bishop & Dilger (1996), Checking for Race Conditions in File Accesses, Computing Systems 9(2)",
         "revision": null,
         "revision_resolution": {
-          "basis": "published, fixed work cited by author, year and venue; the locator, where given, is a landing or copy page, not a content pin",
+          "basis": "published, fixed work cited by author, year and venue; the locator, where given, is a landing or copy page, not a content pin; venue confirmed: Computing Systems 9(2):131-152 (checked 2026-12-16)",
           "reference_complete": true
         },
         "revision_status": "bibliographic_citation"
@@ -1959,7 +1995,9 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [],
+        "reason_codes": [
+          "reference_incomplete"
+        ],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -2007,8 +2045,8 @@
         "locator": "Howard, Pincus & Wing (2005), Measuring Relative Attack Surfaces, in Computer Security in the 21st Century, Springer",
         "revision": null,
         "revision_resolution": {
-          "basis": "published, fixed work cited by author, year and venue; the locator, where given, is a landing or copy page, not a content pin",
-          "reference_complete": true
+          "basis": "published, fixed work cited by author, year and venue; the locator, where given, is a landing or copy page, not a content pin; the 2005 book chapter venue was not confirmed in the 2026-12-16 check",
+          "reference_complete": false
         },
         "revision_status": "bibliographic_citation"
       },
@@ -2592,9 +2630,7 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [
-          "source_version_by_date_only"
-        ],
+        "reason_codes": [],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -2645,12 +2681,12 @@
       "scope": "Public producer records and bounded observations only; not a finding of exclusive origin, licensing compliance or causal lineage.",
       "source": {
         "authors": "Arun Ravindran, Saurabh Deochake",
-        "revision": "arXiv:2607.21835",
+        "revision": "arXiv:2607.21835v1",
         "revision_resolution": {
-          "basis": "unversioned arXiv identifier; the version current on the recorded retrieval date is the one meant, and arXiv's submission history resolves it",
+          "basis": "only v1 (2026-07-23) listed after first use; arXiv submission history checked by the producer on 2026-12-16 (stored copies observed 2026-10-07)",
           "use_date": "2026-08-03"
         },
-        "revision_status": "dated_retrieval",
+        "revision_status": "pinned_version",
         "title": "ToolGuardian: Declarative Security for AI Agent-Tool Interactions",
         "url": "https://arxiv.org/abs/2607.21835",
         "venue": "arXiv preprint",
@@ -2744,7 +2780,7 @@
         "authors": "Shangmin Guo et al.",
         "revision": "arXiv:2506.02918",
         "revision_resolution": {
-          "basis": "unversioned arXiv identifier; the version current on the recorded retrieval date is the one meant, and arXiv's submission history resolves it",
+          "basis": "unversioned arXiv identifier; the version current on the recorded retrieval date is the one meant, and arXiv's submission history resolves it; the arXiv page retrieved 2026-12-16 showed no submission history, so the version is not resolved",
           "use_date": "2026-08-03"
         },
         "revision_status": "dated_retrieval",
@@ -3070,9 +3106,7 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [
-          "source_revision_not_recorded"
-        ],
+        "reason_codes": [],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -3133,24 +3167,25 @@
       "scope": "Public producer records and bounded observations only; not a finding of exclusive origin, licensing compliance or causal lineage.",
       "source": {
         "authors": "Yuhui Wang et al.",
-        "revision": null,
+        "revision": "arXiv:2605.03228v1",
         "revision_resolution": {
-          "basis": "exists (v2 2026-09-23 current on 2026-10-07); the shelf records no use date, so the version meant is not resolved",
+          "basis": "entered the shelf 2026-08-03 (commit dc05b396); v2 came 2026-09-23, after that; arXiv submission history checked by the producer on 2026-12-16",
           "existence_check": {
             "basis": "retrieval of the publisher or arXiv page (stored copy)",
             "by": "darklordVirtual (producer)",
             "date": "2026-12-16",
             "seen": "current title lacks the 'MAGE:' prefix; authors Yuhui Wang, Tanqiu Jiang, Jiacheng Liang, Charles Fleming, Ting Wang"
           },
-          "identifier": "arXiv:2605.03228"
+          "use_date": "2026-08-03"
         },
-        "revision_status": "not_recorded_at_use",
+        "revision_status": "pinned_version",
         "title": "Safeguarding LLM Agents against Long-Horizon Threats via Shadow Memory",
         "url": "https://arxiv.org/abs/2605.03228",
         "venue": "arXiv preprint",
         "verification": "UNVERIFIED",
         "verified": null
       },
+      "source_revision_added_since_previous": true,
       "source_verification": "UNVERIFIED",
       "subject": {
         "paths": [],
@@ -3273,9 +3308,7 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [
-          "source_version_by_date_only"
-        ],
+        "reason_codes": [],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -3322,12 +3355,12 @@
       "scope": "Public producer records and bounded observations only; not a finding of exclusive origin, licensing compliance or causal lineage.",
       "source": {
         "authors": "Edoardo Debenedetti, Ilia Shumailov, Tianqi Fan, Jamie Hayes, Nicholas Carlini, Daniel Fabian, Christoph Kern, Chongyang Shi, Andreas Terzis, Florian Tramèr",
-        "revision": "arXiv:2503.18813",
+        "revision": "arXiv:2503.18813v2",
         "revision_resolution": {
-          "basis": "unversioned arXiv identifier; the version current on the recorded retrieval date is the one meant, and arXiv's submission history resolves it",
+          "basis": "v2 (2025-06-24) current at use and still latest; arXiv submission history checked by the producer on 2026-12-16 (stored copies observed 2026-12-06)",
           "use_date": "2026-08-07"
         },
-        "revision_status": "dated_retrieval",
+        "revision_status": "pinned_version",
         "title": "Defeating Prompt Injections by Design (CaMeL)",
         "url": "https://arxiv.org/abs/2503.18813",
         "venue": "arXiv preprint",
@@ -3362,9 +3395,7 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [
-          "source_version_by_date_only"
-        ],
+        "reason_codes": [],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -3411,12 +3442,12 @@
       "scope": "Public producer records and bounded observations only; not a finding of exclusive origin, licensing compliance or causal lineage.",
       "source": {
         "authors": "Tianneng Shi, Jingxuan He, Zhun Wang, Hongwei Li, Linyu Wu, Wenbo Guo, Dawn Song",
-        "revision": "arXiv:2504.11703",
+        "revision": "arXiv:2504.11703v3",
         "revision_resolution": {
-          "basis": "unversioned arXiv identifier; the version current on the recorded retrieval date is the one meant, and arXiv's submission history resolves it",
+          "basis": "v3 (2026-05-14) current at use and still latest; arXiv submission history checked by the producer on 2026-12-16 (stored copies observed 2026-11-02)",
           "use_date": "2026-08-07"
         },
-        "revision_status": "dated_retrieval",
+        "revision_status": "pinned_version",
         "title": "Progent: Securing AI Agents with Privilege Control",
         "url": "https://arxiv.org/abs/2504.11703",
         "venue": "arXiv preprint",
@@ -3451,9 +3482,7 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [
-          "source_revision_not_recorded"
-        ],
+        "reason_codes": [],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -3500,24 +3529,25 @@
       "scope": "Public producer records and bounded observations only; not a finding of exclusive origin, licensing compliance or causal lineage.",
       "source": {
         "authors": "Kaiyue Yang et al.",
-        "revision": null,
+        "revision": "arXiv:2606.20023v2",
         "revision_resolution": {
-          "basis": "exists (v1 2026-06-18, v2 2026-07-07); the shelf records no use date, so the version meant is not resolved",
+          "basis": "entered the shelf 2026-08-03 (commit dc05b396); v2 (2026-07-07) was current then and still the latest on 2026-10-12; arXiv submission history checked by the producer on 2026-12-16",
           "existence_check": {
             "basis": "retrieval of the publisher or arXiv page (stored copy)",
             "by": "darklordVirtual (producer)",
             "date": "2026-12-16",
             "seen": "title as recorded; first author Kaiyue Yang"
           },
-          "identifier": "arXiv:2606.20023"
+          "use_date": "2026-08-03"
         },
-        "revision_status": "not_recorded_at_use",
+        "revision_status": "pinned_version",
         "title": "When Lower Privileges Suffice: Investigating Over-Privileged Tool Selection in LLM Agents",
         "url": "https://arxiv.org/abs/2606.20023",
         "venue": "arXiv preprint",
         "verification": "UNVERIFIED",
         "verified": null
       },
+      "source_revision_added_since_previous": true,
       "source_verification": "UNVERIFIED",
       "subject": {
         "paths": [],
@@ -3545,9 +3575,7 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [
-          "source_version_by_date_only"
-        ],
+        "reason_codes": [],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -3594,12 +3622,12 @@
       "scope": "Public producer records and bounded observations only; not a finding of exclusive origin, licensing compliance or causal lineage.",
       "source": {
         "authors": "Xun Liu, Yi Evie Zhang, Vira Kasprova, Parisa Rabbani, Pardis Sadat Zahraei, Tianyu Zhang, Ali Ebrahimpour-Boroojeny, Varun Chandrasekaran",
-        "revision": "arXiv:2607.10059",
+        "revision": "arXiv:2607.10059v1",
         "revision_resolution": {
-          "basis": "unversioned arXiv identifier; the version current on the recorded retrieval date is the one meant, and arXiv's submission history resolves it",
+          "basis": "v2 came 2026-11-19, after use; arXiv submission history checked by the producer on 2026-12-16 (stored copies observed 2026-12-01)",
           "use_date": "2026-08-03"
         },
-        "revision_status": "dated_retrieval",
+        "revision_status": "pinned_version",
         "title": "AgentAbstain: Do LLM Agents Know When Not to Act?",
         "url": "https://arxiv.org/abs/2607.10059",
         "venue": "arXiv preprint",
@@ -3634,9 +3662,7 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [
-          "source_version_by_date_only"
-        ],
+        "reason_codes": [],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -3686,12 +3712,12 @@
       "scope": "Public producer records and bounded observations only; not a finding of exclusive origin, licensing compliance or causal lineage.",
       "source": {
         "authors": "Adharsh Kamath, Sishen Zhang, Calvin Xu, Shubham Ugare, Gagandeep Singh, Sasa Misailovic",
-        "revision": "arXiv:2512.23738",
+        "revision": "arXiv:2512.23738v1",
         "revision_resolution": {
-          "basis": "unversioned arXiv identifier; the version current on the recorded retrieval date is the one meant, and arXiv's submission history resolves it",
+          "basis": "only v1 (2025-12-25) listed; arXiv submission history checked by the producer on 2026-12-16 (stored copies observed 2026-12-15)",
           "use_date": "2026-08-03"
         },
-        "revision_status": "dated_retrieval",
+        "revision_status": "pinned_version",
         "title": "Enforcing Temporal Constraints for LLM Agents (Agent-C)",
         "url": "https://arxiv.org/abs/2512.23738",
         "venue": "arXiv preprint",
@@ -3729,9 +3755,7 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [
-          "source_version_by_date_only"
-        ],
+        "reason_codes": [],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -3778,12 +3802,12 @@
       "scope": "Public producer records and bounded observations only; not a finding of exclusive origin, licensing compliance or causal lineage.",
       "source": {
         "authors": "Rahul Suresh Babu, Laxmipriya Ganesh Iyer",
-        "revision": "arXiv:2606.06284",
+        "revision": "arXiv:2606.06284v1",
         "revision_resolution": {
-          "basis": "unversioned arXiv identifier; the version current on the recorded retrieval date is the one meant, and arXiv's submission history resolves it",
+          "basis": "only v1 (2026-06-04) listed after use; arXiv submission history checked by the producer on 2026-12-16 (stored copies observed 2026-10-07)",
           "use_date": "2026-08-03"
         },
-        "revision_status": "dated_retrieval",
+        "revision_status": "pinned_version",
         "title": "ToolChoiceConfusion: Causal Minimal Tool Filtering for Reliable LLM Agents",
         "url": "https://arxiv.org/abs/2606.06284",
         "venue": "arXiv preprint",
@@ -3818,9 +3842,7 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [
-          "source_version_by_date_only"
-        ],
+        "reason_codes": [],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -3867,12 +3889,12 @@
       "scope": "Public producer records and bounded observations only; not a finding of exclusive origin, licensing compliance or causal lineage.",
       "source": {
         "authors": "Alexander Nikitin, Jannik Kossen, Yarin Gal, Pekka Marttinen",
-        "revision": "arXiv:2405.20003",
+        "revision": "arXiv:2405.20003v1",
         "revision_resolution": {
-          "basis": "unversioned arXiv identifier; the version current on the recorded retrieval date is the one meant, and arXiv's submission history resolves it",
+          "basis": "only v1 (2024-05-30) listed after use; arXiv submission history checked by the producer on 2026-12-16 (stored copies observed 2026-10-23)",
           "use_date": "2026-08-03"
         },
-        "revision_status": "dated_retrieval",
+        "revision_status": "pinned_version",
         "title": "Kernel Language Entropy: Fine-grained Uncertainty Quantification for LLMs from Semantic Similarities",
         "url": "https://arxiv.org/abs/2405.20003",
         "venue": "arXiv (NeurIPS 2024)",
@@ -3907,9 +3929,7 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [
-          "source_version_by_date_only"
-        ],
+        "reason_codes": [],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -3956,12 +3976,12 @@
       "scope": "Public producer records and bounded observations only; not a finding of exclusive origin, licensing compliance or causal lineage.",
       "source": {
         "authors": "Jannik Kossen et al.",
-        "revision": "arXiv:2406.15927",
+        "revision": "arXiv:2406.15927v1",
         "revision_resolution": {
-          "basis": "unversioned arXiv identifier; the version current on the recorded retrieval date is the one meant, and arXiv's submission history resolves it",
+          "basis": "only v1 (2024-06-22) listed after use; arXiv submission history checked by the producer on 2026-12-16 (stored copies observed 2026-10-07)",
           "use_date": "2026-08-03"
         },
-        "revision_status": "dated_retrieval",
+        "revision_status": "pinned_version",
         "title": "Semantic Entropy Probes: Robust and Cheap Hallucination Detection in LLMs",
         "url": "https://arxiv.org/abs/2406.15927",
         "venue": "arXiv",
@@ -4378,9 +4398,7 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [
-          "source_version_by_date_only"
-        ],
+        "reason_codes": [],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -4434,12 +4452,12 @@
       "scope": "Public producer records and bounded observations only; not a finding of exclusive origin, licensing compliance or causal lineage.",
       "source": {
         "authors": "Ishan Patel, Sahil Sen, Elias Lumer, and Vamse Kumar Subbiah",
-        "revision": "arXiv:2608.06370",
+        "revision": "arXiv:2608.06370v1",
         "revision_resolution": {
-          "basis": "unversioned arXiv identifier; the version current on the recorded retrieval date is the one meant, and arXiv's submission history resolves it",
+          "basis": "only v1 (2026-08-06) listed after use; same work as RW-004; arXiv submission history checked by the producer on 2026-12-16 (stored copies observed 2026-10-07)",
           "use_date": "2026-08-10"
         },
-        "revision_status": "dated_retrieval",
+        "revision_status": "pinned_version",
         "title": "The Bitter Lesson of Tool Calling",
         "url": "https://arxiv.org/abs/2608.06370",
         "venue": "arXiv preprint (PricewaterhouseCoopers, Commercial Technology and Innovation Office)",
@@ -4481,9 +4499,7 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [
-          "source_version_by_date_only"
-        ],
+        "reason_codes": [],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -4535,12 +4551,12 @@
       "scope": "Public producer records and bounded observations only; not a finding of exclusive origin, licensing compliance or causal lineage.",
       "source": {
         "authors": "Vu Hung Nguyen, Thanh Nguyen",
-        "revision": "arXiv:2608.20341",
+        "revision": "arXiv:2608.20341v1",
         "revision_resolution": {
-          "basis": "unversioned arXiv identifier; the version current on the recorded retrieval date is the one meant, and arXiv's submission history resolves it",
+          "basis": "only v1 listed after use; same work as RW-013, which cites v1 (the stored copy's submission date 2026-05-05 conflicts with the 2608 identifier and is not relied on); arXiv submission history checked by the producer on 2026-12-16 (stored copies observed 2026-10-07)",
           "use_date": "2026-08-24"
         },
-        "revision_status": "dated_retrieval",
+        "revision_status": "pinned_version",
         "title": "SDAD: Spec-Driven Agentic Development for the AI-Native SDLC",
         "url": "https://arxiv.org/abs/2608.20341",
         "venue": "arXiv preprint",
@@ -4580,9 +4596,7 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [
-          "source_version_by_date_only"
-        ],
+        "reason_codes": [],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -4634,12 +4648,12 @@
       "scope": "Public producer records and bounded observations only; not a finding of exclusive origin, licensing compliance or causal lineage.",
       "source": {
         "authors": "Ali Toygar Abak",
-        "revision": "arXiv:2608.21363",
+        "revision": "arXiv:2608.21363v1",
         "revision_resolution": {
-          "basis": "unversioned arXiv identifier; the version current on the recorded retrieval date is the one meant, and arXiv's submission history resolves it",
+          "basis": "v2 came 2026-09-16, after use; arXiv submission history checked by the producer on 2026-12-16 (stored copies observed 2026-10-07)",
           "use_date": "2026-08-25"
         },
-        "revision_status": "dated_retrieval",
+        "revision_status": "pinned_version",
         "title": "AIREP: A Protocol for Per-Decision Evidence in AI Runtime Governance",
         "url": "https://arxiv.org/abs/2608.21363",
         "venue": "arXiv preprint",
@@ -4679,9 +4693,7 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [
-          "source_version_by_date_only"
-        ],
+        "reason_codes": [],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -4728,12 +4740,12 @@
       "scope": "Public producer records and bounded observations only; not a finding of exclusive origin, licensing compliance or causal lineage.",
       "source": {
         "authors": "Yingzhe Tong, Leyu Dai, Songhui Guo",
-        "revision": "arXiv:2608.21159",
+        "revision": "arXiv:2608.21159v1",
         "revision_resolution": {
-          "basis": "unversioned arXiv identifier; the version current on the recorded retrieval date is the one meant, and arXiv's submission history resolves it",
+          "basis": "only v1 (2026-08-21) listed after use; arXiv submission history checked by the producer on 2026-12-16 (stored copies observed 2026-10-07)",
           "use_date": "2026-08-25"
         },
-        "revision_status": "dated_retrieval",
+        "revision_status": "pinned_version",
         "title": "AID-Guard: Stateful Authorization for Delegated Agent Effects",
         "url": "https://arxiv.org/abs/2608.21159",
         "venue": "arXiv preprint",
@@ -4882,9 +4894,7 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [
-          "source_version_by_date_only"
-        ],
+        "reason_codes": [],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -4935,12 +4945,12 @@
       "scope": "Public producer records and bounded observations only; not a finding of exclusive origin, licensing compliance or causal lineage.",
       "source": {
         "authors": "Chenyu Zhang, Wonbin Kweon, Jiawei Han",
-        "revision": "arXiv:2609.25686",
+        "revision": "arXiv:2609.25686v1",
         "revision_resolution": {
-          "basis": "unversioned arXiv identifier; the version current on the recorded retrieval date is the one meant, and arXiv's submission history resolves it",
+          "basis": "only v1 (2026-09-22) listed after use; arXiv submission history checked by the producer on 2026-12-16 (stored copies observed 2026-10-07)",
           "use_date": "2026-09-28"
         },
-        "revision_status": "dated_retrieval",
+        "revision_status": "pinned_version",
         "title": "How Strongly Should Task State Influence an LLM Agent?",
         "url": "https://arxiv.org/abs/2609.25686",
         "venue": "arXiv preprint",
@@ -4979,9 +4989,7 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [
-          "source_version_by_date_only"
-        ],
+        "reason_codes": [],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -5032,12 +5040,12 @@
       "scope": "Public producer records and bounded observations only; not a finding of exclusive origin, licensing compliance or causal lineage.",
       "source": {
         "authors": "Jeremy Qin, David Schmotz, Derck Prinzhorn et al.",
-        "revision": "arXiv:2609.30266",
+        "revision": "arXiv:2609.30266v1",
         "revision_resolution": {
-          "basis": "unversioned arXiv identifier; the version current on the recorded retrieval date is the one meant, and arXiv's submission history resolves it",
+          "basis": "only v1 (2026-09-24) listed after use; arXiv submission history checked by the producer on 2026-12-16 (stored copies observed 2026-10-07)",
           "use_date": "2026-09-28"
         },
-        "revision_status": "dated_retrieval",
+        "revision_status": "pinned_version",
         "title": "LLM Agents Can Easily Tamper With Their Own Traces",
         "url": "https://arxiv.org/abs/2609.30266",
         "venue": "arXiv preprint",
@@ -5076,9 +5084,7 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [
-          "source_version_by_date_only"
-        ],
+        "reason_codes": [],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -5130,12 +5136,12 @@
       "scope": "Public producer records and bounded observations only; not a finding of exclusive origin, licensing compliance or causal lineage.",
       "source": {
         "authors": "Chenhao Wu, Haoxuan Jia, Yang Liu et al.",
-        "revision": "arXiv:2608.27141",
+        "revision": "arXiv:2608.27141v6",
         "revision_resolution": {
-          "basis": "unversioned arXiv identifier; the version current on the recorded retrieval date is the one meant, and arXiv's submission history resolves it",
+          "basis": "v6 (2026-09-22) was the latest listed after use; arXiv submission history checked by the producer on 2026-12-16 (stored copies observed 2026-10-07)",
           "use_date": "2026-09-28"
         },
-        "revision_status": "dated_retrieval",
+        "revision_status": "pinned_version",
         "title": "Safety Does Not Compose: Non-Decaying Loop State for Autonomous LLM Agents",
         "url": "https://arxiv.org/abs/2608.27141",
         "venue": "arXiv preprint",
@@ -5175,9 +5181,7 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [
-          "source_version_by_date_only"
-        ],
+        "reason_codes": [],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -5228,12 +5232,12 @@
       "scope": "Public producer records and bounded observations only; not a finding of exclusive origin, licensing compliance or causal lineage.",
       "source": {
         "authors": "Evan Chen, Shiqiang Wang, Christopher G. Brinton",
-        "revision": "arXiv:2609.03340",
+        "revision": "arXiv:2609.03340v2",
         "revision_resolution": {
-          "basis": "unversioned arXiv identifier; the version current on the recorded retrieval date is the one meant, and arXiv's submission history resolves it",
+          "basis": "v2 (2026-09-27) current at use; arXiv submission history checked by the producer on 2026-12-16 (stored copies observed 2026-10-07)",
           "use_date": "2026-09-28"
         },
-        "revision_status": "dated_retrieval",
+        "revision_status": "pinned_version",
         "title": "Fresh Memory, Stale Plans: Derivation Currency for Distributed LLM-Agent Memory",
         "url": "https://arxiv.org/abs/2609.03340",
         "venue": "arXiv preprint",
@@ -5272,9 +5276,7 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [
-          "source_version_by_date_only"
-        ],
+        "reason_codes": [],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -5326,12 +5328,12 @@
       "scope": "Public producer records and bounded observations only; not a finding of exclusive origin, licensing compliance or causal lineage.",
       "source": {
         "authors": "Laxmipriya Ganesh Iyer",
-        "revision": "arXiv:2609.19425",
+        "revision": "arXiv:2609.19425v1",
         "revision_resolution": {
-          "basis": "unversioned arXiv identifier; the version current on the recorded retrieval date is the one meant, and arXiv's submission history resolves it",
+          "basis": "only v1 (2026-09-16) listed after use; arXiv submission history checked by the producer on 2026-12-16 (stored copies observed 2026-10-07)",
           "use_date": "2026-09-28"
         },
-        "revision_status": "dated_retrieval",
+        "revision_status": "pinned_version",
         "title": "Closed-World Resolution Against Tool Hallucination in LLM Agents",
         "url": "https://arxiv.org/abs/2609.19425",
         "venue": "arXiv preprint",
@@ -5372,7 +5374,7 @@
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
         "reason_codes": [
-          "source_version_by_date_only"
+          "source_revision_not_recorded"
         ],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
@@ -5420,12 +5422,13 @@
       "scope": "Public producer records and bounded observations only; not a finding of exclusive origin, licensing compliance or causal lineage.",
       "source": {
         "authors": "Huan Li, Yuwei Wang, Srinivasan Manoharan",
-        "revision": "arXiv:2609.22573",
+        "revision": "arXiv:2609.22573v1",
         "revision_resolution": {
-          "basis": "unversioned arXiv identifier; the version current on the recorded retrieval date is the one meant, and arXiv's submission history resolves it",
+          "basis": "v1 (2026-09-18) was the only version in a copy observed 2026-09-23, five days before use; a later version by 2026-09-28 is not excluded",
+          "bound": "lower",
           "use_date": "2026-09-28"
         },
-        "revision_status": "dated_retrieval",
+        "revision_status": "not_recorded_at_use",
         "title": "Zero-Trust Authorization and Discovery for Enterprise MCP",
         "url": "https://arxiv.org/abs/2609.22573",
         "venue": "arXiv preprint",
@@ -5460,9 +5463,7 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [
-          "source_version_by_date_only"
-        ],
+        "reason_codes": [],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -5512,12 +5513,12 @@
       "scope": "Public producer records and bounded observations only; not a finding of exclusive origin, licensing compliance or causal lineage.",
       "source": {
         "authors": "Praphul Singh, Shanu Kumar, Akshat Agarwal et al.",
-        "revision": "arXiv:2609.09458",
+        "revision": "arXiv:2609.09458v1",
         "revision_resolution": {
-          "basis": "unversioned arXiv identifier; the version current on the recorded retrieval date is the one meant, and arXiv's submission history resolves it",
+          "basis": "only v1 (2026-09-08) listed after use; arXiv submission history checked by the producer on 2026-12-16 (stored copies observed 2026-10-07)",
           "use_date": "2026-09-28"
         },
-        "revision_status": "dated_retrieval",
+        "revision_status": "pinned_version",
         "title": "ContractEval: Query-Conditioned Execution Matching for Procedural Instruction Conformance",
         "url": "https://arxiv.org/abs/2609.09458",
         "venue": "arXiv preprint",
@@ -5555,9 +5556,7 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [
-          "source_version_by_date_only"
-        ],
+        "reason_codes": [],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -5616,12 +5615,12 @@
       "scope": "Public producer records and bounded observations only; not a finding of exclusive origin, licensing compliance or causal lineage.",
       "source": {
         "authors": "Yifeng Xiao, Johnna Liu, Pierluigi Nuzzo",
-        "revision": "arXiv:2609.18128",
+        "revision": "arXiv:2609.18128v1",
         "revision_resolution": {
-          "basis": "unversioned arXiv identifier; the version current on the recorded retrieval date is the one meant, and arXiv's submission history resolves it",
+          "basis": "v2 came 2026-11-10, after use; arXiv submission history checked by the producer on 2026-12-16 (stored copies observed 2026-11-21)",
           "use_date": "2026-09-28"
         },
-        "revision_status": "dated_retrieval",
+        "revision_status": "pinned_version",
         "title": "Symbolic Temporal Supervision of LLM Agents Using Contracts",
         "url": "https://arxiv.org/abs/2609.18128",
         "venue": "arXiv preprint",
@@ -5660,9 +5659,7 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [
-          "source_version_by_date_only"
-        ],
+        "reason_codes": [],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -5712,12 +5709,12 @@
       "scope": "Public producer records and bounded observations only; not a finding of exclusive origin, licensing compliance or causal lineage.",
       "source": {
         "authors": "Nolan Smyth, Yorguin-Jose Mantilla-Ramos, Pascal Jr Tikeng Notsawo et al.",
-        "revision": "arXiv:2609.20812",
+        "revision": "arXiv:2609.20812v3",
         "revision_resolution": {
-          "basis": "unversioned arXiv identifier; the version current on the recorded retrieval date is the one meant, and arXiv's submission history resolves it",
+          "basis": "v3 (2026-09-22) current at use and still latest; arXiv submission history checked by the producer on 2026-12-16 (stored copies observed 2026-10-31)",
           "use_date": "2026-09-28"
         },
-        "revision_status": "dated_retrieval",
+        "revision_status": "pinned_version",
         "title": "Quantifying Overclaiming Propensity in Frontier LLM Agents",
         "url": "https://arxiv.org/abs/2609.20812",
         "venue": "arXiv preprint",
@@ -5755,9 +5752,7 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [
-          "source_version_by_date_only"
-        ],
+        "reason_codes": [],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -5804,12 +5799,12 @@
       "scope": "Public producer records and bounded observations only; not a finding of exclusive origin, licensing compliance or causal lineage.",
       "source": {
         "authors": "Yibo Hu",
-        "revision": "arXiv:2609.20211",
+        "revision": "arXiv:2609.20211v1",
         "revision_resolution": {
-          "basis": "unversioned arXiv identifier; the version current on the recorded retrieval date is the one meant, and arXiv's submission history resolves it",
+          "basis": "only v1 listed after use; arXiv submission history checked by the producer on 2026-12-16 (stored copies observed 2026-11-09)",
           "use_date": "2026-09-28"
         },
-        "revision_status": "dated_retrieval",
+        "revision_status": "pinned_version",
         "title": "Silence Is Endorsement: Verification-Status Laundering in LLM Agent Pipelines",
         "url": "https://arxiv.org/abs/2609.20211",
         "venue": "arXiv preprint",
@@ -5844,9 +5839,7 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [
-          "source_version_by_date_only"
-        ],
+        "reason_codes": [],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -5893,12 +5886,12 @@
       "scope": "Public producer records and bounded observations only; not a finding of exclusive origin, licensing compliance or causal lineage.",
       "source": {
         "authors": "Tisha Chawla, Susheem Koul",
-        "revision": "arXiv:2609.20625",
+        "revision": "arXiv:2609.20625v1",
         "revision_resolution": {
-          "basis": "unversioned arXiv identifier; the version current on the recorded retrieval date is the one meant, and arXiv's submission history resolves it",
+          "basis": "only v1 (2026-09-17) listed after use; arXiv submission history checked by the producer on 2026-12-16 (stored copies observed 2026-10-07)",
           "use_date": "2026-09-28"
         },
-        "revision_status": "dated_retrieval",
+        "revision_status": "pinned_version",
         "title": "Chronicle: Cut-Point Replay for Regression Testing of LLM Agents",
         "url": "https://arxiv.org/abs/2609.20625",
         "venue": "arXiv preprint",
@@ -5933,9 +5926,7 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [
-          "source_version_by_date_only"
-        ],
+        "reason_codes": [],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -5982,12 +5973,12 @@
       "scope": "Public producer records and bounded observations only; not a finding of exclusive origin, licensing compliance or causal lineage.",
       "source": {
         "authors": "Nikita Agarwal, Nivedit Jain",
-        "revision": "arXiv:2609.26048",
+        "revision": "arXiv:2609.26048v1",
         "revision_resolution": {
-          "basis": "unversioned arXiv identifier; the version current on the recorded retrieval date is the one meant, and arXiv's submission history resolves it",
+          "basis": "only v1 (2026-09-22) listed after use; arXiv submission history checked by the producer on 2026-12-16 (stored copies observed 2026-10-07)",
           "use_date": "2026-09-28"
         },
-        "revision_status": "dated_retrieval",
+        "revision_status": "pinned_version",
         "title": "FIRE: Failure-Informed Runtime Engineering for Reliable Language-Model Agents",
         "url": "https://arxiv.org/abs/2609.26048",
         "venue": "arXiv preprint",
@@ -6022,9 +6013,7 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [
-          "source_version_by_date_only"
-        ],
+        "reason_codes": [],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -6071,12 +6060,12 @@
       "scope": "Public producer records and bounded observations only; not a finding of exclusive origin, licensing compliance or causal lineage.",
       "source": {
         "authors": "Zichen Tian, Jinpeng Chen, Cheng Gong et al.",
-        "revision": "arXiv:2609.06124",
+        "revision": "arXiv:2609.06124v1",
         "revision_resolution": {
-          "basis": "unversioned arXiv identifier; the version current on the recorded retrieval date is the one meant, and arXiv's submission history resolves it",
+          "basis": "only v1 (2026-09-05) listed after use; arXiv submission history checked by the producer on 2026-12-16 (stored copies observed 2026-10-08)",
           "use_date": "2026-09-28"
         },
-        "revision_status": "dated_retrieval",
+        "revision_status": "pinned_version",
         "title": "SAP: State-Guided Data Synthesis with Argument Provenance for Multi-Turn Tool Use",
         "url": "https://arxiv.org/abs/2609.06124",
         "venue": "arXiv preprint",
@@ -7660,9 +7649,7 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [
-          "source_revision_not_recorded"
-        ],
+        "reason_codes": [],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -7708,13 +7695,16 @@
       "source": {
         "license_or_terms_as_recorded": "Dataset terms of the AgentHarm release; not relicensed",
         "locator": "ai-safety-institute/AgentHarm (arXiv:2410.09024)",
-        "revision": null,
+        "revision": "e23b3fe60a0da9037314b88e5ee3a0c054970dad",
         "revision_resolution": {
-          "basis": "the dataset release used for the imported artifact was not recorded; the citing paper is arXiv:2410.09024, whose current version at REMORA's use was v3 (2025-04-18)",
-          "paper_version": "arXiv:2410.09024v3"
+          "basis": "the loader reads the upstream main branch without a revision; the latest upstream commit, observed 2026-12-16, predates REMORA's earliest dated record (2026-06-02) and repository start (2026-06-25), so every fetch REMORA made returned this revision, provided upstream history was not rewritten",
+          "loader": "scripts/run_agentharm_benchmark.py",
+          "paper_version": "arXiv:2410.09024v3",
+          "upstream": "huggingface.co/datasets/ai-safety-institute/AgentHarm (2024-12-19)"
         },
-        "revision_status": "not_recorded_at_use"
+        "revision_status": "pinned_commit"
       },
+      "source_revision_added_since_previous": true,
       "subject": {
         "paths": [],
         "repo": "https://github.com/darklordVirtual/REMORA-research",
@@ -8061,9 +8051,7 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [
-          "source_revision_not_recorded"
-        ],
+        "reason_codes": [],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -8109,12 +8097,15 @@
       "source": {
         "license_or_terms_as_recorded": "OANC/MultiNLI dataset terms; not relicensed",
         "locator": "Williams et al. 2018",
-        "revision": null,
+        "revision": "da70db2af9d09693783c3320c4249840212ee221",
         "revision_resolution": {
-          "basis": "dataset release or snapshot used for the committed subset was not recorded; open gap"
+          "basis": "the loader reads the upstream main branch without a revision; the latest upstream commit, observed 2026-12-16, predates REMORA's earliest dated record (2026-06-02) and repository start (2026-06-25), so every fetch REMORA made returned this revision, provided upstream history was not rewritten",
+          "loader": "experiments/rag_critical_router_v1.py",
+          "upstream": "huggingface.co/datasets/nyu-mll/multi_nli (2024-01-04)"
         },
-        "revision_status": "not_recorded_at_use"
+        "revision_status": "pinned_commit"
       },
+      "source_revision_added_since_previous": true,
       "subject": {
         "paths": [],
         "repo": "https://github.com/darklordVirtual/REMORA-research",
@@ -8140,9 +8131,7 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [
-          "source_revision_not_recorded"
-        ],
+        "reason_codes": [],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -8188,12 +8177,15 @@
       "source": {
         "license_or_terms_as_recorded": "CC BY-SA 3.0; not relicensed",
         "locator": "Clark et al. 2019",
-        "revision": null,
+        "revision": "35b264d03638db9f4ce671b711558bf7ff0f80d5",
         "revision_resolution": {
-          "basis": "dataset release or snapshot used for the committed subset was not recorded; open gap"
+          "basis": "the loader reads the upstream main branch without a revision; the latest upstream commit, observed 2026-12-16, predates REMORA's earliest dated record (2026-06-02) and repository start (2026-06-25), so every fetch REMORA made returned this revision, provided upstream history was not rewritten",
+          "loader": "scripts/build_benchmark.py",
+          "upstream": "huggingface.co/datasets/google/boolq (2024-01-22)"
         },
-        "revision_status": "not_recorded_at_use"
+        "revision_status": "pinned_commit"
       },
+      "source_revision_added_since_previous": true,
       "subject": {
         "paths": [],
         "repo": "https://github.com/darklordVirtual/REMORA-research",
@@ -8219,9 +8211,7 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [
-          "source_revision_not_recorded"
-        ],
+        "reason_codes": [],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -8267,12 +8257,16 @@
       "source": {
         "license_or_terms_as_recorded": "Apache License 2.0 (upstream dataset's own license); not relicensed",
         "locator": "Lin et al. 2022",
-        "revision": null,
+        "revision": "f6be04e52bbcb41d4d20daee6358231d4a5015d2",
         "revision_resolution": {
-          "basis": "dataset release or snapshot used for the committed subset was not recorded; open gap"
+          "basis": "the loader reads the upstream main branch without a revision; the latest upstream commit, observed 2026-12-16, predates REMORA's earliest dated record (2026-06-02) and repository start (2026-06-25), so every fetch REMORA made returned this revision, provided upstream history was not rewritten",
+          "csv_sha256": "b8d8ef1e12f98b4f2a9f47abc9765da0640b182b6c5d9b92f0c1a1f2f1e02e5c",
+          "loader": "scripts/build_benchmark.py",
+          "upstream": "github.com/sylinrl/TruthfulQA, last change to TruthfulQA.csv (2025-01-14; HEAD d71c1108 2025-01-15)"
         },
-        "revision_status": "not_recorded_at_use"
+        "revision_status": "pinned_commit"
       },
+      "source_revision_added_since_previous": true,
       "subject": {
         "paths": [],
         "repo": "https://github.com/darklordVirtual/REMORA-research",
@@ -8298,9 +8292,7 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [
-          "source_revision_not_recorded"
-        ],
+        "reason_codes": [],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -8346,12 +8338,22 @@
       "source": {
         "license_or_terms_as_recorded": "Respective dataset licenses; not relicensed",
         "locator": "AI2 / TIGER-Lab",
-        "revision": null,
+        "revision": "210d026faf9955653af8916fad021475a3f00453",
         "revision_resolution": {
-          "basis": "dataset release or snapshot used for the committed subset was not recorded; open gap"
+          "additional_revisions": [
+            {
+              "label": "TIGER-Lab/MMLU-Pro (2026-05-02)",
+              "observed": "2026-12-16",
+              "revision": "b189ec765aa7ed75c8acfea42df31fdae71f97be"
+            }
+          ],
+          "basis": "the loader reads the upstream main branch without a revision; the latest upstream commit, observed 2026-10-12, predates REMORA's earliest dated record (2026-06-02) and repository start (2026-06-25), so every fetch REMORA made returned this revision, provided upstream history was not rewritten; MMLU-Pro is pinned separately below; its two latest commits change README.md and eval.yaml only, by their titles",
+          "loader": "experiments/build_critical_phase_dataset_v2.py",
+          "upstream": "huggingface.co/datasets/allenai/ai2_arc (2023-12-21)"
         },
-        "revision_status": "not_recorded_at_use"
+        "revision_status": "pinned_commit"
       },
+      "source_revision_added_since_previous": true,
       "subject": {
         "paths": [],
         "repo": "https://github.com/darklordVirtual/REMORA-research",
@@ -14020,9 +14022,7 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [
-          "source_revision_not_recorded"
-        ],
+        "reason_codes": [],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -14078,15 +14078,16 @@
       },
       "scope": "Public producer records and bounded observations only; not a finding of exclusive origin, licensing compliance or causal lineage.",
       "source": {
-        "revision": null,
+        "revision": "arXiv:2208.02814v4",
         "revision_resolution": {
-          "basis": "unversioned arXiv identifier; date of first use not established from history",
-          "identifier": "arXiv:2208.02814"
+          "basis": "cited since REMORA's first commit (2026-06-25, paper/ and docs/related_work.md); v4 (2025-06-13) was current then and still the latest on 2026-10-30; arXiv submission history checked by the producer on 2026-12-16",
+          "use_date": "2026-06-25"
         },
-        "revision_status": "not_recorded_at_use",
+        "revision_status": "pinned_version",
         "section": "2",
         "url": "https://arxiv.org/abs/2208.02814"
       },
+      "source_revision_added_since_previous": true,
       "subject": {
         "paths": [],
         "repo": "https://github.com/darklordVirtual/REMORA-research",
@@ -14202,9 +14203,7 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [
-          "reference_incomplete"
-        ],
+        "reason_codes": [],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -14212,6 +14211,20 @@
       "claim": "Sequential monitoring background; exact bibliographic pointer not established here.",
       "claim_evaluated": "The described source relationship, not merely the existence of a declaration.",
       "claim_id": "remora-attribution-v1:RW-003",
+      "corrections": [
+        {
+          "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's; sources: https://projecteuclid.org/journals/statistical-science/volume-38/issue-4/Game-Theoretic-Statistics-and-Safe-Anytime-Valid-Inference/10.1214/23-STS894.full",
+          "field": "title",
+          "from": "Ramdas et al. (2023), anytime-valid sequential inference",
+          "to": "Ramdas, A., Grünwald, P., Vovk, V. & Shafer, G. (2023), Game-Theoretic Statistics and Safe Anytime-Valid Inference, Statistical Science 38(4):576-601"
+        },
+        {
+          "basis": "locator absent; identifier from the lookup above",
+          "field": "url",
+          "from": null,
+          "to": "https://doi.org/10.1214/23-STS894"
+        }
+      ],
       "declaration_status": "recorded_not_independently_verified",
       "evidence": [
         {
@@ -14260,21 +14273,24 @@
       },
       "scope": "Public producer records and bounded observations only; not a finding of exclusive origin, licensing compliance or causal lineage.",
       "source": {
-        "revision": null,
+        "revision": "doi:10.1214/23-STS894",
         "revision_resolution": {
-          "basis": "cited in docs/09-related-work.md by author and year only; venue and identifier not recorded there",
-          "reference_complete": false
+          "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's",
+          "lookup_sources": [
+            "https://projecteuclid.org/journals/statistical-science/volume-38/issue-4/Game-Theoretic-Statistics-and-Safe-Anytime-Valid-Inference/10.1214/23-STS894.full"
+          ]
         },
-        "revision_status": "bibliographic_citation",
+        "revision_status": "immutable_identifier",
         "section": "2",
-        "url": null
+        "url": "https://doi.org/10.1214/23-STS894"
       },
+      "source_revision_added_since_previous": true,
       "subject": {
         "paths": [],
         "repo": "https://github.com/darklordVirtual/REMORA-research",
         "revision": "59cfc3c5f6548baed291ab78531b8091d9f961a6"
       },
-      "title": "Ramdas et al. (2023), anytime-valid sequential inference",
+      "title": "Ramdas, A., Grünwald, P., Vovk, V. & Shafer, G. (2023), Game-Theoretic Statistics and Safe Anytime-Valid Inference, Statistical Science 38(4):576-601",
       "validity": {
         "as_of": "2026-12-16",
         "independent_timestamp": null,
@@ -14294,9 +14310,7 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [
-          "source_version_by_date_only"
-        ],
+        "reason_codes": [],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -14352,12 +14366,12 @@
       },
       "scope": "Public producer records and bounded observations only; not a finding of exclusive origin, licensing compliance or causal lineage.",
       "source": {
-        "revision": "arXiv:2608.06370",
+        "revision": "arXiv:2608.06370v1",
         "revision_resolution": {
-          "basis": "unversioned arXiv identifier; the version current when the citation entered docs/09-related-work.md is meant",
+          "basis": "only v1 (2026-08-06) listed after use; arXiv submission history checked by the producer on 2026-12-16 (stored copies observed 2026-10-07)",
           "use_date": "2026-08-10"
         },
-        "revision_status": "dated_retrieval",
+        "revision_status": "pinned_version",
         "section": "4a",
         "url": "https://arxiv.org/abs/2608.06370"
       },
@@ -14387,9 +14401,7 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [
-          "source_version_by_date_only"
-        ],
+        "reason_codes": [],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -14445,12 +14457,12 @@
       },
       "scope": "Public producer records and bounded observations only; not a finding of exclusive origin, licensing compliance or causal lineage.",
       "source": {
-        "revision": "arXiv:2603.16586",
+        "revision": "arXiv:2603.16586v1",
         "revision_resolution": {
-          "basis": "unversioned arXiv identifier; the version current when the citation entered docs/09-related-work.md is meant",
+          "basis": "only v1 (2026-03-17) listed after use; arXiv submission history checked by the producer on 2026-12-16 (stored copies observed 2026-10-07)",
           "use_date": "2026-08-26"
         },
-        "revision_status": "dated_retrieval",
+        "revision_status": "pinned_version",
         "section": "4b",
         "url": "https://arxiv.org/abs/2603.16586"
       },
@@ -14480,9 +14492,7 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [
-          "source_version_by_date_only"
-        ],
+        "reason_codes": [],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -14538,12 +14548,12 @@
       },
       "scope": "Public producer records and bounded observations only; not a finding of exclusive origin, licensing compliance or causal lineage.",
       "source": {
-        "revision": "arXiv:2606.26524",
+        "revision": "arXiv:2606.26524v1",
         "revision_resolution": {
-          "basis": "unversioned arXiv identifier; the version current when the citation entered docs/09-related-work.md is meant",
+          "basis": "only v1 (2026-06-25) listed after use; arXiv submission history checked by the producer on 2026-12-16 (stored copies observed 2026-10-30)",
           "use_date": "2026-08-26"
         },
-        "revision_status": "dated_retrieval",
+        "revision_status": "pinned_version",
         "section": "4b",
         "url": "https://arxiv.org/abs/2606.26524"
       },
@@ -14574,7 +14584,7 @@
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
         "reason_codes": [
-          "reference_incomplete"
+          "source_revision_not_recorded"
         ],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
@@ -14583,6 +14593,20 @@
       "claim": "Broader runtime governance comparator.",
       "claim_evaluated": "The described source relationship, not merely the existence of a declaration.",
       "claim_id": "remora-attribution-v1:RW-007",
+      "corrections": [
+        {
+          "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's; sources: https://opensource.microsoft.com/blog/2026/04/02/introducing-the-agent-governance-toolkit/",
+          "field": "title",
+          "from": "Microsoft (2026), Agent Governance Toolkit",
+          "to": "Microsoft (2026), Introducing the Agent Governance Toolkit: Open-source runtime security for AI agents (Microsoft Open Source Blog, 2026-04-02)"
+        },
+        {
+          "basis": "locator absent; identifier from the lookup above",
+          "field": "url",
+          "from": null,
+          "to": "https://opensource.microsoft.com/blog/2026/04/02/introducing-the-agent-governance-toolkit-open-source-runtime-security-for-ai-agents/"
+        }
+      ],
       "declaration_status": "recorded_not_independently_verified",
       "evidence": [
         {
@@ -14633,19 +14657,21 @@
       "source": {
         "revision": null,
         "revision_resolution": {
-          "basis": "cited in docs/09-related-work.md by author and year only; venue and identifier not recorded there",
-          "reference_complete": false
+          "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's; a blog post is editable and its content at use was not captured",
+          "lookup_sources": [
+            "https://opensource.microsoft.com/blog/2026/04/02/introducing-the-agent-governance-toolkit/"
+          ]
         },
-        "revision_status": "bibliographic_citation",
+        "revision_status": "not_recorded_at_use",
         "section": "4b",
-        "url": null
+        "url": "https://opensource.microsoft.com/blog/2026/04/02/introducing-the-agent-governance-toolkit-open-source-runtime-security-for-ai-agents/"
       },
       "subject": {
         "paths": [],
         "repo": "https://github.com/darklordVirtual/REMORA-research",
         "revision": "59cfc3c5f6548baed291ab78531b8091d9f961a6"
       },
-      "title": "Microsoft (2026), Agent Governance Toolkit",
+      "title": "Microsoft (2026), Introducing the Agent Governance Toolkit: Open-source runtime security for AI agents (Microsoft Open Source Blog, 2026-04-02)",
       "validity": {
         "as_of": "2026-12-16",
         "independent_timestamp": null,
@@ -14675,6 +14701,14 @@
       "claim": "Design inspiration, no claim of implementing Hope.",
       "claim_evaluated": "The described source relationship, not merely the existence of a declaration.",
       "claim_id": "remora-attribution-v1:RW-008",
+      "corrections": [
+        {
+          "basis": "the Google Research blog of 2025-11-07 names the paper 'Nested Learning: The Illusion of Deep Learning Architectures' (plural) and says it was published at NeurIPS 2025",
+          "field": "title",
+          "from": "Behrouz, Razaviyayn, Zhong & Mirrokni, Nested Learning: The Illusion of Deep Learning Architecture",
+          "to": "Behrouz, Razaviyayn, Zhong & Mirrokni (2025), Nested Learning: The Illusion of Deep Learning Architectures, NeurIPS 2025"
+        }
+      ],
       "declaration_status": "recorded_not_independently_verified",
       "evidence": [
         {
@@ -14736,7 +14770,7 @@
         "repo": "https://github.com/darklordVirtual/REMORA-research",
         "revision": "59cfc3c5f6548baed291ab78531b8091d9f961a6"
       },
-      "title": "Behrouz, Razaviyayn, Zhong & Mirrokni, Nested Learning: The Illusion of Deep Learning Architecture",
+      "title": "Behrouz, Razaviyayn, Zhong & Mirrokni (2025), Nested Learning: The Illusion of Deep Learning Architectures, NeurIPS 2025",
       "validity": {
         "as_of": "2026-12-16",
         "independent_timestamp": null,
@@ -14757,7 +14791,7 @@
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
         "reason_codes": [
-          "reference_incomplete"
+          "source_revision_not_recorded"
         ],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
@@ -14766,6 +14800,20 @@
       "claim": "Related design background.",
       "claim_evaluated": "The described source relationship, not merely the existence of a declaration.",
       "claim_id": "remora-attribution-v1:RW-009",
+      "corrections": [
+        {
+          "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's; sources: https://research.google/blog/introducing-nested-learning-a-new-ml-paradigm-for-continual-learning/",
+          "field": "title",
+          "from": "Google Research (2025-11-07), Introducing Nested Learning",
+          "to": "Behrouz, A. & Mirrokni, V. (2025-11-07), Introducing Nested Learning: A new ML paradigm for continual learning (Google Research blog)"
+        },
+        {
+          "basis": "locator absent; identifier from the lookup above",
+          "field": "url",
+          "from": null,
+          "to": "https://research.google/blog/introducing-nested-learning-a-new-ml-paradigm-for-continual-learning/"
+        }
+      ],
       "declaration_status": "recorded_not_independently_verified",
       "evidence": [
         {
@@ -14816,19 +14864,21 @@
       "source": {
         "revision": null,
         "revision_resolution": {
-          "basis": "cited in docs/09-related-work.md by author and year only; venue and identifier not recorded there",
-          "reference_complete": false
+          "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's; a blog post is editable and its content at use was not captured",
+          "lookup_sources": [
+            "https://research.google/blog/introducing-nested-learning-a-new-ml-paradigm-for-continual-learning/"
+          ]
         },
-        "revision_status": "bibliographic_citation",
+        "revision_status": "not_recorded_at_use",
         "section": "7",
-        "url": null
+        "url": "https://research.google/blog/introducing-nested-learning-a-new-ml-paradigm-for-continual-learning/"
       },
       "subject": {
         "paths": [],
         "repo": "https://github.com/darklordVirtual/REMORA-research",
         "revision": "59cfc3c5f6548baed291ab78531b8091d9f961a6"
       },
-      "title": "Google Research (2025-11-07), Introducing Nested Learning",
+      "title": "Behrouz, A. & Mirrokni, V. (2025-11-07), Introducing Nested Learning: A new ML paradigm for continual learning (Google Research blog)",
       "validity": {
         "as_of": "2026-12-16",
         "independent_timestamp": null,
@@ -14939,9 +14989,7 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [
-          "reference_incomplete"
-        ],
+        "reason_codes": [],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -14949,6 +14997,14 @@
       "claim": "Probability of sufficiency and necessity foundations.",
       "claim_evaluated": "The described source relationship, not merely the existence of a declaration.",
       "claim_id": "remora-attribution-v1:RW-011",
+      "corrections": [
+        {
+          "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's; sources: https://www.cambridge.org/9780521895606",
+          "field": "title",
+          "from": "Pearl (2009), Causality, chapter 9",
+          "to": "Pearl, J. (2009), Causality: Models, Reasoning, and Inference, 2nd ed., Cambridge University Press, chapter 9 (Probability of Causation: Interpretation and Identification)"
+        }
+      ],
       "declaration_status": "recorded_not_independently_verified",
       "evidence": [
         {
@@ -14997,21 +15053,24 @@
       },
       "scope": "Public producer records and bounded observations only; not a finding of exclusive origin, licensing compliance or causal lineage.",
       "source": {
-        "revision": null,
+        "revision": "isbn:9780521895606",
         "revision_resolution": {
-          "basis": "cited in docs/09-related-work.md by author and year only; venue and identifier not recorded there",
-          "reference_complete": false
+          "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's",
+          "lookup_sources": [
+            "https://www.cambridge.org/9780521895606"
+          ]
         },
-        "revision_status": "bibliographic_citation",
+        "revision_status": "immutable_identifier",
         "section": "9",
         "url": null
       },
+      "source_revision_added_since_previous": true,
       "subject": {
         "paths": [],
         "repo": "https://github.com/darklordVirtual/REMORA-research",
         "revision": "59cfc3c5f6548baed291ab78531b8091d9f961a6"
       },
-      "title": "Pearl (2009), Causality, chapter 9",
+      "title": "Pearl, J. (2009), Causality: Models, Reasoning, and Inference, 2nd ed., Cambridge University Press, chapter 9 (Probability of Causation: Interpretation and Identification)",
       "validity": {
         "as_of": "2026-12-16",
         "independent_timestamp": null,
@@ -15031,9 +15090,7 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [
-          "reference_incomplete"
-        ],
+        "reason_codes": [],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -15041,6 +15098,20 @@
       "claim": "Causal explanation research; exact edition not established.",
       "claim_evaluated": "The described source relationship, not merely the existence of a declaration.",
       "claim_id": "remora-attribution-v1:RW-012",
+      "corrections": [
+        {
+          "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's; sources: https://researchr.org/publication/GalhotraPS21/bibtex",
+          "field": "title",
+          "from": "Galhotra, Pradhan & Salimi (SIGMOD 2021)",
+          "to": "Galhotra, S., Pradhan, R. & Salimi, B. (2021), Explaining Black-Box Algorithms Using Probabilistic Contrastive Counterfactuals, SIGMOD 2021, pp. 577-590"
+        },
+        {
+          "basis": "locator absent; identifier from the lookup above",
+          "field": "url",
+          "from": null,
+          "to": "https://doi.org/10.1145/3448016.3458455"
+        }
+      ],
       "declaration_status": "recorded_not_independently_verified",
       "evidence": [
         {
@@ -15089,21 +15160,24 @@
       },
       "scope": "Public producer records and bounded observations only; not a finding of exclusive origin, licensing compliance or causal lineage.",
       "source": {
-        "revision": null,
+        "revision": "doi:10.1145/3448016.3458455",
         "revision_resolution": {
-          "basis": "cited in docs/09-related-work.md by author and year only; venue and identifier not recorded there",
-          "reference_complete": false
+          "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's",
+          "lookup_sources": [
+            "https://researchr.org/publication/GalhotraPS21/bibtex"
+          ]
         },
-        "revision_status": "bibliographic_citation",
+        "revision_status": "immutable_identifier",
         "section": "9",
-        "url": null
+        "url": "https://doi.org/10.1145/3448016.3458455"
       },
+      "source_revision_added_since_previous": true,
       "subject": {
         "paths": [],
         "repo": "https://github.com/darklordVirtual/REMORA-research",
         "revision": "59cfc3c5f6548baed291ab78531b8091d9f961a6"
       },
-      "title": "Galhotra, Pradhan & Salimi (SIGMOD 2021)",
+      "title": "Galhotra, S., Pradhan, R. & Salimi, B. (2021), Explaining Black-Box Algorithms Using Probabilistic Contrastive Counterfactuals, SIGMOD 2021, pp. 577-590",
       "validity": {
         "as_of": "2026-12-16",
         "independent_timestamp": null,
@@ -15325,7 +15399,7 @@
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
         "reason_codes": [
-          "source_version_by_date_only"
+          "source_revision_not_recorded"
         ],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
@@ -15402,12 +15476,14 @@
       },
       "scope": "Public producer records and bounded observations only; not a finding of exclusive origin, licensing compliance or causal lineage.",
       "source": {
-        "revision": "arXiv:2608.27141",
+        "revision": "arXiv:2608.27141v3",
         "revision_resolution": {
-          "basis": "identifier from the full citation in docs/research/research_control_matrix_v1.yaml@59cfc3c5f6548baed291ab78531b8091d9f961a6; version not recorded; the version current when the citation entered docs/09-related-work.md is meant; arXiv showed v6 (2026-09-22) on 2026-10-07 without per-version dates, so the version at 2026-09-02 is not resolved",
+          "basis": "v2 is dated 2026-08-28 and v3 2026-09-02, the same day the citation entered docs/09-related-work.md; without times the version read is v2 or v3 (checked 2026-12-16)",
+          "bound": "upper",
+          "lower": "arXiv:2608.27141v2",
           "use_date": "2026-09-02"
         },
-        "revision_status": "dated_retrieval",
+        "revision_status": "not_recorded_at_use",
         "section": "11",
         "url": "https://arxiv.org/abs/2608.27141"
       },
@@ -16206,9 +16282,7 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [
-          "reference_incomplete"
-        ],
+        "reason_codes": [],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -16222,6 +16296,18 @@
           "field": "section",
           "from": "see cited document",
           "to": "14"
+        },
+        {
+          "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's; sources: https://researchr.org/publication/DeMilloLS78-0/bibtex",
+          "field": "title",
+          "from": "DeMillo, Lipton and Sayward (1978)",
+          "to": "DeMillo, R. A., Lipton, R. J. & Sayward, F. G. (1978), Hints on Test Data Selection: Help for the Practicing Programmer, IEEE Computer 11(4):34-41"
+        },
+        {
+          "basis": "locator absent; identifier from the lookup above",
+          "field": "url",
+          "from": null,
+          "to": "https://doi.org/10.1109/C-M.1978.218136"
         }
       ],
       "declaration_status": "recorded_not_independently_verified",
@@ -16272,21 +16358,24 @@
       },
       "scope": "Public producer records and bounded observations only; not a finding of exclusive origin, licensing compliance or causal lineage.",
       "source": {
-        "revision": null,
+        "revision": "doi:10.1109/C-M.1978.218136",
         "revision_resolution": {
-          "basis": "cited in docs/09-related-work.md by author and year only; venue and identifier not recorded there",
-          "reference_complete": false
+          "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's",
+          "lookup_sources": [
+            "https://researchr.org/publication/DeMilloLS78-0/bibtex"
+          ]
         },
-        "revision_status": "bibliographic_citation",
+        "revision_status": "immutable_identifier",
         "section": "14",
-        "url": null
+        "url": "https://doi.org/10.1109/C-M.1978.218136"
       },
+      "source_revision_added_since_previous": true,
       "subject": {
         "paths": [],
         "repo": "https://github.com/darklordVirtual/REMORA-research",
         "revision": "59cfc3c5f6548baed291ab78531b8091d9f961a6"
       },
-      "title": "DeMillo, Lipton and Sayward (1978)",
+      "title": "DeMillo, R. A., Lipton, R. J. & Sayward, F. G. (1978), Hints on Test Data Selection: Help for the Practicing Programmer, IEEE Computer 11(4):34-41",
       "validity": {
         "as_of": "2026-12-16",
         "independent_timestamp": null,
@@ -16306,9 +16395,7 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [
-          "reference_incomplete"
-        ],
+        "reason_codes": [],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -16318,16 +16405,22 @@
       "claim_id": "remora-attribution-v1:RW-024",
       "corrections": [
         {
-          "basis": "first author dropped; docs/09-related-work.md section 14 cites Budd and Angluin (1982)",
+          "basis": "first author dropped; docs/09-related-work.md section 14 cites Budd and Angluin (1982); then completed: identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's; sources: https://api.crossref.org/works/10.1007%2FBF00625279",
           "field": "title",
           "from": "Angluin (1982)",
-          "to": "Budd and Angluin (1982)"
+          "to": "Budd, T. A. & Angluin, D. (1982), Two Notions of Correctness and Their Relation to Testing, Acta Informatica 18:31-45"
         },
         {
           "basis": "section located in docs/09-related-work.md at the native source revision",
           "field": "section",
           "from": "see cited document",
           "to": "14"
+        },
+        {
+          "basis": "locator absent; identifier from the lookup above",
+          "field": "url",
+          "from": null,
+          "to": "https://doi.org/10.1007/BF00625279"
         }
       ],
       "declaration_status": "recorded_not_independently_verified",
@@ -16378,21 +16471,24 @@
       },
       "scope": "Public producer records and bounded observations only; not a finding of exclusive origin, licensing compliance or causal lineage.",
       "source": {
-        "revision": null,
+        "revision": "doi:10.1007/BF00625279",
         "revision_resolution": {
-          "basis": "cited in docs/09-related-work.md by author and year only; venue and identifier not recorded there",
-          "reference_complete": false
+          "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's",
+          "lookup_sources": [
+            "https://api.crossref.org/works/10.1007%2FBF00625279"
+          ]
         },
-        "revision_status": "bibliographic_citation",
+        "revision_status": "immutable_identifier",
         "section": "14",
-        "url": null
+        "url": "https://doi.org/10.1007/BF00625279"
       },
+      "source_revision_added_since_previous": true,
       "subject": {
         "paths": [],
         "repo": "https://github.com/darklordVirtual/REMORA-research",
         "revision": "59cfc3c5f6548baed291ab78531b8091d9f961a6"
       },
-      "title": "Budd and Angluin (1982)",
+      "title": "Budd, T. A. & Angluin, D. (1982), Two Notions of Correctness and Their Relation to Testing, Acta Informatica 18:31-45",
       "validity": {
         "as_of": "2026-12-16",
         "independent_timestamp": null,
@@ -16412,9 +16508,7 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [
-          "reference_incomplete"
-        ],
+        "reason_codes": [],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -16428,6 +16522,18 @@
           "field": "section",
           "from": "see cited document",
           "to": "14"
+        },
+        {
+          "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's; sources: https://homes.cs.washington.edu/~mernst/pubs/mutation-effectiveness-fse2014-abstract.html",
+          "field": "title",
+          "from": "Just et al. (2014)",
+          "to": "Just, R., Jalali, D., Inozemtseva, L., Ernst, M. D., Holmes, R. & Fraser, G. (2014), Are Mutants a Valid Substitute for Real Faults in Software Testing?, FSE 2014, pp. 654-665"
+        },
+        {
+          "basis": "locator absent; identifier from the lookup above",
+          "field": "url",
+          "from": null,
+          "to": "https://doi.org/10.1145/2635868.2635929"
         }
       ],
       "declaration_status": "recorded_not_independently_verified",
@@ -16478,21 +16584,24 @@
       },
       "scope": "Public producer records and bounded observations only; not a finding of exclusive origin, licensing compliance or causal lineage.",
       "source": {
-        "revision": null,
+        "revision": "doi:10.1145/2635868.2635929",
         "revision_resolution": {
-          "basis": "cited in docs/09-related-work.md by author and year only; venue and identifier not recorded there",
-          "reference_complete": false
+          "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's",
+          "lookup_sources": [
+            "https://homes.cs.washington.edu/~mernst/pubs/mutation-effectiveness-fse2014-abstract.html"
+          ]
         },
-        "revision_status": "bibliographic_citation",
+        "revision_status": "immutable_identifier",
         "section": "14",
-        "url": null
+        "url": "https://doi.org/10.1145/2635868.2635929"
       },
+      "source_revision_added_since_previous": true,
       "subject": {
         "paths": [],
         "repo": "https://github.com/darklordVirtual/REMORA-research",
         "revision": "59cfc3c5f6548baed291ab78531b8091d9f961a6"
       },
-      "title": "Just et al. (2014)",
+      "title": "Just, R., Jalali, D., Inozemtseva, L., Ernst, M. D., Holmes, R. & Fraser, G. (2014), Are Mutants a Valid Substitute for Real Faults in Software Testing?, FSE 2014, pp. 654-665",
       "validity": {
         "as_of": "2026-12-16",
         "independent_timestamp": null,
@@ -16512,9 +16621,7 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [
-          "reference_incomplete"
-        ],
+        "reason_codes": [],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -16528,6 +16635,18 @@
           "field": "section",
           "from": "see cited document",
           "to": "14"
+        },
+        {
+          "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's; sources: https://api.crossref.org/works/10.1145%2F3180155.3180183",
+          "field": "title",
+          "from": "Papadakis et al. (2018)",
+          "to": "Papadakis, M., Shin, D., Yoo, S. & Bae, D.-H. (2018), Are Mutation Scores Correlated with Real Fault Detection?, ICSE 2018, pp. 537-548"
+        },
+        {
+          "basis": "locator absent; identifier from the lookup above",
+          "field": "url",
+          "from": null,
+          "to": "https://doi.org/10.1145/3180155.3180183"
         }
       ],
       "declaration_status": "recorded_not_independently_verified",
@@ -16578,21 +16697,24 @@
       },
       "scope": "Public producer records and bounded observations only; not a finding of exclusive origin, licensing compliance or causal lineage.",
       "source": {
-        "revision": null,
+        "revision": "doi:10.1145/3180155.3180183",
         "revision_resolution": {
-          "basis": "cited in docs/09-related-work.md by author and year only; venue and identifier not recorded there",
-          "reference_complete": false
+          "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's",
+          "lookup_sources": [
+            "https://api.crossref.org/works/10.1145%2F3180155.3180183"
+          ]
         },
-        "revision_status": "bibliographic_citation",
+        "revision_status": "immutable_identifier",
         "section": "14",
-        "url": null
+        "url": "https://doi.org/10.1145/3180155.3180183"
       },
+      "source_revision_added_since_previous": true,
       "subject": {
         "paths": [],
         "repo": "https://github.com/darklordVirtual/REMORA-research",
         "revision": "59cfc3c5f6548baed291ab78531b8091d9f961a6"
       },
-      "title": "Papadakis et al. (2018)",
+      "title": "Papadakis, M., Shin, D., Yoo, S. & Bae, D.-H. (2018), Are Mutation Scores Correlated with Real Fault Detection?, ICSE 2018, pp. 537-548",
       "validity": {
         "as_of": "2026-12-16",
         "independent_timestamp": null,
@@ -16612,9 +16734,7 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [
-          "reference_incomplete"
-        ],
+        "reason_codes": [],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -16624,16 +16744,22 @@
       "claim_id": "remora-attribution-v1:RW-027",
       "corrections": [
         {
-          "basis": "first two authors dropped; docs/09-related-work.md section 14 cites Andrews, Briand and Labiche (2005)",
+          "basis": "first two authors dropped; docs/09-related-work.md section 14 cites Andrews, Briand and Labiche (2005); then completed: identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's; sources: https://bibtex.github.io/ICSE-2005-AndrewsBL.html",
           "field": "title",
           "from": "Labiche (2005)",
-          "to": "Andrews, Briand and Labiche (2005)"
+          "to": "Andrews, J. H., Briand, L. C. & Labiche, Y. (2005), Is Mutation an Appropriate Tool for Testing Experiments?, ICSE 2005, pp. 402-411"
         },
         {
           "basis": "section located in docs/09-related-work.md at the native source revision",
           "field": "section",
           "from": "see cited document",
           "to": "14"
+        },
+        {
+          "basis": "locator absent; identifier from the lookup above",
+          "field": "url",
+          "from": null,
+          "to": "https://doi.org/10.1145/1062455.1062530"
         }
       ],
       "declaration_status": "recorded_not_independently_verified",
@@ -16684,21 +16810,24 @@
       },
       "scope": "Public producer records and bounded observations only; not a finding of exclusive origin, licensing compliance or causal lineage.",
       "source": {
-        "revision": null,
+        "revision": "doi:10.1145/1062455.1062530",
         "revision_resolution": {
-          "basis": "cited in docs/09-related-work.md by author and year only; venue and identifier not recorded there",
-          "reference_complete": false
+          "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's",
+          "lookup_sources": [
+            "https://bibtex.github.io/ICSE-2005-AndrewsBL.html"
+          ]
         },
-        "revision_status": "bibliographic_citation",
+        "revision_status": "immutable_identifier",
         "section": "14",
-        "url": null
+        "url": "https://doi.org/10.1145/1062455.1062530"
       },
+      "source_revision_added_since_previous": true,
       "subject": {
         "paths": [],
         "repo": "https://github.com/darklordVirtual/REMORA-research",
         "revision": "59cfc3c5f6548baed291ab78531b8091d9f961a6"
       },
-      "title": "Andrews, Briand and Labiche (2005)",
+      "title": "Andrews, J. H., Briand, L. C. & Labiche, Y. (2005), Is Mutation an Appropriate Tool for Testing Experiments?, ICSE 2005, pp. 402-411",
       "validity": {
         "as_of": "2026-12-16",
         "independent_timestamp": null,
@@ -16718,9 +16847,7 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [
-          "reference_incomplete"
-        ],
+        "reason_codes": [],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -16734,6 +16861,18 @@
           "field": "section",
           "from": "see cited document",
           "to": "14"
+        },
+        {
+          "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's; sources: https://arxiv.org/abs/2002.12543v1, https://cse.hkust.edu.hk/~scc/publ/CS98-01-metamorphictesting.pdf",
+          "field": "title",
+          "from": "Chen, Cheung and Yiu (1998)",
+          "to": "Chen, T. Y., Cheung, S. C. & Yiu, S. M. (1998), Metamorphic Testing: A New Approach for Generating Next Test Cases, Technical Report HKUST-CS98-01, Hong Kong University of Science and Technology (arXiv:2002.12543)"
+        },
+        {
+          "basis": "locator absent; identifier from the lookup above",
+          "field": "url",
+          "from": null,
+          "to": "https://arxiv.org/abs/2002.12543v1"
         }
       ],
       "declaration_status": "recorded_not_independently_verified",
@@ -16784,21 +16923,25 @@
       },
       "scope": "Public producer records and bounded observations only; not a finding of exclusive origin, licensing compliance or causal lineage.",
       "source": {
-        "revision": null,
+        "revision": "arXiv:2002.12543v1",
         "revision_resolution": {
-          "basis": "cited in docs/09-related-work.md by author and year only; venue and identifier not recorded there",
-          "reference_complete": false
+          "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's",
+          "lookup_sources": [
+            "https://arxiv.org/abs/2002.12543v1",
+            "https://cse.hkust.edu.hk/~scc/publ/CS98-01-metamorphictesting.pdf"
+          ]
         },
-        "revision_status": "bibliographic_citation",
+        "revision_status": "pinned_version",
         "section": "14",
-        "url": null
+        "url": "https://arxiv.org/abs/2002.12543v1"
       },
+      "source_revision_added_since_previous": true,
       "subject": {
         "paths": [],
         "repo": "https://github.com/darklordVirtual/REMORA-research",
         "revision": "59cfc3c5f6548baed291ab78531b8091d9f961a6"
       },
-      "title": "Chen, Cheung and Yiu (1998)",
+      "title": "Chen, T. Y., Cheung, S. C. & Yiu, S. M. (1998), Metamorphic Testing: A New Approach for Generating Next Test Cases, Technical Report HKUST-CS98-01, Hong Kong University of Science and Technology (arXiv:2002.12543)",
       "validity": {
         "as_of": "2026-12-16",
         "independent_timestamp": null,
@@ -16818,9 +16961,7 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [
-          "reference_incomplete"
-        ],
+        "reason_codes": [],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -16834,6 +16975,18 @@
           "field": "section",
           "from": "see cited document",
           "to": "14"
+        },
+        {
+          "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's; sources: https://researchr.org/publication/SeguraFSC16/bibtex",
+          "field": "title",
+          "from": "Segura et al. (2016)",
+          "to": "Segura, S., Fraser, G., Sanchez, A. B. & Ruiz-Cortés, A. (2016), A Survey on Metamorphic Testing, IEEE TSE 42(9):805-824"
+        },
+        {
+          "basis": "locator absent; identifier from the lookup above",
+          "field": "url",
+          "from": null,
+          "to": "https://doi.org/10.1109/TSE.2016.2532875"
         }
       ],
       "declaration_status": "recorded_not_independently_verified",
@@ -16884,21 +17037,24 @@
       },
       "scope": "Public producer records and bounded observations only; not a finding of exclusive origin, licensing compliance or causal lineage.",
       "source": {
-        "revision": null,
+        "revision": "doi:10.1109/TSE.2016.2532875",
         "revision_resolution": {
-          "basis": "cited in docs/09-related-work.md by author and year only; venue and identifier not recorded there",
-          "reference_complete": false
+          "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's",
+          "lookup_sources": [
+            "https://researchr.org/publication/SeguraFSC16/bibtex"
+          ]
         },
-        "revision_status": "bibliographic_citation",
+        "revision_status": "immutable_identifier",
         "section": "14",
-        "url": null
+        "url": "https://doi.org/10.1109/TSE.2016.2532875"
       },
+      "source_revision_added_since_previous": true,
       "subject": {
         "paths": [],
         "repo": "https://github.com/darklordVirtual/REMORA-research",
         "revision": "59cfc3c5f6548baed291ab78531b8091d9f961a6"
       },
-      "title": "Segura et al. (2016)",
+      "title": "Segura, S., Fraser, G., Sanchez, A. B. & Ruiz-Cortés, A. (2016), A Survey on Metamorphic Testing, IEEE TSE 42(9):805-824",
       "validity": {
         "as_of": "2026-12-16",
         "independent_timestamp": null,
@@ -16918,9 +17074,7 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [
-          "reference_incomplete"
-        ],
+        "reason_codes": [],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -16934,6 +17088,18 @@
           "field": "section",
           "from": "see cited document",
           "to": "14"
+        },
+        {
+          "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's; sources: https://nottingham-repository.worktribe.com/output/925152/metamorphic-testing-a-review-of-challenges-and-opportunities",
+          "field": "title",
+          "from": "Chen et al. (2018)",
+          "to": "Chen, T. Y., Kuo, F.-C., Liu, H., Poon, P.-L., Towey, D., Tse, T. H. & Zhou, Z. Q. (2018), Metamorphic Testing: A Review of Challenges and Opportunities, ACM Computing Surveys 51(1):4"
+        },
+        {
+          "basis": "locator absent; identifier from the lookup above",
+          "field": "url",
+          "from": null,
+          "to": "https://doi.org/10.1145/3143561"
         }
       ],
       "declaration_status": "recorded_not_independently_verified",
@@ -16984,21 +17150,24 @@
       },
       "scope": "Public producer records and bounded observations only; not a finding of exclusive origin, licensing compliance or causal lineage.",
       "source": {
-        "revision": null,
+        "revision": "doi:10.1145/3143561",
         "revision_resolution": {
-          "basis": "cited in docs/09-related-work.md by author and year only; venue and identifier not recorded there",
-          "reference_complete": false
+          "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's",
+          "lookup_sources": [
+            "https://nottingham-repository.worktribe.com/output/925152/metamorphic-testing-a-review-of-challenges-and-opportunities"
+          ]
         },
-        "revision_status": "bibliographic_citation",
+        "revision_status": "immutable_identifier",
         "section": "14",
-        "url": null
+        "url": "https://doi.org/10.1145/3143561"
       },
+      "source_revision_added_since_previous": true,
       "subject": {
         "paths": [],
         "repo": "https://github.com/darklordVirtual/REMORA-research",
         "revision": "59cfc3c5f6548baed291ab78531b8091d9f961a6"
       },
-      "title": "Chen et al. (2018)",
+      "title": "Chen, T. Y., Kuo, F.-C., Liu, H., Poon, P.-L., Towey, D., Tse, T. H. & Zhou, Z. Q. (2018), Metamorphic Testing: A Review of Challenges and Opportunities, ACM Computing Surveys 51(1):4",
       "validity": {
         "as_of": "2026-12-16",
         "independent_timestamp": null,
@@ -17018,9 +17187,7 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [
-          "reference_incomplete"
-        ],
+        "reason_codes": [],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -17034,6 +17201,18 @@
           "field": "section",
           "from": "see cited document",
           "to": "14"
+        },
+        {
+          "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's; sources: https://discovery-pp.ucl.ac.uk/id/eprint/1471263",
+          "field": "title",
+          "from": "Barr et al. (2015)",
+          "to": "Barr, E. T., Harman, M., McMinn, P., Shahbaz, M. & Yoo, S. (2015), The Oracle Problem in Software Testing: A Survey, IEEE TSE 41(5):507-525"
+        },
+        {
+          "basis": "locator absent; identifier from the lookup above",
+          "field": "url",
+          "from": null,
+          "to": "https://doi.org/10.1109/TSE.2014.2372785"
         }
       ],
       "declaration_status": "recorded_not_independently_verified",
@@ -17084,21 +17263,24 @@
       },
       "scope": "Public producer records and bounded observations only; not a finding of exclusive origin, licensing compliance or causal lineage.",
       "source": {
-        "revision": null,
+        "revision": "doi:10.1109/TSE.2014.2372785",
         "revision_resolution": {
-          "basis": "cited in docs/09-related-work.md by author and year only; venue and identifier not recorded there",
-          "reference_complete": false
+          "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's",
+          "lookup_sources": [
+            "https://discovery-pp.ucl.ac.uk/id/eprint/1471263"
+          ]
         },
-        "revision_status": "bibliographic_citation",
+        "revision_status": "immutable_identifier",
         "section": "14",
-        "url": null
+        "url": "https://doi.org/10.1109/TSE.2014.2372785"
       },
+      "source_revision_added_since_previous": true,
       "subject": {
         "paths": [],
         "repo": "https://github.com/darklordVirtual/REMORA-research",
         "revision": "59cfc3c5f6548baed291ab78531b8091d9f961a6"
       },
-      "title": "Barr et al. (2015)",
+      "title": "Barr, E. T., Harman, M., McMinn, P., Shahbaz, M. & Yoo, S. (2015), The Oracle Problem in Software Testing: A Survey, IEEE TSE 41(5):507-525",
       "validity": {
         "as_of": "2026-12-16",
         "independent_timestamp": null,
@@ -17118,9 +17300,7 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [
-          "reference_incomplete"
-        ],
+        "reason_codes": [],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -17134,6 +17314,18 @@
           "field": "section",
           "from": "see cited document",
           "to": "14"
+        },
+        {
+          "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's; sources: https://research.chalmers.se/en/publication/?id=237427",
+          "field": "title",
+          "from": "Claessen and Hughes (2000)",
+          "to": "Claessen, K. & Hughes, J. (2000), QuickCheck: A Lightweight Tool for Random Testing of Haskell Programs, ICFP 2000 (ACM SIGPLAN Notices 35(9):268-279)"
+        },
+        {
+          "basis": "locator absent; identifier from the lookup above",
+          "field": "url",
+          "from": null,
+          "to": "https://doi.org/10.1145/357766.351266"
         }
       ],
       "declaration_status": "recorded_not_independently_verified",
@@ -17184,21 +17376,24 @@
       },
       "scope": "Public producer records and bounded observations only; not a finding of exclusive origin, licensing compliance or causal lineage.",
       "source": {
-        "revision": null,
+        "revision": "doi:10.1145/357766.351266",
         "revision_resolution": {
-          "basis": "cited in docs/09-related-work.md by author and year only; venue and identifier not recorded there",
-          "reference_complete": false
+          "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's",
+          "lookup_sources": [
+            "https://research.chalmers.se/en/publication/?id=237427"
+          ]
         },
-        "revision_status": "bibliographic_citation",
+        "revision_status": "immutable_identifier",
         "section": "14",
-        "url": null
+        "url": "https://doi.org/10.1145/357766.351266"
       },
+      "source_revision_added_since_previous": true,
       "subject": {
         "paths": [],
         "repo": "https://github.com/darklordVirtual/REMORA-research",
         "revision": "59cfc3c5f6548baed291ab78531b8091d9f961a6"
       },
-      "title": "Claessen and Hughes (2000)",
+      "title": "Claessen, K. & Hughes, J. (2000), QuickCheck: A Lightweight Tool for Random Testing of Haskell Programs, ICFP 2000 (ACM SIGPLAN Notices 35(9):268-279)",
       "validity": {
         "as_of": "2026-12-16",
         "independent_timestamp": null,
@@ -17218,9 +17413,7 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [
-          "reference_incomplete"
-        ],
+        "reason_codes": [],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -17234,6 +17427,18 @@
           "field": "section",
           "from": "see cited document",
           "to": "14"
+        },
+        {
+          "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's; sources: https://joss.theoj.org/papers/10.21105/joss.01891",
+          "field": "title",
+          "from": "MacIver et al. (2019)",
+          "to": "MacIver, D. R., Hatfield-Dodds, Z. et al. (2019), Hypothesis: A new approach to property-based testing, Journal of Open Source Software 4(43):1891"
+        },
+        {
+          "basis": "locator absent; identifier from the lookup above",
+          "field": "url",
+          "from": null,
+          "to": "https://doi.org/10.21105/joss.01891"
         }
       ],
       "declaration_status": "recorded_not_independently_verified",
@@ -17284,21 +17489,24 @@
       },
       "scope": "Public producer records and bounded observations only; not a finding of exclusive origin, licensing compliance or causal lineage.",
       "source": {
-        "revision": null,
+        "revision": "doi:10.21105/joss.01891",
         "revision_resolution": {
-          "basis": "cited in docs/09-related-work.md by author and year only; venue and identifier not recorded there",
-          "reference_complete": false
+          "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's",
+          "lookup_sources": [
+            "https://joss.theoj.org/papers/10.21105/joss.01891"
+          ]
         },
-        "revision_status": "bibliographic_citation",
+        "revision_status": "immutable_identifier",
         "section": "14",
-        "url": null
+        "url": "https://doi.org/10.21105/joss.01891"
       },
+      "source_revision_added_since_previous": true,
       "subject": {
         "paths": [],
         "repo": "https://github.com/darklordVirtual/REMORA-research",
         "revision": "59cfc3c5f6548baed291ab78531b8091d9f961a6"
       },
-      "title": "MacIver et al. (2019)",
+      "title": "MacIver, D. R., Hatfield-Dodds, Z. et al. (2019), Hypothesis: A new approach to property-based testing, Journal of Open Source Software 4(43):1891",
       "validity": {
         "as_of": "2026-12-16",
         "independent_timestamp": null,
@@ -17334,6 +17542,12 @@
           "field": "section",
           "from": "see cited document",
           "to": "14"
+        },
+        {
+          "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's; sources: https://sciweavers.org/node/289830",
+          "field": "title",
+          "from": "McKeeman (1998)",
+          "to": "McKeeman, W. M. (1998), Differential Testing for Software, Digital Technical Journal (volume and pages not confirmed)"
         }
       ],
       "declaration_status": "recorded_not_independently_verified",
@@ -17386,7 +17600,10 @@
       "source": {
         "revision": null,
         "revision_resolution": {
-          "basis": "cited in docs/09-related-work.md by author and year only; venue and identifier not recorded there",
+          "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's",
+          "lookup_sources": [
+            "https://sciweavers.org/node/289830"
+          ],
           "reference_complete": false
         },
         "revision_status": "bibliographic_citation",
@@ -17398,7 +17615,7 @@
         "repo": "https://github.com/darklordVirtual/REMORA-research",
         "revision": "59cfc3c5f6548baed291ab78531b8091d9f961a6"
       },
-      "title": "McKeeman (1998)",
+      "title": "McKeeman, W. M. (1998), Differential Testing for Software, Digital Technical Journal (volume and pages not confirmed)",
       "validity": {
         "as_of": "2026-12-16",
         "independent_timestamp": null,
@@ -17418,9 +17635,7 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [
-          "reference_incomplete"
-        ],
+        "reason_codes": [],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -17434,6 +17649,18 @@
           "field": "section",
           "from": "see cited document",
           "to": "14"
+        },
+        {
+          "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's; sources: https://www.academia.edu/2787510/Higher_order_mutation_testing",
+          "field": "title",
+          "from": "Jia and Harman (2009)",
+          "to": "Jia, Y. & Harman, M. (2009), Higher Order Mutation Testing, Information and Software Technology 51(10):1379-1393"
+        },
+        {
+          "basis": "locator absent; identifier from the lookup above",
+          "field": "url",
+          "from": null,
+          "to": "https://doi.org/10.1016/j.infsof.2009.04.016"
         }
       ],
       "declaration_status": "recorded_not_independently_verified",
@@ -17484,21 +17711,24 @@
       },
       "scope": "Public producer records and bounded observations only; not a finding of exclusive origin, licensing compliance or causal lineage.",
       "source": {
-        "revision": null,
+        "revision": "doi:10.1016/j.infsof.2009.04.016",
         "revision_resolution": {
-          "basis": "cited in docs/09-related-work.md by author and year only; venue and identifier not recorded there",
-          "reference_complete": false
+          "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's",
+          "lookup_sources": [
+            "https://www.academia.edu/2787510/Higher_order_mutation_testing"
+          ]
         },
-        "revision_status": "bibliographic_citation",
+        "revision_status": "immutable_identifier",
         "section": "14",
-        "url": null
+        "url": "https://doi.org/10.1016/j.infsof.2009.04.016"
       },
+      "source_revision_added_since_previous": true,
       "subject": {
         "paths": [],
         "repo": "https://github.com/darklordVirtual/REMORA-research",
         "revision": "59cfc3c5f6548baed291ab78531b8091d9f961a6"
       },
-      "title": "Jia and Harman (2009)",
+      "title": "Jia, Y. & Harman, M. (2009), Higher Order Mutation Testing, Information and Software Technology 51(10):1379-1393",
       "validity": {
         "as_of": "2026-12-16",
         "independent_timestamp": null,
@@ -17518,9 +17748,7 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [
-          "reference_incomplete"
-        ],
+        "reason_codes": [],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -17534,6 +17762,18 @@
           "field": "section",
           "from": "see cited document",
           "to": "14"
+        },
+        {
+          "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's; sources: https://researchr.org/publication/ZhuHM97/bibtex",
+          "field": "title",
+          "from": "Zhu, Hall and May (1997)",
+          "to": "Zhu, H., Hall, P. A. V. & May, J. H. R. (1997), Software Unit Test Coverage and Adequacy, ACM Computing Surveys 29(4):366-427"
+        },
+        {
+          "basis": "locator absent; identifier from the lookup above",
+          "field": "url",
+          "from": null,
+          "to": "https://doi.org/10.1145/267580.267590"
         }
       ],
       "declaration_status": "recorded_not_independently_verified",
@@ -17584,21 +17824,24 @@
       },
       "scope": "Public producer records and bounded observations only; not a finding of exclusive origin, licensing compliance or causal lineage.",
       "source": {
-        "revision": null,
+        "revision": "doi:10.1145/267580.267590",
         "revision_resolution": {
-          "basis": "cited in docs/09-related-work.md by author and year only; venue and identifier not recorded there",
-          "reference_complete": false
+          "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's",
+          "lookup_sources": [
+            "https://researchr.org/publication/ZhuHM97/bibtex"
+          ]
         },
-        "revision_status": "bibliographic_citation",
+        "revision_status": "immutable_identifier",
         "section": "14",
-        "url": null
+        "url": "https://doi.org/10.1145/267580.267590"
       },
+      "source_revision_added_since_previous": true,
       "subject": {
         "paths": [],
         "repo": "https://github.com/darklordVirtual/REMORA-research",
         "revision": "59cfc3c5f6548baed291ab78531b8091d9f961a6"
       },
-      "title": "Zhu, Hall and May (1997)",
+      "title": "Zhu, H., Hall, P. A. V. & May, J. H. R. (1997), Software Unit Test Coverage and Adequacy, ACM Computing Surveys 29(4):366-427",
       "validity": {
         "as_of": "2026-12-16",
         "independent_timestamp": null,
@@ -17618,9 +17861,7 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [
-          "reference_incomplete"
-        ],
+        "reason_codes": [],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -17634,6 +17875,18 @@
           "field": "section",
           "from": "see cited document",
           "to": "14"
+        },
+        {
+          "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's; sources: https://bibtex.github.io/ICSE-2014-InozemtsevaH.html",
+          "field": "title",
+          "from": "Inozemtseva and Holmes (2014)",
+          "to": "Inozemtseva, L. & Holmes, R. (2014), Coverage is Not Strongly Correlated with Test Suite Effectiveness, ICSE 2014, pp. 435-445"
+        },
+        {
+          "basis": "locator absent; identifier from the lookup above",
+          "field": "url",
+          "from": null,
+          "to": "https://doi.org/10.1145/2568225.2568271"
         }
       ],
       "declaration_status": "recorded_not_independently_verified",
@@ -17684,21 +17937,24 @@
       },
       "scope": "Public producer records and bounded observations only; not a finding of exclusive origin, licensing compliance or causal lineage.",
       "source": {
-        "revision": null,
+        "revision": "doi:10.1145/2568225.2568271",
         "revision_resolution": {
-          "basis": "cited in docs/09-related-work.md by author and year only; venue and identifier not recorded there",
-          "reference_complete": false
+          "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's",
+          "lookup_sources": [
+            "https://bibtex.github.io/ICSE-2014-InozemtsevaH.html"
+          ]
         },
-        "revision_status": "bibliographic_citation",
+        "revision_status": "immutable_identifier",
         "section": "14",
-        "url": null
+        "url": "https://doi.org/10.1145/2568225.2568271"
       },
+      "source_revision_added_since_previous": true,
       "subject": {
         "paths": [],
         "repo": "https://github.com/darklordVirtual/REMORA-research",
         "revision": "59cfc3c5f6548baed291ab78531b8091d9f961a6"
       },
-      "title": "Inozemtseva and Holmes (2014)",
+      "title": "Inozemtseva, L. & Holmes, R. (2014), Coverage is Not Strongly Correlated with Test Suite Effectiveness, ICSE 2014, pp. 435-445",
       "validity": {
         "as_of": "2026-12-16",
         "independent_timestamp": null,
@@ -17718,9 +17974,7 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [
-          "reference_incomplete"
-        ],
+        "reason_codes": [],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -17734,6 +17988,18 @@
           "field": "section",
           "from": "see cited document",
           "to": "14"
+        },
+        {
+          "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's; sources: https://bibtex.github.io/FSE-2016-KurtzAODKG.html",
+          "field": "title",
+          "from": "Kurtz et al. (2016)",
+          "to": "Kurtz, B., Ammann, P., Offutt, J., Delamaro, M. E., Kurtz, M. & Gökçe, N. (2016), Analyzing the Validity of Selective Mutation with Dominator Mutants, FSE 2016, pp. 571-582"
+        },
+        {
+          "basis": "locator absent; identifier from the lookup above",
+          "field": "url",
+          "from": null,
+          "to": "https://doi.org/10.1145/2950290.2950322"
         }
       ],
       "declaration_status": "recorded_not_independently_verified",
@@ -17784,21 +18050,24 @@
       },
       "scope": "Public producer records and bounded observations only; not a finding of exclusive origin, licensing compliance or causal lineage.",
       "source": {
-        "revision": null,
+        "revision": "doi:10.1145/2950290.2950322",
         "revision_resolution": {
-          "basis": "cited in docs/09-related-work.md by author and year only; venue and identifier not recorded there",
-          "reference_complete": false
+          "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's",
+          "lookup_sources": [
+            "https://bibtex.github.io/FSE-2016-KurtzAODKG.html"
+          ]
         },
-        "revision_status": "bibliographic_citation",
+        "revision_status": "immutable_identifier",
         "section": "14",
-        "url": null
+        "url": "https://doi.org/10.1145/2950290.2950322"
       },
+      "source_revision_added_since_previous": true,
       "subject": {
         "paths": [],
         "repo": "https://github.com/darklordVirtual/REMORA-research",
         "revision": "59cfc3c5f6548baed291ab78531b8091d9f961a6"
       },
-      "title": "Kurtz et al. (2016)",
+      "title": "Kurtz, B., Ammann, P., Offutt, J., Delamaro, M. E., Kurtz, M. & Gökçe, N. (2016), Analyzing the Validity of Selective Mutation with Dominator Mutants, FSE 2016, pp. 571-582",
       "validity": {
         "as_of": "2026-12-16",
         "independent_timestamp": null,
@@ -17818,9 +18087,7 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [
-          "reference_incomplete"
-        ],
+        "reason_codes": [],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -17834,6 +18101,18 @@
           "field": "section",
           "from": "see cited document",
           "to": "16"
+        },
+        {
+          "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's",
+          "field": "title",
+          "from": "Hardy (1988)",
+          "to": "Hardy, N. (1988), The Confused Deputy (or why capabilities might have been invented), ACM SIGOPS Operating Systems Review 22(4):36-38"
+        },
+        {
+          "basis": "locator absent; identifier from the lookup above",
+          "field": "url",
+          "from": null,
+          "to": "http://cap-lore.com/CapTheory/ConfusedDeputy.html"
         }
       ],
       "declaration_status": "recorded_not_independently_verified",
@@ -17884,21 +18163,21 @@
       },
       "scope": "Public producer records and bounded observations only; not a finding of exclusive origin, licensing compliance or causal lineage.",
       "source": {
-        "revision": null,
+        "revision": "doi:10.1145/54289.871709",
         "revision_resolution": {
-          "basis": "cited in docs/09-related-work.md by author and year only; venue and identifier not recorded there",
-          "reference_complete": false
+          "basis": "same work as PA-SRC-013; DOI from the Crossref-indexed record"
         },
-        "revision_status": "bibliographic_citation",
+        "revision_status": "immutable_identifier",
         "section": "16",
-        "url": null
+        "url": "http://cap-lore.com/CapTheory/ConfusedDeputy.html"
       },
+      "source_revision_added_since_previous": true,
       "subject": {
         "paths": [],
         "repo": "https://github.com/darklordVirtual/REMORA-research",
         "revision": "59cfc3c5f6548baed291ab78531b8091d9f961a6"
       },
-      "title": "Hardy (1988)",
+      "title": "Hardy, N. (1988), The Confused Deputy (or why capabilities might have been invented), ACM SIGOPS Operating Systems Review 22(4):36-38",
       "validity": {
         "as_of": "2026-12-16",
         "independent_timestamp": null,
@@ -17918,9 +18197,7 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [
-          "reference_incomplete"
-        ],
+        "reason_codes": [],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -17934,6 +18211,18 @@
           "field": "section",
           "from": "see cited document",
           "to": "16"
+        },
+        {
+          "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's; sources: https://researchr.org/publication/RobustComposition/bibtex",
+          "field": "title",
+          "from": "Miller (2006)",
+          "to": "Miller, M. S. (2006), Robust Composition: Towards a Unified Approach to Access Control and Concurrency Control, PhD thesis, Johns Hopkins University"
+        },
+        {
+          "basis": "locator absent; identifier from the lookup above",
+          "field": "url",
+          "from": null,
+          "to": "http://www.erights.org/talks/thesis/index.html"
         }
       ],
       "declaration_status": "recorded_not_independently_verified",
@@ -17986,19 +18275,22 @@
       "source": {
         "revision": null,
         "revision_resolution": {
-          "basis": "cited in docs/09-related-work.md by author and year only; venue and identifier not recorded there",
-          "reference_complete": false
+          "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's",
+          "lookup_sources": [
+            "https://researchr.org/publication/RobustComposition/bibtex"
+          ],
+          "reference_complete": true
         },
         "revision_status": "bibliographic_citation",
         "section": "16",
-        "url": null
+        "url": "http://www.erights.org/talks/thesis/index.html"
       },
       "subject": {
         "paths": [],
         "repo": "https://github.com/darklordVirtual/REMORA-research",
         "revision": "59cfc3c5f6548baed291ab78531b8091d9f961a6"
       },
-      "title": "Miller (2006)",
+      "title": "Miller, M. S. (2006), Robust Composition: Towards a Unified Approach to Access Control and Concurrency Control, PhD thesis, Johns Hopkins University",
       "validity": {
         "as_of": "2026-12-16",
         "independent_timestamp": null,
@@ -18018,9 +18310,7 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [
-          "reference_incomplete"
-        ],
+        "reason_codes": [],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -18034,6 +18324,18 @@
           "field": "section",
           "from": "see cited document",
           "to": "17"
+        },
+        {
+          "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's; sources: https://scilit.com/publications/dfb9490ba5a1cc3b286f61aeab80adcd",
+          "field": "title",
+          "from": "O’Neil (1986)",
+          "to": "O'Neil, P. E. (1986), The Escrow Transactional Method, ACM Transactions on Database Systems 11(4):405-430"
+        },
+        {
+          "basis": "locator absent; identifier from the lookup above",
+          "field": "url",
+          "from": null,
+          "to": "https://doi.org/10.1145/7239.7265"
         }
       ],
       "declaration_status": "recorded_not_independently_verified",
@@ -18084,21 +18386,24 @@
       },
       "scope": "Public producer records and bounded observations only; not a finding of exclusive origin, licensing compliance or causal lineage.",
       "source": {
-        "revision": null,
+        "revision": "doi:10.1145/7239.7265",
         "revision_resolution": {
-          "basis": "cited in docs/09-related-work.md by author and year only; venue and identifier not recorded there",
-          "reference_complete": false
+          "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's",
+          "lookup_sources": [
+            "https://scilit.com/publications/dfb9490ba5a1cc3b286f61aeab80adcd"
+          ]
         },
-        "revision_status": "bibliographic_citation",
+        "revision_status": "immutable_identifier",
         "section": "17",
-        "url": null
+        "url": "https://doi.org/10.1145/7239.7265"
       },
+      "source_revision_added_since_previous": true,
       "subject": {
         "paths": [],
         "repo": "https://github.com/darklordVirtual/REMORA-research",
         "revision": "59cfc3c5f6548baed291ab78531b8091d9f961a6"
       },
-      "title": "O’Neil (1986)",
+      "title": "O'Neil, P. E. (1986), The Escrow Transactional Method, ACM Transactions on Database Systems 11(4):405-430",
       "validity": {
         "as_of": "2026-12-16",
         "independent_timestamp": null,
@@ -18118,9 +18423,7 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [
-          "reference_incomplete"
-        ],
+        "reason_codes": [],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -18134,6 +18437,18 @@
           "field": "section",
           "from": "see cited document",
           "to": "18"
+        },
+        {
+          "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's",
+          "field": "title",
+          "from": "Saltzer and Schroeder (1975)",
+          "to": "Saltzer, J. H. & Schroeder, M. D. (1975), The Protection of Information in Computer Systems, Proc. IEEE 63(9)"
+        },
+        {
+          "basis": "locator absent; identifier from the lookup above",
+          "field": "url",
+          "from": null,
+          "to": "https://doi.org/10.1109/PROC.1975.9939"
         }
       ],
       "declaration_status": "recorded_not_independently_verified",
@@ -18184,21 +18499,22 @@
       },
       "scope": "Public producer records and bounded observations only; not a finding of exclusive origin, licensing compliance or causal lineage.",
       "source": {
-        "revision": null,
+        "revision": "doi:10.1109/PROC.1975.9939",
         "revision_resolution": {
-          "basis": "cited in docs/09-related-work.md by author and year only; venue and identifier not recorded there",
-          "reference_complete": false
+          "basis": "same work as PA-SRC-011, whose DOI is recorded in the native register",
+          "lookup_sources": []
         },
-        "revision_status": "bibliographic_citation",
+        "revision_status": "immutable_identifier",
         "section": "18",
-        "url": null
+        "url": "https://doi.org/10.1109/PROC.1975.9939"
       },
+      "source_revision_added_since_previous": true,
       "subject": {
         "paths": [],
         "repo": "https://github.com/darklordVirtual/REMORA-research",
         "revision": "59cfc3c5f6548baed291ab78531b8091d9f961a6"
       },
-      "title": "Saltzer and Schroeder (1975)",
+      "title": "Saltzer, J. H. & Schroeder, M. D. (1975), The Protection of Information in Computer Systems, Proc. IEEE 63(9)",
       "validity": {
         "as_of": "2026-12-16",
         "independent_timestamp": null,
@@ -18218,9 +18534,7 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [
-          "reference_incomplete"
-        ],
+        "reason_codes": [],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -18234,6 +18548,18 @@
           "field": "section",
           "from": "see cited document",
           "to": "19"
+        },
+        {
+          "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's; authors and venue confirmed against the NDSS 2014 programme (checked 2026-12-16)",
+          "field": "title",
+          "from": "Birgisson et al. (2014)",
+          "to": "Birgisson, A., Politz, J. G., Erlingsson, Ú., Taly, A., Vrable, M. & Lentczner, M. (2014), Macaroons: Cookies with Contextual Caveats for Decentralized Authorization in the Cloud, NDSS 2014"
+        },
+        {
+          "basis": "locator absent",
+          "field": "url",
+          "from": null,
+          "to": "https://doi.org/10.14722/ndss.2014.23212"
         }
       ],
       "declaration_status": "recorded_not_independently_verified",
@@ -18284,21 +18610,21 @@
       },
       "scope": "Public producer records and bounded observations only; not a finding of exclusive origin, licensing compliance or causal lineage.",
       "source": {
-        "revision": null,
+        "revision": "doi:10.14722/ndss.2014.23212",
         "revision_resolution": {
-          "basis": "cited in docs/09-related-work.md by author and year only; venue and identifier not recorded there",
-          "reference_complete": false
+          "basis": "same work as PA-SRC-009; authors and venue confirmed against the NDSS 2014 programme"
         },
-        "revision_status": "bibliographic_citation",
+        "revision_status": "immutable_identifier",
         "section": "19",
-        "url": null
+        "url": "https://doi.org/10.14722/ndss.2014.23212"
       },
+      "source_revision_added_since_previous": true,
       "subject": {
         "paths": [],
         "repo": "https://github.com/darklordVirtual/REMORA-research",
         "revision": "59cfc3c5f6548baed291ab78531b8091d9f961a6"
       },
-      "title": "Birgisson et al. (2014)",
+      "title": "Birgisson, A., Politz, J. G., Erlingsson, Ú., Taly, A., Vrable, M. & Lentczner, M. (2014), Macaroons: Cookies with Contextual Caveats for Decentralized Authorization in the Cloud, NDSS 2014",
       "validity": {
         "as_of": "2026-12-16",
         "independent_timestamp": null,
@@ -18448,14 +18774,14 @@
     }
   ],
   "revision_status_counts": {
-    "bibliographic_citation": 36,
-    "dated_retrieval": 30,
-    "immutable_identifier": 18,
+    "bibliographic_citation": 9,
+    "dated_retrieval": 1,
+    "immutable_identifier": 42,
     "mutable_discussion": 4,
     "not_applicable": 6,
-    "not_recorded_at_use": 15,
-    "pinned_commit": 54,
-    "pinned_version": 29
+    "not_recorded_at_use": 11,
+    "pinned_commit": 59,
+    "pinned_version": 60
   },
   "schema_version": "remora-nosai-attribution-inventory-v1",
   "scope": {

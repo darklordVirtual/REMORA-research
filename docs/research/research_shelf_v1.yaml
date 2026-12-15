@@ -132,11 +132,12 @@ components:
     name: "Plan as a tool dependency graph"
     source:
       title: "IPIGuard: A Novel Tool Dependency Graph-Based Defense Against Indirect Prompt Injection in LLM Agents"
-      authors: "Not yet confirmed against the publisher page"
+      authors: "Hengyu An, Jinghuai Zhang, Tianyu Du, Chunyi Zhou, Qingming Li, Tao Lin, Shouling Ji"
       venue: "EMNLP 2025 (peer-reviewed)"
       url: "https://aclanthology.org/2025.emnlp-main.53/"
-      verification: UNVERIFIED
-      reported_results: "Not recorded — source not retrieved."
+      verification: VERIFIED_RETRIEVED
+      verified: "2026-12-16"
+      reported_results: "Not recorded. Record page retrieved 2026-12-16 (title, authors, venue); the paper itself has not been read."
     roadmap_ref: "RF-10"
     remora_status: >-
       No trajectory graph. PolicyObservation's session fields are explicitly
@@ -152,8 +153,9 @@ components:
       authors: "Junda Lin et al."
       venue: "ACL 2026 (peer-reviewed)"
       url: "https://aclanthology.org/2026.acl-long.443/"
-      verification: UNVERIFIED
-      reported_results: "Not recorded — source not retrieved."
+      verification: VERIFIED_RETRIEVED
+      verified: "2026-12-16"
+      reported_results: "Not recorded. Record page retrieved 2026-12-16 (title, authors, venue); the paper itself has not been read."
     roadmap_ref: "RF-10"
     remora_status: >-
       Pre-execution decision, exact call binding, execution lease, fresh re-gate
@@ -165,12 +167,13 @@ components:
   - id: SHELF-006
     name: "Persistent safety state across a trajectory (shadow memory)"
     source:
-      title: "MAGE: Safeguarding LLM Agents against Long-Horizon Threats via Shadow Memory"
-      authors: "Yuhui Wang et al."
-      venue: "arXiv preprint"
+      title: "Safeguarding LLM Agents against Long-Horizon Threats via Shadow Memory"
+      authors: "Yuhui Wang, Tanqiu Jiang, Jiacheng Liang, Charles Fleming, Ting Wang"
+      venue: "arXiv preprint (v2, 2026-09-23; the current arXiv title has no 'MAGE:' prefix)"
       url: "https://arxiv.org/abs/2605.03228"
-      verification: UNVERIFIED
-      reported_results: "Not recorded — source not retrieved."
+      verification: VERIFIED_RETRIEVED
+      verified: "2026-12-16"
+      reported_results: "Not recorded. Record page retrieved 2026-12-16 (title, authors, venue); the paper itself has not been read."
     roadmap_ref: "RF-10"
     remora_status: >-
       session_count and cumulative_risk exist as PolicyObservation fields but
@@ -186,10 +189,11 @@ components:
     source:
       title: "Securing AI Agents with Information-Flow Control (Fides)"
       authors: "Manuel Costa et al."
-      venue: "Microsoft Research; publication entry lists TMLR"
+      venue: "NeurIPS 2026, per the Microsoft Research entry retrieved 2026-12-16 (earlier recorded as TMLR); arXiv:2505.23643, the same work as SHELF-042"
       url: "https://www.microsoft.com/en-us/research/publication/securing-ai-agents-with-information-flow-control/"
-      verification: UNVERIFIED
-      reported_results: "Not recorded — source not retrieved."
+      verification: VERIFIED_RETRIEVED
+      verified: "2026-12-16"
+      reported_results: "Not recorded. Record page retrieved 2026-12-16 (title, authors, venue); the paper itself has not been read."
     roadmap_ref: "RF-02"
     remora_status: >-
       argument_tainted is a single global flag plus a list of untrusted-
@@ -269,8 +273,9 @@ components:
       authors: "Kaiyue Yang et al."
       venue: "arXiv preprint"
       url: "https://arxiv.org/abs/2606.20023"
-      verification: UNVERIFIED
-      reported_results: "Not recorded — source not retrieved."
+      verification: VERIFIED_RETRIEVED
+      verified: "2026-12-16"
+      reported_results: "Not recorded. Record page retrieved 2026-12-16 (title, authors, venue); the paper itself has not been read."
     roadmap_ref: "RF-09"
     remora_status: "No privilege-escalation track exists in any benchmark."
     adoption: UNEVALUATED

@@ -8628,9 +8628,9 @@
     },
     "docs/research/research_shelf_v1.yaml": {
       "concepts": [],
-      "git_blob": "f2f9335b4f0578d42ffbf000e5ca41ecbb22f55c",
+      "git_blob": "4ecf77120e1d7a1ebb9fed36d6ba90dbc1f20856",
       "mode": "100644",
-      "sha256": "7a7e79e9ea085b44ac49c9587b1cdda7d247ffbd1e49fdc7eaf70c5bb2b5e1a8"
+      "sha256": "8ef6ff53d02103aec53e7c00ad5b5f841d9f6e147208c8bf5cf6e9bb49eb42ad"
     },
     "docs/research/routing_benchmark_v1_design.md": {
       "concepts": [],
@@ -11792,9 +11792,9 @@
     },
     "provenance/PRIOR_ART.yaml": {
       "concepts": [],
-      "git_blob": "0cb4e87f49c8f1fcf337116e772ab52939272b9c",
+      "git_blob": "17fa773de7bfb8aa46062e94702bcae2b7d40ec2",
       "mode": "100644",
-      "sha256": "93196f00860feb725d5ce7f131ff2642ccca0c5a740dd422fa29cbca0a7bb2e0"
+      "sha256": "955f60bb0b76d99dd615cc928d97e27cc572bbf2f2c26a4a32152571b31f4c9b"
     },
     "provenance/README.md": {
       "concepts": [],
@@ -11804,15 +11804,15 @@
     },
     "provenance/REMORA-ATTRIBUTION-INVENTORY-v1.json": {
       "concepts": [],
-      "git_blob": "caccceb32733cf799a7f5e5914013ed6b8860b64",
+      "git_blob": "7e3a9f14efc76adf4b955903ca0a8964eb1b1543",
       "mode": "100644",
-      "sha256": "896daeb321d9b69da5f9546da2ca080dab06d05daf1134863c1cd2246edf4f56"
+      "sha256": "cf8a3288b5d111971a0addc6a4252d0ffc76019d7c9ea9e3a4cf1482246937f2"
     },
     "provenance/REMORA-ATTRIBUTION-INVENTORY-v1.md": {
       "concepts": [],
-      "git_blob": "44151a9a859ab4a84447bf2f2691a4597303b4fa",
+      "git_blob": "4a9e6dfb8b93ad26d3f57ced461571ccd69dc836",
       "mode": "100644",
-      "sha256": "c7d6594f819602e2ff8d9c1eb1a876ab26dd252d101b71b325025a734ff80b58"
+      "sha256": "8dfa7615266d0c7a453d47060b3bf9919d33841a6ed6a68bedf6d5ab91f0a3be"
     },
     "provenance/archive-releases.md": {
       "concepts": [],
@@ -11840,9 +11840,9 @@
     },
     "provenance/attribution/manifest-v1.json": {
       "concepts": [],
-      "git_blob": "7083689059b3aca0257e6d7a7f22822322ef38d5",
+      "git_blob": "9caf386517bdcf9432c5b185b8eb1454157124f8",
       "mode": "100644",
-      "sha256": "f57a1634c3ce9cbd9948673451c3428a3462ebe9c8933afbc2f3549671674419"
+      "sha256": "89c9268975934349f8f96cc103df515ae76e85acd67807f8fc609d8ecd029f90"
     },
     "provenance/attribution/observations-v1.json": {
       "concepts": [],
@@ -11852,15 +11852,15 @@
     },
     "provenance/attribution/review-input-v1.json": {
       "concepts": [],
-      "git_blob": "c9649a458d6b9c8569b2f4f6d2aa90cb7735133b",
+      "git_blob": "597d604aadd5dfbca2d2479f9cbe7bad2b6bfce4",
       "mode": "100644",
-      "sha256": "8bbe947730fcd77d43289c46bc942360d16db125d328f8e04690c019636d56b4"
+      "sha256": "f5a2e49338ee2779ca4dd96cb550be7f00cb6977b60005a22b74da89e4eee2b7"
     },
     "provenance/attribution/source-resolution-v1.json": {
       "concepts": [],
-      "git_blob": "ac65bda5e3db38483efcd6c06d26347c5f4c70ea",
+      "git_blob": "5ee7196a2614ee0c35f0793cbf111e771392f219",
       "mode": "100644",
-      "sha256": "5070aad7007b980f08cb9471711706892ea7fe110b05c9eaafc899a432fd28c6"
+      "sha256": "21ceac861e39dcaaf8c47ed111e9fdc4456bef8800531d4555a9aad1de07aa05"
     },
     "provenance/concepts/PROV-01.yaml": {
       "concepts": [],
@@ -22900,9 +22900,9 @@
     },
     "tests/test_research_shelf.py": {
       "concepts": [],
-      "git_blob": "156ee0e3a30c20e103e1e70c30974ca268c6355f",
+      "git_blob": "160c8a17709353a349c41ef74aea8669d73048d4",
       "mode": "100644",
-      "sha256": "349a34528ae483001da03c181b6346192a921b13e71fb49735cbcd61ce6672d8"
+      "sha256": "fecaf98b46d863e734ce885cf349c3a24f0c122894ed18af8a925d871f37d0f8"
     },
     "tests/test_resolution_and_reject.py": {
       "concepts": [],
@@ -24865,7 +24865,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "835c9a2fbbcdfade4927202faf0ddc3be89297296d42580d763cea5b89e5c3b3",
+  "register_sha256": "362caeea66edc71d87a0298bd3939c581fca635959096c7f38cd67156849027a",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null
