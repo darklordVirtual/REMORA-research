@@ -74,3 +74,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## Attribution review and unresolved rights
+
+See [ATTRIBUTION_REVIEW.md](ATTRIBUTION_REVIEW.md) for the reciprocal review and release checklist. The adapted development skill `.claude/skills/remora-deslop/SKILL.md` credits `stephenturner/skill-deslop` and `poteto/noodle`; upstream revisions, applicable licenses and adaptation scope require verification before further distribution of that material. This entry is not a license grant or a finding of infringement.
