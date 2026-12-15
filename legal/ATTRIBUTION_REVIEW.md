@@ -9,7 +9,7 @@ Before release inspect the actual wheel, sdist, release archive, Zenodo deposit 
 ## Open self-review items (2026-12-15)
 
 - Inspect the Apache-header policy for false positives on legitimately imported material. Never remove an upstream header merely to satisfy CI.
-- Verify upstream revisions, licenses and extent of adaptation of stephenturner/skill-deslop and poteto/noodle in .claude/skills/remora-deslop/SKILL.md.
+- Upstream revisions and MIT notices for stephenturner/skill-deslop and poteto/noodle are now in THIRD_PARTY_NOTICES.md. Still open: the extent of adaptation in .claude/skills/remora-deslop/SKILL.md and the revision read on 2026-08-26.
 - Review historical license transition and contributor permissions.
 - Verify actual distribution archives and version-specific citation metadata.
 - Review external research credit in papers and IETF submissions.
