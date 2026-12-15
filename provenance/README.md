@@ -25,6 +25,7 @@ concept record (PROV-xx)
 | `PRIOR_ART.yaml` | the sources a prior-art review starts from, and every dated review |
 | `EXTERNAL_ADOPTION.yaml` | what an external source documents about its own use of a REMORA concept, with the source's revision |
 | `AUTHORS.yaml` | scientific attribution; rights ownership is in `legal/COPYRIGHT.md` |
+| [REMORA attribution inventory v1](REMORA-ATTRIBUTION-INVENTORY-v1.md) | dated NOSAI Discussion #14 public-review projection; [machine-readable records](REMORA-ATTRIBUTION-INVENTORY-v1.json), not a replacement for native registers |
 | `POLICY.yaml` | protected paths, the signature gate, the classification vocabulary, the manifest rule |
 | `schemas/` | JSON Schemas for the records and the two registers |
 | `manifests/provenance-manifest-v1.json` | digests of every expressing file, record and register, taken from one snapshot commit |
