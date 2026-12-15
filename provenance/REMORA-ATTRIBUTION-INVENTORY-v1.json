@@ -41,7 +41,7 @@
       ],
       "reviewed_version": "1.1",
       "reviewer": "eddyflores100-lang",
-      "scope": "documentary spot-check of two records",
+      "scope": "independent documentary spot-check of two records",
       "venue": "https://github.com/orgs/NOSAI-Federation/discussions/14#discussioncomment-20433683"
     }
   ],
@@ -233,7 +233,7 @@
         "changed_since_review": true,
         "claim_support": "insufficient_evidence",
         "not_established": [
-          "which suite revision, vocabulary and fixtures the claim refers to"
+          "the precise suite version, vocabulary and fixtures"
         ],
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
         "reason_codes": [
@@ -243,7 +243,7 @@
         ],
         "signature_validity": "not_evaluated",
         "source_correspondence": "insufficient_evidence",
-        "supported_scope": "the APS conformance suite is reachable at the recorded locator"
+        "supported_scope": "the APS conformance suite is reachable"
       },
       "category": "prior_art_and_comparison",
       "claim": "Agent Passport System conformance vocabulary and fixtures, used as an external comparator in the 2026-10-04 prior-art review. The A to G property model is REMORA's own Agent Authority Conformance v0.1 (docs/benchmarks/agent-authority-conformance-v0.1.md), not part of this suite.",
@@ -278,14 +278,14 @@
           "as_of": "2026-12-15",
           "basis": "third_party_recheck",
           "carrier": "referenced",
-          "git_blob": "3501b455668d0d0e83a43054d546fa3ddac8e80f",
+          "git_blob": "77d49c77478a61449cc8fcb1adb6d5a54b670b21",
           "id": "PA-SRC-003-XR0001",
           "observer": "reviewer",
           "path": "provenance/attribution/external-reviews-v1.json",
           "ref": "https://github.com/orgs/NOSAI-Federation/discussions/14#discussioncomment-20433683",
           "revision": null,
-          "scope": "documentary spot-check of two records, on inventory v1.1; recorded as the reviewer scoped it",
-          "sha256": "9044e68e26be755fce1a4adc12614f1a1dedb325f5689c26e8f4d7adc19f872d",
+          "scope": "independent documentary spot-check of two records, on inventory v1.1; recorded as the reviewer scoped it",
+          "sha256": "af97a10b83311aa038003269afd277acca1253f3448ab663ba3e8ad295ca6f32",
           "url": "https://github.com/orgs/NOSAI-Federation/discussions/14#discussioncomment-20433683"
         }
       ],
@@ -294,7 +294,7 @@
           "claim_support": "insufficient_evidence",
           "date": "2026-12-15",
           "not_established": [
-            "which suite revision, vocabulary and fixtures the claim refers to"
+            "the precise suite version, vocabulary and fixtures"
           ],
           "re_review": "requested; the reviewer's v1.1 findings stand until a reviewer rechecks v1.2",
           "reason_codes": [
@@ -304,10 +304,10 @@
           "review": "XR-0001",
           "reviewed_version": "1.1",
           "reviewer": "eddyflores100-lang",
-          "scope": "documentary spot-check of two records",
+          "scope": "independent documentary spot-check of two records",
           "signature_validity": "not_evaluated",
           "source_correspondence": "insufficient_evidence",
-          "supported_scope": "the APS conformance suite is reachable at the recorded locator",
+          "supported_scope": "the APS conformance suite is reachable",
           "venue": "https://github.com/orgs/NOSAI-Federation/discussions/14#discussioncomment-20433683"
         }
       ],
@@ -18261,7 +18261,7 @@
         "reason_codes": [],
         "signature_validity": "not_evaluated",
         "source_correspondence": "supported",
-        "supported_scope": "APS Internet-Draft revision 06 cites REMORA at the recorded commit"
+        "supported_scope": "APS Internet-Draft revision 06 cites REMORA at the recorded commit b0e0cbee7a2d4b557b64fbe785ebfbfcfc73d4cf; supports the citation itself"
       },
       "category": "external_attribution",
       "claim": "The author explicitly credits Stian Skogbrott for decision-to-effect relations and associated tests, the REMORA research re-expressed in four candidate cases, and the token exchange attenuation invariant. Revision 06 is an individual informational Internet-Draft; attribution is not IETF endorsement or independently verified implementation.",
@@ -18287,14 +18287,14 @@
           "as_of": "2026-12-15",
           "basis": "third_party_recheck",
           "carrier": "referenced",
-          "git_blob": "3501b455668d0d0e83a43054d546fa3ddac8e80f",
+          "git_blob": "77d49c77478a61449cc8fcb1adb6d5a54b670b21",
           "id": "EXT-APS-06-XR0001",
           "observer": "reviewer",
           "path": "provenance/attribution/external-reviews-v1.json",
           "ref": "https://github.com/orgs/NOSAI-Federation/discussions/14#discussioncomment-20433683",
           "revision": null,
-          "scope": "documentary spot-check of two records, on inventory v1.1; recorded as the reviewer scoped it",
-          "sha256": "9044e68e26be755fce1a4adc12614f1a1dedb325f5689c26e8f4d7adc19f872d",
+          "scope": "independent documentary spot-check of two records, on inventory v1.1; recorded as the reviewer scoped it",
+          "sha256": "af97a10b83311aa038003269afd277acca1253f3448ab663ba3e8ad295ca6f32",
           "url": "https://github.com/orgs/NOSAI-Federation/discussions/14#discussioncomment-20433683"
         }
       ],
@@ -18328,10 +18328,10 @@
           "review": "XR-0001",
           "reviewed_version": "1.1",
           "reviewer": "eddyflores100-lang",
-          "scope": "documentary spot-check of two records",
+          "scope": "independent documentary spot-check of two records",
           "signature_validity": "not_evaluated",
           "source_correspondence": "supported",
-          "supported_scope": "APS Internet-Draft revision 06 cites REMORA at the recorded commit",
+          "supported_scope": "APS Internet-Draft revision 06 cites REMORA at the recorded commit b0e0cbee7a2d4b557b64fbe785ebfbfcfc73d4cf; supports the citation itself",
           "venue": "https://github.com/orgs/NOSAI-Federation/discussions/14#discussioncomment-20433683"
         }
       ],

@@ -4,7 +4,7 @@
 
 Native source snapshot: [59cfc3c5f6548baed291ab78531b8091d9f961a6](https://github.com/darklordVirtual/REMORA-research/commit/59cfc3c5f6548baed291ab78531b8091d9f961a6). As of 2026-12-16. Private Vault data excluded.
 Previous public draft: [immutable version](https://github.com/darklordVirtual/REMORA-research/blob/6c9ec7266289988849aec109b87c7b520e7ee654/provenance/REMORA-ATTRIBUTION-INVENTORY-v1.json); SHA-256 5fd60a6558e479b69165240f6b60fceb237c45100fe5e5673b5701873b7a5074.
-Machine-readable JSON: [inventory](REMORA-ATTRIBUTION-INVENTORY-v1.json), SHA-256 `fd97a0d0aff18b4420116d8e17ce00173a3045509857908e09c1075d457656ac`.
+Machine-readable JSON: [inventory](REMORA-ATTRIBUTION-INVENTORY-v1.json), SHA-256 `bee84fce095600b350b9e6396c03935b3073d6660664f984bb32a949c8389513`.
 AEM draft credit: Xinghua Zhao (UIBC). APS inventory credit: Tymofii Pidlisnyi; NOSAI Discussion #14 and Community PR #15 are proposals, not decisions.
 
 ## Changes in v1.2
@@ -25,12 +25,12 @@ Recorded as each reviewer scoped the review. A finding applies to the version re
 
 | Review | Reviewer | Date | Reviewed | Scope | Records | Re-review |
 |---|---|---|---|---|---|---|
-| [XR-0001](https://github.com/orgs/NOSAI-Federation/discussions/14#discussioncomment-20433683) | @eddyflores100-lang | 2026-12-15 | v1.1 | documentary spot-check of two records | EXT-APS-06, PA-SRC-003 | requested; the reviewer's v1.1 findings stand until a reviewer rechecks v1.2 |
+| [XR-0001](https://github.com/orgs/NOSAI-Federation/discussions/14#discussioncomment-20433683) | @eddyflores100-lang | 2026-12-15 | v1.1 | independent documentary spot-check of two records | EXT-APS-06, PA-SRC-003 | requested; the reviewer's v1.1 findings stand until a reviewer rechecks v1.2 |
 
 | Record | Signature validity | Source correspondence | Claim support | Reason codes | Supported scope |
 |---|---|---|---|---|---|
-| PA-SRC-003 | not_evaluated | insufficient_evidence | insufficient_evidence | source_revision_absent, source_paths_absent | the APS conformance suite is reachable at the recorded locator |
-| EXT-APS-06 | not_evaluated | supported | supported | - | APS Internet-Draft revision 06 cites REMORA at the recorded commit |
+| PA-SRC-003 | not_evaluated | insufficient_evidence | insufficient_evidence | source_revision_absent, source_paths_absent | the APS conformance suite is reachable |
+| EXT-APS-06 | not_evaluated | supported | supported | - | APS Internet-Draft revision 06 cites REMORA at the recorded commit b0e0cbee7a2d4b557b64fbe785ebfbfcfc73d4cf; supports the citation itself |
 
 ## Corrections
 
@@ -123,7 +123,7 @@ Total: 192; overlapping records are not unique contributions. Prior-art reviews:
 
 | Record | Relation / declaration | Outcome | Claim support | Revision | Source |
 |---|---|---|---|---|---|
-| EXT-APS-06 — APS Internet-Draft revision 06 | The author explicitly credits Stian Skogbrott for decision-to-effect relations and associated tests, the REMORA research re-expressed in four candidate cases, and the token exchange attenuation invariant. Revision 06 is an individual informational Internet-Draft; attribution is not IETF endorsement or independently verified implementation. | candidate_for_review | supported (scoped: APS Internet-Draft revision 06 cites REMORA at the recorded commit) | pinned_version: `draft-pidlisnyi-aps-06` | [source](https://datatracker.ietf.org/doc/html/draft-pidlisnyi-aps-06); [record](attribution/observations-v1.json) |
+| EXT-APS-06 — APS Internet-Draft revision 06 | The author explicitly credits Stian Skogbrott for decision-to-effect relations and associated tests, the REMORA research re-expressed in four candidate cases, and the token exchange attenuation invariant. Revision 06 is an individual informational Internet-Draft; attribution is not IETF endorsement or independently verified implementation. | candidate_for_review | supported (scoped: APS Internet-Draft revision 06 cites REMORA at the recorded commit b0e0cbee7a2d4b557b64fbe785ebfbfcfc73d4cf; supports the citation itself) | pinned_version: `draft-pidlisnyi-aps-06` | [source](https://datatracker.ietf.org/doc/html/draft-pidlisnyi-aps-06); [record](attribution/observations-v1.json) |
 
 ## Material And License
 
