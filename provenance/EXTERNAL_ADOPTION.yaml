@@ -156,3 +156,35 @@ events:
       maintainer_overlap: false
     recorded_in: docs/assurance/statistical_analysis_plan_v3.md
     note: "Credit: Toshikatsu (YORIAI / Yakumo Co., Ltd.) for the methodological finding. Public recount: https://github.com/ogasurfproject-jpg/yoriai/actions/runs/47738156202 ; publication safeguard: https://github.com/ogasurfproject-jpg/yoriai/commit/2a0ee72762234204ba852170f79e1269c86e53cb . Results remain subject to the external publication process; no unpublished figures are asserted here. This is reanalysis of fixed data, not fresh experimental replication, and no new concept mapping or rights transfer is claimed."
+
+  - id: EXT-0011
+    date: '2026-12-11'
+    project: Agent Passport System (APS), Tymofii Pidlisnyi
+    event_type: citation
+    concepts: [PROV-17]
+    source:
+      url: https://datatracker.ietf.org/doc/html/draft-pidlisnyi-aps-06
+    attribution:
+      explicit: true
+      wording: "Sections 9 and 9.1 attribute the decision-to-effect relations and edge tests to Stian Skogbrott's 2026-08-27 CoSAI contribution, also crediting Imran Siddique for subsequent development and wording. Appendix D and Acknowledgments credit REMORA vectors; the REMORA bibliography entry pins b0e0cbee7a2d4b557b64fbe785ebfbfcfc73d4cf."
+    relationship:
+      claimed_by_external_source: "The draft reports that four of eleven cases in cosai-ws4-149-decision-to-effect re-express REMORA V-02, V-13 and V-14. It adapts the relations in Section 9.1 and credits other contributors to the evidence sufficiency rule."
+      maintainer_overlap: false
+    recorded_in: conformance/decision-to-effect-v1/README.md
+    note: "Publication date is 2026-12-11 per the draft header; source inspected 2026-12-15. This is later documentary attribution of work already recorded in EXT-0006 and EXT-0007, not another independent reproduction or an IETF endorsement. Appendix F states that revision -06 changes no requirements or results. Individual Internet-Draft, intended Informational; no claim of approved standard, copying, or sole invention."
+
+  - id: EXT-0012
+    date: '2026-12-11'
+    project: Agent Passport System (APS), Tymofii Pidlisnyi
+    event_type: citation
+    concepts: []
+    source:
+      url: https://datatracker.ietf.org/doc/html/draft-pidlisnyi-aps-06
+    attribution:
+      explicit: true
+      wording: "Section 11.4.4, Appendix D, the TOOLHIVE-6424 reference and Acknowledgments credit Stian Skogbrott for the invariant pinned by token-exchange-attenuation-v0."
+    relationship:
+      claimed_by_external_source: "The draft attributes the invariant to Skogbrott's 2026-08-24 ToolHive issue comment and identifies a 12-case RFC 8693 token-exchange fixture family; the family is not an identity-assertion grant test."
+      maintainer_overlap: false
+    recorded_in: provenance/EXTERNAL_ADOPTION.yaml
+    note: "Source inspected 2026-12-15. Original reference: https://github.com/stacklok/toolhive/issues/6424#issuecomment-5401328084 . Personal contribution cited by APS; no reviewed mapping to a REMORA concept is asserted. No independent result or claim of authorship of APS is implied."
