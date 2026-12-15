@@ -1,0 +1,102 @@
+{
+  "schema_version": "remora-external-source-chronology-v1",
+  "observed_at": "2026-12-15T22:36:25Z",
+  "time_basis": "Observation clock, not independent trusted timestamp.",
+  "repository_id": 1396645247,
+  "canonical_repository": "probityai-archive/agent-evidence-observer",
+  "related_records": [
+    "EXT-0015",
+    "EXT-0016"
+  ],
+  "history_scope": "Earliest commits found for the worked example and implementation paths in history reachable from b8ec935107385177ac3fd04772b8962899eb9d6f; not exhaustive of deleted branches or prior private work.",
+  "timeline": [
+    {
+      "repository": "darklordVirtual/REMORA-research",
+      "sha": "b25e735d36590154ff53768b4d245ad4c7996f64",
+      "url": "https://github.com/darklordVirtual/REMORA-research/commit/b25e735d36590154ff53768b4d245ad4c7996f64",
+      "authored_at": "2026-10-01T13:41:57Z",
+      "github_signature_verified": true,
+      "description": "REMORA benchmark source"
+    },
+    {
+      "repository": "probityai-archive/agent-evidence-observer",
+      "sha": "c4ac507732b34155c6c112b13f9acee42a2c374c",
+      "url": "https://github.com/probityai-archive/agent-evidence-observer/commit/c4ac507732b34155c6c112b13f9acee42a2c374c",
+      "authored_at": "2026-10-01T20:47:22Z",
+      "github_signature_verified": false,
+      "description": "Exercise REMORA cases against local protected writes",
+      "author": "astrogilda",
+      "committed_at": "2026-10-01T20:47:22Z"
+    },
+    {
+      "repository": "probityai-archive/agent-evidence-observer",
+      "sha": "890ed5b1dbffdaed8949eaab9e5f6021135d35ca",
+      "url": "https://github.com/probityai-archive/agent-evidence-observer/commit/890ed5b1dbffdaed8949eaab9e5f6021135d35ca",
+      "authored_at": "2026-10-01T20:48:33Z",
+      "github_signature_verified": false,
+      "description": "Check retained local outcome against source scope",
+      "author": "astrogilda",
+      "committed_at": "2026-10-01T20:48:33Z"
+    },
+    {
+      "repository": "probityai-archive/agent-evidence-observer",
+      "sha": "e7ac5370053c6630de6ed2b746d7ffcefe66f075",
+      "url": "https://github.com/probityai-archive/agent-evidence-observer/commit/e7ac5370053c6630de6ed2b746d7ffcefe66f075",
+      "authored_at": "2026-10-08T10:10:52Z",
+      "github_signature_verified": false,
+      "description": "docs: add practical examples with linked technical references",
+      "author": "astrogilda",
+      "committed_at": "2026-10-08T10:10:52Z"
+    },
+    {
+      "repository": "probityai-archive/agent-evidence-observer",
+      "sha": "b8ec935107385177ac3fd04772b8962899eb9d6f",
+      "url": "https://github.com/probityai-archive/agent-evidence-observer/commit/b8ec935107385177ac3fd04772b8962899eb9d6f",
+      "authored_at": "2026-10-08T10:59:20Z",
+      "github_signature_verified": true,
+      "description": "Merge pull request #83 from probityai/codex/human-readable-evidence-guides-20261008",
+      "author": "astrogilda",
+      "committed_at": "2026-10-08T10:59:20Z"
+    }
+  ],
+  "original_bridge_files": [
+    {
+      "path": ".github/workflows/remora-effect-bridge.yml",
+      "git_blob": "41e50b212357fba2840a09a6076953cd3d31e05c",
+      "status": "added",
+      "url": "https://github.com/probityai-archive/agent-evidence-observer/blob/c4ac507732b34155c6c112b13f9acee42a2c374c/.github/workflows/remora-effect-bridge.yml",
+      "sha256": "614c6cc1fdcc3b5c16c2ff2b3c1852038abc47a40ff3fe61d8b727537401a835",
+      "utf8_bytes": 1299
+    },
+    {
+      "path": "docs/REMORA-EFFECT-BRIDGE.md",
+      "git_blob": "353395cab50a999a034de5bc870daf6b742eb49b",
+      "status": "added",
+      "url": "https://github.com/probityai-archive/agent-evidence-observer/blob/c4ac507732b34155c6c112b13f9acee42a2c374c/docs/REMORA-EFFECT-BRIDGE.md",
+      "sha256": "2e70924ce74c26ecb922a6ce1e61dde7ce03ec55e11643a90cd77d50039a0a8b",
+      "utf8_bytes": 3397,
+      "source_commit_mentioned": true,
+      "source_sha256_mentioned": true
+    },
+    {
+      "path": "examples/remora_effect_bridge.py",
+      "git_blob": "6eb28bca1b295a4660fc0c14107a18682307da5f",
+      "status": "added",
+      "url": "https://github.com/probityai-archive/agent-evidence-observer/blob/c4ac507732b34155c6c112b13f9acee42a2c374c/examples/remora_effect_bridge.py",
+      "sha256": "f7f7ff8d1cc27864361a0607d80d6923e9e453066b2e0d7007f778583b87d48c",
+      "utf8_bytes": 16372
+    },
+    {
+      "path": "tests/test_remora_effect_bridge.py",
+      "git_blob": "dd0860d543bda6e7c73241def01cd636942fbcfe",
+      "status": "added",
+      "url": "https://github.com/probityai-archive/agent-evidence-observer/blob/c4ac507732b34155c6c112b13f9acee42a2c374c/tests/test_remora_effect_bridge.py",
+      "sha256": "feab9cb1af18eb3b6c7859c3a76e59575a489a83af4e194008a58e0dd3f869ff",
+      "utf8_bytes": 2486
+    }
+  ],
+  "elapsed_seconds": 25525,
+  "elapsed_iso8601": "PT7H5M25S",
+  "interpretation": "The recorded REMORA benchmark commit precedes the first recorded Probity bridge commit by 7 h 5 min 25 s. Git commit timestamps are not independent proof of publication time or inception; the initial bridge commit has no GitHub-verified signature. The later verified merge and explicit source attribution establish the observed relationship, not authorship of every idea, unauthorized copying, or license violation. No third-party tests were run.",
+  "related_capture": "provenance/evidence/probity-open-evidence-lab-352-2026-12-15.json"
+}

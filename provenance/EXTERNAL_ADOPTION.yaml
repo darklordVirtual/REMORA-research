@@ -235,3 +235,20 @@ events:
       maintainer_overlap: false
     recorded_in: provenance/evidence/probity-open-evidence-lab-352-2026-12-15.json
     note: "Pinned revision author and committer time 2026-10-08T10:59:20Z; GitHub reports verified commit signature. Technical reference SHA-256 f643d7f5b5977fd1b7fb5740d9f1a49824f0baa98075f6e2cd89eeb317d81aa8; worked example SHA-256 399026a59544358d9fdd6287a7a10563ed6b5db00dbf930601497296a63c5afe. Verified on 2026-12-15 after resolving the repository redirect. No first-publication, full reproduction, independent observation, or licensing conclusion."
+
+  - id: EXT-0016
+    date: '2026-10-01'
+    project: ProbityAI / agent-evidence-observer (now probityai-archive)
+    event_type: external_record
+    concepts: []
+    source:
+      url: https://github.com/probityai-archive/agent-evidence-observer/commit/c4ac507732b34155c6c112b13f9acee42a2c374c
+      commit: c4ac507732b34155c6c112b13f9acee42a2c374c
+    attribution:
+      explicit: true
+      wording: "The original commit names REMORA cases and introduces the local protected-write bridge, documentation, tests and CI workflow."
+    relationship:
+      claimed_by_external_source: "The commit describes exercising REMORA cases against local protected writes. The later pinned bridge documentation specifies the original vector source and scope."
+      maintainer_overlap: false
+    recorded_in: provenance/evidence/probity-effect-bridge-chronology-2026-12-15.json
+    note: "Earliest bridge commit found in pinned path history: 2026-10-01T20:47:22Z; REMORA benchmark commit b25e735d36590154ff53768b4d245ad4c7996f64 at 2026-10-01T13:41:57Z. Recorded interval 25525 seconds. Original bridge commit is not GitHub-signature-verified. Git dates do not establish first public availability or license violation."
