@@ -11786,9 +11786,9 @@
     },
     "provenance/EXTERNAL_ADOPTION.yaml": {
       "concepts": [],
-      "git_blob": "2f7e4bc9b81b74b3684209a7b893b682e94b3d9f",
+      "git_blob": "b4338b4605aab50f02822dc82245c04df2330669",
       "mode": "100644",
-      "sha256": "909a392518c8fd2cfceae2779ba07bf2cf750649b39cf133f0231ca5e28e1320"
+      "sha256": "e7b20d05d60e063844f91c07382f26bd3a3b57edd6a33c92030ee82680a81f40"
     },
     "provenance/OUTBOUND_CONTRIBUTIONS.yaml": {
       "concepts": [],
@@ -11942,9 +11942,9 @@
     },
     "provenance/evidence/probity-effect-bridge-chronology-2026-12-15.json": {
       "concepts": [],
-      "git_blob": "3c06d6910b1223afae65922a2b01b16a6279cf0d",
+      "git_blob": "fd4cf58e923f8af7889d6d40a9a879e3e5409125",
       "mode": "100644",
-      "sha256": "99bd64373111c67565c264dfdb9db3f6300dcdbfae4192e53fdde7b4795ff70c"
+      "sha256": "15dd999a843a18feba2bd54377424d564d2e390d98d368378d4700f612ece22c"
     },
     "provenance/evidence/probity-open-evidence-lab-352-2026-12-15.json": {
       "concepts": [],
@@ -24823,7 +24823,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "ae98725b7fb70694cdcf175a8122fc840d38b1b08f7dbb282452fa8aa2992cc5",
+  "register_sha256": "fb7fa23ccede282a29027b5067aac1cfd8a1f82901c3b508a2380168a656ed60",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null

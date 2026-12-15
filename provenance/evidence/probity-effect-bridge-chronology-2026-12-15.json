@@ -5,8 +5,8 @@
   "repository_id": 1396645247,
   "canonical_repository": "probityai-archive/agent-evidence-observer",
   "related_records": [
-    "EXT-0015",
-    "EXT-0016"
+    "EXT-0024",
+    "EXT-0025"
   ],
   "history_scope": "Earliest commits found for the worked example and implementation paths in history reachable from b8ec935107385177ac3fd04772b8962899eb9d6f; not exhaustive of deleted branches or prior private work.",
   "timeline": [

@@ -158,7 +158,7 @@ events:
     note: "Credit: Toshikatsu (YORIAI / Yakumo Co., Ltd.) for the methodological finding. Public recount: https://github.com/ogasurfproject-jpg/yoriai/actions/runs/47738156202 ; publication safeguard: https://github.com/ogasurfproject-jpg/yoriai/commit/2a0ee72762234204ba852170f79e1269c86e53cb . Results remain subject to the external publication process; no unpublished figures are asserted here. This is reanalysis of fixed data, not fresh experimental replication, and no new concept mapping or rights transfer is claimed."
 
 # Retrospective source capture on 2026-12-15; see evidence file for original metadata and digests.
-  - id: EXT-0011
+  - id: EXT-0020
     date: '2026-10-09'
     project: "ProbityAI / astrogilda"
     event_type: citation
@@ -173,7 +173,7 @@ events:
       maintainer_overlap: false
     recorded_in: provenance/evidence/probity-open-evidence-lab-352-2026-12-15.json
     note: "GitHub created_at 2026-10-09T00:09:45Z; updated_at 2026-10-09T00:09:45Z; body SHA-256 1c694471318115e28ae3eb775cf4439604c9abacf326c0cdeaa2419a7fd2af87. Retrospective capture; not independent timestamp or legal conclusion. No new concept mapping."
-  - id: EXT-0012
+  - id: EXT-0021
     date: '2026-10-15'
     project: "Altru.dev / Frequency"
     event_type: external_record
@@ -188,7 +188,7 @@ events:
       maintainer_overlap: false
     recorded_in: provenance/evidence/probity-open-evidence-lab-352-2026-12-15.json
     note: "GitHub created_at 2026-10-15T05:39:56Z; updated_at 2026-10-15T05:39:56Z; body SHA-256 12fe06339a8dd0df0cc2c8ef2fc399701e91cb8ce8c8c89b32457b560c3825e6. Retrospective capture; not independent timestamp or legal conclusion. No new concept mapping."
-  - id: EXT-0013
+  - id: EXT-0022
     date: '2026-10-17'
     project: "piiiico / Pico"
     event_type: citation
@@ -203,7 +203,7 @@ events:
       maintainer_overlap: false
     recorded_in: provenance/evidence/probity-open-evidence-lab-352-2026-12-15.json
     note: "GitHub created_at 2026-10-17T22:25:55Z; updated_at 2026-10-17T22:25:55Z; body SHA-256 3414174b53d3aea8c5c5a567fcda74724e1d2c92df6e2620e47e529870d7fdc0. Retrospective capture; not independent timestamp or legal conclusion. No new concept mapping."
-  - id: EXT-0014
+  - id: EXT-0023
     date: '2026-10-29'
     project: "ProbityAI / astrogilda"
     event_type: verifier_pin_accepted
@@ -219,7 +219,7 @@ events:
     recorded_in: provenance/evidence/probity-open-evidence-lab-352-2026-12-15.json
     note: "GitHub created_at 2026-10-29T20:57:16Z; updated_at 2026-10-29T20:57:16Z; body SHA-256 57f8e622d2675ffb5adf11675e18a05dc55c7af29a12e06e038a750cc3bde299. Retrospective capture; not independent timestamp or legal conclusion. No new concept mapping."
 
-  - id: EXT-0015
+  - id: EXT-0024
     date: '2026-10-08'
     project: ProbityAI / agent-evidence-observer (now probityai-archive)
     event_type: external_record
@@ -236,7 +236,7 @@ events:
     recorded_in: provenance/evidence/probity-open-evidence-lab-352-2026-12-15.json
     note: "Pinned revision author and committer time 2026-10-08T10:59:20Z; GitHub reports verified commit signature. Technical reference SHA-256 f643d7f5b5977fd1b7fb5740d9f1a49824f0baa98075f6e2cd89eeb317d81aa8; worked example SHA-256 399026a59544358d9fdd6287a7a10563ed6b5db00dbf930601497296a63c5afe. Verified on 2026-12-15 after resolving the repository redirect. No first-publication, full reproduction, independent observation, or licensing conclusion."
 
-  - id: EXT-0016
+  - id: EXT-0025
     date: '2026-10-01'
     project: ProbityAI / agent-evidence-observer (now probityai-archive)
     event_type: external_record
