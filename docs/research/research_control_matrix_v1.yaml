@@ -70,7 +70,7 @@
 # is documented, not invisible.
 
 schema_version: "1"
-updated: "2026-11-07"
+updated: "2026-12-15"
 
 maturity_levels:
   - implemented_and_tested
@@ -1578,6 +1578,82 @@ entries:
     compendium_refs: []
     compendium_note: "Classic prior art cited for the mechanism class; nothing is claimed as new. Prompted by an external analysis of delegated authorization in agent-to-agent systems, which is not cited, quoted or used as data here."
 
+  - id: RES-028
+    title: "Typed evidence admission from CoSAI WS4 evidence-sufficiency premises"
+    source: {"citation":"CoSAI WS4, Agent Containment, draft §7.4 C1–C6 (2026-10-01); exact source and credits below.","sections":["https://github.com/cosai-oasis/ws4-secure-design-agentic-systems/blob/84604125869469926968acdf433501f87d1d1665/whitepapers/agent-containment.md#74-evidence-sufficiency-for-absence-claims","Contributor roles and clause-level drafting credits: docs/design/evidence-admission-v1.md; CC BY 4.0 at source revision."]}
+    concepts: ["producer_visibility","coverage","observer_independence","invocation_binding","prior_commitment"]
+    controls: ["typed_evidence_admission","processing_failure_separation","deployment_owned_trust"]
+    capabilities: ["CAP-025"]
+    code: ["remora/evidence/admission/models.py","remora/evidence/admission/admission.py","remora/evidence/admission/canonical.py","remora/evidence/admission/reasons.py"]
+    tests: ["tests/test_evidence_admission_models.py","tests/test_evidence_admission_adversarial.py","tests/test_evidence_admission_isolation.py","tests/test_evidence_admission_processing.py","tests/test_evidence_admission_coverage_trust.py"]
+    evidence: "CAP-025 records the library review and cited regression suites. The design maps the draft clauses to typed premises. This review does not rerun the suites."
+    maturity: "library_only"
+    scope_boundary: "External specification adaptation, not sole REMORA authorship. No runtime integration, frozen-checker integration, authorization, C7 or IND-case coverage, or CoSAI approval established."
+    related_work_section: "docs/09-related-work.md §20"
+    in_code_citation: true
+    citation_anchor: "CoSAI §7.4"
+    compendium_refs: []
+    compendium_note: "Workstream draft outside the local literature crosswalk."
+
+  - id: RES-029
+    title: "WS1 deterministic authority and bounded evidence recovery"
+    source: {"citation":"REMORA WS1 research specification (2026-10-19); PROV-19 remains UNKNOWN pending prior-art review.","sections":["docs/design/ws1-deterministic-authorization-learned-monitoring-v1.md","docs/assurance/ws1_m4_1_closure_record_v1.md"],"builds_on":["XACML PDP/PEP and proof-carrying authorization are candidate comparisons in PROV-19; no originality finding."]}
+    concepts: ["deterministic_authority_ceiling","bounded_evidence_recovery","monitor_veto"]
+    controls: ["ws1_precondition_composition","proof_grounded_read_recovery"]
+    capabilities: ["CAP-030"]
+    code: ["remora/verification/compose.py","remora/verification/execution_gate.py","remora/verification/preconditions.py","remora/verification/registry.py","remora/verification/resolvers.py","remora/verification/check.py","remora/verification/records.py"]
+    tests: ["tests/test_ws1_execution_binding.py","tests/test_ws1_grounding.py","tests/test_ws1_atomic_admission_route.py","tests/test_ws1_m4_fault_matrix.py","tests/test_ws1_formal_typed.py","tests/verification/test_authority_ceiling.py"]
+    evidence: "CLAIM-022 and artifacts/ws1/study_c_holdout_v1.json document a sealed synthetic ISP study (825 episodes, 11 customer clusters). NEGATIVE_RESULTS sections 93–96 and 102 delimit transfer and shadow evidence. Existing tests are linked, not newly executed."
+    maturity: "implemented_and_tested"
+    scope_boundary: "Opt-in API path, off by default. Study C uses the runtime gate and engine, not HTTP routes; no generalization, production enforcement or independent runtime validation claimed. No learned score grants authority."
+    related_work_section: "docs/09-related-work.md §20"
+    in_code_citation: false
+    compendium_refs: []
+    compendium_note: "Internal research line; prior-art review remains open."
+
+  - id: RES-030
+    title: "WS2 typed monitor-veto discharge prototype"
+    source: {"citation":"REMORA WS2 SDD v1.4 (2026-11-03), PROV-20; prior-art classification UNKNOWN.","sections":["docs/design/ws2-minimal-intervention-governance-sdd-v1.4.md","docs/assurance/ws2_monitor_question_verifier_coverage_dev_v1.2.md"]}
+    concepts: ["typed_monitor_veto","independent_receipt","deterministic_ceiling"]
+    controls: ["monitor_discharge_contract"]
+    code: ["remora/verification/monitor_discharge.py","remora/crypto/domain_signing.py"]
+    tests: ["tests/verification/test_monitor_discharge.py"]
+    evidence: "PROV-20 records the unwired prototype and its test scope. NEGATIVE_RESULTS sections 99–101 retain the research gaps; the WS2 coverage audit and draft Study D protocol are not empirical confirmation."
+    maturity: "library_only"
+    scope_boundary: "No runtime wiring, calibrated monitor, approved deployment or study result asserted. CAP-030 describes WS1 and must not be read as WS2 runtime maturity."
+    related_work_section: "docs/09-related-work.md §20"
+    in_code_citation: false
+    compendium_refs: []
+    compendium_note: "Internal prototype; no external priority claim."
+
+coverage_review:
+  unlinked_capabilities:
+    CAP-001: "Decision engine spans multiple research lines; dedicated source-to-control review pending."
+    CAP-002: "OPA integration/reference path; standards and input-parity evidence in capability register."
+    CAP-003: "Signed token authority; review against PROV-05 and task binding before assigning research line."
+    CAP-004: "Canonical call binding; review against PROV-03 and PROV-13 before assigning research line."
+    CAP-005: "Audit-chain and checkpoint lineage; review against PROV-01 and current audit evidence."
+    CAP-007: "Review lifecycle and revocation; review against PROV-04 and current evidence."
+    CAP-008: "Operational degradation control; distinct research grounding not yet reviewed."
+    CAP-009: "RBAC implementation and operational roles; no standalone research line asserted."
+    CAP-010: "Concurrency engineering and request isolation; no standalone research line asserted."
+    CAP-011: "Telemetry instrumentation; not a research validation claim."
+    CAP-012: "AROMER transfer measurement; source and evaluation review pending."
+    CAP-013: "Governed dispatch and lease custody; review against PROV-06/07/15/17."
+    CAP-015: "Runtime invariant engineering; distinct research grounding not yet reviewed."
+    CAP-016: "Operational governance logging; no standalone research line asserted."
+    CAP-017: "Signing-key fail-closed behavior; review with key register and revocation evidence."
+    CAP-026: "Federation bridge; native vocabulary and interop provenance review pending."
+    CAP-027: "External federation-port adapter; review source revision and reference-path evidence."
+    CAP-028: "Federation signed report binding; review source lineage and evidence."
+    CAP-029: "Federation report-result component; reference-path research review pending."
+    CAP-META: "Meta-tests for repository evidence gates, distinct from RES-021 corpus adequacy."
+  evidence_links:
+    - {"res":"RES-028","provenance":["PROV-11"],"claims":[],"artifacts":["docs/design/evidence-admission-v1.md"],"note":"Related evidence-sufficiency lineage, not a claim that the earlier REMORA corpus derives from the later CoSAI draft."}
+    - {"res":"RES-029","provenance":["PROV-19"],"claims":["CLAIM-022"],"artifacts":["artifacts/ws1/study_c_holdout_v1.json","docs/assurance/ws1_m4_1_closure_record_v1.md"],"note":"Historical study and closure record, not a new run."}
+    - {"res":"RES-030","provenance":["PROV-20"],"claims":[],"artifacts":["docs/assurance/ws2_monitor_question_verifier_coverage_dev_v1.2.md","docs/assurance/ws1_study_d_ws2_monitor_composition_prereg_draft_v1.3.md"],"note":"Static inventory and draft protocol, not completed experiment."}
+    - {"res":"RES-004a","provenance":[],"claims":["CLAIM-012","CLAIM-013"],"artifacts":["results/sap_v3_collection.json","results/sap_v3_round_results.json","docs/assurance/external_replication_yoriai_sap_v3.md"],"note":"Historical measurements and external replication report; preserve original tally and caveats."}
+
 landscape:
   source: "docs/researchpapers/kompendium_ai_assurance_3utgave.md"
   source_status: "local-only working document (gitignored, not published; ~201 works, 2. edition figure). compendium_refs are validated against this file when present locally and skipped in CI where it is absent."
@@ -1589,7 +1665,7 @@ landscape:
     - theme: "Provenance, workload identity, software supply chain"
       compendium_chapter: "Ch. 7 (provenance, identity, supply chain)"
       representative_refs: [slsa-v1, in-toto-2019, spiffe-spec, c2pa-spec]
-      reason: "REMORA provides a tamper-evident DecisionEnvelope hash chain, not SBOM/ML-BOM, artifact signing, or SPIFFE-style workload identity. Supply-chain and identity attestation are assumed to be provided by the host environment."
+      reason: "REMORA provides a tamper-evident DecisionEnvelope hash chain and release-artifact provenance tooling (release workflow, detached manifest signing and verification, key register). This does not establish published research-key custody, deployment identity, comprehensive ML-BOM, or SPIFFE-style workload identity; host attestation remains outside the runtime claim."
     - theme: "Fairness, differential privacy, training-data protection"
       compendium_chapter: "Ch. 9 (fairness, privacy, data protection)"
       representative_refs: [dp-sgd-2016, membership-inference-2017, gdpr-2016]
