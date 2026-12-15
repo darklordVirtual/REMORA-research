@@ -2,8 +2,8 @@
   "establishes": "digest binding only; no claim of signer, time, independent review or priority",
   "files": {
     ".github/workflows/attribution-assurance.yml": {
-      "sha256": "21e2c031bfbb4eef09980bb8750fbcf8742298637efa22647034a10a11746672",
-      "size": 3134
+      "sha256": "8be596e7ed118f5e1271ae0dad63cc14d697aa7c36928555d7a75d9c33bfdaff",
+      "size": 3031
     },
     "provenance/REMORA-ATTRIBUTION-INVENTORY-v1.json": {
       "sha256": "5fd60a6558e479b69165240f6b60fceb237c45100fe5e5673b5701873b7a5074",
@@ -14,8 +14,8 @@
       "size": 93038
     },
     "provenance/attribution/README.md": {
-      "sha256": "082e71064510bf80114f9a8853f4cdf9ba5760e74841ba3d6a0ce8afa61b8c69",
-      "size": 3349
+      "sha256": "3687a551f39534566ec6d39a18bec05fe58dccaaf4d02e259b86dbf58f051a3b",
+      "size": 3426
     },
     "provenance/attribution/inventory-v1.schema.json": {
       "sha256": "7c731dbfbc4d6ab978f4be8951ad9edf66adfcfdc02ea503d92105c8233c7598",
@@ -30,8 +30,8 @@
       "size": 228218
     },
     "scripts/build_attribution_inventory.py": {
-      "sha256": "ead75424a43419076ba5627eeda80dd5521c62ad06ec19f13dc37f715b82fd93",
-      "size": 15572
+      "sha256": "6a92dcf203ecea30e3598030cba068f44bcb4da353ebb4706806d5ce3e61b5d4",
+      "size": 16811
     },
     "scripts/run_attribution_controls.py": {
       "sha256": "af29b04349e76e967f85829307e56b978e90f6cf0ea8208fd51136032e4bcfe3",

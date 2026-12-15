@@ -2,7 +2,7 @@ name: Attribution assurance
 on:
   pull_request:
   push:
-    branches: [dev, master, docs/nosai-attribution-inventory-v1]
+    branches: [dev, master]
   workflow_dispatch:
 permissions:
   contents: read
@@ -40,7 +40,7 @@ jobs:
   attest:
     # Producer attestation on own branch pushes only, never PRs/fork PRs.
     # The isolated signing job does not execute repository code or install tools.
-    if: github.event_name == 'push' && github.repository == 'darklordVirtual/REMORA-research' && (github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/master' || github.ref == 'refs/heads/docs/nosai-attribution-inventory-v1')
+    if: github.event_name == 'push' && github.repository == 'darklordVirtual/REMORA-research' && (github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/master')
     runs-on: ubuntu-latest
     needs: validate
     permissions:

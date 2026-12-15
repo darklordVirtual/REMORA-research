@@ -50,17 +50,34 @@ def read_json(root, path):
 
 
 def native_bytes(root, path, pin, expected, snapshot_dir=None):
-    """Verify exact native inputs; README is historical because it indexes this output."""
-    if path == PROV + "README.md":
-        if snapshot_dir is not None:
-            data = (snapshot_dir / path).read_bytes()
-        else:
-            data = subprocess.check_output(["git", "show", f"{pin}:{path}"], cwd=root)
+    """Verify exact native inputs as they were at the pinned revision.
+
+    The inventory is a dated view of the registers at ``pin``. Its inputs are read
+    from Git at that revision, not from the working tree, so a later and reviewed
+    edit to a register (a new EXTERNAL_ADOPTION event, say) does not make this
+    dated view fail. A changed pin is still needed to describe the newer state;
+    ``live_drift`` reports which inputs have moved since the pin.
+    """
+    if snapshot_dir is not None:
+        data = (snapshot_dir / path).read_bytes()
     else:
-        data = (root / path).read_bytes()
+        data = subprocess.check_output(["git", "show", f"{pin}:{path}"], cwd=root)
     if digest(data) != expected["sha256"] or blob(data) != expected["git_blob"]:
         raise ValueError(f"native source drift: {path}; review and re-pin, never silently refresh claims")
     return data
+
+
+def live_drift(root=ROOT):
+    """Inputs whose working-tree bytes differ from the pinned source manifest (advisory)."""
+    curated = read_json(root, INPUT)
+    moved = []
+    for path, expected in curated["source_manifest"].items():
+        live = root / path
+        if path == PROV + "README.md":
+            continue  # historical by design: the live README indexes the generated output
+        if not live.exists() or digest(live.read_bytes()) != expected["sha256"]:
+            moved.append(path)
+    return sorted(moved)
 
 
 def build(root=ROOT, snapshot_dir=None):
@@ -87,7 +104,11 @@ def build(root=ROOT, snapshot_dir=None):
         "external_activity": {x["id"]: x for x in external["events"]},
         "remora_concept": {c["concept_id"]: c for p in raw if p.startswith(PROV + "concepts/") and p.endswith(".yaml") for c in [y(p)]},
     }
-    live_concepts = {p.stem for p in (root / PROV / "concepts").glob("*.yaml")}
+    if snapshot_dir is not None:
+        live_concepts = {p.stem for p in (snapshot_dir / PROV / "concepts").glob("*.yaml")}
+    else:
+        listing = subprocess.check_output(["git", "ls-tree", "--name-only", pin, PROV + "concepts/"], cwd=root, text=True)
+        live_concepts = {Path(name).stem for name in listing.split() if name.endswith(".yaml")}
     if live_concepts != set(native["remora_concept"]):
         raise ValueError("native concept file coverage drift")
     records = copy.deepcopy(curated["records"])
@@ -244,6 +265,9 @@ def main():
         elif not dst.exists() or dst.read_bytes()!=b:
             raise SystemExit(f"stale generated artifact: {path}")
     print("PASS: attribution inventory, evidence semantics and generated outputs")
+    moved = live_drift()
+    if moved:
+        print("NOTE: registers changed since the pinned revision; this dated view does not cover: " + ", ".join(moved))
 
 
 if __name__=="__main__":
