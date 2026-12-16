@@ -27,6 +27,15 @@ def read_context(path: Path, kind: str):
     claim = data["claim"]
     if not isinstance(claim, dict) or not isinstance(claim.get("id"), str) or not isinstance(claim.get("text"), str):
         raise ValueError(f"{path}: claim.id and claim.text must be strings")
+    if not isinstance(claim.get("version"), int) or isinstance(claim["version"], bool) or claim["version"] < 1:
+        raise ValueError(f"{path}: claim.version must be a positive integer")
+    for key in ("evidence", "evaluation_rules", "trust_assumptions", "validity"):
+        if not isinstance(data.get(key), dict):
+            raise ValueError(f"{path}: {key} must be an object")
+    if not isinstance(data.get("scope"), str) or not data["scope"]:
+        raise ValueError(f"{path}: scope must be a non-empty string")
+    if not isinstance(data["validity"].get("state"), str):
+        raise ValueError(f"{path}: validity.state is required")
     actual = hashlib.sha256(claim["text"].encode("utf-8")).hexdigest()
     if claim.get("sha256") != actual:
         raise ValueError(f"{path}: claim.sha256 does not match exact UTF-8 claim.text")
