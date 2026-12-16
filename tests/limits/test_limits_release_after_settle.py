@@ -99,3 +99,18 @@ def test_an_expired_reservation_is_still_released_by_time():
     assert _reserve(g, "a", 8, T0, ttl=5) is None
     assert _reserve(g, "b", 8, T0 + 10) is None
     assert _state(g, "a") == "released"
+
+
+def test_release_runs_in_a_serialized_transaction(monkeypatch):
+    """The state check and the delete must not be split by a settle on another executor."""
+    g = _guard(10)
+    assert _reserve(g, "a", 8, T0) is None
+    entered = []
+    real = g.ledger.transaction
+
+    def spy():
+        entered.append(True)
+        return real()
+    monkeypatch.setattr(g.ledger, "transaction", spy)
+    assert g.release("a") is True
+    assert entered

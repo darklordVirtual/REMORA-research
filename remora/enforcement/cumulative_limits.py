@@ -846,9 +846,11 @@ class LimitLedger:
         """Return an operation's reservations. Only for a call that provably did not run.
 
         True when something was released; False for an operation that is
-        already settled or released (see ``release_in``).
+        already settled or released (see ``release_in``). Runs in a
+        serialized ``transaction``, so the state it reads cannot change
+        before it writes (a settle on another executor waits for it).
         """
-        with self._connect() as conn:
+        with self.transaction() as conn:
             return self.release_in(conn, operation_id)
 
     @staticmethod
