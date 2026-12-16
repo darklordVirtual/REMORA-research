@@ -718,6 +718,12 @@ arguments. The chain must start at an authority the verifier names. The
 envelope is a reference path with no receiving route, and nothing in it is
 claimed as new.
 
+## 20. Evidence Admission and Deterministic Monitor Composition
+
+RES-028 maps the CoSAI WS4 *Agent Containment* draft §7.4 clauses C1–C6, not the whole workstream or later clause C7 and IND cases. The [original clause table](https://github.com/cosai-oasis/ws4-secure-design-agentic-systems/blob/84604125869469926968acdf433501f87d1d1665/whitepapers/agent-containment.md#74-evidence-sufficiency-for-absence-claims) credits drafting contributions from Tymofii Pidlisnyi, Stian Skogbrott, Imran Siddique, Jeff Leva and Alex Chernysh; the later contributor list credits Sankalp Gilda for §7.4. Exact clause-level credit, source revisions, changed paraphrase and CC BY 4.0 terms are in [Evidence Admission v1](design/evidence-admission-v1.md). The earlier REMORA evidence-sufficiency corpus and this later adaptation are distinct. CAP-025 is library-only; no adoption, approval or runtime enforcement follows.
+
+RES-029 documents WS1 (PROV-19), including the opt-in runtime path and the historical sealed synthetic Study C (CLAIM-022). RES-030 documents the separate WS2 prototype (PROV-20), which is not wired into that path. Both concept classifications remain UNKNOWN. See their concept records and the matrix for the tested scope, negative findings and open prior-art comparisons. No deployed or general safety guarantee is inferred.
+
 ## Positioning Statement
 
 REMORA is a nested governance control plane for long-running agentic AI:
