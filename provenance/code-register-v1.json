@@ -7387,7 +7387,7 @@
       "concepts": [],
       "git_blob": "b6a9f6fab1136b209b795b91788e19eda94ec739",
       "mode": "100644",
-      "sha256": "6213bbe45e30e101664f6a9d643ef172d882d4fcf9a4b797089affa912967f41"
+      "sha256": "56fddc448769c1dbddc05b23ec1de21f2d88a0b7fc89ea268a5c26190b0144f9"
     },
     "docs/assurance/claim_metric_binding_baseline.json": {
       "concepts": [],
@@ -16867,9 +16867,9 @@
     },
     "scripts/build_attribution_inventory.py": {
       "concepts": [],
-      "git_blob": "8e1d32c433dba8accb9eb9a4b4fad6342552c5f9",
+      "git_blob": "30e9d6068dab5ead77745e19c5ffc396acc0c63e",
       "mode": "100644",
-      "sha256": "8e5ad9642b068ef5ce1a9d26758de7817f3251680d277e5f25e4cff5d2b9e5e6"
+      "sha256": "cea44347276fd1a1b719958696d467cbabb757d71a9c2f487dde19df76fd4eef"
     },
     "scripts/build_benchmark.py": {
       "concepts": [],
@@ -19044,6 +19044,12 @@
       "git_blob": "7c44f61fde6226290567d3bcd19ba39efa6d9c4d",
       "mode": "100644",
       "sha256": "3150a1504b0f654cece7f54f9342299d8fd46446613477fadf9f3852048880c5"
+    },
+    "tests/limits/test_limits_release_after_settle.py": {
+      "concepts": [],
+      "git_blob": "b81a8845548b0a2cc3e62e3f7562694103e4257e",
+      "mode": "100644",
+      "sha256": "ecc3b495aa931f0f00ef4ea4159d4c3d7beb7ea56fa2205322e036535dc31701"
     },
     "tests/limits/test_limits_reservation_expiry.py": {
       "concepts": [],
@@ -24970,17 +24976,11 @@
       "git_blob": "f7df859355a56ebb501bb384271414c488a5a48b",
       "mode": "100644",
       "sha256": "ee713d018d2110d83893f1ec28b6de2c70e3a16491099faa787cf91f62bf3c7d"
-    },
-    "tests/limits/test_limits_release_after_settle.py": {
-      "concepts": [],
-      "git_blob": "b81a8845548b0a2cc3e62e3f7562694103e4257e",
-      "mode": "100644",
-      "sha256": "ecc3b495aa931f0f00ef4ea4159d4c3d7beb7ea56fa2205322e036535dc31701"
     }
   },
   "git_object_format": "sha1",
+  "register_sha256": "9b19ea3d7527b4e9b8d808c6ff6a7832166dea90040aa2cc10d5ce737503f309",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
-  "snapshot": null,
-  "register_sha256": "50ed25975d55ce475534c525ba96c51c411cb150fca090e2867b27345dc92343"
+  "snapshot": null
 }
