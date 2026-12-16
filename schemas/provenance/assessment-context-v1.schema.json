@@ -38,7 +38,7 @@
       "sha256":{"anyOf":[{"$ref":"#/$defs/sha256"},{"type":"null"}]},
       "gaps":{"type":"array","items":{"type":"string"}}},
       "allOf":[{"if":{"properties":{"state":{"const":"pinned"}},"required":["state"]},
-        "then":{"properties":{"id":{"type":"string","minLength":1},"revision":{"type":"string","minLength":1},"sha256":{"$ref":"#/$defs/sha256"}}}]}
+        "then":{"properties":{"id":{"type":"string","minLength":1},"revision":{"type":"string","minLength":1},"sha256":{"$ref":"#/$defs/sha256"}}}}]}
   },
   "allOf":[
     {"if":{"properties":{"kind":{"const":"assessment"}},"required":["kind"]},"then":{"required":["assessor","finding"]}},
