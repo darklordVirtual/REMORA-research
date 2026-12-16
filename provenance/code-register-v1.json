@@ -11846,9 +11846,9 @@
     },
     "provenance/README.md": {
       "concepts": [],
-      "git_blob": "a3f733806364f9a841c542027989cc2556f33456",
+      "git_blob": "06bbe6608775317c105747313cd3458507199a30",
       "mode": "100644",
-      "sha256": "268ccc9c592e1f291571d54cd3b8a514163b2fffc985b32ec35b79c527790fe8"
+      "sha256": "f859834cb95c22765f142ac2e578017fd53bb8e1d42fb65aa7b8a66721c5d513"
     },
     "provenance/REMORA-ATTRIBUTION-INVENTORY-v1.json": {
       "concepts": [],
@@ -11867,6 +11867,18 @@
       "git_blob": "524177672dc6665f1a88c76043685f4391fe37f0",
       "mode": "100644",
       "sha256": "e0a91653c7e0d6754f296b7703b08de32cafcb62a80dcc2ae185e3a0d57a54dd"
+    },
+    "provenance/RESEARCH_IMPACT.json": {
+      "concepts": [],
+      "git_blob": "f51de92d0f59e3ac6507fe62549561f0fa4b82eb",
+      "mode": "100644",
+      "sha256": "366d3edc1ffc51351bb5583b90775b8c8501542410fa2a1e04a76304bc9af431"
+    },
+    "provenance/RESEARCH_IMPACT.md": {
+      "concepts": [],
+      "git_blob": "248559f147b0eb94ac1d81fc982b4904193ac63e",
+      "mode": "100644",
+      "sha256": "bce5fdad026a81c46cf75976bb05e38bfade3f22f0647b632b5d061397d6274c"
     },
     "provenance/archive-releases.md": {
       "concepts": [],
@@ -16966,6 +16978,12 @@
       "git_blob": "74646358d05ca6117cbc7dc0ef147bf7426d5018",
       "mode": "100644",
       "sha256": "2483cac04b1cbcd4b166639aabb230fe33cca89a950a90c3c50f17085958c218"
+    },
+    "scripts/build_research_impact.py": {
+      "concepts": [],
+      "git_blob": "9f940eb6f1439cd4021bd72cabe7d12326c41b66",
+      "mode": "100644",
+      "sha256": "22445bbe5192ff9de60f25680accc05f1967a59284f8f8a9114edd26892d8b39"
     },
     "scripts/build_routing_bench.py": {
       "concepts": [],
@@ -24961,7 +24979,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "1c1f0c66bbbdf8a1347dc95c6fdf9d418fa26f14da3a2cc07ef316b7319a63d2",
+  "register_sha256": "e18a0efed4e5b931f88652c1cfcf23215e7cc033e258cc7b50a990e1ef3112d5",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null
