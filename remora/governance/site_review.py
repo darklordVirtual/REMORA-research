@@ -10,10 +10,16 @@ from datetime import datetime, timedelta
 from decimal import Decimal
 
 from remora.governance.action_binding import (
-    CappedApproval, CoverageOutcome, ExecutedAction, verify_action_coverage,
+    CappedApproval,
+    CoverageOutcome,
+    ExecutedAction,
+    verify_action_coverage,
 )
 from remora.governance.mandate_statements import (
-    Issuer, Statement, evaluate_mandate, transfer_restrictions_v1,
+    Issuer,
+    Statement,
+    evaluate_mandate,
+    transfer_restrictions_v1,
 )
 from remora.governance.quorum import QuorumOutcome, QuorumVote, evaluate_quorum
 from remora.policy.combining import Outcome, Rule, combine

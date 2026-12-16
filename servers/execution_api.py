@@ -3959,7 +3959,8 @@ def _dispatch_under_lease(
         site_refusal: str | None = "site_review_unavailable"
         if site_mode == "required" and site_review_provider is not None:
             try:
-                from remora.governance.site_review import ReviewSubject, assess as review_site
+                from remora.governance.site_review import ReviewSubject
+                from remora.governance.site_review import assess as review_site
                 from remora.policy.observation import canonical_tool_call_hash
 
                 call_hash = canonical_tool_call_hash(
