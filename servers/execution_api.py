@@ -3956,7 +3956,7 @@ def _dispatch_under_lease(
                     "proposal_id": proposal_id}
     site_mode = _os.getenv("REMORA_SITE_REVIEW", "off")
     if site_mode != "off":
-        refusal = "site_review_unavailable"
+        site_refusal: str | None = "site_review_unavailable"
         if site_mode == "required" and site_review_provider is not None:
             try:
                 from remora.governance.site_review import ReviewSubject, assess as review_site
@@ -3967,11 +3967,11 @@ def _dispatch_under_lease(
                     target=tool_call.target_environment,
                 )
                 subject = ReviewSubject(tenant, principal, proposal_id, tool_call.tool_name, call_hash)
-                refusal = review_site(subject, now, site_review_provider)
+                site_refusal = review_site(subject, now, site_review_provider)
             except Exception:
-                refusal = "site_review_unavailable"
-        if refusal is not None:
-            return {"executed": False, "refusal_reason": refusal, "proposal_id": proposal_id}
+                site_refusal = "site_review_unavailable"
+        if site_refusal is not None:
+            return {"executed": False, "refusal_reason": site_refusal, "proposal_id": proposal_id}
     if presented_lease is None:
         # Q8.2, the fresh check of SDD §15: resolved again at the moment the
         # lease is minted, and signed into it.

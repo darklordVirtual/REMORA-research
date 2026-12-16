@@ -8,7 +8,9 @@ from remora.governance.action_binding import CappedApproval
 from remora.governance.quorum import QuorumVote, Vote
 from remora.governance.site_review import SiteMandate, SiteReview
 from remora.policy.combining import Applicability, Effect, Rule
-from tests.test_ws7_server_path import _execute, _mod, client  # noqa: F401
+from tests import test_ws7_server_path as ws7
+
+client = ws7.client
 
 
 def current(subject, now):
@@ -32,8 +34,8 @@ def current(subject, now):
 ])
 def test_site_review_at_dispatch(client, monkeypatch, change, expected):
     monkeypatch.setenv("REMORA_SITE_REVIEW", "required")
-    monkeypatch.setattr(_mod(), "site_review_provider", lambda s, t: change(current(s, t)))
-    result = _execute(client)
+    monkeypatch.setattr(ws7._mod(), "site_review_provider", lambda s, t: change(current(s, t)))
+    result = ws7._execute(client)
     assert result["executed"] is (expected is None)
     if expected:
         assert result["refusal_reason"] == expected
@@ -42,4 +44,4 @@ def test_site_review_at_dispatch(client, monkeypatch, change, expected):
 @pytest.mark.parametrize("mode", ["required", "unknown"])
 def test_no_provider(client, monkeypatch, mode):
     monkeypatch.setenv("REMORA_SITE_REVIEW", mode)
-    assert _execute(client)["refusal_reason"] == "site_review_unavailable"
+    assert ws7._execute(client)["refusal_reason"] == "site_review_unavailable"
