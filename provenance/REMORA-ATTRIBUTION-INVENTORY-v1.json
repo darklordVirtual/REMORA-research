@@ -4,6 +4,7 @@
     "External review XR-0001 (reviewer eddyflores100-lang, NOSAI Discussion #14) recorded with its scope and per-record findings; the findings apply to v1.1 and are not altered by the response.",
     "PA-SRC-003 pinned to an upper-bound suite revision with paths, linked to the three pinned APS runs, and its claim corrected: the A to G property model is REMORA's own Agent Authority Conformance v0.1, not part of the APS suite.",
     "Every source now carries a revision or a typed revision_status with basis. v1.1 left 165 of 192 revisions null; an unpinned mutable locator now fails the build.",
+    "Every revision states when it became known: recorded by REMORA, the inventory's own scope pin, or established later by lookup. A later lookup narrows a source but does not show what was consulted at use, as nutstrut noted in discussioncomment-20437447; the build searches REMORA's own records and rejects a later finding presented as recorded at use.",
     "Short upstream commits in material and licence records expanded to full commits from REMORA's own lock and manifest files; branch-only locators (EXT-0002, REUSE-ADC) resolved to the commits they name.",
     "Attribution errors corrected: dropped first authors in RW-021, RW-024 and RW-027; a dropped middle author (Johnna Liu) in RW-020 and SHELF-036, checked against arXiv v1; author-year-only entries given full titles and arXiv identifiers; vague section references located.",
     "Signature validity, source correspondence and claim support reported as separate axes with the four outcomes supported, contradicted, insufficient_evidence and not_evaluated.",
@@ -37,6 +38,12 @@
     "github": "darklordVirtual",
     "name": "Stian Skogbrott",
     "orcid": "https://orcid.org/0009-0007-0632-0100"
+  },
+  "evidence_time_counts": {
+    "established_later": 64,
+    "inventory_scope_pin": 12,
+    "no_revision": 27,
+    "recorded_by_remora": 89
   },
   "external_reviews": [
     {
@@ -131,6 +138,7 @@
         "revision": "59cfc3c5f6548baed291ab78531b8091d9f961a6",
         "revision_resolution": {
           "basis": "producer repository document read at the inventory's native source revision",
+          "evidence_time": "inventory_scope_pin",
           "paths": [
             "docs/09-related-work.md"
           ]
@@ -212,6 +220,7 @@
         "revision": "59cfc3c5f6548baed291ab78531b8091d9f961a6",
         "revision_resolution": {
           "basis": "producer repository document read at the inventory's native source revision",
+          "evidence_time": "inventory_scope_pin",
           "paths": [
             "docs/research/adjacent-systems-crosswalk-v2.md"
           ]
@@ -249,6 +258,7 @@
         ],
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
         "reason_codes": [
+          "revision_established_later",
           "source_paths_absent",
           "source_revision_absent",
           "source_revision_not_recorded"
@@ -349,6 +359,8 @@
         "revision_resolution": {
           "basis": "The suite revision consulted by the 2026-10-04 prior-art review was not recorded. The given revision is an upper bound: the latest suite commit dated at or before that review (commit 4d41d907, 2026-10-02), not a revision observed at use. The newest suite revision REMORA itself held at the review is recorded beside it (held_in_tree_at_review).",
           "bound": "upper",
+          "established_on": "2026-12-16",
+          "evidence_time": "established_later",
           "held_in_tree_at_review": {
             "date": "2026-09-21",
             "evidence": "the newest of the six suite commits referenced anywhere in REMORA's docs/, artifacts/, provenance/ and conformance/ at the review commit 01979990b545614dcd480924761d3010a98bcb0d; vendored as tests/fixtures/aps-action-result-binding-b64cc8df/ (REUSE-13)",
@@ -463,7 +475,8 @@
         "locator": "Schneier & Kelsey (1999), Secure Audit Logs to Support Computer Forensics, ACM TISSEC 2(2):159-176 (per Crossref; the author's page says 1(3)); doi:10.1145/317087.317089; https://www.schneier.com/academic/paperfiles/paper-auditlogs.pdf",
         "revision": "doi:10.1145/317087.317089",
         "revision_resolution": {
-          "basis": "DOI of the published article, as recorded for SHELF-057"
+          "basis": "DOI of the published article, as recorded for SHELF-057",
+          "evidence_time": "recorded_by_remora"
         },
         "revision_status": "immutable_identifier"
       },
@@ -541,7 +554,8 @@
         "locator": "https://www.rfc-editor.org/rfc/rfc6962",
         "revision": "rfc6962",
         "revision_resolution": {
-          "basis": "published RFCs are not revised in place"
+          "basis": "published RFCs are not revised in place",
+          "evidence_time": "recorded_by_remora"
         },
         "revision_status": "immutable_identifier"
       },
@@ -697,7 +711,8 @@
         "locator": "OASIS XACML 3.0 (2013); http://docs.oasis-open.org/xacml/3.0/xacml-3.0-core-spec-os-en.html",
         "revision": "xacml-3.0-core-spec-os",
         "revision_resolution": {
-          "basis": "OASIS Standard edition (os); errata are separate documents"
+          "basis": "OASIS Standard edition (os); errata are separate documents",
+          "evidence_time": "recorded_by_remora"
         },
         "revision_status": "immutable_identifier"
       },
@@ -775,7 +790,8 @@
         "locator": "https://www.rfc-editor.org/rfc/rfc7519",
         "revision": "rfc7519",
         "revision_resolution": {
-          "basis": "published RFCs are not revised in place"
+          "basis": "published RFCs are not revised in place",
+          "evidence_time": "recorded_by_remora"
         },
         "revision_status": "immutable_identifier"
       },
@@ -805,7 +821,9 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [],
+        "reason_codes": [
+          "revision_established_later"
+        ],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -861,7 +879,9 @@
         "locator": "Birgisson et al. (2014), Macaroons: Cookies with Contextual Caveats for Decentralized Authorization in the Cloud, NDSS 2014; doi:10.14722/ndss.2014.23212; https://research.google/pubs/macaroons-cookies-with-contextual-caveats/",
         "revision": "doi:10.14722/ndss.2014.23212",
         "revision_resolution": {
-          "basis": "DOI of the NDSS 2014 paper, from the Chalmers record of the version of record"
+          "basis": "DOI of the NDSS 2014 paper, from the Chalmers record of the version of record",
+          "established_on": "2026-12-16",
+          "evidence_time": "established_later"
         },
         "revision_status": "immutable_identifier"
       },
@@ -1017,7 +1037,8 @@
         "locator": "Saltzer & Schroeder (1975), The Protection of Information in Computer Systems, Proc. IEEE 63(9); doi:10.1109/PROC.1975.9939",
         "revision": "doi:10.1109/PROC.1975.9939",
         "revision_resolution": {
-          "basis": "DOI of the published article"
+          "basis": "DOI of the published article",
+          "evidence_time": "recorded_by_remora"
         },
         "revision_status": "immutable_identifier"
       },
@@ -1095,7 +1116,8 @@
         "locator": "https://www.rfc-editor.org/rfc/rfc2693",
         "revision": "rfc2693",
         "revision_resolution": {
-          "basis": "published RFCs are not revised in place"
+          "basis": "published RFCs are not revised in place",
+          "evidence_time": "recorded_by_remora"
         },
         "revision_status": "immutable_identifier"
       },
@@ -1125,7 +1147,9 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [],
+        "reason_codes": [
+          "revision_established_later"
+        ],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -1181,7 +1205,9 @@
         "locator": "Hardy (1988), The Confused Deputy (or why capabilities might have been invented), ACM SIGOPS Operating Systems Review 22(4):36-38; doi:10.1145/54289.871709; http://cap-lore.com/CapTheory/ConfusedDeputy.html",
         "revision": "doi:10.1145/54289.871709",
         "revision_resolution": {
-          "basis": "DOI of the 1988 Operating Systems Review publication"
+          "basis": "DOI of the 1988 Operating Systems Review publication",
+          "established_on": "2026-12-16",
+          "evidence_time": "established_later"
         },
         "revision_status": "immutable_identifier"
       },
@@ -1259,7 +1285,8 @@
         "locator": "https://www.rfc-editor.org/rfc/rfc8785",
         "revision": "rfc8785",
         "revision_resolution": {
-          "basis": "published RFCs are not revised in place"
+          "basis": "published RFCs are not revised in place",
+          "evidence_time": "recorded_by_remora"
         },
         "revision_status": "immutable_identifier"
       },
@@ -1337,7 +1364,8 @@
         "locator": "https://www.rfc-editor.org/rfc/rfc4120",
         "revision": "rfc4120",
         "revision_resolution": {
-          "basis": "published RFCs are not revised in place"
+          "basis": "published RFCs are not revised in place",
+          "evidence_time": "recorded_by_remora"
         },
         "revision_status": "immutable_identifier"
       },
@@ -1493,7 +1521,8 @@
         "locator": "https://www.rfc-editor.org/rfc/rfc8707",
         "revision": "rfc8707",
         "revision_resolution": {
-          "basis": "published RFCs are not revised in place"
+          "basis": "published RFCs are not revised in place",
+          "evidence_time": "recorded_by_remora"
         },
         "revision_status": "immutable_identifier"
       },
@@ -1571,7 +1600,8 @@
         "locator": "https://www.rfc-editor.org/rfc/rfc9449",
         "revision": "rfc9449",
         "revision_resolution": {
-          "basis": "published RFCs are not revised in place"
+          "basis": "published RFCs are not revised in place",
+          "evidence_time": "recorded_by_remora"
         },
         "revision_status": "immutable_identifier"
       },
@@ -1679,7 +1709,9 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [],
+        "reason_codes": [
+          "revision_established_later"
+        ],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -1728,6 +1760,8 @@
         "revision": "arXiv:2607.21835v1",
         "revision_resolution": {
           "basis": "arXiv listed v1 as the only version in a copy retrieved 2026-10-07, after first use; no later version was in use",
+          "established_on": "2026-12-16",
+          "evidence_time": "established_later",
           "observed": "2026-10-07",
           "use_date": "2026-10-05"
         },
@@ -1808,6 +1842,7 @@
         "revision": "arXiv:2610.01349v1",
         "revision_resolution": {
           "basis": "arXiv listed v1 as the only version in a copy retrieved 2026-10-07, after first use; no later version was in use",
+          "evidence_time": "recorded_by_remora",
           "observed": "2026-10-07",
           "use_date": "2026-10-05"
         },
@@ -2207,6 +2242,7 @@
         "revision": "arXiv:2605.11039v1",
         "revision_resolution": {
           "basis": "version v1 (2026-05-11) recorded in the native register's covers text; arXiv listed v1 as the only version on 2026-10-07",
+          "evidence_time": "recorded_by_remora",
           "use_date": "2026-12-14"
         },
         "revision_status": "pinned_version"
@@ -2286,6 +2322,7 @@
         "revision": "arXiv:2605.26497v1",
         "revision_resolution": {
           "basis": "version v1 (2026-05-26) recorded in the native register's covers text; arXiv listed v1 as the only version on 2026-10-07",
+          "evidence_time": "recorded_by_remora",
           "use_date": "2026-12-14"
         },
         "revision_status": "pinned_version"
@@ -2365,6 +2402,7 @@
         "revision": "arXiv:2607.06000v1",
         "revision_resolution": {
           "basis": "version v1 (2026-07-07) recorded in the native register's covers text; arXiv listed v1 as the only version on 2026-10-07",
+          "evidence_time": "recorded_by_remora",
           "use_date": "2026-12-14"
         },
         "revision_status": "pinned_version"
@@ -2443,7 +2481,9 @@
         "locator": "https://datatracker.ietf.org/doc/draft-wright-verdict-record/05/",
         "revision": "draft-wright-verdict-record-05",
         "revision_resolution": {
-          "basis": "versioned Internet-Draft locator"
+          "basis": "versioned Internet-Draft locator",
+          "evidence_time": "recorded_by_remora",
+          "recorded_as": "draft-wright-verdict-record/05/"
         },
         "revision_status": "pinned_version"
       },
@@ -2521,7 +2561,9 @@
         "locator": "https://datatracker.ietf.org/doc/draft-wright-agent-authority-record/00/",
         "revision": "draft-wright-agent-authority-record-00",
         "revision_resolution": {
-          "basis": "versioned Internet-Draft locator"
+          "basis": "versioned Internet-Draft locator",
+          "evidence_time": "recorded_by_remora",
+          "recorded_as": "draft-wright-agent-authority-record/00/"
         },
         "revision_status": "pinned_version"
       },
@@ -2599,7 +2641,8 @@
         "locator": "https://github.com/diggertydog/verdict-record-test-vectors/tree/bfc9ffef482536815467b2c73e29672f30704878",
         "revision": "bfc9ffef482536815467b2c73e29672f30704878",
         "revision_resolution": {
-          "basis": "commit in the locator URL"
+          "basis": "commit in the locator URL",
+          "evidence_time": "recorded_by_remora"
         },
         "revision_status": "pinned_commit"
       },
@@ -2630,7 +2673,9 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [],
+        "reason_codes": [
+          "revision_established_later"
+        ],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -2684,6 +2729,8 @@
         "revision": "arXiv:2607.21835v1",
         "revision_resolution": {
           "basis": "only v1 (2026-07-23) listed after first use; arXiv submission history checked by the producer on 2026-12-16 (stored copies observed 2026-10-07)",
+          "established_on": "2026-12-16",
+          "evidence_time": "established_later",
           "use_date": "2026-08-03"
         },
         "revision_status": "pinned_version",
@@ -2781,6 +2828,7 @@
         "revision": "arXiv:2506.02918",
         "revision_resolution": {
           "basis": "unversioned arXiv identifier; the version current on the recorded retrieval date is the one meant, and arXiv's submission history resolves it; the arXiv page retrieved 2026-12-16 showed no submission history, so the version is not resolved",
+          "evidence_time": "recorded_by_remora",
           "use_date": "2026-08-03"
         },
         "revision_status": "dated_retrieval",
@@ -2874,7 +2922,8 @@
         "authors": "Feiran Jia, Tong Wu, Xin Qin, Anna Squicciarini",
         "revision": "acl:2025.acl-long.1435",
         "revision_resolution": {
-          "basis": "ACL Anthology identifier of a published paper"
+          "basis": "ACL Anthology identifier of a published paper",
+          "evidence_time": "recorded_by_remora"
         },
         "revision_status": "immutable_identifier",
         "title": "The Task Shield: Enforcing Task Alignment to Defend Against Indirect Prompt Injection in LLM Agents",
@@ -2972,6 +3021,7 @@
         "revision": "acl:2025.emnlp-main.53",
         "revision_resolution": {
           "basis": "ACL Anthology identifier; existence and authors confirmed by producer retrieval, not by the shelf",
+          "evidence_time": "recorded_by_remora",
           "existence_check": {
             "basis": "retrieval of the publisher or arXiv page (stored copy)",
             "by": "darklordVirtual (producer)",
@@ -3064,6 +3114,7 @@
         "revision": "acl:2026.acl-long.443",
         "revision_resolution": {
           "basis": "ACL Anthology identifier; existence confirmed by producer retrieval, not by the shelf",
+          "evidence_time": "recorded_by_remora",
           "existence_check": {
             "basis": "retrieval of the publisher or arXiv page (stored copy)",
             "by": "darklordVirtual (producer)",
@@ -3106,7 +3157,9 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [],
+        "reason_codes": [
+          "revision_established_later"
+        ],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -3170,6 +3223,8 @@
         "revision": "arXiv:2605.03228v1",
         "revision_resolution": {
           "basis": "entered the shelf 2026-08-03 (commit dc05b396); v2 came 2026-09-23, after that; arXiv submission history checked by the producer on 2026-12-16",
+          "established_on": "2026-12-16",
+          "evidence_time": "established_later",
           "existence_check": {
             "basis": "retrieval of the publisher or arXiv page (stored copy)",
             "by": "darklordVirtual (producer)",
@@ -3358,6 +3413,7 @@
         "revision": "arXiv:2503.18813v2",
         "revision_resolution": {
           "basis": "v2 (2025-06-24) current at use and still latest; arXiv submission history checked by the producer on 2026-12-16 (stored copies observed 2026-12-06)",
+          "evidence_time": "recorded_by_remora",
           "use_date": "2026-08-07"
         },
         "revision_status": "pinned_version",
@@ -3395,7 +3451,9 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [],
+        "reason_codes": [
+          "revision_established_later"
+        ],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -3445,6 +3503,8 @@
         "revision": "arXiv:2504.11703v3",
         "revision_resolution": {
           "basis": "v3 (2026-05-14) current at use and still latest; arXiv submission history checked by the producer on 2026-12-16 (stored copies observed 2026-11-02)",
+          "established_on": "2026-12-16",
+          "evidence_time": "established_later",
           "use_date": "2026-08-07"
         },
         "revision_status": "pinned_version",
@@ -3482,7 +3542,9 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [],
+        "reason_codes": [
+          "revision_established_later"
+        ],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -3532,6 +3594,8 @@
         "revision": "arXiv:2606.20023v2",
         "revision_resolution": {
           "basis": "entered the shelf 2026-08-03 (commit dc05b396); v2 (2026-07-07) was current then and still the latest on 2026-10-12; arXiv submission history checked by the producer on 2026-12-16",
+          "established_on": "2026-12-16",
+          "evidence_time": "established_later",
           "existence_check": {
             "basis": "retrieval of the publisher or arXiv page (stored copy)",
             "by": "darklordVirtual (producer)",
@@ -3575,7 +3639,9 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [],
+        "reason_codes": [
+          "revision_established_later"
+        ],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -3625,6 +3691,8 @@
         "revision": "arXiv:2607.10059v1",
         "revision_resolution": {
           "basis": "v2 came 2026-11-19, after use; arXiv submission history checked by the producer on 2026-12-16 (stored copies observed 2026-12-01)",
+          "established_on": "2026-12-16",
+          "evidence_time": "established_later",
           "use_date": "2026-08-03"
         },
         "revision_status": "pinned_version",
@@ -3662,7 +3730,9 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [],
+        "reason_codes": [
+          "revision_established_later"
+        ],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -3715,6 +3785,8 @@
         "revision": "arXiv:2512.23738v1",
         "revision_resolution": {
           "basis": "only v1 (2025-12-25) listed; arXiv submission history checked by the producer on 2026-12-16 (stored copies observed 2026-12-15)",
+          "established_on": "2026-12-16",
+          "evidence_time": "established_later",
           "use_date": "2026-08-03"
         },
         "revision_status": "pinned_version",
@@ -3755,7 +3827,9 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [],
+        "reason_codes": [
+          "revision_established_later"
+        ],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -3805,6 +3879,8 @@
         "revision": "arXiv:2606.06284v1",
         "revision_resolution": {
           "basis": "only v1 (2026-06-04) listed after use; arXiv submission history checked by the producer on 2026-12-16 (stored copies observed 2026-10-07)",
+          "established_on": "2026-12-16",
+          "evidence_time": "established_later",
           "use_date": "2026-08-03"
         },
         "revision_status": "pinned_version",
@@ -3842,7 +3918,9 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [],
+        "reason_codes": [
+          "revision_established_later"
+        ],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -3892,6 +3970,8 @@
         "revision": "arXiv:2405.20003v1",
         "revision_resolution": {
           "basis": "only v1 (2024-05-30) listed after use; arXiv submission history checked by the producer on 2026-12-16 (stored copies observed 2026-10-23)",
+          "established_on": "2026-12-16",
+          "evidence_time": "established_later",
           "use_date": "2026-08-03"
         },
         "revision_status": "pinned_version",
@@ -3929,7 +4009,9 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [],
+        "reason_codes": [
+          "revision_established_later"
+        ],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -3979,6 +4061,8 @@
         "revision": "arXiv:2406.15927v1",
         "revision_resolution": {
           "basis": "only v1 (2024-06-22) listed after use; arXiv submission history checked by the producer on 2026-12-16 (stored copies observed 2026-10-07)",
+          "established_on": "2026-12-16",
+          "evidence_time": "established_later",
           "use_date": "2026-08-03"
         },
         "revision_status": "pinned_version",
@@ -4074,6 +4158,7 @@
         "revision": "59cfc3c5f6548baed291ab78531b8091d9f961a6",
         "revision_resolution": {
           "basis": "internal finding; the record itself is the source, read at the native source revision",
+          "evidence_time": "inventory_scope_pin",
           "paths": [
             "docs/research/research_shelf_v1.yaml"
           ]
@@ -4176,6 +4261,7 @@
         "revision": "59cfc3c5f6548baed291ab78531b8091d9f961a6",
         "revision_resolution": {
           "basis": "internal finding; the record itself is the source, read at the native source revision",
+          "evidence_time": "inventory_scope_pin",
           "paths": [
             "docs/research/research_shelf_v1.yaml"
           ]
@@ -4270,6 +4356,7 @@
         "revision": "59cfc3c5f6548baed291ab78531b8091d9f961a6",
         "revision_resolution": {
           "basis": "internal finding; the record itself is the source, read at the native source revision",
+          "evidence_time": "inventory_scope_pin",
           "paths": [
             "docs/research/research_shelf_v1.yaml"
           ]
@@ -4359,6 +4446,7 @@
         "revision": "59cfc3c5f6548baed291ab78531b8091d9f961a6",
         "revision_resolution": {
           "basis": "internal finding; the record itself is the source, read at the native source revision",
+          "evidence_time": "inventory_scope_pin",
           "paths": [
             "docs/research/research_shelf_v1.yaml"
           ]
@@ -4398,7 +4486,9 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [],
+        "reason_codes": [
+          "revision_established_later"
+        ],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -4455,6 +4545,8 @@
         "revision": "arXiv:2608.06370v1",
         "revision_resolution": {
           "basis": "only v1 (2026-08-06) listed after use; same work as RW-004; arXiv submission history checked by the producer on 2026-12-16 (stored copies observed 2026-10-07)",
+          "established_on": "2026-12-16",
+          "evidence_time": "established_later",
           "use_date": "2026-08-10"
         },
         "revision_status": "pinned_version",
@@ -4554,6 +4646,7 @@
         "revision": "arXiv:2608.20341v1",
         "revision_resolution": {
           "basis": "only v1 listed after use; same work as RW-013, which cites v1 (the stored copy's submission date 2026-05-05 conflicts with the 2608 identifier and is not relied on); arXiv submission history checked by the producer on 2026-12-16 (stored copies observed 2026-10-07)",
+          "evidence_time": "recorded_by_remora",
           "use_date": "2026-08-24"
         },
         "revision_status": "pinned_version",
@@ -4596,7 +4689,9 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [],
+        "reason_codes": [
+          "revision_established_later"
+        ],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -4651,6 +4746,8 @@
         "revision": "arXiv:2608.21363v1",
         "revision_resolution": {
           "basis": "v2 came 2026-09-16, after use; arXiv submission history checked by the producer on 2026-12-16 (stored copies observed 2026-10-07)",
+          "established_on": "2026-12-16",
+          "evidence_time": "established_later",
           "use_date": "2026-08-25"
         },
         "revision_status": "pinned_version",
@@ -4693,7 +4790,9 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [],
+        "reason_codes": [
+          "revision_established_later"
+        ],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -4743,6 +4842,8 @@
         "revision": "arXiv:2608.21159v1",
         "revision_resolution": {
           "basis": "only v1 (2026-08-21) listed after use; arXiv submission history checked by the producer on 2026-12-16 (stored copies observed 2026-10-07)",
+          "established_on": "2026-12-16",
+          "evidence_time": "established_later",
           "use_date": "2026-08-25"
         },
         "revision_status": "pinned_version",
@@ -4894,7 +4995,9 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [],
+        "reason_codes": [
+          "revision_established_later"
+        ],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -4948,6 +5051,8 @@
         "revision": "arXiv:2609.25686v1",
         "revision_resolution": {
           "basis": "only v1 (2026-09-22) listed after use; arXiv submission history checked by the producer on 2026-12-16 (stored copies observed 2026-10-07)",
+          "established_on": "2026-12-16",
+          "evidence_time": "established_later",
           "use_date": "2026-09-28"
         },
         "revision_status": "pinned_version",
@@ -4989,7 +5094,9 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [],
+        "reason_codes": [
+          "revision_established_later"
+        ],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -5043,6 +5150,8 @@
         "revision": "arXiv:2609.30266v1",
         "revision_resolution": {
           "basis": "only v1 (2026-09-24) listed after use; arXiv submission history checked by the producer on 2026-12-16 (stored copies observed 2026-10-07)",
+          "established_on": "2026-12-16",
+          "evidence_time": "established_later",
           "use_date": "2026-09-28"
         },
         "revision_status": "pinned_version",
@@ -5084,7 +5193,9 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [],
+        "reason_codes": [
+          "revision_established_later"
+        ],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -5139,6 +5250,8 @@
         "revision": "arXiv:2608.27141v6",
         "revision_resolution": {
           "basis": "v6 (2026-09-22) was the latest listed after use; arXiv submission history checked by the producer on 2026-12-16 (stored copies observed 2026-10-07)",
+          "established_on": "2026-12-16",
+          "evidence_time": "established_later",
           "use_date": "2026-09-28"
         },
         "revision_status": "pinned_version",
@@ -5181,7 +5294,9 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [],
+        "reason_codes": [
+          "revision_established_later"
+        ],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -5235,6 +5350,8 @@
         "revision": "arXiv:2609.03340v2",
         "revision_resolution": {
           "basis": "v2 (2026-09-27) current at use; arXiv submission history checked by the producer on 2026-12-16 (stored copies observed 2026-10-07)",
+          "established_on": "2026-12-16",
+          "evidence_time": "established_later",
           "use_date": "2026-09-28"
         },
         "revision_status": "pinned_version",
@@ -5276,7 +5393,9 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [],
+        "reason_codes": [
+          "revision_established_later"
+        ],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -5331,6 +5450,8 @@
         "revision": "arXiv:2609.19425v1",
         "revision_resolution": {
           "basis": "only v1 (2026-09-16) listed after use; arXiv submission history checked by the producer on 2026-12-16 (stored copies observed 2026-10-07)",
+          "established_on": "2026-12-16",
+          "evidence_time": "established_later",
           "use_date": "2026-09-28"
         },
         "revision_status": "pinned_version",
@@ -5374,7 +5495,8 @@
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
         "reason_codes": [
-          "source_revision_not_recorded"
+          "source_revision_not_recorded",
+          "revision_established_later"
         ],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
@@ -5426,6 +5548,8 @@
         "revision_resolution": {
           "basis": "v1 (2026-09-18) was the only version in a copy observed 2026-09-23, five days before use; a later version by 2026-09-28 is not excluded",
           "bound": "lower",
+          "established_on": "2026-12-16",
+          "evidence_time": "established_later",
           "use_date": "2026-09-28"
         },
         "revision_status": "not_recorded_at_use",
@@ -5463,7 +5587,9 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [],
+        "reason_codes": [
+          "revision_established_later"
+        ],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -5516,6 +5642,8 @@
         "revision": "arXiv:2609.09458v1",
         "revision_resolution": {
           "basis": "only v1 (2026-09-08) listed after use; arXiv submission history checked by the producer on 2026-12-16 (stored copies observed 2026-10-07)",
+          "established_on": "2026-12-16",
+          "evidence_time": "established_later",
           "use_date": "2026-09-28"
         },
         "revision_status": "pinned_version",
@@ -5556,7 +5684,9 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [],
+        "reason_codes": [
+          "revision_established_later"
+        ],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -5618,6 +5748,8 @@
         "revision": "arXiv:2609.18128v1",
         "revision_resolution": {
           "basis": "v2 came 2026-11-10, after use; arXiv submission history checked by the producer on 2026-12-16 (stored copies observed 2026-11-21)",
+          "established_on": "2026-12-16",
+          "evidence_time": "established_later",
           "use_date": "2026-09-28"
         },
         "revision_status": "pinned_version",
@@ -5659,7 +5791,9 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [],
+        "reason_codes": [
+          "revision_established_later"
+        ],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -5712,6 +5846,8 @@
         "revision": "arXiv:2609.20812v3",
         "revision_resolution": {
           "basis": "v3 (2026-09-22) current at use and still latest; arXiv submission history checked by the producer on 2026-12-16 (stored copies observed 2026-10-31)",
+          "established_on": "2026-12-16",
+          "evidence_time": "established_later",
           "use_date": "2026-09-28"
         },
         "revision_status": "pinned_version",
@@ -5752,7 +5888,9 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [],
+        "reason_codes": [
+          "revision_established_later"
+        ],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -5802,6 +5940,8 @@
         "revision": "arXiv:2609.20211v1",
         "revision_resolution": {
           "basis": "only v1 listed after use; arXiv submission history checked by the producer on 2026-12-16 (stored copies observed 2026-11-09)",
+          "established_on": "2026-12-16",
+          "evidence_time": "established_later",
           "use_date": "2026-09-28"
         },
         "revision_status": "pinned_version",
@@ -5839,7 +5979,9 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [],
+        "reason_codes": [
+          "revision_established_later"
+        ],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -5889,6 +6031,8 @@
         "revision": "arXiv:2609.20625v1",
         "revision_resolution": {
           "basis": "only v1 (2026-09-17) listed after use; arXiv submission history checked by the producer on 2026-12-16 (stored copies observed 2026-10-07)",
+          "established_on": "2026-12-16",
+          "evidence_time": "established_later",
           "use_date": "2026-09-28"
         },
         "revision_status": "pinned_version",
@@ -5926,7 +6070,9 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [],
+        "reason_codes": [
+          "revision_established_later"
+        ],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -5976,6 +6122,8 @@
         "revision": "arXiv:2609.26048v1",
         "revision_resolution": {
           "basis": "only v1 (2026-09-22) listed after use; arXiv submission history checked by the producer on 2026-12-16 (stored copies observed 2026-10-07)",
+          "established_on": "2026-12-16",
+          "evidence_time": "established_later",
           "use_date": "2026-09-28"
         },
         "revision_status": "pinned_version",
@@ -6013,7 +6161,9 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [],
+        "reason_codes": [
+          "revision_established_later"
+        ],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -6063,6 +6213,8 @@
         "revision": "arXiv:2609.06124v1",
         "revision_resolution": {
           "basis": "only v1 (2026-09-05) listed after use; arXiv submission history checked by the producer on 2026-12-16 (stored copies observed 2026-10-08)",
+          "established_on": "2026-12-16",
+          "evidence_time": "established_later",
           "use_date": "2026-09-28"
         },
         "revision_status": "pinned_version",
@@ -6149,7 +6301,8 @@
         "authors": "Manuel Costa, Boris Köpf, Aashish Kolluri, Andrew Paverd, Mark Russinovich, Ahmed Salem, Shruti Tople, Lukas Wutschitz, Santiago Zanella-Béguelin",
         "revision": "arXiv:2505.23643v2",
         "revision_resolution": {
-          "basis": "versioned arXiv locator"
+          "basis": "versioned arXiv locator",
+          "evidence_time": "recorded_by_remora"
         },
         "revision_status": "pinned_version",
         "title": "Securing AI Agents with Information-Flow Control",
@@ -6235,7 +6388,8 @@
         "authors": "Fangzhou Wu, Ethan Cecchetti, Chaowei Xiao",
         "revision": "arXiv:2409.19091v2",
         "revision_resolution": {
-          "basis": "versioned arXiv locator"
+          "basis": "versioned arXiv locator",
+          "evidence_time": "recorded_by_remora"
         },
         "revision_status": "pinned_version",
         "title": "System-Level Defense against Indirect Prompt Injection Attacks: An Information Flow Control Perspective",
@@ -6321,7 +6475,8 @@
         "authors": "Yuhao Wu, Franziska Roesner, Tadayoshi Kohno, Ning Zhang, Umar Iqbal",
         "revision": "arXiv:2403.04960v2",
         "revision_resolution": {
-          "basis": "versioned arXiv locator"
+          "basis": "versioned arXiv locator",
+          "evidence_time": "recorded_by_remora"
         },
         "revision_status": "pinned_version",
         "title": "IsolateGPT: An Execution Isolation Architecture for LLM-Based Agentic Systems",
@@ -6407,7 +6562,8 @@
         "authors": "Lillian Tsai, Eugene Bagdasarian",
         "revision": "arXiv:2501.17070v3",
         "revision_resolution": {
-          "basis": "versioned arXiv locator"
+          "basis": "versioned arXiv locator",
+          "evidence_time": "recorded_by_remora"
         },
         "revision_status": "pinned_version",
         "title": "Contextual Agent Security: A Policy for Every Purpose",
@@ -6493,7 +6649,8 @@
         "authors": "Kaijie Zhu, Xianjun Yang, Jindong Wang, Wenbo Guo, William Yang Wang",
         "revision": "arXiv:2502.05174v4",
         "revision_resolution": {
-          "basis": "versioned arXiv locator"
+          "basis": "versioned arXiv locator",
+          "evidence_time": "recorded_by_remora"
         },
         "revision_status": "pinned_version",
         "title": "MELON: Provable Defense Against Indirect Prompt Injection Attacks in AI Agents",
@@ -6579,7 +6736,8 @@
         "authors": "Feiran Jia, Tong Wu, Xin Qin, Anna Squicciarini",
         "revision": "arXiv:2412.16682v1",
         "revision_resolution": {
-          "basis": "versioned arXiv locator"
+          "basis": "versioned arXiv locator",
+          "evidence_time": "recorded_by_remora"
         },
         "revision_status": "pinned_version",
         "title": "The Task Shield: Enforcing Task Alignment to Defend Against Indirect Prompt Injection in LLM Agents",
@@ -6665,7 +6823,8 @@
         "authors": "Keegan Hines, Gary Lopez, Matthew Hall, Federico Zarfati, Yonatan Zunger, Emre Kiciman",
         "revision": "arXiv:2403.14720v1",
         "revision_resolution": {
-          "basis": "versioned arXiv locator"
+          "basis": "versioned arXiv locator",
+          "evidence_time": "recorded_by_remora"
         },
         "revision_status": "pinned_version",
         "title": "Defending Against Indirect Prompt Injection Attacks With Spotlighting",
@@ -6751,7 +6910,8 @@
         "authors": "Sizhe Chen, Julien Piet, Chawin Sitawarin, David Wagner",
         "revision": "arXiv:2402.06363v2",
         "revision_resolution": {
-          "basis": "versioned arXiv locator"
+          "basis": "versioned arXiv locator",
+          "evidence_time": "recorded_by_remora"
         },
         "revision_status": "pinned_version",
         "title": "StruQ: Defending Against Prompt Injection with Structured Queries",
@@ -6837,7 +6997,8 @@
         "authors": "Sizhe Chen, Arman Zharmagambetov, Saeed Mahloujifar, Kamalika Chaudhuri, David Wagner, Chuan Guo",
         "revision": "arXiv:2410.05451v3",
         "revision_resolution": {
-          "basis": "versioned arXiv locator"
+          "basis": "versioned arXiv locator",
+          "evidence_time": "recorded_by_remora"
         },
         "revision_status": "pinned_version",
         "title": "SecAlign: Defending Against Prompt Injection with Preference Optimization",
@@ -6923,7 +7084,8 @@
         "authors": "Luca Beurer-Kellner, Beat Buesser, Ana-Maria Creţu, Edoardo Debenedetti, Daniel Dobos, Daniel Fabian, Marc Fischer, David Froelicher, Kathrin Grosse, Daniel Naeff, Ezinwanne Ozoani, Andrew Paverd, Florian Tramèr, Václav Volhejn",
         "revision": "arXiv:2506.08837v3",
         "revision_resolution": {
-          "basis": "versioned arXiv locator"
+          "basis": "versioned arXiv locator",
+          "evidence_time": "recorded_by_remora"
         },
         "revision_status": "pinned_version",
         "title": "Design Patterns for Securing LLM Agents against Prompt Injections",
@@ -7009,7 +7171,8 @@
         "authors": "Model Context Protocol contributors",
         "revision": "2025-11-25",
         "revision_resolution": {
-          "basis": "dated specification revision in the locator"
+          "basis": "dated specification revision in the locator",
+          "evidence_time": "recorded_by_remora"
         },
         "revision_status": "pinned_version",
         "title": "Model Context Protocol specification, revision 2025-11-25",
@@ -7183,7 +7346,8 @@
         "authors": "T. Lodderstedt, J. Richer, B. Campbell",
         "revision": "rfc9396",
         "revision_resolution": {
-          "basis": "published RFCs are not revised in place"
+          "basis": "published RFCs are not revised in place",
+          "evidence_time": "recorded_by_remora"
         },
         "revision_status": "immutable_identifier",
         "title": "OAuth 2.0 Rich Authorization Requests (RFC 9396)",
@@ -7269,7 +7433,8 @@
         "authors": "OASIS; Erik Rissanen (editor)",
         "revision": "xacml-3.0-core-spec-os",
         "revision_resolution": {
-          "basis": "OASIS Standard edition (os)"
+          "basis": "OASIS Standard edition (os)",
+          "evidence_time": "recorded_by_remora"
         },
         "revision_status": "immutable_identifier",
         "title": "eXtensible Access Control Markup Language (XACML) Version 3.0",
@@ -7355,7 +7520,8 @@
         "authors": "Joseph W. Cutler, Craig Disselkoen, Aaron Eline, Shaobo He, Kyle Headley, Michael Hicks, Kesha Hietala, Eleftherios Ioannidis, John Kastner, Anwar Mamat, Darin McAdams, Matt McCutchen, Neha Rungta, Emina Torlak, Andrew Wells",
         "revision": "arXiv:2403.04651v2",
         "revision_resolution": {
-          "basis": "versioned arXiv locator"
+          "basis": "versioned arXiv locator",
+          "evidence_time": "recorded_by_remora"
         },
         "revision_status": "pinned_version",
         "title": "Cedar: A New Language for Expressive, Fast, Safe, and Analyzable Authorization",
@@ -7441,7 +7607,8 @@
         "authors": "Bruce Schneier, John Kelsey",
         "revision": "doi:10.1145/317087.317089",
         "revision_resolution": {
-          "basis": "DOI"
+          "basis": "DOI",
+          "evidence_time": "recorded_by_remora"
         },
         "revision_status": "immutable_identifier",
         "title": "Secure Audit Logs to Support Computer Forensics",
@@ -7527,7 +7694,8 @@
         "authors": "B. Laurie, A. Langley, E. Kasper",
         "revision": "rfc6962",
         "revision_resolution": {
-          "basis": "published RFCs are not revised in place"
+          "basis": "published RFCs are not revised in place",
+          "evidence_time": "recorded_by_remora"
         },
         "revision_status": "immutable_identifier",
         "title": "Certificate Transparency (RFC 6962)",
@@ -7613,7 +7781,8 @@
         "authors": "B. Laurie, E. Messeri, R. Stradling",
         "revision": "rfc9162",
         "revision_resolution": {
-          "basis": "published RFCs are not revised in place"
+          "basis": "published RFCs are not revised in place",
+          "evidence_time": "recorded_by_remora"
         },
         "revision_status": "immutable_identifier",
         "title": "Certificate Transparency Version 2.0 (RFC 9162)",
@@ -7649,7 +7818,9 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [],
+        "reason_codes": [
+          "revision_established_later"
+        ],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -7698,6 +7869,8 @@
         "revision": "e23b3fe60a0da9037314b88e5ee3a0c054970dad",
         "revision_resolution": {
           "basis": "the loader reads the upstream main branch without a revision; the latest upstream commit, observed 2026-12-16, predates REMORA's earliest dated record (2026-06-02) and repository start (2026-06-25), so every fetch REMORA made returned this revision, provided upstream history was not rewritten",
+          "established_on": "2026-12-16",
+          "evidence_time": "established_later",
           "loader": "scripts/run_agentharm_benchmark.py",
           "paper_version": "arXiv:2410.09024v3",
           "upstream": "huggingface.co/datasets/ai-safety-institute/AgentHarm (2024-12-19)"
@@ -7779,6 +7952,7 @@
         "revision": "363133ada1936491fb5bcec33cd62c3518a99f65",
         "revision_resolution": {
           "basis": "short commit in legal/THIRD_PARTY_NOTICES.md expanded from the full commit recorded in data/routing_bench_v1/manifest.json at the native source revision",
+          "evidence_time": "recorded_by_remora",
           "short_form": "363133a"
         },
         "revision_status": "pinned_commit"
@@ -7858,6 +8032,7 @@
         "revision": "089ed468cf3ed0322acc66b0211f26d9d90dbf60",
         "revision_resolution": {
           "basis": "short commit in legal/THIRD_PARTY_NOTICES.md expanded from the full commit recorded in data/routing_bench_v1/manifest.json at the native source revision",
+          "evidence_time": "recorded_by_remora",
           "short_form": "089ed46"
         },
         "revision_status": "pinned_commit"
@@ -7944,6 +8119,7 @@
             }
           ],
           "basis": "short commit in legal/THIRD_PARTY_NOTICES.md expanded from the full commit recorded in data/routing_bench_bfcl/manifest.json at the native source revision",
+          "evidence_time": "recorded_by_remora",
           "short_form": "c15b2a1"
         },
         "revision_status": "pinned_commit"
@@ -8051,7 +8227,9 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [],
+        "reason_codes": [
+          "revision_established_later"
+        ],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -8100,6 +8278,8 @@
         "revision": "da70db2af9d09693783c3320c4249840212ee221",
         "revision_resolution": {
           "basis": "the loader reads the upstream main branch without a revision; the latest upstream commit, observed 2026-12-16, predates REMORA's earliest dated record (2026-06-02) and repository start (2026-06-25), so every fetch REMORA made returned this revision, provided upstream history was not rewritten",
+          "established_on": "2026-12-16",
+          "evidence_time": "established_later",
           "loader": "experiments/rag_critical_router_v1.py",
           "upstream": "huggingface.co/datasets/nyu-mll/multi_nli (2024-01-04)"
         },
@@ -8131,7 +8311,9 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [],
+        "reason_codes": [
+          "revision_established_later"
+        ],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -8180,6 +8362,8 @@
         "revision": "35b264d03638db9f4ce671b711558bf7ff0f80d5",
         "revision_resolution": {
           "basis": "the loader reads the upstream main branch without a revision; the latest upstream commit, observed 2026-12-16, predates REMORA's earliest dated record (2026-06-02) and repository start (2026-06-25), so every fetch REMORA made returned this revision, provided upstream history was not rewritten",
+          "established_on": "2026-12-16",
+          "evidence_time": "established_later",
           "loader": "scripts/build_benchmark.py",
           "upstream": "huggingface.co/datasets/google/boolq (2024-01-22)"
         },
@@ -8211,7 +8395,9 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [],
+        "reason_codes": [
+          "revision_established_later"
+        ],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -8261,6 +8447,8 @@
         "revision_resolution": {
           "basis": "the loader reads the upstream main branch without a revision; the latest upstream commit, observed 2026-12-16, predates REMORA's earliest dated record (2026-06-02) and repository start (2026-06-25), so every fetch REMORA made returned this revision, provided upstream history was not rewritten",
           "csv_sha256": "b8d8ef1e12f98b4f2a9f47abc9765da0640b182b6c5d9b92f0c1a1f2f1e02e5c",
+          "established_on": "2026-12-16",
+          "evidence_time": "established_later",
           "loader": "scripts/build_benchmark.py",
           "upstream": "github.com/sylinrl/TruthfulQA, last change to TruthfulQA.csv (2025-01-14; HEAD d71c1108 2025-01-15)"
         },
@@ -8292,7 +8480,9 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [],
+        "reason_codes": [
+          "revision_established_later"
+        ],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -8348,6 +8538,8 @@
             }
           ],
           "basis": "the loader reads the upstream main branch without a revision; the latest upstream commit, observed 2026-10-12, predates REMORA's earliest dated record (2026-06-02) and repository start (2026-06-25), so every fetch REMORA made returned this revision, provided upstream history was not rewritten; MMLU-Pro is pinned separately below; its two latest commits change README.md and eval.yaml only, by their titles",
+          "established_on": "2026-12-16",
+          "evidence_time": "established_later",
           "loader": "experiments/build_critical_phase_dataset_v2.py",
           "upstream": "huggingface.co/datasets/allenai/ai2_arc (2023-12-21)"
         },
@@ -8505,6 +8697,7 @@
         "revision": "4c7d6eccc468c87f2d00e02118b29164a4a5479b",
         "revision_resolution": {
           "basis": "short commit in legal/THIRD_PARTY_NOTICES.md expanded from the full commit recorded in integrations/agentrust-trace/upstream-lock.json at the native source revision",
+          "evidence_time": "recorded_by_remora",
           "short_form": "4c7d6ec"
         },
         "revision_status": "pinned_commit"
@@ -8584,6 +8777,7 @@
         "revision": "8d8fc50ae2b4fdb498fcbb65b4f2268683a79a41",
         "revision_resolution": {
           "basis": "short commit in legal/THIRD_PARTY_NOTICES.md expanded from the full commit recorded in integrations/acta-e6/upstream-lock.json at the native source revision",
+          "evidence_time": "recorded_by_remora",
           "short_form": "8d8fc50"
         },
         "revision_status": "pinned_commit"
@@ -8663,6 +8857,7 @@
         "revision": "b64cc8dfa889b493bbf285fbb115a988ac54566b",
         "revision_resolution": {
           "basis": "short commit in legal/THIRD_PARTY_NOTICES.md expanded from the full commit recorded in artifacts/interop/aps-b64cc8df-action-result-binding/REPORT.md at the native source revision",
+          "evidence_time": "recorded_by_remora",
           "short_form": "b64cc8d"
         },
         "revision_status": "pinned_commit"
@@ -8742,6 +8937,7 @@
         "revision": "84604125869469926968acdf433501f87d1d1665",
         "revision_resolution": {
           "basis": "short commit in legal/THIRD_PARTY_NOTICES.md expanded from the full commit recorded in provenance/attribution/review-input-v1.json (REUSE-COSAI-7-4) at the native source revision",
+          "evidence_time": "recorded_by_remora",
           "short_form": "8460412"
         },
         "revision_status": "pinned_commit"
@@ -8820,7 +9016,8 @@
         "locator": "[Probity Vectors at `bf294ec7d010`](https://github.com/probityai/agent-evidence-vectors/tree/bf294ec7d01033cd967f45a0eb6b65c5b50ecc56/interop/remora-boundary-readers)",
         "revision": "bf294ec7d01033cd967f45a0eb6b65c5b50ecc56",
         "revision_resolution": {
-          "basis": "commit in the locator URL"
+          "basis": "commit in the locator URL",
+          "evidence_time": "recorded_by_remora"
         },
         "revision_status": "pinned_commit"
       },
@@ -9099,6 +9296,7 @@
         "revision": "3fa54117e23e91d2cd05d96bb6836a4e7c7195cc",
         "revision_resolution": {
           "basis": "locator names branch main; the grant-bound vector is byte-matched at this upstream commit (tag benchmark-v1.7) in observations-v1.json; the second vector's pin is not established",
+          "evidence_time": "recorded_by_remora",
           "partial": true
         },
         "revision_status": "pinned_commit"
@@ -9188,7 +9386,8 @@
         "locator": "https://github.com/Agent-Authority-Conformance/aps-conformance-suite",
         "revision": "cd5cce183fa3a5c58c00723f61383b1e1ea6ac40",
         "revision_resolution": {
-          "basis": "revision recorded in the source"
+          "basis": "revision recorded in the source",
+          "evidence_time": "recorded_by_remora"
         },
         "revision_status": "pinned_commit"
       },
@@ -9264,7 +9463,8 @@
         "locator": "https://github.com/Agent-Authority-Conformance/aps-conformance-suite",
         "revision": "b64cc8dfa889b493bbf285fbb115a988ac54566b",
         "revision_resolution": {
-          "basis": "revision recorded in the source"
+          "basis": "revision recorded in the source",
+          "evidence_time": "recorded_by_remora"
         },
         "revision_status": "pinned_commit"
       },
@@ -9355,7 +9555,8 @@
         "locator": "https://github.com/cosai-oasis/ws4-secure-design-agentic-systems",
         "revision": "84604125869469926968acdf433501f87d1d1665",
         "revision_resolution": {
-          "basis": "revision recorded in the source"
+          "basis": "revision recorded in the source",
+          "evidence_time": "recorded_by_remora"
         },
         "revision_status": "pinned_commit"
       },
@@ -9483,7 +9684,8 @@
         "locator": "https://github.com/darklordVirtual/REMORA-research",
         "revision": "131476910be1cd270f13ae34f6e4b932fcc1b3fe",
         "revision_resolution": {
-          "basis": "revision recorded in the source"
+          "basis": "revision recorded in the source",
+          "evidence_time": "recorded_by_remora"
         },
         "revision_status": "pinned_commit"
       },
@@ -9615,7 +9817,8 @@
         "locator": "https://github.com/darklordVirtual/REMORA-research",
         "revision": "a85227059a0990c2af8916316f389f3a0bb8ec26",
         "revision_resolution": {
-          "basis": "revision recorded in the source"
+          "basis": "revision recorded in the source",
+          "evidence_time": "recorded_by_remora"
         },
         "revision_status": "pinned_commit"
       },
@@ -9750,7 +9953,8 @@
         "locator": "https://github.com/darklordVirtual/REMORA-research",
         "revision": "3e5dc19c528231fd69d64de7ade6fa32660a7708",
         "revision_resolution": {
-          "basis": "revision recorded in the source"
+          "basis": "revision recorded in the source",
+          "evidence_time": "recorded_by_remora"
         },
         "revision_status": "pinned_commit"
       },
@@ -9882,7 +10086,8 @@
         "locator": "https://github.com/darklordVirtual/REMORA-research",
         "revision": "5741508ba36068257cf66048db53af38db41f59b",
         "revision_resolution": {
-          "basis": "revision recorded in the source"
+          "basis": "revision recorded in the source",
+          "evidence_time": "recorded_by_remora"
         },
         "revision_status": "pinned_commit"
       },
@@ -10016,7 +10221,8 @@
         "locator": "https://github.com/darklordVirtual/REMORA-research",
         "revision": "3ba703664a89cd399230547468ea5b7def0c25eb",
         "revision_resolution": {
-          "basis": "revision recorded in the source"
+          "basis": "revision recorded in the source",
+          "evidence_time": "recorded_by_remora"
         },
         "revision_status": "pinned_commit"
       },
@@ -10150,7 +10356,8 @@
         "locator": "https://github.com/darklordVirtual/REMORA-research",
         "revision": "9109c878713f35e20bda942fd50215bc9e160f50",
         "revision_resolution": {
-          "basis": "revision recorded in the source"
+          "basis": "revision recorded in the source",
+          "evidence_time": "recorded_by_remora"
         },
         "revision_status": "pinned_commit"
       },
@@ -10286,7 +10493,8 @@
         "locator": "https://github.com/darklordVirtual/REMORA-research",
         "revision": "26888d623422b94f45cb0e0a4b300cc510444d99",
         "revision_resolution": {
-          "basis": "revision recorded in the source"
+          "basis": "revision recorded in the source",
+          "evidence_time": "recorded_by_remora"
         },
         "revision_status": "pinned_commit"
       },
@@ -10417,7 +10625,8 @@
         "locator": "https://github.com/darklordVirtual/REMORA-research",
         "revision": "ae78183bc81e728d3043be44a2b8aac5dee6afdf",
         "revision_resolution": {
-          "basis": "revision recorded in the source"
+          "basis": "revision recorded in the source",
+          "evidence_time": "recorded_by_remora"
         },
         "revision_status": "pinned_commit"
       },
@@ -10549,7 +10758,8 @@
         "locator": "https://github.com/darklordVirtual/REMORA-research",
         "revision": "3e8462312f4dbc7129ed4d5ed974a72a80ea9a59",
         "revision_resolution": {
-          "basis": "revision recorded in the source"
+          "basis": "revision recorded in the source",
+          "evidence_time": "recorded_by_remora"
         },
         "revision_status": "pinned_commit"
       },
@@ -10683,7 +10893,8 @@
         "locator": "https://github.com/darklordVirtual/REMORA-research",
         "revision": "d4b62c4fb31e6772d551d4a9ebf4fd35f675316d",
         "revision_resolution": {
-          "basis": "revision recorded in the source"
+          "basis": "revision recorded in the source",
+          "evidence_time": "recorded_by_remora"
         },
         "revision_status": "pinned_commit"
       },
@@ -10815,7 +11026,8 @@
         "locator": "https://github.com/darklordVirtual/REMORA-research",
         "revision": "f10ca2a493755f64df9225a8ccb5636aa344a43a",
         "revision_resolution": {
-          "basis": "revision recorded in the source"
+          "basis": "revision recorded in the source",
+          "evidence_time": "recorded_by_remora"
         },
         "revision_status": "pinned_commit"
       },
@@ -10945,7 +11157,8 @@
         "locator": "https://github.com/darklordVirtual/REMORA-research",
         "revision": "3e8462312f4dbc7129ed4d5ed974a72a80ea9a59",
         "revision_resolution": {
-          "basis": "revision recorded in the source"
+          "basis": "revision recorded in the source",
+          "evidence_time": "recorded_by_remora"
         },
         "revision_status": "pinned_commit"
       },
@@ -11076,7 +11289,8 @@
         "locator": "https://github.com/darklordVirtual/REMORA-research",
         "revision": "ccf77613353d7a3bf3d9b54155ccc12269dc718c",
         "revision_resolution": {
-          "basis": "revision recorded in the source"
+          "basis": "revision recorded in the source",
+          "evidence_time": "recorded_by_remora"
         },
         "revision_status": "pinned_commit"
       },
@@ -11207,7 +11421,8 @@
         "locator": "https://github.com/darklordVirtual/REMORA-research",
         "revision": "26888d623422b94f45cb0e0a4b300cc510444d99",
         "revision_resolution": {
-          "basis": "revision recorded in the source"
+          "basis": "revision recorded in the source",
+          "evidence_time": "recorded_by_remora"
         },
         "revision_status": "pinned_commit"
       },
@@ -11338,7 +11553,8 @@
         "locator": "https://github.com/darklordVirtual/REMORA-research",
         "revision": "da47b8c67a70eea9492183b81be90e88a0f51cd2",
         "revision_resolution": {
-          "basis": "revision recorded in the source"
+          "basis": "revision recorded in the source",
+          "evidence_time": "recorded_by_remora"
         },
         "revision_status": "pinned_commit"
       },
@@ -11469,7 +11685,8 @@
         "locator": "https://github.com/darklordVirtual/REMORA-research",
         "revision": "ad044fa890f818a591b706a8ca4dfb4d2f2a8af6",
         "revision_resolution": {
-          "basis": "revision recorded in the source"
+          "basis": "revision recorded in the source",
+          "evidence_time": "recorded_by_remora"
         },
         "revision_status": "pinned_commit"
       },
@@ -11609,7 +11826,8 @@
         "locator": "https://github.com/darklordVirtual/REMORA-research",
         "revision": "26888d623422b94f45cb0e0a4b300cc510444d99",
         "revision_resolution": {
-          "basis": "revision recorded in the source"
+          "basis": "revision recorded in the source",
+          "evidence_time": "recorded_by_remora"
         },
         "revision_status": "pinned_commit"
       },
@@ -11749,7 +11967,8 @@
         "locator": "https://github.com/darklordVirtual/REMORA-research",
         "revision": "d4039894c321db2b7540682a44414bff397bae14",
         "revision_resolution": {
-          "basis": "revision recorded in the source"
+          "basis": "revision recorded in the source",
+          "evidence_time": "recorded_by_remora"
         },
         "revision_status": "pinned_commit"
       },
@@ -11895,7 +12114,8 @@
         "locator": "https://github.com/darklordVirtual/REMORA-research",
         "revision": "e6c56e11517f94dda13a825e240c85a57b438aed",
         "revision_resolution": {
-          "basis": "revision recorded in the source"
+          "basis": "revision recorded in the source",
+          "evidence_time": "recorded_by_remora"
         },
         "revision_status": "pinned_commit"
       },
@@ -12031,7 +12251,8 @@
         "locator": "https://github.com/darklordVirtual/REMORA-research",
         "revision": "8686fc1e8fac3c16890959569d6ff8609454fe2a",
         "revision_resolution": {
-          "basis": "revision recorded in the source"
+          "basis": "revision recorded in the source",
+          "evidence_time": "recorded_by_remora"
         },
         "revision_status": "pinned_commit"
       },
@@ -12123,7 +12344,8 @@
         "commit": "05f7a087b6462400f4eb9ea9e4fb7d4aa023ccd3",
         "revision": "05f7a087b6462400f4eb9ea9e4fb7d4aa023ccd3",
         "revision_resolution": {
-          "basis": "commit recorded in the source and in the locator URL"
+          "basis": "commit recorded in the source and in the locator URL",
+          "evidence_time": "recorded_by_remora"
         },
         "revision_status": "pinned_commit",
         "url": "https://github.com/Rul1an/remora-es-v1-adequacy/blob/05f7a087b6462400f4eb9ea9e4fb7d4aa023ccd3/REPORT.md"
@@ -12209,6 +12431,7 @@
         "revision": "6912fe44d86c67da2d3f413c65f9f5d84fd8bcb9",
         "revision_resolution": {
           "basis": "locator names branch main; interop/remora-edd8a4e/SOURCE.md has a single revision upstream, 6912fe44 (2026-08-31), which is the merge of REMORA's own PR #41 (OUT-0001)",
+          "evidence_time": "recorded_by_remora",
           "note": "the record entered the corpus through REMORA's own submission; the external element is the corpus maintainer's acceptance and criticism, not an independent run"
         },
         "revision_status": "pinned_commit",
@@ -12384,7 +12607,8 @@
         "commit": "750c9a1c780a996a21c5bff75cb197650a710b63",
         "revision": "750c9a1c780a996a21c5bff75cb197650a710b63",
         "revision_resolution": {
-          "basis": "commit recorded in the source and in the locator URL"
+          "basis": "commit recorded in the source and in the locator URL",
+          "evidence_time": "recorded_by_remora"
         },
         "revision_status": "pinned_commit",
         "url": "https://github.com/darklordVirtual/agent-authority-conformance/tree/750c9a1c780a996a21c5bff75cb197650a710b63/adapters/remora-evidence-sufficiency-v1"
@@ -12647,7 +12871,8 @@
         "commit": "24190cf7bef7677415989936c23d650b47d95fc0",
         "revision": "24190cf7bef7677415989936c23d650b47d95fc0",
         "revision_resolution": {
-          "basis": "commit recorded in the source and in the locator URL"
+          "basis": "commit recorded in the source and in the locator URL",
+          "evidence_time": "recorded_by_remora"
         },
         "revision_status": "pinned_commit",
         "url": "https://github.com/Agent-Authority-Conformance/aps-conformance-suite/blob/24190cf7bef7677415989936c23d650b47d95fc0/interop/cosai-ws4-149-decision-to-effect/PROVENANCE.md"
@@ -12821,7 +13046,8 @@
         "commit": "e4b71a0ab9fbbedbd9bb68d6d4cee0517affd58b",
         "revision": "e4b71a0ab9fbbedbd9bb68d6d4cee0517affd58b",
         "revision_resolution": {
-          "basis": "commit recorded in the source and in the locator URL"
+          "basis": "commit recorded in the source and in the locator URL",
+          "evidence_time": "recorded_by_remora"
         },
         "revision_status": "pinned_commit",
         "url": "https://github.com/Agent-Authority-Conformance/aps-conformance-suite/blob/e4b71a0ab9fbbedbd9bb68d6d4cee0517affd58b/interop/cosai-ws4-189-evidence-sufficiency/PROVENANCE.md"
@@ -12905,7 +13131,8 @@
         "commit": "cb29e1bffc410e5342f85c3a0763d6abd86767a0",
         "revision": "cb29e1bffc410e5342f85c3a0763d6abd86767a0",
         "revision_resolution": {
-          "basis": "commit recorded in the source and in the locator URL"
+          "basis": "commit recorded in the source and in the locator URL",
+          "evidence_time": "recorded_by_remora"
         },
         "revision_status": "pinned_commit",
         "url": "https://github.com/ogasurfproject-jpg/yoriai/blob/cb29e1bffc410e5342f85c3a0763d6abd86767a0/replications/remora-sap-v3/PLAN.md"
@@ -13159,7 +13386,8 @@
         "locator": "https://github.com/darklordVirtual/REMORA-research/blob/59cfc3c5f6548baed291ab78531b8091d9f961a6/docs/AI_USE.md",
         "revision": "59cfc3c5f6548baed291ab78531b8091d9f961a6",
         "revision_resolution": {
-          "basis": "commit in the locator URL"
+          "basis": "commit in the locator URL",
+          "evidence_time": "inventory_scope_pin"
         },
         "revision_status": "pinned_commit"
       },
@@ -13264,7 +13492,8 @@
         "locator": "https://github.com/darklordVirtual/REMORA-research/blob/59cfc3c5f6548baed291ab78531b8091d9f961a6/provenance/concepts/PROV-18.yaml",
         "revision": "59cfc3c5f6548baed291ab78531b8091d9f961a6",
         "revision_resolution": {
-          "basis": "commit in the locator URL"
+          "basis": "commit in the locator URL",
+          "evidence_time": "inventory_scope_pin"
         },
         "revision_status": "pinned_commit"
       },
@@ -13355,7 +13584,8 @@
         "locator": "https://github.com/darklordVirtual/REMORA-research/blob/59cfc3c5f6548baed291ab78531b8091d9f961a6/provenance/README.md",
         "revision": "59cfc3c5f6548baed291ab78531b8091d9f961a6",
         "revision_resolution": {
-          "basis": "commit in the locator URL"
+          "basis": "commit in the locator URL",
+          "evidence_time": "inventory_scope_pin"
         },
         "revision_status": "pinned_commit"
       },
@@ -13432,7 +13662,8 @@
         "locator": "https://github.com/darklordVirtual/REMORA-research/blob/59cfc3c5f6548baed291ab78531b8091d9f961a6/legal/THIRD_PARTY_NOTICES.md",
         "revision": "59cfc3c5f6548baed291ab78531b8091d9f961a6",
         "revision_resolution": {
-          "basis": "commit in the locator URL"
+          "basis": "commit in the locator URL",
+          "evidence_time": "inventory_scope_pin"
         },
         "revision_status": "pinned_commit"
       },
@@ -13523,7 +13754,8 @@
         "locator": "https://github.com/darklordVirtual/REMORA-research/blob/59cfc3c5f6548baed291ab78531b8091d9f961a6/provenance/README.md",
         "revision": "59cfc3c5f6548baed291ab78531b8091d9f961a6",
         "revision_resolution": {
-          "basis": "commit in the locator URL"
+          "basis": "commit in the locator URL",
+          "evidence_time": "inventory_scope_pin"
         },
         "revision_status": "pinned_commit"
       },
@@ -13614,7 +13846,8 @@
         "locator": "https://github.com/darklordVirtual/REMORA-research/blob/59cfc3c5f6548baed291ab78531b8091d9f961a6/provenance/EXTERNAL_ADOPTION.yaml",
         "revision": "59cfc3c5f6548baed291ab78531b8091d9f961a6",
         "revision_resolution": {
-          "basis": "commit in the locator URL"
+          "basis": "commit in the locator URL",
+          "evidence_time": "inventory_scope_pin"
         },
         "revision_status": "pinned_commit"
       },
@@ -13744,7 +13977,8 @@
         },
         "revision": "6912fe44d86c67da2d3f413c65f9f5d84fd8bcb9",
         "revision_resolution": {
-          "basis": "merge commit of the outbound pull request"
+          "basis": "merge commit of the outbound pull request",
+          "evidence_time": "recorded_by_remora"
         },
         "revision_status": "pinned_commit",
         "url": "https://github.com/Agent-Authority-Conformance/aps-conformance-suite/pull/41"
@@ -13871,7 +14105,8 @@
         },
         "revision": "28ce126827fd30426d602a2c4ef30a77ca75c304",
         "revision_resolution": {
-          "basis": "merge commit of the outbound pull request"
+          "basis": "merge commit of the outbound pull request",
+          "evidence_time": "recorded_by_remora"
         },
         "revision_status": "pinned_commit",
         "url": "https://github.com/darklordVirtual/agent-authority-conformance/pull/15"
@@ -13992,7 +14227,8 @@
         },
         "revision": "089c1cfcb75c0f318fe3e964027dada623e1aa86",
         "revision_resolution": {
-          "basis": "merge commit of the outbound pull request"
+          "basis": "merge commit of the outbound pull request",
+          "evidence_time": "recorded_by_remora"
         },
         "revision_status": "pinned_commit",
         "url": "https://github.com/NOSAI-Federation/agent-governance-vocabulary/pull/232"
@@ -14022,7 +14258,9 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [],
+        "reason_codes": [
+          "revision_established_later"
+        ],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -14081,6 +14319,8 @@
         "revision": "arXiv:2208.02814v4",
         "revision_resolution": {
           "basis": "cited since REMORA's first commit (2026-06-25, paper/ and docs/related_work.md); v4 (2025-06-13) was current then and still the latest on 2026-10-30; arXiv submission history checked by the producer on 2026-12-16",
+          "established_on": "2026-12-16",
+          "evidence_time": "established_later",
           "use_date": "2026-06-25"
         },
         "revision_status": "pinned_version",
@@ -14171,7 +14411,8 @@
       "source": {
         "revision": "doi:10.1214/20-AOS1991",
         "revision_resolution": {
-          "basis": "DOI"
+          "basis": "DOI",
+          "evidence_time": "recorded_by_remora"
         },
         "revision_status": "immutable_identifier",
         "section": "2",
@@ -14276,6 +14517,7 @@
         "revision": "doi:10.1214/23-STS894",
         "revision_resolution": {
           "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's",
+          "evidence_time": "recorded_by_remora",
           "lookup_sources": [
             "https://projecteuclid.org/journals/statistical-science/volume-38/issue-4/Game-Theoretic-Statistics-and-Safe-Anytime-Valid-Inference/10.1214/23-STS894.full"
           ]
@@ -14310,7 +14552,9 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [],
+        "reason_codes": [
+          "revision_established_later"
+        ],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -14369,6 +14613,8 @@
         "revision": "arXiv:2608.06370v1",
         "revision_resolution": {
           "basis": "only v1 (2026-08-06) listed after use; arXiv submission history checked by the producer on 2026-12-16 (stored copies observed 2026-10-07)",
+          "established_on": "2026-12-16",
+          "evidence_time": "established_later",
           "use_date": "2026-08-10"
         },
         "revision_status": "pinned_version",
@@ -14401,7 +14647,9 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [],
+        "reason_codes": [
+          "revision_established_later"
+        ],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -14460,6 +14708,8 @@
         "revision": "arXiv:2603.16586v1",
         "revision_resolution": {
           "basis": "only v1 (2026-03-17) listed after use; arXiv submission history checked by the producer on 2026-12-16 (stored copies observed 2026-10-07)",
+          "established_on": "2026-12-16",
+          "evidence_time": "established_later",
           "use_date": "2026-08-26"
         },
         "revision_status": "pinned_version",
@@ -14492,7 +14742,9 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [],
+        "reason_codes": [
+          "revision_established_later"
+        ],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -14551,6 +14803,8 @@
         "revision": "arXiv:2606.26524v1",
         "revision_resolution": {
           "basis": "only v1 (2026-06-25) listed after use; arXiv submission history checked by the producer on 2026-12-16 (stored copies observed 2026-10-30)",
+          "established_on": "2026-12-16",
+          "evidence_time": "established_later",
           "use_date": "2026-08-26"
         },
         "revision_status": "pinned_version",
@@ -14989,7 +15243,9 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [],
+        "reason_codes": [
+          "revision_established_later"
+        ],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -15056,6 +15312,8 @@
         "revision": "isbn:9780521895606",
         "revision_resolution": {
           "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's",
+          "established_on": "2026-12-16",
+          "evidence_time": "established_later",
           "lookup_sources": [
             "https://www.cambridge.org/9780521895606"
           ]
@@ -15090,7 +15348,9 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [],
+        "reason_codes": [
+          "revision_established_later"
+        ],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -15163,6 +15423,8 @@
         "revision": "doi:10.1145/3448016.3458455",
         "revision_resolution": {
           "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's",
+          "established_on": "2026-12-16",
+          "evidence_time": "established_later",
           "lookup_sources": [
             "https://researchr.org/publication/GalhotraPS21/bibtex"
           ]
@@ -15255,7 +15517,8 @@
       "source": {
         "revision": "arXiv:2608.20341v1",
         "revision_resolution": {
-          "basis": "versioned arXiv locator"
+          "basis": "versioned arXiv locator",
+          "evidence_time": "recorded_by_remora"
         },
         "revision_status": "pinned_version",
         "section": "10",
@@ -15287,7 +15550,9 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [],
+        "reason_codes": [
+          "revision_established_later"
+        ],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -15366,6 +15631,8 @@
         "revision": "arXiv:2608.27443v1",
         "revision_resolution": {
           "basis": "v1 submitted 2026-08-28, v2 2026-11-02; first use 2026-09-02 falls under v1; arXiv abstract page retrieved by the producer on 2026-12-16 (stored copy)",
+          "established_on": "2026-12-16",
+          "evidence_time": "established_later",
           "use_date": "2026-09-02"
         },
         "revision_status": "pinned_version",
@@ -15399,7 +15666,8 @@
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
         "reason_codes": [
-          "source_revision_not_recorded"
+          "source_revision_not_recorded",
+          "revision_established_later"
         ],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
@@ -15480,6 +15748,8 @@
         "revision_resolution": {
           "basis": "v2 is dated 2026-08-28 and v3 2026-09-02, the same day the citation entered docs/09-related-work.md; without times the version read is v2 or v3 (checked 2026-12-16)",
           "bound": "upper",
+          "established_on": "2026-12-16",
+          "evidence_time": "established_later",
           "lower": "arXiv:2608.27141v2",
           "use_date": "2026-09-02"
         },
@@ -15513,7 +15783,9 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [],
+        "reason_codes": [
+          "revision_established_later"
+        ],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -15592,6 +15864,8 @@
         "revision": "arXiv:2609.25686v1",
         "revision_resolution": {
           "basis": "v1 2026-09-22 was the only version on 2026-10-07, after first use; arXiv abstract page retrieved by the producer on 2026-12-16 (stored copy)",
+          "established_on": "2026-12-16",
+          "evidence_time": "established_later",
           "use_date": "2026-09-28"
         },
         "revision_status": "pinned_version",
@@ -15624,7 +15898,9 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [],
+        "reason_codes": [
+          "revision_established_later"
+        ],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -15703,6 +15979,8 @@
         "revision": "arXiv:2609.19425v1",
         "revision_resolution": {
           "basis": "v1 2026-09-16 was the only version on 2026-10-07, after first use; arXiv abstract page retrieved by the producer on 2026-12-16 (stored copy)",
+          "established_on": "2026-12-16",
+          "evidence_time": "established_later",
           "use_date": "2026-09-28"
         },
         "revision_status": "pinned_version",
@@ -15813,7 +16091,9 @@
       "source": {
         "revision": "arXiv:2609.03340v2",
         "revision_resolution": {
-          "basis": "identifier and version from the full citation in docs/research/research_control_matrix_v1.yaml@59cfc3c5f6548baed291ab78531b8091d9f961a6"
+          "basis": "identifier and version from the full citation in docs/research/research_control_matrix_v1.yaml@59cfc3c5f6548baed291ab78531b8091d9f961a6",
+          "evidence_time": "recorded_by_remora",
+          "recorded_as": "arXiv:2609.03340 (v2, 2026-09-27"
         },
         "revision_status": "pinned_version",
         "section": "12",
@@ -15845,7 +16125,9 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [],
+        "reason_codes": [
+          "revision_established_later"
+        ],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -15924,6 +16206,8 @@
         "revision": "arXiv:2609.09458v1",
         "revision_resolution": {
           "basis": "v1 2026-09-08 was the only version on 2026-10-07, after first use; arXiv abstract page retrieved by the producer on 2026-12-16 (stored copy)",
+          "established_on": "2026-12-16",
+          "evidence_time": "established_later",
           "use_date": "2026-09-28"
         },
         "revision_status": "pinned_version",
@@ -15956,7 +16240,9 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [],
+        "reason_codes": [
+          "revision_established_later"
+        ],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -16035,6 +16321,8 @@
         "revision": "arXiv:2609.18128v1",
         "revision_resolution": {
           "basis": "v1 2026-09-17, v2 2026-11-10; first use 2026-09-28 falls under v1; arXiv abstract page retrieved by the producer on 2026-12-16 (stored copy)",
+          "established_on": "2026-12-16",
+          "evidence_time": "established_later",
           "use_date": "2026-09-28"
         },
         "revision_status": "pinned_version",
@@ -16067,7 +16355,9 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [],
+        "reason_codes": [
+          "revision_established_later"
+        ],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -16146,6 +16436,8 @@
         "revision": "arXiv:2609.20812v3",
         "revision_resolution": {
           "basis": "v1 2026-09-17, v2 2026-09-21, v3 2026-09-22; v3 was current at first use 2026-09-28 and still the latest on 2026-10-31; arXiv abstract page retrieved by the producer on 2026-12-16 (stored copy)",
+          "established_on": "2026-12-16",
+          "evidence_time": "established_later",
           "use_date": "2026-09-28"
         },
         "revision_status": "pinned_version",
@@ -16250,7 +16542,8 @@
       "source": {
         "revision": "arXiv:2503.18813v2",
         "revision_resolution": {
-          "basis": "identifier and version from the full citation in docs/research/research_control_matrix_v1.yaml@59cfc3c5f6548baed291ab78531b8091d9f961a6"
+          "basis": "identifier and version from the full citation in docs/research/research_control_matrix_v1.yaml@59cfc3c5f6548baed291ab78531b8091d9f961a6",
+          "evidence_time": "recorded_by_remora"
         },
         "revision_status": "pinned_version",
         "section": "13",
@@ -16282,7 +16575,9 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [],
+        "reason_codes": [
+          "revision_established_later"
+        ],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -16361,6 +16656,8 @@
         "revision": "doi:10.1109/C-M.1978.218136",
         "revision_resolution": {
           "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's",
+          "established_on": "2026-12-16",
+          "evidence_time": "established_later",
           "lookup_sources": [
             "https://researchr.org/publication/DeMilloLS78-0/bibtex"
           ]
@@ -16395,7 +16692,9 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [],
+        "reason_codes": [
+          "revision_established_later"
+        ],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -16474,6 +16773,8 @@
         "revision": "doi:10.1007/BF00625279",
         "revision_resolution": {
           "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's",
+          "established_on": "2026-12-16",
+          "evidence_time": "established_later",
           "lookup_sources": [
             "https://api.crossref.org/works/10.1007%2FBF00625279"
           ]
@@ -16508,7 +16809,9 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [],
+        "reason_codes": [
+          "revision_established_later"
+        ],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -16587,6 +16890,8 @@
         "revision": "doi:10.1145/2635868.2635929",
         "revision_resolution": {
           "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's",
+          "established_on": "2026-12-16",
+          "evidence_time": "established_later",
           "lookup_sources": [
             "https://homes.cs.washington.edu/~mernst/pubs/mutation-effectiveness-fse2014-abstract.html"
           ]
@@ -16621,7 +16926,9 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [],
+        "reason_codes": [
+          "revision_established_later"
+        ],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -16700,6 +17007,8 @@
         "revision": "doi:10.1145/3180155.3180183",
         "revision_resolution": {
           "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's",
+          "established_on": "2026-12-16",
+          "evidence_time": "established_later",
           "lookup_sources": [
             "https://api.crossref.org/works/10.1145%2F3180155.3180183"
           ]
@@ -16734,7 +17043,9 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [],
+        "reason_codes": [
+          "revision_established_later"
+        ],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -16813,6 +17124,8 @@
         "revision": "doi:10.1145/1062455.1062530",
         "revision_resolution": {
           "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's",
+          "established_on": "2026-12-16",
+          "evidence_time": "established_later",
           "lookup_sources": [
             "https://bibtex.github.io/ICSE-2005-AndrewsBL.html"
           ]
@@ -16847,7 +17160,9 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [],
+        "reason_codes": [
+          "revision_established_later"
+        ],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -16926,6 +17241,8 @@
         "revision": "arXiv:2002.12543v1",
         "revision_resolution": {
           "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's",
+          "established_on": "2026-12-16",
+          "evidence_time": "established_later",
           "lookup_sources": [
             "https://arxiv.org/abs/2002.12543v1",
             "https://cse.hkust.edu.hk/~scc/publ/CS98-01-metamorphictesting.pdf"
@@ -16961,7 +17278,9 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [],
+        "reason_codes": [
+          "revision_established_later"
+        ],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -17040,6 +17359,8 @@
         "revision": "doi:10.1109/TSE.2016.2532875",
         "revision_resolution": {
           "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's",
+          "established_on": "2026-12-16",
+          "evidence_time": "established_later",
           "lookup_sources": [
             "https://researchr.org/publication/SeguraFSC16/bibtex"
           ]
@@ -17074,7 +17395,9 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [],
+        "reason_codes": [
+          "revision_established_later"
+        ],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -17153,6 +17476,8 @@
         "revision": "doi:10.1145/3143561",
         "revision_resolution": {
           "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's",
+          "established_on": "2026-12-16",
+          "evidence_time": "established_later",
           "lookup_sources": [
             "https://nottingham-repository.worktribe.com/output/925152/metamorphic-testing-a-review-of-challenges-and-opportunities"
           ]
@@ -17187,7 +17512,9 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [],
+        "reason_codes": [
+          "revision_established_later"
+        ],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -17266,6 +17593,8 @@
         "revision": "doi:10.1109/TSE.2014.2372785",
         "revision_resolution": {
           "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's",
+          "established_on": "2026-12-16",
+          "evidence_time": "established_later",
           "lookup_sources": [
             "https://discovery-pp.ucl.ac.uk/id/eprint/1471263"
           ]
@@ -17300,7 +17629,9 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [],
+        "reason_codes": [
+          "revision_established_later"
+        ],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -17379,6 +17710,8 @@
         "revision": "doi:10.1145/357766.351266",
         "revision_resolution": {
           "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's",
+          "established_on": "2026-12-16",
+          "evidence_time": "established_later",
           "lookup_sources": [
             "https://research.chalmers.se/en/publication/?id=237427"
           ]
@@ -17413,7 +17746,9 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [],
+        "reason_codes": [
+          "revision_established_later"
+        ],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -17492,6 +17827,8 @@
         "revision": "doi:10.21105/joss.01891",
         "revision_resolution": {
           "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's",
+          "established_on": "2026-12-16",
+          "evidence_time": "established_later",
           "lookup_sources": [
             "https://joss.theoj.org/papers/10.21105/joss.01891"
           ]
@@ -17635,7 +17972,9 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [],
+        "reason_codes": [
+          "revision_established_later"
+        ],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -17714,6 +18053,8 @@
         "revision": "doi:10.1016/j.infsof.2009.04.016",
         "revision_resolution": {
           "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's",
+          "established_on": "2026-12-16",
+          "evidence_time": "established_later",
           "lookup_sources": [
             "https://www.academia.edu/2787510/Higher_order_mutation_testing"
           ]
@@ -17748,7 +18089,9 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [],
+        "reason_codes": [
+          "revision_established_later"
+        ],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -17827,6 +18170,8 @@
         "revision": "doi:10.1145/267580.267590",
         "revision_resolution": {
           "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's",
+          "established_on": "2026-12-16",
+          "evidence_time": "established_later",
           "lookup_sources": [
             "https://researchr.org/publication/ZhuHM97/bibtex"
           ]
@@ -17861,7 +18206,9 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [],
+        "reason_codes": [
+          "revision_established_later"
+        ],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -17940,6 +18287,8 @@
         "revision": "doi:10.1145/2568225.2568271",
         "revision_resolution": {
           "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's",
+          "established_on": "2026-12-16",
+          "evidence_time": "established_later",
           "lookup_sources": [
             "https://bibtex.github.io/ICSE-2014-InozemtsevaH.html"
           ]
@@ -17974,7 +18323,9 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [],
+        "reason_codes": [
+          "revision_established_later"
+        ],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -18053,6 +18404,8 @@
         "revision": "doi:10.1145/2950290.2950322",
         "revision_resolution": {
           "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's",
+          "established_on": "2026-12-16",
+          "evidence_time": "established_later",
           "lookup_sources": [
             "https://bibtex.github.io/FSE-2016-KurtzAODKG.html"
           ]
@@ -18087,7 +18440,9 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [],
+        "reason_codes": [
+          "revision_established_later"
+        ],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -18165,7 +18520,9 @@
       "source": {
         "revision": "doi:10.1145/54289.871709",
         "revision_resolution": {
-          "basis": "same work as PA-SRC-013; DOI from the Crossref-indexed record"
+          "basis": "same work as PA-SRC-013; DOI from the Crossref-indexed record",
+          "established_on": "2026-12-16",
+          "evidence_time": "established_later"
         },
         "revision_status": "immutable_identifier",
         "section": "16",
@@ -18389,6 +18746,7 @@
         "revision": "doi:10.1145/7239.7265",
         "revision_resolution": {
           "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's",
+          "evidence_time": "recorded_by_remora",
           "lookup_sources": [
             "https://scilit.com/publications/dfb9490ba5a1cc3b286f61aeab80adcd"
           ]
@@ -18502,6 +18860,7 @@
         "revision": "doi:10.1109/PROC.1975.9939",
         "revision_resolution": {
           "basis": "same work as PA-SRC-011, whose DOI is recorded in the native register",
+          "evidence_time": "recorded_by_remora",
           "lookup_sources": []
         },
         "revision_status": "immutable_identifier",
@@ -18534,7 +18893,9 @@
         "assessed_by": null,
         "claim_support": "not_evaluated",
         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another.",
-        "reason_codes": [],
+        "reason_codes": [
+          "revision_established_later"
+        ],
         "signature_validity": "not_evaluated",
         "source_correspondence": "not_evaluated"
       },
@@ -18612,7 +18973,9 @@
       "source": {
         "revision": "doi:10.14722/ndss.2014.23212",
         "revision_resolution": {
-          "basis": "same work as PA-SRC-009; authors and venue confirmed against the NDSS 2014 programme"
+          "basis": "same work as PA-SRC-009; authors and venue confirmed against the NDSS 2014 programme",
+          "established_on": "2026-12-16",
+          "evidence_time": "established_later"
         },
         "revision_status": "immutable_identifier",
         "section": "19",
@@ -18747,7 +19110,8 @@
         "published_at": "2026-12-11",
         "revision": "draft-pidlisnyi-aps-06",
         "revision_resolution": {
-          "basis": "versioned Internet-Draft; reviewed in XR-0001"
+          "basis": "versioned Internet-Draft; reviewed in XR-0001",
+          "evidence_time": "recorded_by_remora"
         },
         "revision_status": "pinned_version",
         "sections": [

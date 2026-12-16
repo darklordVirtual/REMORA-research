@@ -6,16 +6,16 @@
       "size": 3031
     },
     "provenance/REMORA-ATTRIBUTION-INVENTORY-v1.json": {
-      "sha256": "cf8a3288b5d111971a0addc6a4252d0ffc76019d7c9ea9e3a4cf1482246937f2",
-      "size": 920426
+      "sha256": "7f3b990e8126a4f9721580ecad1beab99858b8ddb3ca629d4d7da916e6268c4a",
+      "size": 934887
     },
     "provenance/REMORA-ATTRIBUTION-INVENTORY-v1.md": {
-      "sha256": "8dfa7615266d0c7a453d47060b3bf9919d33841a6ed6a68bedf6d5ab91f0a3be",
-      "size": 129878
+      "sha256": "164cdb14e9ed84b95db6707213e979c35819652287f9df538c8ee52c4be493cc",
+      "size": 131105
     },
     "provenance/attribution/README.md": {
-      "sha256": "d3f850cd46d3cdc42921206332b1954fe8c2fcd706c4c4dd4b2817f34614fdf6",
-      "size": 4980
+      "sha256": "6570c3fe3a6c4d45d376902fcada1ccb26fc4f67573de3df20104e72e579fcfb",
+      "size": 5431
     },
     "provenance/attribution/external-reviews-v1.json": {
       "sha256": "5b32fccb4ab1e91268ea66144b1badc895f90038b3b001db453f4c7c8b1aac4b",
@@ -30,20 +30,20 @@
       "size": 14139
     },
     "provenance/attribution/review-input-v1.json": {
-      "sha256": "f5a2e49338ee2779ca4dd96cb550be7f00cb6977b60005a22b74da89e4eee2b7",
-      "size": 231767
+      "sha256": "b2654c1dcfb558055b40a927c3729a79928f4bd83a3fc49f698f975f06e9081b",
+      "size": 232125
     },
     "provenance/attribution/source-resolution-v1.json": {
-      "sha256": "21ceac861e39dcaaf8c47ed111e9fdc4456bef8800531d4555a9aad1de07aa05",
-      "size": 91983
+      "sha256": "3fbbbd5acbf1f68b25bff46aeb302bcdd7fbb235776b0eaa4e34dd8763f587d6",
+      "size": 102446
     },
     "scripts/build_attribution_inventory.py": {
-      "sha256": "0c3de9e90077abadedc016c93dfc64c3da749c640e90545a4799aa309dd6deb3",
-      "size": 30555
+      "sha256": "86c2c581ba205c47675312ac75a6aefc1f59895bd4ff3050ec8181e7f4107113",
+      "size": 35493
     },
     "scripts/run_attribution_controls.py": {
-      "sha256": "4798ef42adfac18d5594f466669b0c89c24b395508348d0b584c49cd9908acff",
-      "size": 6420
+      "sha256": "3b8db0f6976ce053b58a2aa8e833ec2b8e5a5ff37c9212029cc8b5802db4fb6d",
+      "size": 7532
     }
   },
   "previous_inventory_sha256": "5fd60a6558e479b69165240f6b60fceb237c45100fe5e5673b5701873b7a5074",

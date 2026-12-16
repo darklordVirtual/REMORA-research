@@ -180,3 +180,28 @@ def test_a_review_is_recorded_as_scoped_with_reviewer_evidence() -> None:
     assert records[0]["evidence"][0]["observer"] == "reviewer"
     a = INV.assessment(records[0])
     assert (a["claim_support"], a["supported_scope"]) == ("supported", "citation only")
+
+
+def _src(rev, **res) -> dict:
+    return {"id": "T", "source": {"revision": rev, "revision_resolution": dict({"basis": "t"}, **res)}}
+
+
+def test_a_later_lookup_cannot_pass_as_recorded_at_use() -> None:
+    pin = "a" * 40
+    later = _src("arXiv:2609.18128v1", evidence_time="recorded_by_remora")
+    with pytest.raises(ValueError, match="not found in its records"):
+        INV.check_evidence_time([later], pin, found=set())
+    INV.check_evidence_time([later], pin, found={"2609.18128v1"})
+
+
+def test_evidence_time_rules() -> None:
+    pin = "a" * 40
+    with pytest.raises(ValueError, match="evidence_time"):
+        INV.check_evidence_time([_src("x")], pin, set())
+    with pytest.raises(ValueError, match="established_on"):
+        INV.check_evidence_time([_src("x", evidence_time="established_later")], pin, set())
+    with pytest.raises(ValueError, match="scope_pin"):
+        INV.check_evidence_time([_src("b" * 40, evidence_time="inventory_scope_pin")], pin, set())
+    INV.check_evidence_time([_src(pin, evidence_time="inventory_scope_pin"),
+                             _src("x", evidence_time="established_later", established_on="2026-12-16"),
+                             _src(None)], pin, set())

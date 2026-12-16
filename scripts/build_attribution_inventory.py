@@ -31,6 +31,9 @@ SHA40 = re.compile(r"^[0-9a-f]{40}$")
 NULL_OK = {"bibliographic_citation", "not_recorded_at_use", "mutable_discussion", "not_applicable", "not_verifiable"}
 REVISION_STATUSES = NULL_OK | {"pinned_commit", "pinned_version", "immutable_identifier", "dated_retrieval"}
 SOURCE_FIELDS = {"url", "section", "license_or_terms_as_recorded"}
+RECORD_PATHSPECS = ("*.md", "*.yaml", "*.yml", "*.cff", "*.tex", "*.bib", "data/*/manifest.json",
+                    "integrations/*/upstream-lock.json", "artifacts/interop/*.json")
+EVIDENCE_TIMES = {"recorded_by_remora", "inventory_scope_pin", "established_later"}
 FOUR_OUTCOMES = {"supported", "contradicted", "insufficient_evidence", "not_evaluated"}
 STATUS_REASON = {
     "not_recorded_at_use": "source_revision_not_recorded",
@@ -134,6 +137,60 @@ def check_source(record):
         raise ValueError(f"{rid}: mutable repository locator presented as fixed")
 
 
+def _needle(rev, res):
+    if res.get("recorded_as"):
+        return res["recorded_as"]
+    return rev.split(":", 1)[1] if rev.split(":", 1)[0] in {"arXiv", "doi", "isbn", "acl"} else rev
+
+
+def recorded_strings(root, pin, previous, needles, snapshot_dir=None):
+    """Which needles REMORA itself had written down: in its tree at the native
+    pin, or in the v1.1 attribution inputs at the previous inventory revision.
+    Generated inventory files are excluded so the inventory cannot vouch for itself."""
+    needles = sorted(set(n for n in needles if n))
+    if not needles:
+        return set()
+    found = set()
+    if snapshot_dir is not None:
+        for f in snapshot_dir.rglob("*"):
+            if f.is_file() and "REMORA-ATTRIBUTION-INVENTORY" not in f.name:
+                text = f.read_text(encoding="utf-8", errors="ignore")
+                found |= {n for n in needles if n in text}
+        return found
+    pattern = "\n".join(needles) + "\n"
+    # Text records only: registers, docs, manifests and lock files. Result and
+    # dataset payloads are large and never carry source revisions.
+    out = subprocess.run(["git", "grep", "-h", "-o", "-F", "-f", "-", pin, "--", *RECORD_PATHSPECS,
+                          ":!" + STEM + ".json", ":!" + STEM + ".md", ":!" + PROV + "attribution/"],
+                         cwd=root, input=pattern, capture_output=True, text=True).stdout
+    found |= {line.split(":", 1)[1] if line.startswith(pin + ":") else line for line in out.splitlines()}
+    for path in (INPUT, OBS):
+        text = subprocess.run(["git", "show", f"{previous}:{path}"], cwd=root, capture_output=True, text=True).stdout
+        found |= {n for n in needles if n in text}
+    return found
+
+
+def check_evidence_time(records, pin, found):
+    """A revision says when it became known. A later lookup is never presented
+    as something REMORA recorded when it used the source (XR-0001 thread,
+    discussioncomment-20437447: a correction cannot establish what was observed
+    at the time)."""
+    for r in records:
+        src = r["source"]
+        rev, res = src.get("revision"), src.get("revision_resolution") or {}
+        if rev is None:
+            continue
+        et = res.get("evidence_time")
+        if et not in EVIDENCE_TIMES:
+            raise ValueError(f"{r['id']}: revision without evidence_time")
+        if et == "inventory_scope_pin" and rev != pin:
+            raise ValueError(f"{r['id']}: inventory_scope_pin must equal the native source revision")
+        if et == "established_later" and not res.get("established_on"):
+            raise ValueError(f"{r['id']}: established_later requires established_on")
+        if et == "recorded_by_remora" and _needle(rev, res) not in found:
+            raise ValueError(f"{r['id']}: revision presented as recorded by REMORA but not found in its records")
+
+
 def apply_corrections(records, corrections):
     by_id = {r["id"]: r for r in records}
     for c in corrections:
@@ -206,6 +263,8 @@ def assessment(record):
         reasons.append(STATUS_REASON[src["revision_status"]])
     if src["revision_resolution"].get("reference_complete") is False:
         reasons.append("reference_incomplete")
+    if src["revision_resolution"].get("evidence_time") == "established_later":
+        reasons.append("revision_established_later")
     if src["revision_resolution"].get("partial"):
         reasons.append("source_pin_partial")
     a = {"signature_validity": "not_evaluated", "source_correspondence": "not_evaluated", "claim_support": "not_evaluated",
@@ -289,6 +348,10 @@ def build(root=ROOT, snapshot_dir=None):
     resolution = read_json(root, RESOLUTION)
     apply_corrections(records, resolution["corrections"])
     resolve_sources(records, resolution["sources"])
+    previous = re.search(r"/blob/([0-9a-f]{40})/", curated["previous_inventory_url"]).group(1)
+    needles = [_needle(r["source"]["revision"], r["source"]["revision_resolution"]) for r in records
+               if r["source"]["revision"] and r["source"]["revision_resolution"].get("evidence_time") == "recorded_by_remora"]
+    check_evidence_time(records, pin, recorded_strings(root, pin, previous, needles, snapshot_dir))
     for r in records:
         paths = r.pop("evidence_paths")
         pending = r["category"] != "uncertain_relationship"
@@ -322,6 +385,7 @@ def build(root=ROOT, snapshot_dir=None):
     result.update(records=records, counts=dict(Counter(r["category"] for r in records)), prior_art_review_count=len(prior["reviews"]), source_manifest=source_manifest,
                   prior_art_review_basis=dict(Counter(rv["reviewer"] for rv in prior["reviews"])),
                   revision_status_counts=dict(Counter(r["source"]["revision_status"] for r in records)),
+                  evidence_time_counts=dict(Counter(r["source"]["revision_resolution"].get("evidence_time", "no_revision") for r in records)),
                   corrections_count=len(resolution["corrections"]),
                   external_reviews=[{"id": x["id"], "reviewer": x["reviewer"]["github"], "date": x["date"], "venue": x["venue"], "reviewed_version": x["reviewed_artifact"]["version"], "scope": x["scope"], "records": [f["record"] for f in x["findings"]], "re_review": x["producer_response"]["re_review"]} for x in read_json(root, REVIEWS)["reviews"]])
     if any("pending" not in k for k in result["prior_art_review_basis"]):
@@ -357,6 +421,14 @@ def validate(inventory, schema):
             if e["observer"] == "producer_self" and e["basis"] == "third_party_recheck":
                 raise ValueError("self-report misrepresented as independent")
         check_source(r)
+        res = r["source"]["revision_resolution"]
+        if r["source"]["revision"] is not None:
+            if res.get("evidence_time") not in EVIDENCE_TIMES:
+                raise ValueError(f"{r['id']}: revision without evidence_time")
+            if res["evidence_time"] == "established_later" and not res.get("established_on"):
+                raise ValueError(f"{r['id']}: established_later requires established_on")
+            if res["evidence_time"] == "inventory_scope_pin" and r["source"]["revision"] != inventory["scope"]["revision"]:
+                raise ValueError(f"{r['id']}: inventory_scope_pin must equal the native source revision")
         a = r["assessment"]
         if not {a["signature_validity"], a["source_correspondence"], a["claim_support"]} <= FOUR_OUTCOMES:
             raise ValueError(f"{r['id']}: assessment outside the four-outcome vocabulary")
@@ -409,6 +481,9 @@ def markdown(inv, json_data):
         "Every source carries a revision or a typed reason why it has none. A revision for a source not recorded at use is a bound, never an observation. An unpinned mutable locator fails the build.", "",
         "| Revision status | Records |", "|---|---:|"]
     lines += [f"| {k} | {n} |" for k, n in sorted(inv["revision_status_counts"].items())]
+    lines += ["", "When each revision became known. A revision found by a later lookup narrows the source; it does not show which revision was consulted when the source was used, and the build rejects presenting it as recorded at use.", "",
+        "| Evidence time | Records |", "|---|---:|"]
+    lines += [f"| {k} | {n} |" for k, n in sorted(inv["evidence_time_counts"].items())]
     lines += ["", "## Coverage", "", "| Category | Records |", "|---|---:|"]
     lines += [f"| {cell(k)} | {n} |" for k,n in sorted(inv["counts"].items())]
     lines += ["", f"Total: {len(inv['records'])}; overlapping records are not unique contributions. Prior-art reviews: {inv['prior_art_review_count']}. All are AI-assisted and directed by the maintainer, and none has had its human review yet. The concept classifications rest on them. Reviewer basis: {'; '.join(f'{n} by {k.split(',')[0]}' for k, n in sorted(inv['prior_art_review_basis'].items()))}. The source snapshot code register covers 4,093 files, of which 98 have explicit concept links; this is integrity coverage, not attribution coverage.", "",
@@ -424,7 +499,7 @@ def markdown(inv, json_data):
             source_link = f"[source]({url})" if isinstance(url,str) and url.startswith("https://") else "source in JSON"
             rev = src["revision"] or "-"
             rev = rev[:12] if SHA40.match(rev) else rev
-            lines.append(f"| {cell(r['id']+' — '+r['title'])} | {cell(r['claim'])} | {r['outcome']} | {r['assessment']['claim_support'] + (' (scoped: ' + cell(r['assessment']['supported_scope']) + ')' if r['assessment']['claim_support'] == 'supported' else '')} | {src['revision_status']}: `{cell(rev)}` | {source_link}; [record]({e['url'] if e['revision'] else 'attribution/observations-v1.json'}) |")
+            lines.append(f"| {cell(r['id']+' — '+r['title'])} | {cell(r['claim'])} | {r['outcome']} | {r['assessment']['claim_support'] + (' (scoped: ' + cell(r['assessment']['supported_scope']) + ')' if r['assessment']['claim_support'] == 'supported' else '')} | {src['revision_status']}: `{cell(rev)}`{' (later)' if src['revision_resolution'].get('evidence_time') == 'established_later' else ''} | {source_link}; [record]({e['url'] if e['revision'] else 'attribution/observations-v1.json'}) |")
         lines.append("")
     lines += ["## Verification and publication", "", "Run `python scripts/build_attribution_inventory.py --check`. The generator checks pinned native bytes, source revisions and semantic constraints, and compares regenerated outputs byte-for-byte. Review and re-pin changed native inputs rather than silently upgrading claims.",
         "See [manifest](attribution/manifest-v1.json), [schema](attribution/inventory-v1.schema.json), [source resolution](attribution/source-resolution-v1.json), [external reviews](attribution/external-reviews-v1.json) and [publication procedure](attribution/README.md). A new attestation or external timestamp is valid only when actually verified; existing archives do not timestamp this inventory.", ""]

@@ -10,6 +10,8 @@ An external reviewer (XR-0001, `@eddyflores100-lang`, NOSAI Discussion #14) spot
 - `source-resolution-v1.json` gives every record a revision or a typed `revision_status` with its basis. A revision for a source not recorded at use is marked as an upper or lower bound, never as an observation. Corrections name the exact value they replace; the native registers are unchanged.
 - The generator rejects a null revision without a status, a short commit, an unpinned branch or unversioned arXiv locator presented as fixed, a locator commit that disagrees with the record, claim support the producer asserted for itself, and a supported finding without its scope. Controls AT-017 to AT-026 exercise each rule.
 
+Every revision also states when it became known (`evidence_time`): recorded by REMORA in its own records, the inventory's own scope pin, or established later by a producer lookup with its date. A later lookup narrows a source but does not show which revision was consulted when it was used. The build searches REMORA's tree at the native pin and the v1.1 inputs, and rejects a later finding presented as recorded at use (controls AT-027 and AT-028).
+
 Zenodo deposit and attestation of 1.2 wait for further external review. The immutable prior draft is linked from the generated inventory. Original material remains under its applicable license; third-party licenses are separate.
 
 ## Reproduction

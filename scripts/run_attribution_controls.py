@@ -9,7 +9,8 @@ import json
 from pathlib import Path
 
 import jsonschema
-from build_attribution_inventory import ROOT, STEM, SCHEMA, validate, digest, blob
+import re
+from build_attribution_inventory import ROOT, STEM, SCHEMA, validate, digest, blob, check_evidence_time, recorded_strings, _needle
 
 
 def binding(payload, expected_revision, expected_digest, receipt):
@@ -82,6 +83,20 @@ def run(root=ROOT):
     def reviewer_evidence_removed(d):
         r=rec(d,"EXT-APS-06"); r["evidence"]=[e for e in r["evidence"] if e["observer"]!="reviewer"]
     check("AT-026-review-attribution-without-reviewer-evidence",lambda:rejected(reviewer_evidence_removed))
+    # A later lookup is not what was observed at use (discussioncomment-20437447)
+    def later_as_recorded():
+        recs=copy.deepcopy(inventory["records"])
+        rec(dict(records=recs),"REUSE-07")["source"]["revision_resolution"]["evidence_time"]="recorded_by_remora"
+        rows=[r for r in recs if r["source"]["revision"] and r["source"]["revision_resolution"].get("evidence_time")=="recorded_by_remora"]
+        needles=[_needle(r["source"]["revision"],r["source"]["revision_resolution"]) for r in rows]
+        prev=re.search(r"/blob/([0-9a-f]{40})/",inventory["previous_inventory_url"]).group(1)
+        try:
+            check_evidence_time(recs,inventory["scope"]["revision"],recorded_strings(root,inventory["scope"]["revision"],prev,needles))
+        except ValueError:
+            return True
+        return False
+    check("AT-027-later-lookup-presented-as-recorded-at-use",later_as_recorded)
+    check("AT-028-later-lookup-without-date",lambda:rejected(lambda d:rec(d,"REUSE-07")["source"]["revision_resolution"].pop("established_on")))
     return {"schema_version":"remora-attribution-control-report-v1","profile":"attribution-assurance-public-v1","fixture_kind":"synthetic; signature verification flag is a modeled prerequisite, not a cryptographic signature test","inventory_sha256":digest((root/(STEM+".json")).read_bytes()),"cases":cases,"passed":sum(c["pass"] for c in cases),"total":len(cases),"status":"PASS" if all(c["pass"] for c in cases) else "FAIL"}
 
 
