@@ -842,19 +842,36 @@ class LimitLedger:
                                 "WHERE operation_id=?", (operation_id,)).fetchall()
         return [(str(k), int(a)) for k, a in rows]
 
-    def release(self, operation_id: str) -> None:
-        """Return an operation's reservations. Only for a call that provably did not run."""
-        with self._connect() as conn:
-            self.release_in(conn, operation_id)
+    def release(self, operation_id: str) -> bool:
+        """Return an operation's reservations. Only for a call that provably did not run.
+
+        True when something was released; False for an operation that is
+        already settled or released (see ``release_in``). Runs in a
+        serialized ``transaction``, so the state it reads cannot change
+        before it writes (a settle on another executor waits for it).
+        """
+        with self.transaction() as conn:
+            return self.release_in(conn, operation_id)
 
     @staticmethod
-    def release_in(conn: Any, operation_id: str) -> None:
+    def release_in(conn: Any, operation_id: str) -> bool:
         """``release`` inside an open transaction.
 
         A change meter's value row is put back to the value the reservation
         was measured from and settled, whatever status it holds: nothing was
         written, so nothing is unknown.
+
+        An operation that is already ``settled`` (it ran and is charged) or
+        ``released`` is left as it is and False is returned: a release must
+        never give back a charge for a call that ran (MGAV finding G-005,
+        REMORA-vault MGAV-FINDINGS.json). Reserved, started and unknown
+        operations, and charges from before the ledger kept operations, are
+        released as before.
         """
+        state = conn.execute("SELECT state FROM limit_operation WHERE operation_id=?",
+                             (operation_id,)).fetchone()
+        if state is not None and state[0] in ("settled", "released"):
+            return False
         for key, observed in conn.execute(
                 "SELECT value_key,observed FROM limit_observation WHERE operation_id=?",
                 (operation_id,)).fetchall():
@@ -865,6 +882,7 @@ class LimitLedger:
         conn.execute("DELETE FROM limit_observation WHERE operation_id=?", (operation_id,))
         conn.execute("UPDATE limit_operation SET state='released' WHERE operation_id=?",
                      (operation_id,))
+        return True
 
     @staticmethod
     def operation(conn: Any, operation_id: str) -> dict[str, Any] | None:
@@ -1397,8 +1415,7 @@ class LimitGuard:
         by claiming nothing happened.
         """
         if source in self.policy.non_execution.get(tool_name, frozenset()):
-            self.ledger.release(operation_id)
-            return True
+            return self.ledger.release(operation_id)
         self.settle(operation_id, ok=False)
         return False
 
@@ -1561,7 +1578,7 @@ class LimitGuard:
                 return STATE_CHANGED
         return None
 
-    def release(self, operation_id: str) -> None:
+    def release(self, operation_id: str) -> bool:
         """Give back what a call reserved when the write provably did not happen.
 
         The dispatcher calls this after the fence refused, when the tool was
@@ -1570,8 +1587,12 @@ class LimitGuard:
         the lease cannot run later under the same reservation. Every other
         refusal after a reservation keeps it: the same lease may be retried
         until it expires.
+
+        A settled or already released operation is not touched and False is
+        returned, so a late or repeated release cannot return a charge for a
+        call that ran (G-005).
         """
-        self.ledger.release(operation_id)
+        return self.ledger.release(operation_id)
 
     def _account(self, operation_id: str, result: Any, records: list[dict[str, Any]],
                  now: float) -> None:
