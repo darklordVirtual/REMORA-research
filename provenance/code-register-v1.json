@@ -2949,9 +2949,9 @@
     },
     "artifacts/interop/remora-boundary-summary-v1.json": {
       "concepts": [],
-      "git_blob": "0cad48b40f1fbacca44da9f49a80e70f3d52b544",
+      "git_blob": "313de64224fe1b4e54982d30db60fdcaaf2479c9",
       "mode": "100644",
-      "sha256": "0bb9ce2406b8277fb90ed91bc60ccaafca0ca97d55aa3738512f76dfa5e36204"
+      "sha256": "226480477c39e57b6c633d5e5808be63a651a3546aeff1a953533e0ac3e3bb80"
     },
     "artifacts/interop/runs/README.md": {
       "concepts": [],
@@ -8514,9 +8514,9 @@
     },
     "docs/interop/remora-boundaries-v1.yaml": {
       "concepts": [],
-      "git_blob": "6cad9e616d323ba9a4a89c928c7b43c19f8af0a6",
+      "git_blob": "2f4d6ef053de735a3461bf56a84b6969e01dae87",
       "mode": "100644",
-      "sha256": "e2e33cc8bc0b74c6d2560fbe372d02880fc9edbe12a9f02bded450d8600d83a0"
+      "sha256": "0ae39e678a4f0ee4ed1da365e55f858478e741742f222583b4702e8527e81191"
     },
     "docs/interop/remora-capabilities-v1.schema.json": {
       "concepts": [],
@@ -24967,7 +24967,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "6e5e06a71d03537e7437c5df44a695246e07e52f44e427a7a36a25d4b457f894",
+  "register_sha256": "6426c600f333bab13cf789e24c7da08b91cabee7bb1382a8825b83344f053488",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null
