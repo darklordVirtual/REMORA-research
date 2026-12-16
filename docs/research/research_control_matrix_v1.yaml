@@ -383,7 +383,7 @@ entries:
   - id: RES-008
     title: "Nested learning, context flow, continuum memory"
     source:
-      citation: "Behrouz, Razaviyayn, Zhong & Mirrokni, Nested Learning: The Illusion of Deep Learning Architecture (https://abehrouz.github.io/files/NL.pdf); Google Research blog, 2025-11-07."
+      citation: "Behrouz, Razaviyayn, Zhong & Mirrokni, Nested Learning: The Illusion of Deep Learning Architectures, NeurIPS 2025 (https://abehrouz.github.io/files/NL.pdf); Google Research blog, 2025-11-07."
       sections: []
     concepts:
       - nested_learning
@@ -848,7 +848,7 @@ entries:
       sections:
         - "procedural obligations matched against execution traces"
       builds_on:
-        - "Xiao, Y. & Nuzzo, P. (2026). Symbolic Temporal Supervision of LLM Agents Using Contracts. arXiv:2609.18128 (temporal contracts over tool-call traces)."
+        - "Xiao, Y., Liu, J. & Nuzzo, P. (2026). Symbolic Temporal Supervision of LLM Agents Using Contracts. arXiv:2609.18128 (temporal contracts over tool-call traces)."
         - "Smyth, N., Mantilla-Ramos, Y.-J., Tikeng Notsawo, P. Jr et al. (2026). Quantifying Overclaiming Propensity in Frontier LLM Agents. arXiv:2609.20812 (completion claims agents did not reach)."
     concepts:
       - trace_level_obligation
@@ -2216,7 +2216,7 @@ bibliography:
     - {identifier: "RFC 6901", work: "JavaScript Object Notation (JSON) Pointer", code: [remora/policy/verification_plan_v2.py], note: "Cited as the syntax of a VerificationPlan v2 target pointer. A format reference, not a mechanism source: the module is library-only until S4 wires it."}
     - {identifier: "arXiv:2609.03340", work: "Chen, Wang & Brinton (2026), Fresh Memory, Stale Plans", code: [remora/governance/plan_binding.py], recorded_as: chen-2026-fresh-memory-stale-plans}
     - {identifier: "arXiv:2609.09458", work: "Singh et al. (2026), ContractEval", code: [remora/governance/procedure.py], recorded_as: singh-2026-contracteval}
-    - {identifier: "arXiv:2609.18128", work: "Xiao & Nuzzo (2026), Symbolic Temporal Supervision", code: [remora/governance/procedure.py], recorded_as: xiao-2026-temporal-contracts}
+    - {identifier: "arXiv:2609.18128", work: "Xiao, Liu & Nuzzo (2026), Symbolic Temporal Supervision", code: [remora/governance/procedure.py], recorded_as: xiao-2026-temporal-contracts}
     - {identifier: "arXiv:2609.19425", work: "Iyer (2026), Closed-World Resolution", code: [remora/enforcement/resolved_effect.py], recorded_as: iyer-2026-closed-world-resolution}
     - {identifier: "arXiv:2609.20812", work: "Smyth et al. (2026), Overclaiming Propensity", code: [remora/governance/procedure.py], recorded_as: smyth-2026-overclaiming}
     - {identifier: "arXiv:2609.30266", work: "Qin et al. (2026), Agents Tamper With Their Own Traces", code: [remora/audit/recorder.py], recorded_as: qin-2026-trace-tampering}

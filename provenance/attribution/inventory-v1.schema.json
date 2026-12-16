@@ -78,6 +78,48 @@
           ],
           "type": "object"
         },
+        "assessment": {
+          "properties": {
+            "claim_support": {
+              "enum": [
+                "supported",
+                "contradicted",
+                "insufficient_evidence",
+                "not_evaluated"
+              ]
+            },
+            "reason_codes": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "signature_validity": {
+              "enum": [
+                "supported",
+                "contradicted",
+                "insufficient_evidence",
+                "not_evaluated"
+              ]
+            },
+            "source_correspondence": {
+              "enum": [
+                "supported",
+                "contradicted",
+                "insufficient_evidence",
+                "not_evaluated"
+              ]
+            }
+          },
+          "required": [
+            "signature_validity",
+            "source_correspondence",
+            "claim_support",
+            "assessed_by",
+            "reason_codes"
+          ],
+          "type": "object"
+        },
         "category": {
           "minLength": 1,
           "type": "string"
@@ -139,6 +181,44 @@
           "type": "string"
         },
         "source": {
+          "properties": {
+            "revision": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "revision_resolution": {
+              "properties": {
+                "basis": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "basis"
+              ],
+              "type": "object"
+            },
+            "revision_status": {
+              "enum": [
+                "pinned_commit",
+                "pinned_version",
+                "immutable_identifier",
+                "bibliographic_citation",
+                "dated_retrieval",
+                "not_recorded_at_use",
+                "mutable_discussion",
+                "not_applicable",
+                "not_verifiable"
+              ]
+            }
+          },
+          "required": [
+            "revision",
+            "revision_status",
+            "revision_resolution"
+          ],
           "type": "object"
         },
         "subject": {
@@ -163,23 +243,24 @@
         }
       },
       "required": [
-        "id",
-        "claim_id",
+        "aggregation",
+        "assertion",
+        "assessment",
         "category",
-        "title",
         "claim",
+        "claim_id",
+        "declaration_status",
+        "evidence",
+        "id",
+        "not_established",
+        "outcome",
         "relationship",
+        "review",
+        "scope",
         "source",
         "subject",
-        "assertion",
-        "evidence",
-        "outcome",
-        "review",
-        "validity",
-        "aggregation",
-        "not_established",
-        "scope",
-        "declaration_status"
+        "title",
+        "validity"
       ],
       "type": "object"
     }
@@ -205,17 +286,22 @@
       "type": "array"
     },
     "version": {
-      "const": "1.1"
+      "enum": [
+        "1.1",
+        "1.2"
+      ]
     }
   },
   "required": [
-    "schema_version",
-    "version",
-    "scope",
-    "records",
     "counts",
+    "external_reviews",
+    "previous_inventory_sha256",
+    "records",
+    "revision_status_counts",
+    "schema_version",
+    "scope",
     "source_manifest",
-    "previous_inventory_sha256"
+    "version"
   ],
   "type": "object"
 }

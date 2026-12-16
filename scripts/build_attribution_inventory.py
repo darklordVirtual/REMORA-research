@@ -23,7 +23,24 @@ OBS = PROV + "attribution/observations-v1.json"
 SCHEMA = PROV + "attribution/inventory-v1.schema.json"
 STEM = PROV + "REMORA-ATTRIBUTION-INVENTORY-v1"
 MANIFEST = PROV + "attribution/manifest-v1.json"
+RESOLUTION = PROV + "attribution/source-resolution-v1.json"
+REVIEWS = PROV + "attribution/external-reviews-v1.json"
 REPO = "https://github.com/darklordVirtual/REMORA-research"
+SHA40 = re.compile(r"^[0-9a-f]{40}$")
+# Statuses that may leave source.revision null. Every other status names a revision.
+NULL_OK = {"bibliographic_citation", "not_recorded_at_use", "mutable_discussion", "not_applicable", "not_verifiable"}
+REVISION_STATUSES = NULL_OK | {"pinned_commit", "pinned_version", "immutable_identifier", "dated_retrieval"}
+SOURCE_FIELDS = {"url", "section", "license_or_terms_as_recorded"}
+RECORD_PATHSPECS = ("*.md", "*.yaml", "*.yml", "*.cff", "*.tex", "*.bib", "data/*/manifest.json",
+                    "integrations/*/upstream-lock.json", "artifacts/interop/*.json")
+EVIDENCE_TIMES = {"recorded_by_remora", "inventory_scope_pin", "established_later"}
+FOUR_OUTCOMES = {"supported", "contradicted", "insufficient_evidence", "not_evaluated"}
+STATUS_REASON = {
+    "not_recorded_at_use": "source_revision_not_recorded",
+    "mutable_discussion": "source_mutable",
+    "not_verifiable": "source_existence_unverified",
+    "dated_retrieval": "source_version_by_date_only",
+}
 OUTCOMES = {
     "pending": "candidate_for_review",
     "accepted": "relation_supported",
@@ -78,6 +95,215 @@ def live_drift(root=ROOT):
         if not live.exists() or digest(live.read_bytes()) != expected["sha256"]:
             moved.append(path)
     return sorted(moved)
+
+
+def _locator(source):
+    return " ".join(str(source.get(k) or "") for k in ("url", "locator"))
+
+
+def check_source(record):
+    """A source names its revision, or says in a typed status why it cannot.
+
+    An unpinned mutable locator (a branch, an unversioned arXiv ID, a web page)
+    never passes as pinned, and a revision in the locator must agree with the
+    recorded one. Raises ValueError; returns None.
+    """
+    rid, src = record["id"], record["source"]
+    status, rev = src.get("revision_status"), src.get("revision")
+    if status not in REVISION_STATUSES:
+        raise ValueError(f"{rid}: source revision_status missing or unknown")
+    if not (src.get("revision_resolution") or {}).get("basis"):
+        raise ValueError(f"{rid}: source revision without basis")
+    if rev is None and status not in NULL_OK:
+        raise ValueError(f"{rid}: {status} requires a revision")
+    if status == "pinned_commit" and not (isinstance(rev, str) and SHA40.match(rev)):
+        raise ValueError(f"{rid}: pinned_commit requires a full 40-character commit")
+    res = src["revision_resolution"]
+    if status == "dated_retrieval" and not res.get("use_date"):
+        raise ValueError(f"{rid}: dated_retrieval requires use_date")
+    if status == "not_recorded_at_use" and rev is not None and res.get("bound") not in {"upper", "lower"}:
+        raise ValueError(f"{rid}: a revision for a source not recorded at use must be marked as a bound")
+    loc = _locator(src)
+    in_url = set(re.findall(r"/(?:blob|tree|commit)/([0-9a-f]{40})(?:/|$|\b)", loc))
+    if in_url and status == "pinned_commit" and rev not in in_url:
+        raise ValueError(f"{rid}: locator commit disagrees with recorded revision")
+    m = re.search(r"arxiv\.org/abs/(\d{4}\.\d{4,5})(v\d+)?", loc)
+    if m and m.group(2) and rev != f"arXiv:{m.group(1)}{m.group(2)}":
+        raise ValueError(f"{rid}: arXiv version in locator disagrees with recorded revision")
+    if m and not m.group(2) and status in {"pinned_version", "immutable_identifier"} and not str(rev).startswith(f"arXiv:{m.group(1)}v"):
+        raise ValueError(f"{rid}: unversioned arXiv locator presented as pinned")
+    mutable_github = re.search(r"github\.com/[^/\s]+/[^/\s)]+(?:/(?:blob|tree)/(?![0-9a-f]{40})[^/\s]+)?/?(?:[\s)#]|$)", loc + " ")
+    if mutable_github and not in_url and status in {"immutable_identifier", "pinned_version", "bibliographic_citation"}:
+        raise ValueError(f"{rid}: mutable repository locator presented as fixed")
+
+
+def _needle(rev, res):
+    if res.get("recorded_as"):
+        return res["recorded_as"]
+    return rev.split(":", 1)[1] if rev.split(":", 1)[0] in {"arXiv", "doi", "isbn", "acl"} else rev
+
+
+def recorded_strings(root, pin, previous, needles, snapshot_dir=None):
+    """Which needles REMORA itself had written down: in its tree at the native
+    pin, or in the v1.1 attribution inputs at the previous inventory revision.
+    Generated inventory files are excluded so the inventory cannot vouch for itself."""
+    needles = sorted(set(n for n in needles if n))
+    if not needles:
+        return set()
+    found = set()
+    if snapshot_dir is not None:
+        for f in snapshot_dir.rglob("*"):
+            if f.is_file() and "REMORA-ATTRIBUTION-INVENTORY" not in f.name:
+                text = f.read_text(encoding="utf-8", errors="ignore")
+                found |= {n for n in needles if n in text}
+        return found
+    pattern = "\n".join(needles) + "\n"
+    # Text records only: registers, docs, manifests and lock files. Result and
+    # dataset payloads are large and never carry source revisions.
+    out = subprocess.run(["git", "grep", "-h", "-o", "-F", "-f", "-", pin, "--", *RECORD_PATHSPECS,
+                          ":!" + STEM + ".json", ":!" + STEM + ".md", ":!" + PROV + "attribution/"],
+                         cwd=root, input=pattern, capture_output=True, text=True).stdout
+    found |= {line.split(":", 1)[1] if line.startswith(pin + ":") else line for line in out.splitlines()}
+    for path in (INPUT, OBS):
+        text = subprocess.run(["git", "show", f"{previous}:{path}"], cwd=root, capture_output=True, text=True).stdout
+        found |= {n for n in needles if n in text}
+    return found
+
+
+def check_evidence_time(records, pin, found):
+    """A revision says when it became known. A later lookup is never presented
+    as something REMORA recorded when it used the source (XR-0001 thread,
+    discussioncomment-20437447: a correction cannot establish what was observed
+    at the time)."""
+    for r in records:
+        src = r["source"]
+        rev, res = src.get("revision"), src.get("revision_resolution") or {}
+        if rev is None:
+            continue
+        et = res.get("evidence_time")
+        if et not in EVIDENCE_TIMES:
+            raise ValueError(f"{r['id']}: revision without evidence_time")
+        if et == "inventory_scope_pin" and rev != pin:
+            raise ValueError(f"{r['id']}: inventory_scope_pin must equal the native source revision")
+        if et == "established_later" and not res.get("established_on"):
+            raise ValueError(f"{r['id']}: established_later requires established_on")
+        if et == "recorded_by_remora" and _needle(rev, res) not in found:
+            raise ValueError(f"{r['id']}: revision presented as recorded by REMORA but not found in its records")
+
+
+def apply_corrections(records, corrections):
+    by_id = {r["id"]: r for r in records}
+    for c in corrections:
+        r = by_id.get(c["record"])
+        if r is None:
+            raise ValueError(f"correction for unknown record {c['record']}")
+        if c["field"].startswith("source."):
+            holder, key = r["source"], c["field"][len("source."):]
+        else:
+            holder, key = (r["source"], c["field"]) if c["field"] in SOURCE_FIELDS else (r, c["field"])
+        if holder.get(key) != c["from"]:
+            raise ValueError(f"{c['record']}: correction 'from' does not match the recorded {c['field']}")
+        holder[key] = c["to"]
+        r.setdefault("corrections", []).append({k: c[k] for k in ("field", "from", "to", "basis") } | ({"prompted_by": c["prompted_by"]} if c.get("prompted_by") else {}))
+        if c["field"] == "claim":
+            r.setdefault("native_claim", c["from"])
+
+
+def resolve_sources(records, sources):
+    ids = {r["id"] for r in records}
+    if set(sources) != ids:
+        raise ValueError("source resolution coverage drift: " + ", ".join(sorted(set(sources) ^ ids)))
+    for r in records:
+        entry = dict(sources[r["id"]])
+        src = r["source"] = dict(r.get("source") or {})
+        recorded = src.get("revision") or src.get("commit")
+        if recorded and recorded != entry["revision"]:
+            raise ValueError(f"{r['id']}: resolution disagrees with the revision recorded in the source")
+        if not recorded and entry["revision"]:
+            r["source_revision_added_since_previous"] = True
+        src["revision"] = entry.pop("revision")
+        src["revision_status"] = entry.pop("revision_status")
+        src["revision_resolution"] = entry
+        check_source(r)
+
+
+def attach_reviews(records, reviews, previous_sha256, review_bytes):
+    by_id = {r["id"]: r for r in records}
+    for xr in reviews["reviews"]:
+        if xr["reviewer"].get("maintainer_overlap") is not False:
+            raise ValueError(f"{xr['id']}: a review needs a reviewer with no maintainer overlap")
+        if xr["reviewed_artifact"]["sha256"] != previous_sha256:
+            raise ValueError(f"{xr['id']}: reviewed artifact is not the previous inventory")
+        for f in xr["findings"]:
+            r = by_id.get(f["record"])
+            if r is None:
+                raise ValueError(f"{xr['id']}: finding for unknown record {f['record']}")
+            axes = {k: f[k] for k in ("signature_validity", "source_correspondence", "claim_support")}
+            if not set(axes.values()) <= FOUR_OUTCOMES:
+                raise ValueError(f"{xr['id']}: finding outside the four-outcome vocabulary")
+            if f["claim_support"] != "insufficient_evidence" and f.get("treated_as_contradiction"):
+                raise ValueError(f"{xr['id']}: contradiction flag on a non-insufficient finding")
+            if r.get("claim_in_previous_inventory_sha256") is None:
+                raise ValueError(f"{xr['id']}: reviewed record not in the previous inventory")
+            r.setdefault("external_reviews", []).append({"reviewed_claim_sha256": r["claim_in_previous_inventory_sha256"],
+                "review": xr["id"], "reviewer": xr["reviewer"]["github"], "date": xr["date"], "venue": xr["venue"],
+                "reviewed_version": xr["reviewed_artifact"]["version"], "scope": xr["scope"], **axes,
+                "supported_scope": f.get("supported_scope"), "not_established": f.get("not_established", []),
+                "reason_codes": f.get("reason_codes", []),
+                "re_review": xr["producer_response"]["re_review"]})
+            r["evidence"].append({"id": f"{r['id']}-XR{xr['id'][3:]}", "path": REVIEWS, "url": xr["venue"], "ref": xr["venue"],
+                "revision": None, "as_of": xr["date"], "basis": "third_party_recheck", "observer": "reviewer",
+                "carrier": "referenced", "scope": f"{xr['scope']}, on inventory v{xr['reviewed_artifact']['version']}; recorded as the reviewer scoped it",
+                "sha256": digest(review_bytes), "git_blob": blob(review_bytes)})
+
+
+def _sha(text):
+    return digest(str(text).encode("utf-8"))
+
+
+def assessment(record):
+    """The reviewer's finding, unchanged. Producer reasons go to producer_response,
+    never into an assessment credited to someone else (Xinghua, comment 20438253)."""
+    src = record["source"]
+    mine = []
+    if STATUS_REASON.get(src["revision_status"]):
+        mine.append(STATUS_REASON[src["revision_status"]])
+    res = src["revision_resolution"]
+    if res.get("reference_complete") is False:
+        mine.append("reference_incomplete")
+    if res.get("partial"):
+        mine.append("source_pin_partial")
+    if res.get("evidence_time") == "established_later":
+        mine.append("revision_established_later")
+    a = {"signature_validity": "not_evaluated", "source_correspondence": "not_evaluated", "claim_support": "not_evaluated",
+         "assessed_by": None, "reason_codes": [], "note": "No independent assessment of this record."}
+    xr = record.get("external_reviews") or []
+    if xr:
+        last = xr[-1]
+        a = {k: last[k] for k in ("signature_validity", "source_correspondence", "claim_support", "supported_scope", "not_established")}
+        a.update(assessed_by=f"{last['reviewer']} ({last['review']}, on v{last['reviewed_version']})", reason_codes=list(last["reason_codes"]),
+                 assessed_claim_sha256=last["reviewed_claim_sha256"],
+                 applies_to_current_claim=last["reviewed_claim_sha256"] == record["claim_sha256"],
+                 note="The reviewer's finding as recorded; producer reasons and later changes are in producer_response.")
+    resp = {"by": "producer", "reason_codes": sorted(set(mine)),
+            "note": "Producer-declared limits of this record; not part of any external finding."}
+    if xr:
+        resp["changed_since_review"] = record["claim_sha256"] != xr[-1]["reviewed_claim_sha256"] or bool(record.get("source_revision_added_since_previous"))
+    return a, resp
+
+
+def version_claims(records, previous_claims):
+    for r in records:
+        r["claim_sha256"] = _sha(r["claim"])
+        history = []
+        for c in r.get("corrections", []):
+            if c["field"] == "claim":
+                history.append({"claim_sha256": _sha(c["from"]), "claim": c["from"], "superseded_because": c["basis"]})
+        r["claim_version"] = 1 + len(history)
+        if history:
+            r["supersedes"] = history
+        prev = previous_claims.get(r["id"])
+        r["claim_in_previous_inventory_sha256"] = _sha(prev) if prev is not None else None
 
 
 def build(root=ROOT, snapshot_dir=None):
@@ -144,6 +370,13 @@ def build(root=ROOT, snapshot_dir=None):
         records.append({"id": n["id"], "category": "related_work", "title": n["title"], "claim": n["relationship"], "relationship": "documented_research_reference", "source": {"url": n["url"], "section": n["section"], "revision": None}, "evidence_paths": ["docs/09-related-work.md", OBS]})
     for n in observations["external_attribution"]:
         records.append({"id": n["id"], "category": "external_attribution", "title": n["title"], "claim": n["claim"], "relationship": "external_author_attribution_observed", "source": {"url": n["url"], "revision": "draft-pidlisnyi-aps-06", "published_at": n["published_at"], "sections": n["sections"], "author": n["source_author"]}, "external_observation": n, "evidence_paths": [OBS]})
+    resolution = read_json(root, RESOLUTION)
+    apply_corrections(records, resolution["corrections"])
+    resolve_sources(records, resolution["sources"])
+    previous = re.search(r"/blob/([0-9a-f]{40})/", curated["previous_inventory_url"]).group(1)
+    needles = [_needle(r["source"]["revision"], r["source"]["revision_resolution"]) for r in records
+               if r["source"]["revision"] and r["source"]["revision_resolution"].get("evidence_time") == "recorded_by_remora"]
+    check_evidence_time(records, pin, recorded_strings(root, pin, previous, needles, snapshot_dir))
     for r in records:
         paths = r.pop("evidence_paths")
         pending = r["category"] != "uncertain_relationship"
@@ -170,8 +403,20 @@ def build(root=ROOT, snapshot_dir=None):
             else:
                 m = source_manifest[path]
             r["evidence"].append(dict(m, id=f"{r['id']}-E{i}", path=path, as_of=as_of, basis="declared_by_producer", observer="producer_self", carrier="emitted", scope=f"Recorded declaration or bounded observation in {path}; byte integrity is not truth.", ref=m["url"]))
+    prev_inv = json.loads(subprocess.check_output(["git", "show", f"{previous}:{STEM}.json"], cwd=root)) if snapshot_dir is None else {"records": []}
+    version_claims(records, {r["id"]: r["claim"] for r in prev_inv["records"]})
+    attach_reviews(records, read_json(root, REVIEWS), curated["previous_inventory_sha256"], (root / REVIEWS).read_bytes())
+    for r in records:
+        r["assessment"], r["producer_response"] = assessment(r)
     result = {k:v for k,v in curated.items() if k not in {"records","source_manifest"}}
-    result.update(records=records, counts=dict(Counter(r["category"] for r in records)), prior_art_review_count=len(prior["reviews"]), source_manifest=source_manifest)
+    result.update(records=records, counts=dict(Counter(r["category"] for r in records)), prior_art_review_count=len(prior["reviews"]), source_manifest=source_manifest,
+                  prior_art_review_basis=dict(Counter(rv["reviewer"] for rv in prior["reviews"])),
+                  revision_status_counts=dict(Counter(r["source"]["revision_status"] for r in records)),
+                  evidence_time_counts=dict(Counter(r["source"]["revision_resolution"].get("evidence_time", "no_revision") for r in records)),
+                  corrections_count=len(resolution["corrections"]),
+                  external_reviews=[{"id": x["id"], "reviewer": x["reviewer"]["github"], "date": x["date"], "venue": x["venue"], "reviewed_version": x["reviewed_artifact"]["version"], "scope": x["scope"], "records": [f["record"] for f in x["findings"]], "re_review": x["producer_response"]["re_review"]} for x in read_json(root, REVIEWS)["reviews"]])
+    if any("pending" not in k for k in result["prior_art_review_basis"]):
+        raise ValueError("prior-art review basis changed; update the disclosure wording before regenerating")
     validate(result, read_json(root, SCHEMA))
     return result
 
@@ -202,6 +447,37 @@ def validate(inventory, schema):
                 raise ValueError("evidence revision mismatch")
             if e["observer"] == "producer_self" and e["basis"] == "third_party_recheck":
                 raise ValueError("self-report misrepresented as independent")
+        check_source(r)
+        res = r["source"]["revision_resolution"]
+        if r["source"]["revision"] is not None:
+            if res.get("evidence_time") not in EVIDENCE_TIMES:
+                raise ValueError(f"{r['id']}: revision without evidence_time")
+            if res["evidence_time"] == "established_later" and not res.get("established_on"):
+                raise ValueError(f"{r['id']}: established_later requires established_on")
+            if res["evidence_time"] == "inventory_scope_pin" and r["source"]["revision"] != inventory["scope"]["revision"]:
+                raise ValueError(f"{r['id']}: inventory_scope_pin must equal the native source revision")
+        a = r["assessment"]
+        if not {a["signature_validity"], a["source_correspondence"], a["claim_support"]} <= FOUR_OUTCOMES:
+            raise ValueError(f"{r['id']}: assessment outside the four-outcome vocabulary")
+        reviewers = [e for e in r["evidence"] if e["observer"] == "reviewer"]
+        if a["assessed_by"] is None and a["claim_support"] != "not_evaluated":
+            raise ValueError(f"{r['id']}: claim support asserted without a reviewer")
+        if r["claim_sha256"] != _sha(r["claim"]) or r["claim_version"] != 1 + len(r.get("supersedes", [])):
+            raise ValueError(f"{r['id']}: claim hash or version does not match the claim")
+        xr = r.get("external_reviews") or []
+        if a["assessed_by"] is not None:
+            if not xr or sorted(a["reason_codes"]) != sorted(xr[-1]["reason_codes"]):
+                raise ValueError(f"{r['id']}: assessment carries reasons the reviewer did not give")
+            if a.get("assessed_claim_sha256") not in {r["claim_sha256"], *(h["claim_sha256"] for h in r.get("supersedes", []))}:
+                raise ValueError(f"{r['id']}: assessed claim is not in this record's claim history")
+            if a.get("applies_to_current_claim") is not (a["assessed_claim_sha256"] == r["claim_sha256"]):
+                raise ValueError(f"{r['id']}: applies_to_current_claim disagrees with the claim hashes")
+        elif a["reason_codes"]:
+            raise ValueError(f"{r['id']}: reason codes without an assessor belong in producer_response")
+        if a["claim_support"] == "supported" and not a.get("supported_scope"):
+            raise ValueError(f"{r['id']}: supported claim without the scope the reviewer supported")
+        if a["assessed_by"] is not None and not reviewers:
+            raise ValueError(f"{r['id']}: assessment attributed to a reviewer without reviewer evidence")
         if r["validity"]["scope_revision"] != inventory["scope"]["revision"] or r["subject"]["revision"] != inventory["scope"]["revision"]:
             raise ValueError("subject or validity revision mismatch")
         if r.get("byte_match", {}).get("maintainer_overlap") and any(e["basis"] == "third_party_recheck" for e in r["evidence"]):
@@ -214,18 +490,45 @@ def cell(x):
 
 
 def markdown(inv, json_data):
-    lines = ["# REMORA attribution inventory v1.1", "",
-        "**Self-declared public review draft.** Generated from the native registers and reviewed declaration inputs; not a ratified NOSAI standard, independent certification or legal conclusion.", "",
+    v = inv["version"]
+    lines = [f"# REMORA attribution inventory v{v}", "",
+        f"**{inv['status'][0].upper() + inv['status'][1:]}.** Generated from the native registers and reviewed declaration inputs; not a ratified NOSAI standard, independent certification or legal conclusion.", "",
         f"Native source snapshot: [{inv['scope']['revision']}]({REPO}/commit/{inv['scope']['revision']}). As of {inv['as_of']}. Private Vault data excluded.",
         f"Previous public draft: [immutable version]({inv['previous_inventory_url']}); SHA-256 {inv['previous_inventory_sha256']}.",
         f"Machine-readable JSON: [inventory](REMORA-ATTRIBUTION-INVENTORY-v1.json), SHA-256 `{digest(json_data)}`.",
-        "AEM draft credit: Xinghua Zhao (UIBC). APS inventory credit: Tymofii Pidlisnyi; NOSAI Discussion #14 and Community PR #15 are proposals, not decisions.", "",
-        "## Coverage", "", "| Category | Records |", "|---|---:|"]
-    lines += [f"| {cell(k)} | {v} |" for k,v in sorted(inv["counts"].items())]
-    lines += ["", f"Total: {len(inv['records'])}; overlapping records are not unique contributions. Prior-art reviews: {inv['prior_art_review_count']}. The source snapshot code register covers 4,093 files, of which 98 have explicit concept links; this is integrity coverage, not attribution coverage.", "",
-        "**Evidence semantics:** producer declarations are candidates pending relationship review; unknown is not a pass. Evidence integrity, relation assessment, license and time are separate. An external author's credit is not independent verification of implementation. A signature or timestamp cannot prove claim truth.", ""]
+        "AEM draft credit: Xinghua Zhao (UIBC). APS inventory credit: Tymofii Pidlisnyi; NOSAI Discussion #14 and Community PR #15 are proposals, not decisions.", ""]
+    if inv.get("changes"):
+        lines += [f"## Changes in v{v}", ""] + [f"- {cell(c)}" for c in inv["changes"]] + [""]
+    lines += ["## External reviews", "",
+        "Recorded as each reviewer scoped the review. A finding applies to the version reviewed; changes made in response do not alter it.", "",
+        "| Review | Reviewer | Date | Reviewed | Scope | Records | Re-review |", "|---|---|---|---|---|---|---|"]
+    lines += [f"| [{x['id']}]({x['venue']}) | @{cell(x['reviewer'])} | {x['date']} | v{x['reviewed_version']} | {cell(x['scope'])} | {', '.join(x['records'])} | {cell(x['re_review'])} |" for x in inv["external_reviews"]]
+    lines += ["", "| Record | Signature validity | Source correspondence | Claim support | Reason codes | Supported scope |", "|---|---|---|---|---|---|"]
+    for r in inv["records"]:
+        for x in r.get("external_reviews", []):
+            lines.append(f"| {r['id']} | {x['signature_validity']} | {x['source_correspondence']} | {x['claim_support']} | {cell(', '.join(x['reason_codes']) or '-')} | {cell(x['supported_scope'])} |")
+    lines += ["", "## Corrections", "",
+        f"{inv['corrections_count']} corrections, each with the recorded value it replaces; the native registers are unchanged and the original wording stays in the JSON.", "",
+        "| Record | Field | Was | Now | Basis |", "|---|---|---|---|---|"]
+    for r in inv["records"]:
+        for c in r.get("corrections", []):
+            if c["field"] in {"claim", "title"}:
+                lines.append(f"| {r['id']} | {c['field']} | {cell(c['from'])} | {cell(c['to'])} | {cell(c['basis'])} |")
+    rest = sum(1 for r in inv["records"] for c in r.get("corrections", []) if c["field"] not in {"claim", "title"})
+    lines += ["", f"A further {rest} corrections add missing identifiers or section numbers; they are listed per record in the JSON.", "",
+        "## Source revisions", "",
+        "Every source carries a revision or a typed reason why it has none. A revision for a source not recorded at use is a bound, never an observation. An unpinned mutable locator fails the build.", "",
+        "| Revision status | Records |", "|---|---:|"]
+    lines += [f"| {k} | {n} |" for k, n in sorted(inv["revision_status_counts"].items())]
+    lines += ["", "When each revision became known. A revision found by a later lookup narrows the source; it does not show which revision was consulted when the source was used, and the build rejects presenting it as recorded at use.", "",
+        "| Evidence time | Records |", "|---|---:|"]
+    lines += [f"| {k} | {n} |" for k, n in sorted(inv["evidence_time_counts"].items())]
+    lines += ["", "## Coverage", "", "| Category | Records |", "|---|---:|"]
+    lines += [f"| {cell(k)} | {n} |" for k,n in sorted(inv["counts"].items())]
+    lines += ["", f"Total: {len(inv['records'])}; overlapping records are not unique contributions. Prior-art reviews: {inv['prior_art_review_count']}. All are AI-assisted and directed by the maintainer, and none has had its human review yet. The concept classifications rest on them. Reviewer basis: {'; '.join(f'{n} by {k.split(',')[0]}' for k, n in sorted(inv['prior_art_review_basis'].items()))}. The source snapshot code register covers 4,093 files, of which 98 have explicit concept links; this is integrity coverage, not attribution coverage.", "",
+        "**Evidence semantics:** producer declarations are candidates pending relationship review; unknown is not a pass. Signature validity, source correspondence and claim support are reported separately (supported, contradicted, insufficient_evidence, not_evaluated); the producer evaluates none of them for itself. An external author's credit is not independent verification of implementation. A signature or timestamp cannot prove claim truth.", ""]
     for cat in sorted(inv["counts"]):
-        lines += [f"## {cat.replace('_',' ').title()}", "", "| Record | Relation / declaration | Outcome | Source |", "|---|---|---|---|"]
+        lines += [f"## {cat.replace('_',' ').title()}", "", "| Record | Relation / declaration | Outcome | Claim support | Revision | Source |", "|---|---|---|---|---|---|"]
         for r in inv["records"]:
             if r["category"] != cat:
                 continue
@@ -233,9 +536,12 @@ def markdown(inv, json_data):
             src = r["source"]
             url = src.get("url") or src.get("locator")
             source_link = f"[source]({url})" if isinstance(url,str) and url.startswith("https://") else "source in JSON"
-            lines.append(f"| {cell(r['id']+' — '+r['title'])} | {cell(r['claim'])} | {r['outcome']} | {source_link}; [record]({e['url'] if e['revision'] else 'attribution/observations-v1.json'}) |")
+            rev = src["revision"] or "-"
+            rev = rev[:12] if SHA40.match(rev) else rev
+            lines.append(f"| {cell(r['id']+' — '+r['title'])} | {cell(r['claim'])} | {r['outcome']} | {r['assessment']['claim_support'] + (' (scoped: ' + cell(r['assessment']['supported_scope']) + ')' if r['assessment']['claim_support'] == 'supported' else '')} | {src['revision_status']}: `{cell(rev)}`{' (later)' if src['revision_resolution'].get('evidence_time') == 'established_later' else ''} | {source_link}; [record]({e['url'] if e['revision'] else 'attribution/observations-v1.json'}) |")
         lines.append("")
-    lines += ["## Verification and publication", "", "Run `python scripts/build_attribution_inventory.py --check`. The generator checks pinned native bytes and semantic constraints, and compares regenerated outputs byte-for-byte. Review and re-pin changed native inputs rather than silently upgrading claims.", "See [manifest](attribution/manifest-v1.json), [schema](attribution/inventory-v1.schema.json), and [publication procedure](attribution/README.md). A new attestation or external timestamp is valid only when actually verified; existing archives do not timestamp this inventory.", ""]
+    lines += ["## Verification and publication", "", "Run `python scripts/build_attribution_inventory.py --check`. The generator checks pinned native bytes, source revisions and semantic constraints, and compares regenerated outputs byte-for-byte. Review and re-pin changed native inputs rather than silently upgrading claims.",
+        "See [manifest](attribution/manifest-v1.json), [schema](attribution/inventory-v1.schema.json), [source resolution](attribution/source-resolution-v1.json), [external reviews](attribution/external-reviews-v1.json) and [publication procedure](attribution/README.md). A new attestation or external timestamp is valid only when actually verified; existing archives do not timestamp this inventory.", ""]
     return "\n".join(lines).encode()
 
 
@@ -245,7 +551,7 @@ def outputs(root=ROOT, snapshot_dir=None):
     md = markdown(inv, j)
     content = {STEM+".json":j, STEM+".md":md}
     manifest = {"schema_version":"remora-attribution-manifest-v1","version":inv["version"],"source_revision":inv["scope"]["revision"],"previous_inventory_sha256":inv["previous_inventory_sha256"],"files":{p:{"sha256":digest(b),"size":len(b)} for p,b in sorted(content.items())},"establishes":"digest binding only; no claim of signer, time, independent review or priority"}
-    for path in (INPUT, OBS, SCHEMA, "scripts/build_attribution_inventory.py", "scripts/run_attribution_controls.py", PROV+"attribution/README.md", ".github/workflows/attribution-assurance.yml"):
+    for path in (INPUT, OBS, RESOLUTION, REVIEWS, SCHEMA, "scripts/build_attribution_inventory.py", "scripts/run_attribution_controls.py", PROV+"attribution/README.md", ".github/workflows/attribution-assurance.yml"):
         b=(root/path).read_bytes()
         manifest["files"][path]={"sha256":digest(b),"size":len(b)}
     content[MANIFEST]=render(manifest).encode()

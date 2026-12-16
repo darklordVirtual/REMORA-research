@@ -9,7 +9,7 @@ report once the work order is closed. No per-call gate can see those, and
 
 Three lines of work shape this module. Singh, Kumar, Agarwal et al. (2026),
 *ContractEval* (arXiv:2609.09458, SHELF-035), match procedural obligations
-against execution traces. Xiao and Nuzzo (2026), *Symbolic Temporal
+against execution traces. Xiao, Liu and Nuzzo (2026), *Symbolic Temporal
 Supervision of LLM Agents Using Contracts* (arXiv:2609.18128, SHELF-036),
 supervise tool-call traces with temporal contracts. Smyth, Mantilla-Ramos,
 Tikeng Notsawo et al. (2026), *Quantifying Overclaiming Propensity in
