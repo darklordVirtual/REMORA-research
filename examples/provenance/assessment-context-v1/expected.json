@@ -1,0 +1,14 @@
+{
+  "schema_version": "provenance-assessment-applicability-v1",
+  "as_of": "2026-12-16T08:00:00Z",
+  "dimensions": {
+    "claim": "changed",
+    "evidence": "unknown",
+    "evaluation_rules": "unknown",
+    "trust_assumptions": "unknown",
+    "scope": "same",
+    "validity": "not_specified"
+  },
+  "overall": "stale",
+  "meaning": "XR-0001 remains the historical v1 finding. It does not apply to the corrected v2 claim; other context dimensions cannot be compared from recorded evidence."
+}

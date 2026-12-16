@@ -1,0 +1,54 @@
+{
+  "schema_version": "provenance-assessment-context-v1",
+  "record_id": "REMORA-v1.2-current/PA-SRC-003",
+  "kind": "current_context",
+  "claim": {
+    "id": "remora-attribution-v1:PA-SRC-003",
+    "version": 2,
+    "text": "Agent Passport System conformance vocabulary and fixtures, used as an external comparator in the 2026-10-04 prior-art review. The A to G property model is REMORA's own Agent Authority Conformance v0.1 (docs/benchmarks/agent-authority-conformance-v0.1.md), not part of this suite.",
+    "sha256": "95c76ef83623351a62b6d8c9648ce1f4646ef73cae88bd9e6eb17a3036060654"
+  },
+  "evidence": {
+    "state": "partial",
+    "artifacts": [
+      {
+        "id": "remora-prior-art-register-v1.2-snapshot",
+        "uri": "https://github.com/darklordVirtual/REMORA-research/blob/59cfc3c5f6548baed291ab78531b8091d9f961a6/provenance/PRIOR_ART.yaml",
+        "revision_status": "pinned",
+        "revision": "59cfc3c5f6548baed291ab78531b8091d9f961a6",
+        "sha256": "93196f00860feb725d5ce7f131ff2642ccca0c5a740dd422fa29cbca0a7bb2e0"
+      }
+    ],
+    "gaps": [
+      "The pinned APS revision is an upper bound found later; it does not establish which revision was read at use."
+    ]
+  },
+  "evaluation_rules": {
+    "state": "not_recorded",
+    "id": null,
+    "revision": null,
+    "sha256": null,
+    "gaps": [
+      "No pinned evaluation procedure is attached to the current record."
+    ]
+  },
+  "trust_assumptions": {
+    "state": "not_recorded",
+    "id": null,
+    "revision": null,
+    "sha256": null,
+    "gaps": [
+      "No pinned trust profile is attached to the current record."
+    ]
+  },
+  "scope": "independent documentary spot-check of two records",
+  "recorded_at": "2026-12-16",
+  "validity": {
+    "state": "not_specified",
+    "valid_from": null,
+    "valid_until": null
+  },
+  "notes": [
+    "Current producer-recorded claim/evidence context; not a new reviewer finding."
+  ]
+}

@@ -1,0 +1,60 @@
+{
+  "schema_version": "provenance-assessment-context-v1",
+  "record_id": "XR-0001/PA-SRC-003",
+  "kind": "assessment",
+  "assessor": {
+    "id": "eddyflores100-lang",
+    "role": "reviewer",
+    "independence": "independent_declared"
+  },
+  "finding": "insufficient_evidence",
+  "claim": {
+    "id": "remora-attribution-v1:PA-SRC-003",
+    "version": 1,
+    "text": "Agent Passport System conformance vocabulary and fixtures; the A to G property model REMORA was assessed against",
+    "sha256": "ab9a3ae1fc1a85eecfbe093665c74d2cb74a6e42c83e930c25fdbec4035605ce"
+  },
+  "evidence": {
+    "state": "partial",
+    "artifacts": [
+      {
+        "id": "remora-attribution-inventory-v1.1",
+        "uri": "https://github.com/darklordVirtual/REMORA-research/blob/6c9ec7266289988849aec109b87c7b520e7ee654/provenance/REMORA-ATTRIBUTION-INVENTORY-v1.json",
+        "revision_status": "pinned",
+        "revision": "6c9ec7266289988849aec109b87c7b520e7ee654",
+        "sha256": "5fd60a6558e479b69165240f6b60fceb237c45100fe5e5673b5701873b7a5074"
+      }
+    ],
+    "gaps": [
+      "The exact APS suite revision and paths consulted at use were not recorded."
+    ]
+  },
+  "evaluation_rules": {
+    "state": "not_recorded",
+    "id": null,
+    "revision": null,
+    "sha256": null,
+    "gaps": [
+      "The review did not pin a machine-readable evaluation procedure."
+    ]
+  },
+  "trust_assumptions": {
+    "state": "not_recorded",
+    "id": null,
+    "revision": null,
+    "sha256": null,
+    "gaps": [
+      "The review did not record a trust profile or key policy."
+    ]
+  },
+  "scope": "independent documentary spot-check of two records",
+  "recorded_at": "2026-12-15",
+  "validity": {
+    "state": "not_specified",
+    "valid_from": null,
+    "valid_until": null
+  },
+  "notes": [
+    "Producer-recorded projection of XR-0001; the NOSAI comment remains the authoritative review text."
+  ]
+}

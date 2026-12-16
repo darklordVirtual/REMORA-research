@@ -1,0 +1,20 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "$id":"https://github.com/darklordVirtual/REMORA-research/blob/master/schemas/provenance/assessment-applicability-result-v1.schema.json",
+  "title":"Provenance Assessment Applicability Result v1",
+  "type":"object","additionalProperties":false,
+  "required":["schema_version","assessed_context_sha256","current_context_sha256","as_of","dimensions","overall","limitations"],
+  "properties":{
+    "schema_version":{"const":"provenance-assessment-applicability-v1"},
+    "assessed_context_sha256":{"$ref":"#/$defs/sha256"},"current_context_sha256":{"$ref":"#/$defs/sha256"},
+    "as_of":{"type":"string","format":"date-time"},
+    "dimensions":{"type":"object","additionalProperties":false,
+      "required":["claim","evidence","evaluation_rules","trust_assumptions","scope","validity"],
+      "properties":{
+        "claim":{"enum":["same","changed","unknown"]},"evidence":{"enum":["same","changed","unknown"]},
+        "evaluation_rules":{"enum":["same","changed","unknown"]},"trust_assumptions":{"enum":["same","changed","unknown"]},
+        "scope":{"enum":["same","changed","unknown"]},"validity":{"enum":["valid","expired","not_yet_valid","not_specified"]}}},
+    "overall":{"enum":["current","stale","unknown"]},"limitations":{"type":"array","items":{"type":"string"}}
+  },
+  "$defs":{"sha256":{"type":"string","pattern":"^[0-9a-f]{64}$"}}
+}
