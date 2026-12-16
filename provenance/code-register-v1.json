@@ -7385,9 +7385,9 @@
     },
     "docs/assurance/capability_register_v1.yaml": {
       "concepts": [],
-      "git_blob": "4ac1437f3bb1ca09ffb3876105b32a20c7f4d2e4",
+      "git_blob": "13a45f8f5bfaf269d7709a9de2d55738e83cb655",
       "mode": "100644",
-      "sha256": "c40d53cfc268eeb7075026749c46c3e1891fd01eafb385b77b583089fa43750e"
+      "sha256": "493a8701b62c1f7f8845045d63b0bf24b426231bf5edf99ddd53b9378962bbb1"
     },
     "docs/assurance/claim_metric_binding_baseline.json": {
       "concepts": [],
@@ -24967,7 +24967,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "2f11dd449a73331ad507394652bb4f823f26558c47635e9133e63fee0e737c03",
+  "register_sha256": "6e5e06a71d03537e7437c5df44a695246e07e52f44e427a7a36a25d4b457f894",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null
