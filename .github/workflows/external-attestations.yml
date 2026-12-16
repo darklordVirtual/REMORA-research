@@ -1,0 +1,65 @@
+name: External PyPI attestations (online re-verification)
+
+# Re-derives the evidence in provenance/attestations/external-pypi-v1.json from
+# public services: each wheel is downloaded from PyPI and hashed, its publish
+# attestation is fetched from PyPI's integrity API and verified with a freshly
+# refreshed Sigstore trust root, and the attested source commit, ref, run and
+# transparency-log entry are compared with the record.
+#
+# The record corroborates EXTERNAL_ADOPTION events; this job changes no file,
+# creates no authority and never feeds a policy decision. No secrets. Network
+# is limited to PyPI and Sigstore. The weekly run keeps the result current if
+# PyPI or Sigstore state changes.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - ".github/workflows/external-attestations.yml"
+      - "provenance/attestations/**"
+      - "provenance/EXTERNAL_ADOPTION.yaml"
+      - "scripts/verify_external_attestations.py"
+      - "ci/external-attestations/**"
+  push:
+    branches: [dev, master]
+    paths:
+      - ".github/workflows/external-attestations.yml"
+      - "provenance/attestations/**"
+      - "provenance/EXTERNAL_ADOPTION.yaml"
+      - "scripts/verify_external_attestations.py"
+      - "ci/external-attestations/**"
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: external-attestations-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  verify:
+    name: Re-verify external PyPI attestations (changes nothing)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.0.0
+        with:
+          python-version: "3.13"
+
+      - name: Install the hash-pinned verifier
+        run: python -m pip install --require-hashes --no-deps -r ci/external-attestations/requirements.txt
+
+      - name: Offline consistency with the ledger
+        run: python scripts/verify_external_attestations.py
+
+      - name: Online re-verification (refreshed Sigstore trust root)
+        run: python scripts/verify_external_attestations.py --online

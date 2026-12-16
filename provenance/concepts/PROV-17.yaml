@@ -99,6 +99,7 @@ evolution:
 external_adoption:
 - EXT-0006
 - EXT-0007
+- EXT-0011
 license:
   spdx: BUSL-1.1
   licensor: Stian Skogbrott

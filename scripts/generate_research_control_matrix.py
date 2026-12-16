@@ -127,9 +127,69 @@ def validate(data: dict) -> list[str]:
         errors.append(f"duplicate entry id: {dup}")
     errors.extend(_validate_updated_date(data))
     errors.extend(_validate_capabilities(data))
+    errors.extend(_validate_traceability(data))
     errors.extend(_validate_landscape(data))
     errors.extend(_validate_bibliography(data, set(ids)))
     return errors
+
+
+def _validate_traceability(data: dict) -> list[str]:
+    """Account for capability gaps and validate explicit evidence references."""
+    errors: list[str] = []
+    entries = data.get("entries", [])
+    ids = {e["id"] for e in entries}
+    known = set(_capability_names())
+    mapped = {cap for e in entries for cap in e.get("capabilities", [])}
+    review = data.get("coverage_review") or {}
+    gaps = review.get("unlinked_capabilities") or {}
+    expected = known - mapped
+    if set(gaps) != expected:
+        errors.append(f"coverage_review: capability dispositions differ: missing={sorted(expected - set(gaps))}, stale={sorted(set(gaps) - expected)}")
+    for cap, reason in gaps.items():
+        if not isinstance(reason, str) or not reason.strip():
+            errors.append(f"coverage_review: {cap} missing reason")
+    with (ROOT / "docs/assurance/claim_register_v1.yaml").open(encoding="utf-8") as f:
+        claims = {row["id"] for row in yaml.safe_load(f)["claims"]}
+    prov = {p.stem for p in (ROOT / "provenance/concepts").glob("PROV-*.yaml")}
+    seen: set[str] = set()
+    for row in review.get("evidence_links", []):
+        rid = row.get("res")
+        if rid not in ids or rid in seen:
+            errors.append(f"coverage_review: unknown or duplicate research line {rid}")
+        seen.add(rid)
+        for key, allowed in (("claims", claims), ("provenance", prov)):
+            for ref in row.get(key, []):
+                if ref not in allowed:
+                    errors.append(f"coverage_review: {rid} unknown {key} reference {ref}")
+        if not row.get("artifacts") or not row.get("note"):
+            errors.append(f"coverage_review: {rid} requires evidence paths and scope note")
+        for path in row.get("artifacts", []):
+            target = ROOT / path
+            if not target.is_file() or not target.resolve().is_relative_to(ROOT.resolve()):
+                errors.append(f"coverage_review: {rid} invalid evidence path {path}")
+    return errors
+
+
+def _traceability_section(data: dict) -> list[str]:
+    review = data["coverage_review"]
+    lines = [
+        "## Capability coverage review", "",
+        "Unlinked capabilities have an explicit disposition, not an inferred implementation claim.", "",
+        "| Capability | Disposition |", "|---|---|",
+    ]
+    for cap, reason in sorted(review["unlinked_capabilities"].items()):
+        lines.append(f"| {cap} | {reason} |")
+    lines.extend(["", "## Explicit evidence cross-links", "",
+                  "Links preserve the source's own evidence level; they do not upgrade it.", "",
+                  "| Research | Provenance | Claims | Evidence | Scope |",
+                  "|---|---|---|---|---|"])
+    for row in review["evidence_links"]:
+        provenance = ", ".join(row["provenance"]) or "—"
+        claims = ", ".join(row["claims"]) or "—"
+        artifacts = ", ".join(_code_link(p) for p in row["artifacts"])
+        lines.append(f"| {row['res']} | {provenance} | {claims} | {artifacts} | {row['note']} |")
+    lines.append("")
+    return lines
 
 
 def _validate_updated_date(data: dict) -> list[str]:
@@ -868,6 +928,7 @@ def render(data: dict) -> str:
         lines.append(f"- Landscape (local compendium): {_landscape_line(e)}")
         lines.append("")
     lines.extend(_reverse_indexes(data["entries"]))
+    lines.extend(_traceability_section(data))
     lines.extend(_bibliography_section(data))
     lines.extend(_landscape_coverage(data))
     return "\n".join(lines).rstrip() + "\n"

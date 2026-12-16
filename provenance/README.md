@@ -24,7 +24,10 @@ concept record (PROV-xx)
 | `concepts/PROV-xx.yaml` | one record per concept; the id is permanent and the file name is the id |
 | `PRIOR_ART.yaml` | the sources a prior-art review starts from, and every dated review |
 | `EXTERNAL_ADOPTION.yaml` | what an external source documents about its own use of a REMORA concept, with the source's revision |
+| `attestations/external-pypi-v1.json` | PyPI publish attestations that corroborate external adoption events: wheel digest, Trusted Publisher, attested source commit and transparency-log entry. `scripts/verify_external_attestations.py` checks it against the ledger in CI; `--online` downloads each wheel, verifies its attestation with a refreshed Sigstore trust root and compares commit and log entry, which `.github/workflows/external-attestations.yml` runs weekly |
+| `../scripts/check_external_adoption_coverage.py` | CI gate: every external pin and every non-AUTHOR external run in `artifacts/interop/index.json` must have an `EXTERNAL_ADOPTION.yaml` event with the same source URL |
 | `AUTHORS.yaml` | scientific attribution; rights ownership is in `legal/COPYRIGHT.md` |
+| [REMORA attribution inventory v1.1](REMORA-ATTRIBUTION-INVENTORY-v1.md) | generated NOSAI Discussion #14 self-declared review projection; [JSON](REMORA-ATTRIBUTION-INVENTORY-v1.json), [manifest](attribution/manifest-v1.json), [reproduction and publication](attribution/README.md); not a replacement for native registers |
 | `POLICY.yaml` | protected paths, the signature gate, the classification vocabulary, the manifest rule |
 | `schemas/` | JSON Schemas for the records and the two registers |
 | `manifests/provenance-manifest-v1.json` | digests of every expressing file, record and register, taken from one snapshot commit |

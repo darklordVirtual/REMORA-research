@@ -11,7 +11,7 @@ import json
 import threading
 from dataclasses import dataclass
 from datetime import datetime, timezone
-from typing import Any, Protocol
+from typing import Any, Callable, Protocol
 
 
 @dataclass(frozen=True)
@@ -741,7 +741,8 @@ class ChainBreak(str):
 
     Subclasses ``str`` so existing callers that match on message text keep
     working; new callers branch on ``kind`` (``link_mismatch``,
-    ``genesis_missing``, ``missing_hash``).
+    ``genesis_missing``, ``missing_hash``, and with ``recompute_hash``
+    ``hash_mismatch`` and ``hash_unverifiable``).
     """
 
     kind: str
@@ -762,6 +763,12 @@ class ChainVerifyResult:
     first record started the chain (or linked to a caller-supplied verified
     retention-checkpoint predecessor). Iterating yields ``(valid, breaks)``
     so pre-SR-10 unpacking callers keep working.
+
+    ``scope`` says what ``valid`` covers: ``"linkage"`` when only the links
+    and the genesis anchor were checked, ``"linkage+payload"`` when every
+    record's own hash was also recomputed by the caller's ``recompute_hash``.
+    A ``"linkage"`` result says nothing about tampered record contents
+    (MGAV finding AC-001, REMORA-vault MGAV-FINDINGS.json).
     """
 
     valid: bool
@@ -769,6 +776,7 @@ class ChainVerifyResult:
     head_hash: str | None
     count: int
     genesis_ok: bool
+    scope: str = "linkage"
 
     def __iter__(self):
         yield self.valid
@@ -779,6 +787,7 @@ def verify_audit_record_chain(
     records: list[dict[str, Any]],
     *,
     allow_genesis_predecessor: str | None = None,
+    recompute_hash: Callable[[dict[str, Any]], str | None] | None = None,
 ) -> ChainVerifyResult:
     """Verify hash-chain linkage across a tenant's persisted audit records.
 
@@ -800,6 +809,15 @@ def verify_audit_record_chain(
     ``remora.shadow.replay.verify_envelope_hash_chain`` for shadow-mode
     envelopes; the REST envelope hash is produced by the API and covered by
     ``envelope_signature`` when ``REMORA_ENVELOPE_SIGNING_KEY`` is set.
+
+    ``recompute_hash``, when given, is called for every record that carries a
+    hash; a result that differs from ``envelope_audit_hash`` is a
+    ``hash_mismatch`` break, and the result's ``scope`` becomes
+    ``"linkage+payload"``. ``None`` from the callable means the record cannot
+    be recomputed and is also a break: a payload check that skips records
+    would claim more than it checked. Without it the result's ``scope`` is
+    ``"linkage"``: an edited record whose stored hash was left as it was still
+    verifies (AC-001).
     """
     breaks: list[ChainBreak] = []
     expected_previous: str | None = None
@@ -821,6 +839,18 @@ def verify_audit_record_chain(
             if index == 0:
                 genesis_ok = False
             continue
+
+        if recompute_hash is not None:
+            recomputed = recompute_hash(record)
+            if recomputed is None:
+                breaks.append(ChainBreak(
+                    "hash_unverifiable",
+                    f"{request_id}: record hash could not be recomputed"))
+            elif recomputed != current:
+                breaks.append(ChainBreak(
+                    "hash_mismatch",
+                    f"{request_id}: envelope_audit_hash {current!r} does not match "
+                    f"the recomputed {recomputed!r}"))
 
         if index == 0:
             # Genesis anchor: the first record must start the chain. Accepting
@@ -856,6 +886,7 @@ def verify_audit_record_chain(
         head_hash=head_hash,
         count=len(records),
         genesis_ok=genesis_ok,
+        scope="linkage" if recompute_hash is None else "linkage+payload",
     )
 
 
