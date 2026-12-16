@@ -158,7 +158,7 @@ Three maturity notions are kept apart. A line's **maturity** here says how far t
 
 ## RES-008; Nested learning, context flow, continuum memory
 
-- Source: Behrouz, Razaviyayn, Zhong & Mirrokni, Nested Learning: The Illusion of Deep Learning Architecture (https://abehrouz.github.io/files/NL.pdf); Google Research blog, 2025-11-07. (idea family / generic construct; attributed via docs/09-related-work.md, not cited in code)
+- Source: Behrouz, Razaviyayn, Zhong & Mirrokni, Nested Learning: The Illusion of Deep Learning Architectures, NeurIPS 2025 (https://abehrouz.github.io/files/NL.pdf); Google Research blog, 2025-11-07. (idea family / generic construct; attributed via docs/09-related-work.md, not cited in code)
 - Concepts: nested_learning, context_flow, continuum_memory, governed_self_modification
 - REMORA controls: context_flow_governance, governed_memory_layers, reviewed_policy_proposals
 - Code: [`remora/governance/context_flow.py`](../../remora/governance/context_flow.py), [`remora/governance/memory_layers.py`](../../remora/governance/memory_layers.py), [`remora/governance/nested_governance.py`](../../remora/governance/nested_governance.py)

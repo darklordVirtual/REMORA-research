@@ -6,12 +6,12 @@
       "size": 3031
     },
     "provenance/REMORA-ATTRIBUTION-INVENTORY-v1.json": {
-      "sha256": "7f3b990e8126a4f9721580ecad1beab99858b8ddb3ca629d4d7da916e6268c4a",
-      "size": 934887
+      "sha256": "dc527952a1e20fdc6b51e2c94177f8f75ea349b5d67827715dab518712205b02",
+      "size": 999639
     },
     "provenance/REMORA-ATTRIBUTION-INVENTORY-v1.md": {
-      "sha256": "164cdb14e9ed84b95db6707213e979c35819652287f9df538c8ee52c4be493cc",
-      "size": 131105
+      "sha256": "fd062903295469310716641233a2cd267fc9226dc08490f7ab6885e75bf773b5",
+      "size": 131747
     },
     "provenance/attribution/README.md": {
       "sha256": "6570c3fe3a6c4d45d376902fcada1ccb26fc4f67573de3df20104e72e579fcfb",
@@ -30,20 +30,20 @@
       "size": 14139
     },
     "provenance/attribution/review-input-v1.json": {
-      "sha256": "b2654c1dcfb558055b40a927c3729a79928f4bd83a3fc49f698f975f06e9081b",
-      "size": 232125
+      "sha256": "7f311de4d5e4cf35ed85f3ccfae62e07532235fa9531a20d3ca7b996d65c9eec",
+      "size": 232777
     },
     "provenance/attribution/source-resolution-v1.json": {
       "sha256": "3fbbbd5acbf1f68b25bff46aeb302bcdd7fbb235776b0eaa4e34dd8763f587d6",
       "size": 102446
     },
     "scripts/build_attribution_inventory.py": {
-      "sha256": "86c2c581ba205c47675312ac75a6aefc1f59895bd4ff3050ec8181e7f4107113",
-      "size": 35493
+      "sha256": "8c64833b49c11d759078c0904b6e3b9ddb242445ba0b1e3e5a022cede001dd2d",
+      "size": 37699
     },
     "scripts/run_attribution_controls.py": {
-      "sha256": "3b8db0f6976ce053b58a2aa8e833ec2b8e5a5ff37c9212029cc8b5802db4fb6d",
-      "size": 7532
+      "sha256": "0046369240f5adb0ecf8ad2250cf62c0743390503567e3d60f049f143a6c6cbf",
+      "size": 8147
     }
   },
   "previous_inventory_sha256": "5fd60a6558e479b69165240f6b60fceb237c45100fe5e5673b5701873b7a5074",

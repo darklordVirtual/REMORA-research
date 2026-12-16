@@ -383,7 +383,7 @@ entries:
   - id: RES-008
     title: "Nested learning, context flow, continuum memory"
     source:
-      citation: "Behrouz, Razaviyayn, Zhong & Mirrokni, Nested Learning: The Illusion of Deep Learning Architecture (https://abehrouz.github.io/files/NL.pdf); Google Research blog, 2025-11-07."
+      citation: "Behrouz, Razaviyayn, Zhong & Mirrokni, Nested Learning: The Illusion of Deep Learning Architectures, NeurIPS 2025 (https://abehrouz.github.io/files/NL.pdf); Google Research blog, 2025-11-07."
       sections: []
     concepts:
       - nested_learning

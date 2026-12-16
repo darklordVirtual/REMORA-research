@@ -4,7 +4,7 @@
 
 Native source snapshot: [59cfc3c5f6548baed291ab78531b8091d9f961a6](https://github.com/darklordVirtual/REMORA-research/commit/59cfc3c5f6548baed291ab78531b8091d9f961a6). As of 2026-12-16. Private Vault data excluded.
 Previous public draft: [immutable version](https://github.com/darklordVirtual/REMORA-research/blob/6c9ec7266289988849aec109b87c7b520e7ee654/provenance/REMORA-ATTRIBUTION-INVENTORY-v1.json); SHA-256 5fd60a6558e479b69165240f6b60fceb237c45100fe5e5673b5701873b7a5074.
-Machine-readable JSON: [inventory](REMORA-ATTRIBUTION-INVENTORY-v1.json), SHA-256 `7f3b990e8126a4f9721580ecad1beab99858b8ddb3ca629d4d7da916e6268c4a`.
+Machine-readable JSON: [inventory](REMORA-ATTRIBUTION-INVENTORY-v1.json), SHA-256 `dc527952a1e20fdc6b51e2c94177f8f75ea349b5d67827715dab518712205b02`.
 AEM draft credit: Xinghua Zhao (UIBC). APS inventory credit: Tymofii Pidlisnyi; NOSAI Discussion #14 and Community PR #15 are proposals, not decisions.
 
 ## Changes in v1.2
@@ -13,6 +13,8 @@ AEM draft credit: Xinghua Zhao (UIBC). APS inventory credit: Tymofii Pidlisnyi; 
 - PA-SRC-003 pinned to an upper-bound suite revision with paths, linked to the three pinned APS runs, and its claim corrected: the A to G property model is REMORA's own Agent Authority Conformance v0.1, not part of the APS suite.
 - Every source now carries a revision or a typed revision_status with basis. v1.1 left 165 of 192 revisions null; an unpinned mutable locator now fails the build.
 - Every revision states when it became known: recorded by REMORA, the inventory's own scope pin, or established later by lookup. A later lookup narrows a source but does not show what was consulted at use, as nutstrut noted in discussioncomment-20437447; the build searches REMORA's own records and rejects a later finding presented as recorded at use.
+- Following Xinghua Zhao's independent consumer check (discussioncomment-20438253): each claim carries claim_version and claim_sha256, a corrected claim lists the claims it supersedes, and an external assessment is bound to the hash of the claim it reviewed. The assessment holds only the reviewer's finding; producer reasons moved to producer_response. Controls AT-029 to AT-032.
+- Canonical registers corrected at source: PA-SRC-003 covers text in PRIOR_ART.yaml, the Nested Learning title in the control matrix and related work, the EXT-0002 locator in EXTERNAL_ADOPTION.yaml and a branch-only licence link in OUTBOUND_CONTRIBUTIONS.yaml.
 - Short upstream commits in material and licence records expanded to full commits from REMORA's own lock and manifest files; branch-only locators (EXT-0002, REUSE-ADC) resolved to the commits they name.
 - Attribution errors corrected: dropped first authors in RW-021, RW-024 and RW-027; a dropped middle author (Johnna Liu) in RW-020 and SHELF-036, checked against arXiv v1; author-year-only entries given full titles and arXiv identifiers; vague section references located.
 - Signature validity, source correspondence and claim support reported as separate axes with the four outcomes supported, contradicted, insufficient_evidence and not_evaluated.

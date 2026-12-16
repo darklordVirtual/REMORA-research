@@ -243,7 +243,9 @@ def attach_reviews(records, reviews, previous_sha256, review_bytes):
                 raise ValueError(f"{xr['id']}: finding outside the four-outcome vocabulary")
             if f["claim_support"] != "insufficient_evidence" and f.get("treated_as_contradiction"):
                 raise ValueError(f"{xr['id']}: contradiction flag on a non-insufficient finding")
-            r.setdefault("external_reviews", []).append({
+            if r.get("claim_in_previous_inventory_sha256") is None:
+                raise ValueError(f"{xr['id']}: reviewed record not in the previous inventory")
+            r.setdefault("external_reviews", []).append({"reviewed_claim_sha256": r["claim_in_previous_inventory_sha256"],
                 "review": xr["id"], "reviewer": xr["reviewer"]["github"], "date": xr["date"], "venue": xr["venue"],
                 "reviewed_version": xr["reviewed_artifact"]["version"], "scope": xr["scope"], **axes,
                 "supported_scope": f.get("supported_scope"), "not_established": f.get("not_established", []),
@@ -255,30 +257,52 @@ def attach_reviews(records, reviews, previous_sha256, review_bytes):
                 "sha256": digest(review_bytes), "git_blob": blob(review_bytes)})
 
 
+def _sha(text):
+    return digest(str(text).encode("utf-8"))
+
+
 def assessment(record):
-    """Three separate axes. The producer evaluates none of them for itself."""
+    """The reviewer's finding, unchanged. Producer reasons go to producer_response,
+    never into an assessment credited to someone else (Xinghua, comment 20438253)."""
     src = record["source"]
-    reasons = []
+    mine = []
     if STATUS_REASON.get(src["revision_status"]):
-        reasons.append(STATUS_REASON[src["revision_status"]])
-    if src["revision_resolution"].get("reference_complete") is False:
-        reasons.append("reference_incomplete")
-    if src["revision_resolution"].get("evidence_time") == "established_later":
-        reasons.append("revision_established_later")
-    if src["revision_resolution"].get("partial"):
-        reasons.append("source_pin_partial")
+        mine.append(STATUS_REASON[src["revision_status"]])
+    res = src["revision_resolution"]
+    if res.get("reference_complete") is False:
+        mine.append("reference_incomplete")
+    if res.get("partial"):
+        mine.append("source_pin_partial")
+    if res.get("evidence_time") == "established_later":
+        mine.append("revision_established_later")
     a = {"signature_validity": "not_evaluated", "source_correspondence": "not_evaluated", "claim_support": "not_evaluated",
-         "assessed_by": None, "reason_codes": reasons,
-         "note": "Producer declaration. Signature validity, source correspondence and claim support are separate; none is inferred from another."}
+         "assessed_by": None, "reason_codes": [], "note": "No independent assessment of this record."}
     xr = record.get("external_reviews") or []
     if xr:
         last = xr[-1]
-        a.update({k: last[k] for k in ("signature_validity", "source_correspondence", "claim_support")},
-                 assessed_by=f"{last['reviewer']} ({last['review']}, on v{last['reviewed_version']})",
-                 reason_codes=sorted(set(reasons) | set(last["reason_codes"])),
-                 supported_scope=last["supported_scope"], not_established=last["not_established"])
-        a["changed_since_review"] = bool(record.get("corrections") or record.get("source_revision_added_since_previous"))
-    return a
+        a = {k: last[k] for k in ("signature_validity", "source_correspondence", "claim_support", "supported_scope", "not_established")}
+        a.update(assessed_by=f"{last['reviewer']} ({last['review']}, on v{last['reviewed_version']})", reason_codes=list(last["reason_codes"]),
+                 assessed_claim_sha256=last["reviewed_claim_sha256"],
+                 note="The reviewer's finding as recorded; producer reasons and later changes are in producer_response.")
+    resp = {"by": "producer", "reason_codes": sorted(set(mine)),
+            "note": "Producer-declared limits of this record; not part of any external finding."}
+    if xr:
+        resp["changed_since_review"] = record["claim_sha256"] != xr[-1]["reviewed_claim_sha256"] or bool(record.get("source_revision_added_since_previous"))
+    return a, resp
+
+
+def version_claims(records, previous_claims):
+    for r in records:
+        r["claim_sha256"] = _sha(r["claim"])
+        history = []
+        for c in r.get("corrections", []):
+            if c["field"] == "claim":
+                history.append({"claim_sha256": _sha(c["from"]), "claim": c["from"], "superseded_because": c["basis"]})
+        r["claim_version"] = 1 + len(history)
+        if history:
+            r["supersedes"] = history
+        prev = previous_claims.get(r["id"])
+        r["claim_in_previous_inventory_sha256"] = _sha(prev) if prev is not None else None
 
 
 def build(root=ROOT, snapshot_dir=None):
@@ -378,9 +402,11 @@ def build(root=ROOT, snapshot_dir=None):
             else:
                 m = source_manifest[path]
             r["evidence"].append(dict(m, id=f"{r['id']}-E{i}", path=path, as_of=as_of, basis="declared_by_producer", observer="producer_self", carrier="emitted", scope=f"Recorded declaration or bounded observation in {path}; byte integrity is not truth.", ref=m["url"]))
+    prev_inv = json.loads(subprocess.check_output(["git", "show", f"{previous}:{STEM}.json"], cwd=root)) if snapshot_dir is None else {"records": []}
+    version_claims(records, {r["id"]: r["claim"] for r in prev_inv["records"]})
     attach_reviews(records, read_json(root, REVIEWS), curated["previous_inventory_sha256"], (root / REVIEWS).read_bytes())
     for r in records:
-        r["assessment"] = assessment(r)
+        r["assessment"], r["producer_response"] = assessment(r)
     result = {k:v for k,v in curated.items() if k not in {"records","source_manifest"}}
     result.update(records=records, counts=dict(Counter(r["category"] for r in records)), prior_art_review_count=len(prior["reviews"]), source_manifest=source_manifest,
                   prior_art_review_basis=dict(Counter(rv["reviewer"] for rv in prior["reviews"])),
@@ -435,6 +461,16 @@ def validate(inventory, schema):
         reviewers = [e for e in r["evidence"] if e["observer"] == "reviewer"]
         if a["assessed_by"] is None and a["claim_support"] != "not_evaluated":
             raise ValueError(f"{r['id']}: claim support asserted without a reviewer")
+        if r["claim_sha256"] != _sha(r["claim"]) or r["claim_version"] != 1 + len(r.get("supersedes", [])):
+            raise ValueError(f"{r['id']}: claim hash or version does not match the claim")
+        xr = r.get("external_reviews") or []
+        if a["assessed_by"] is not None:
+            if not xr or sorted(a["reason_codes"]) != sorted(xr[-1]["reason_codes"]):
+                raise ValueError(f"{r['id']}: assessment carries reasons the reviewer did not give")
+            if a.get("assessed_claim_sha256") not in {r["claim_sha256"], *(h["claim_sha256"] for h in r.get("supersedes", []))}:
+                raise ValueError(f"{r['id']}: assessed claim is not in this record's claim history")
+        elif a["reason_codes"]:
+            raise ValueError(f"{r['id']}: reason codes without an assessor belong in producer_response")
         if a["claim_support"] == "supported" and not a.get("supported_scope"):
             raise ValueError(f"{r['id']}: supported claim without the scope the reviewer supported")
         if a["assessed_by"] is not None and not reviewers:

@@ -175,11 +175,21 @@ def test_a_review_must_be_of_the_previous_inventory() -> None:
 
 
 def test_a_review_is_recorded_as_scoped_with_reviewer_evidence() -> None:
-    records = [{"id": "A", "evidence": [], "source": {"revision_status": "pinned_version", "revision_resolution": {"basis": "t"}, "revision": "v"}}]
+    records = [{"id": "A", "claim": "c", "evidence": [], "source": {"revision_status": "pinned_version", "revision_resolution": {"basis": "t", "evidence_time": "established_later"}, "revision": "v"}}]
+    INV.version_claims(records, {"A": "c"})
     INV.attach_reviews(records, _review(), "p" * 64, b"x")
     assert records[0]["evidence"][0]["observer"] == "reviewer"
-    a = INV.assessment(records[0])
+    a, resp = INV.assessment(records[0])
     assert (a["claim_support"], a["supported_scope"]) == ("supported", "citation only")
+    assert a["reason_codes"] == [] and resp["reason_codes"] == ["revision_established_later"]
+    assert a["assessed_claim_sha256"] == records[0]["claim_sha256"] and resp["changed_since_review"] is False
+
+
+def test_a_corrected_claim_gets_a_new_version_and_keeps_the_reviewed_hash() -> None:
+    records = [{"id": "A", "claim": "new", "corrections": [{"field": "claim", "from": "old", "to": "new", "basis": "b"}]}]
+    INV.version_claims(records, {"A": "old"})
+    r = records[0]
+    assert r["claim_version"] == 2 and r["supersedes"][0]["claim_sha256"] == r["claim_in_previous_inventory_sha256"] != r["claim_sha256"]
 
 
 def _src(rev, **res) -> dict:

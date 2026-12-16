@@ -18,7 +18,7 @@ sources:
   - id: PA-SRC-003
     kind: external_specification
     locator: https://github.com/Agent-Authority-Conformance/aps-conformance-suite
-    covers: "Agent Passport System conformance vocabulary and fixtures; the A to G property model REMORA was assessed against"
+    covers: "Agent Passport System conformance vocabulary and fixtures, used as an external comparator in the 2026-10-04 review; the A to G property model is REMORA's own Agent Authority Conformance v0.1 (docs/benchmarks/agent-authority-conformance-v0.1.md), not part of this suite"
     note: an external vocabulary, not a REMORA artifact; relevant to PROV-03, PROV-05, PROV-06, PROV-13
   # Canonical pre-2026 literature used by the 2026-10-04 review round
   # (PA-REV-001 to PA-REV-017). Identifiers below are standards documents

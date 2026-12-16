@@ -270,7 +270,7 @@ Boundary:
 Primary sources:
 
 - Behrouz, Razaviyayn, Zhong, and Mirrokni, "Nested Learning: The Illusion of
-  Deep Learning Architecture", PDF: https://abehrouz.github.io/files/NL.pdf.
+  Deep Learning Architectures" (NeurIPS 2025), PDF: https://abehrouz.github.io/files/NL.pdf.
 - Google Research, "Introducing Nested Learning: A new ML paradigm for
   continual learning", November 7, 2025.
 

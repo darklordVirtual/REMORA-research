@@ -6666,9 +6666,9 @@
     },
     "docs/09-related-work.md": {
       "concepts": [],
-      "git_blob": "3f88e5bb354932d8019455f9fefe04a0ca0bcab3",
+      "git_blob": "1b85cf998f419a4c30d41818188ce6a58de9bdc8",
       "mode": "100644",
-      "sha256": "e665df567e3f642f14caa7fcee46e78538d421b3940a7b94cb0f33c704336436"
+      "sha256": "a84928fa966ad64e04f6383b8bbe01a7166c09151de4dba184a00a3403b4506c"
     },
     "docs/10-contributing.md": {
       "concepts": [],
@@ -8610,15 +8610,15 @@
     },
     "docs/research/research_control_matrix.generated.md": {
       "concepts": [],
-      "git_blob": "6574b9ca187cadfb9694ce38a53fedb4c56a027d",
+      "git_blob": "09b6cface27f972abe9b63def87248046ddd9e12",
       "mode": "100644",
-      "sha256": "ea598040a60d86d11b03037142b2d3ce519591cde554496c8612d2809846d6ab"
+      "sha256": "c3975663483ede60bf35e7493b5e025fb1fe21eba5c9209daddc84f110d64a89"
     },
     "docs/research/research_control_matrix_v1.yaml": {
       "concepts": [],
-      "git_blob": "0336164dba7158f198e8385d8a1f6552cc765dcf",
+      "git_blob": "c3f7594bcdd2fa2553e9728bafc12f938a32ab3b",
       "mode": "100644",
-      "sha256": "4c9671a0b858843d4bc00367790c31855d4f5d891330ef061c590ba3c806e634"
+      "sha256": "8e9af38f984fdc9ba8a6b4a1070eb81adb3b9e4b8bfd7d6aa574ba3640bbf722"
     },
     "docs/research/research_modes.md": {
       "concepts": [],
@@ -11774,15 +11774,15 @@
     },
     "provenance/EXTERNAL_ADOPTION.yaml": {
       "concepts": [],
-      "git_blob": "682a9257e8f914f47b95dddf9e67cb8a282f6d51",
+      "git_blob": "edcc470cd95ce22af6b40201e9567f8440c827a4",
       "mode": "100644",
-      "sha256": "255f27dbe73c89b0730125773b14aa079fa1abcfae2afae8c89c24af0711ecda"
+      "sha256": "f1366f5976027762d9d8fdb45d38f20bf0ba9d356be80b602751e4f6daa0ce0a"
     },
     "provenance/OUTBOUND_CONTRIBUTIONS.yaml": {
       "concepts": [],
-      "git_blob": "67e0dd6398575bf64dc9f9c358a1fce0e8ca24de",
+      "git_blob": "bae36998b86c67922e7160cd8ee481d618c717e0",
       "mode": "100644",
-      "sha256": "1c54096305ef0694dbb013855cbc4a0750fcbf5c1ccdd819461b98606e0d3152"
+      "sha256": "1a64dd2a7bb05ddb3ff8f3c50cf48be491b549adad9cd42018b6856f0837b9c0"
     },
     "provenance/POLICY.yaml": {
       "concepts": [],
@@ -11792,9 +11792,9 @@
     },
     "provenance/PRIOR_ART.yaml": {
       "concepts": [],
-      "git_blob": "17fa773de7bfb8aa46062e94702bcae2b7d40ec2",
+      "git_blob": "48cd82e22c9cd14ebe4628668fc3e115c2e005ef",
       "mode": "100644",
-      "sha256": "955f60bb0b76d99dd615cc928d97e27cc572bbf2f2c26a4a32152571b31f4c9b"
+      "sha256": "8efc511bc3ac883962fde635ef66e776006966e592dc4742615aa4f0b12f45d0"
     },
     "provenance/README.md": {
       "concepts": [],
@@ -11804,15 +11804,15 @@
     },
     "provenance/REMORA-ATTRIBUTION-INVENTORY-v1.json": {
       "concepts": [],
-      "git_blob": "366cb3e09c901c98eabd9e90acd9cddf4a363490",
+      "git_blob": "a3e1f0ba9f36e68db8c4764e2028d79d8e004f93",
       "mode": "100644",
-      "sha256": "7f3b990e8126a4f9721580ecad1beab99858b8ddb3ca629d4d7da916e6268c4a"
+      "sha256": "dc527952a1e20fdc6b51e2c94177f8f75ea349b5d67827715dab518712205b02"
     },
     "provenance/REMORA-ATTRIBUTION-INVENTORY-v1.md": {
       "concepts": [],
-      "git_blob": "7c56cac8bf790e5fc87ad906fb47b2a25cf01ed6",
+      "git_blob": "d8a9b182565c717f2a980eef005dbe1895a695b7",
       "mode": "100644",
-      "sha256": "164cdb14e9ed84b95db6707213e979c35819652287f9df538c8ee52c4be493cc"
+      "sha256": "fd062903295469310716641233a2cd267fc9226dc08490f7ab6885e75bf773b5"
     },
     "provenance/archive-releases.md": {
       "concepts": [],
@@ -11840,9 +11840,9 @@
     },
     "provenance/attribution/manifest-v1.json": {
       "concepts": [],
-      "git_blob": "9cd1b931380290b87624599128bf67fa56b74865",
+      "git_blob": "5bb73efa8b84fe3733466390d3932b7e34dba9b4",
       "mode": "100644",
-      "sha256": "8e3afc1a44bbd6fbb88edb7d5008d1cbc3fdfbb637a4dda3652c1b55cea4675f"
+      "sha256": "b2dbb32abc6afde8a5411352f21f9d3aee1157a50d966014969fb9ded7f1c3f0"
     },
     "provenance/attribution/observations-v1.json": {
       "concepts": [],
@@ -11852,9 +11852,9 @@
     },
     "provenance/attribution/review-input-v1.json": {
       "concepts": [],
-      "git_blob": "c9c06ec8d0d1993118ad1cdabae1d6fe694a2115",
+      "git_blob": "994158ef8bdbea027662a25401da8c95c213428d",
       "mode": "100644",
-      "sha256": "b2654c1dcfb558055b40a927c3729a79928f4bd83a3fc49f698f975f06e9081b"
+      "sha256": "7f311de4d5e4cf35ed85f3ccfae62e07532235fa9531a20d3ca7b996d65c9eec"
     },
     "provenance/attribution/source-resolution-v1.json": {
       "concepts": [],
@@ -16783,9 +16783,9 @@
     },
     "scripts/build_attribution_inventory.py": {
       "concepts": [],
-      "git_blob": "79b6c663592709f2062d93cf93dff9472ef31be1",
+      "git_blob": "0127d42f4cd1b7562585c5d8638f6f4b534be5b0",
       "mode": "100644",
-      "sha256": "86c2c581ba205c47675312ac75a6aefc1f59895bd4ff3050ec8181e7f4107113"
+      "sha256": "8c64833b49c11d759078c0904b6e3b9ddb242445ba0b1e3e5a022cede001dd2d"
     },
     "scripts/build_benchmark.py": {
       "concepts": [],
@@ -17827,9 +17827,9 @@
     },
     "scripts/run_attribution_controls.py": {
       "concepts": [],
-      "git_blob": "425bbe0a1e6f9f42fb49ca7a2eed4ca47a01ac3c",
+      "git_blob": "cf7d99a5b357c2f1b29564957eedf58669011e6b",
       "mode": "100644",
-      "sha256": "3b8db0f6976ce053b58a2aa8e833ec2b8e5a5ff37c9212029cc8b5802db4fb6d"
+      "sha256": "0046369240f5adb0ecf8ad2250cf62c0743390503567e3d60f049f143a6c6cbf"
     },
     "scripts/run_bfcl_cext3.py": {
       "concepts": [],
@@ -19719,9 +19719,9 @@
     },
     "tests/test_attribution_inventory.py": {
       "concepts": [],
-      "git_blob": "5de136cff0c242f014cc62d873c0123782123ce7",
+      "git_blob": "8c9d816e1f6edd03dbff363cd39bf44553b89d89",
       "mode": "100644",
-      "sha256": "c71abdf0b2f6c5cf065e44eb7790aa1ce838f1b4b0ec11897fcee2e20d008379"
+      "sha256": "a1035b2b8dc2995968ddac18b6ee12b6fc8aebd251ab4df78d4269ff5656fab4"
     },
     "tests/test_audit_anchor.py": {
       "concepts": [],
@@ -24865,7 +24865,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "6604e4253d377e2882ee1f71176a2927512ef281b8f25c7f36d20d77fcd49071",
+  "register_sha256": "71277347ef92d3c088906a27867940cbe3a0b6d0fb88e9d46fdbceb13fccc921",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null
