@@ -100,6 +100,8 @@ def run(root=ROOT):
     check("AT-030-corrected-claim-without-new-hash",lambda:rejected(lambda d:rec(d,"PA-SRC-003").update(claim="edited after review")))
     check("AT-031-assessment-of-unknown-claim-version",lambda:rejected(lambda d:rec(d,"PA-SRC-003")["assessment"].update(assessed_claim_sha256="0"*64)))
     check("AT-032-unattributed-reason-codes",lambda:rejected(lambda d:rec(d,"PA-SRC-004")["assessment"]["reason_codes"].append("reference_incomplete")))
+    check("AT-033-v1-assessment-presented-as-applying-to-v2",lambda:rejected(lambda d:rec(d,"PA-SRC-003")["assessment"].update(applies_to_current_claim=True)))
+    check("AT-034-applicability-flag-missing",lambda:rejected(lambda d:rec(d,"EXT-APS-06")["assessment"].pop("applies_to_current_claim")))
     check("AT-028-later-lookup-without-date",lambda:rejected(lambda d:rec(d,"REUSE-07")["source"]["revision_resolution"].pop("established_on")))
     return {"schema_version":"remora-attribution-control-report-v1","profile":"attribution-assurance-public-v1","fixture_kind":"synthetic; signature verification flag is a modeled prerequisite, not a cryptographic signature test","inventory_sha256":digest((root/(STEM+".json")).read_bytes()),"cases":cases,"passed":sum(c["pass"] for c in cases),"total":len(cases),"status":"PASS" if all(c["pass"] for c in cases) else "FAIL"}
 

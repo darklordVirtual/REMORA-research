@@ -183,6 +183,11 @@ def test_a_review_is_recorded_as_scoped_with_reviewer_evidence() -> None:
     assert (a["claim_support"], a["supported_scope"]) == ("supported", "citation only")
     assert a["reason_codes"] == [] and resp["reason_codes"] == ["revision_established_later"]
     assert a["assessed_claim_sha256"] == records[0]["claim_sha256"] and resp["changed_since_review"] is False
+    assert a["applies_to_current_claim"] is True
+    records[0]["claim"] = "corrected"
+    INV.version_claims(records, {"A": "c"})
+    a2, _ = INV.assessment(records[0])
+    assert a2["applies_to_current_claim"] is False
 
 
 def test_a_corrected_claim_gets_a_new_version_and_keeps_the_reviewed_hash() -> None:

@@ -283,6 +283,7 @@ def assessment(record):
         a = {k: last[k] for k in ("signature_validity", "source_correspondence", "claim_support", "supported_scope", "not_established")}
         a.update(assessed_by=f"{last['reviewer']} ({last['review']}, on v{last['reviewed_version']})", reason_codes=list(last["reason_codes"]),
                  assessed_claim_sha256=last["reviewed_claim_sha256"],
+                 applies_to_current_claim=last["reviewed_claim_sha256"] == record["claim_sha256"],
                  note="The reviewer's finding as recorded; producer reasons and later changes are in producer_response.")
     resp = {"by": "producer", "reason_codes": sorted(set(mine)),
             "note": "Producer-declared limits of this record; not part of any external finding."}
@@ -469,6 +470,8 @@ def validate(inventory, schema):
                 raise ValueError(f"{r['id']}: assessment carries reasons the reviewer did not give")
             if a.get("assessed_claim_sha256") not in {r["claim_sha256"], *(h["claim_sha256"] for h in r.get("supersedes", []))}:
                 raise ValueError(f"{r['id']}: assessed claim is not in this record's claim history")
+            if a.get("applies_to_current_claim") is not (a["assessed_claim_sha256"] == r["claim_sha256"]):
+                raise ValueError(f"{r['id']}: applies_to_current_claim disagrees with the claim hashes")
         elif a["reason_codes"]:
             raise ValueError(f"{r['id']}: reason codes without an assessor belong in producer_response")
         if a["claim_support"] == "supported" and not a.get("supported_scope"):
