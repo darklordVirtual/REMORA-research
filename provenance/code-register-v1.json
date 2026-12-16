@@ -24982,5 +24982,5 @@
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null,
-  "register_sha256": "951210c58b0f145e9d6eb20d241e57ca46876b6f7852fb4345201ef703d383f1"
+  "register_sha256": "50ed25975d55ce475534c525ba96c51c411cb150fca090e2867b27345dc92343"
 }
