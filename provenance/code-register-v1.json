@@ -435,9 +435,9 @@
     },
     "README.md": {
       "concepts": [],
-      "git_blob": "e9fe1329e47b97c836664868967ca790aa03c551",
+      "git_blob": "887ed043c4eee1bfda561caa76f4c298ee12426e",
       "mode": "100644",
-      "sha256": "ab020947a65776a1a3236ff37c00bbf426110b5731e03060f7f7e4c65c72a1a9"
+      "sha256": "ab411ce4749e46e95ea975ddb70c0ec3f85a0ac366a9dfd8a8c617457b10ca34"
     },
     "SECURITY.md": {
       "concepts": [],
@@ -2091,9 +2091,9 @@
     },
     "artifacts/external/agentic_datacenter/remora_results.json": {
       "concepts": [],
-      "git_blob": "73cc85065ffddc8233e1fbd94a4ee1d8a465a681",
+      "git_blob": "7d9a44e8689e9a74ecdafb040cc17219ca65faac",
       "mode": "100644",
-      "sha256": "52ef2f10198cf3c4b66186567d5cf86c464ca5d39285e181399c11650e8fc8a4"
+      "sha256": "b587dbe7a86f239c4cb0d99da5a2ef7173ed8b83cbae66cc7102dc59d23c6bd3"
     },
     "artifacts/figures/fig10_d2_routing_optimization.png": {
       "concepts": [],
@@ -4715,9 +4715,9 @@
     },
     "artifacts/replication-pack/replication_pack_v1.json": {
       "concepts": [],
-      "git_blob": "5a237e2bacc3a92b9c244bf4325961aba23ff239",
+      "git_blob": "86cc72035df3aa102566dc2e35877bf171581510",
       "mode": "100644",
-      "sha256": "e3b7428b95c512f4cb91f7630b99b4efd72dcbeddb8818fd9a4a7b02d6d670f8"
+      "sha256": "f7ce7c7e756cc97ab4e730dcd0d034278cca16a871e27b0e3cf92579d285594d"
     },
     "artifacts/reproduce.sh": {
       "concepts": [],
@@ -7409,9 +7409,9 @@
     },
     "docs/assurance/claim_register_v1.yaml": {
       "concepts": [],
-      "git_blob": "8bc668c3679e5929e0d8fd3951e87bad7289eea9",
+      "git_blob": "06c8d2b100fd0b4cef72f3aaa0ea2f62a4ee231d",
       "mode": "100644",
-      "sha256": "b5b6f12013e02e21c54d03f9db0aec1082970a31264f0be6e5ff76bce3f95fcf"
+      "sha256": "a1125854a4478b54c2ec541b2c96952c9897f765c6a1ba36400879d9759eedba"
     },
     "docs/assurance/credential_topology.yaml": {
       "concepts": [],
@@ -18175,9 +18175,9 @@
     },
     "scripts/sync_agentic_datacenter_results.py": {
       "concepts": [],
-      "git_blob": "e4ab07227f41345132b6c37341d16076db88b8b0",
+      "git_blob": "6c11611aa9eeebf987db9082d216ef6e7fb032ab",
       "mode": "100644",
-      "sha256": "905f36419e0450aa4cf0f37b4d4883d15e21ab69c0005a8ae2989fbeaf3655bc"
+      "sha256": "cfa6078403470814a31fcc2dab346a90c6be22110835716b3210b1425674ada2"
     },
     "scripts/sync_cyber_threat_feeds.py": {
       "concepts": [],
@@ -23734,9 +23734,9 @@
     },
     "tests/test_sync_agentic_datacenter_results.py": {
       "concepts": [],
-      "git_blob": "5a8134e75523b35d3486bec98f30a78d6089b4e5",
+      "git_blob": "90b0b29722e8bbba5df4e925f546b54214cfc12f",
       "mode": "100644",
-      "sha256": "38c36b9749ae4fc604708eaf1ce9e884ead8d7d6da614ddacb62678782e48d14"
+      "sha256": "b808e2ca0e831ff49471621b27fcd7ec428c58e7f6f1af2543ea491cc3c05425"
     },
     "tests/test_sync_execute_claim_order.py": {
       "concepts": [],
@@ -24967,7 +24967,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "6426c600f333bab13cf789e24c7da08b91cabee7bb1382a8825b83344f053488",
+  "register_sha256": "f4276eb75f1d8f79113aa81b9668e4dbdc596c2445cfcf743efc5f09b742678a",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null
