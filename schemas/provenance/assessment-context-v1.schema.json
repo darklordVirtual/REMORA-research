@@ -1,47 +1,381 @@
 {
-  "$schema":"https://json-schema.org/draft/2020-12/schema",
-  "$id":"https://github.com/darklordVirtual/REMORA-research/blob/master/schemas/provenance/assessment-context-v1.schema.json",
-  "title":"Provenance Assessment Context v1",
-  "type":"object","additionalProperties":false,
-  "required":["schema_version","record_id","kind","claim","evidence","evaluation_rules","trust_assumptions","scope","recorded_at","validity"],
-  "properties":{
-    "schema_version":{"const":"provenance-assessment-context-v1"},
-    "record_id":{"type":"string","minLength":1},
-    "kind":{"enum":["assessment","current_context"]},
-    "claim":{"type":"object","additionalProperties":false,"required":["id","version","text","sha256"],"properties":{
-      "id":{"type":"string","minLength":1},"version":{"type":"integer","minimum":1},"text":{"type":"string","minLength":1},"sha256":{"$ref":"#/$defs/sha256"}}},
-    "evidence":{"type":"object","additionalProperties":false,"required":["state","artifacts","gaps"],"properties":{
-      "state":{"enum":["complete","partial","unknown"]},
-      "artifacts":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["id","uri","revision_status","revision","sha256"],"properties":{
-        "id":{"type":"string","minLength":1},"uri":{"type":"string","minLength":1},
-        "revision_status":{"enum":["pinned","upper_bound","lower_bound","not_recorded","not_applicable","unknown"]},
-        "revision":{"type":["string","null"]},"sha256":{"anyOf":[{"$ref":"#/$defs/sha256"},{"type":"null"}]}}}},
-      "gaps":{"type":"array","items":{"type":"string"}}}},
-    "evaluation_rules":{"$ref":"#/$defs/reference"},
-    "trust_assumptions":{"$ref":"#/$defs/reference"},
-    "scope":{"type":"string","minLength":1},
-    "recorded_at":{"type":"string","format":"date"},
-    "validity":{"type":"object","additionalProperties":false,"required":["state","valid_from","valid_until"],"properties":{
-      "state":{"enum":["bounded","not_specified"]},
-      "valid_from":{"type":["string","null"]},"valid_until":{"type":["string","null"]}}},
-    "assessor":{"type":"object","additionalProperties":false,"required":["id","role","independence"],"properties":{
-      "id":{"type":"string","minLength":1},"role":{"enum":["producer","reviewer","consumer","automated_verifier"]},
-      "independence":{"enum":["independent_declared","same_operator","unknown"]}}},
-    "finding":{"enum":["supported","contradicted","insufficient_evidence","not_evaluated"]},
-    "notes":{"type":"array","items":{"type":"string"}}
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/darklordVirtual/REMORA-research/blob/master/schemas/provenance/assessment-context-v1.schema.json",
+  "title": "Provenance Assessment Context v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "record_id",
+    "kind",
+    "claim",
+    "evidence",
+    "evaluation_rules",
+    "trust_assumptions",
+    "scope",
+    "recorded_at",
+    "validity"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "provenance-assessment-context-v1"
+    },
+    "record_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "kind": {
+      "enum": [
+        "assessment",
+        "current_context"
+      ]
+    },
+    "claim": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "version",
+        "text",
+        "sha256"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        }
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "state",
+        "artifacts",
+        "gaps"
+      ],
+      "properties": {
+        "state": {
+          "enum": [
+            "complete",
+            "partial",
+            "unknown"
+          ]
+        },
+        "artifacts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "uri",
+              "revision_status",
+              "revision",
+              "sha256"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uri": {
+                "type": "string",
+                "minLength": 1
+              },
+              "revision_status": {
+                "enum": [
+                  "pinned",
+                  "upper_bound",
+                  "lower_bound",
+                  "not_recorded",
+                  "not_applicable",
+                  "unknown"
+                ]
+              },
+              "revision": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "sha256": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/sha256"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          },
+          "minItems": 1
+        },
+        "gaps": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "const": "complete"
+              }
+            },
+            "required": [
+              "state"
+            ]
+          },
+          "then": {
+            "properties": {
+              "artifacts": {
+                "items": {
+                  "properties": {
+                    "revision_status": {
+                      "const": "pinned"
+                    },
+                    "revision": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "sha256": {
+                      "$ref": "#/$defs/sha256"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "evaluation_rules": {
+      "$ref": "#/$defs/reference"
+    },
+    "trust_assumptions": {
+      "$ref": "#/$defs/reference"
+    },
+    "scope": {
+      "type": "string",
+      "minLength": 1
+    },
+    "recorded_at": {
+      "type": "string",
+      "format": "date"
+    },
+    "validity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "state",
+        "valid_from",
+        "valid_until"
+      ],
+      "properties": {
+        "state": {
+          "enum": [
+            "bounded",
+            "not_specified"
+          ]
+        },
+        "valid_from": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "valid_until": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        }
+      }
+    },
+    "assessor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "role",
+        "independence"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "role": {
+          "enum": [
+            "producer",
+            "reviewer",
+            "consumer",
+            "automated_verifier"
+          ]
+        },
+        "independence": {
+          "enum": [
+            "independent_declared",
+            "same_operator",
+            "unknown"
+          ]
+        }
+      }
+    },
+    "finding": {
+      "enum": [
+        "supported",
+        "contradicted",
+        "insufficient_evidence",
+        "not_evaluated"
+      ]
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
   },
-  "$defs":{
-    "sha256":{"type":"string","pattern":"^[0-9a-f]{64}$"},
-    "reference":{"type":"object","additionalProperties":false,"required":["state","id","revision","sha256","gaps"],"properties":{
-      "state":{"enum":["pinned","partial","not_recorded"]},
-      "id":{"type":["string","null"]},"revision":{"type":["string","null"]},
-      "sha256":{"anyOf":[{"$ref":"#/$defs/sha256"},{"type":"null"}]},
-      "gaps":{"type":"array","items":{"type":"string"}}},
-      "allOf":[{"if":{"properties":{"state":{"const":"pinned"}},"required":["state"]},
-        "then":{"properties":{"id":{"type":"string","minLength":1},"revision":{"type":"string","minLength":1},"sha256":{"$ref":"#/$defs/sha256"}}}}]}
+  "$defs": {
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "reference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "state",
+        "id",
+        "revision",
+        "sha256",
+        "gaps"
+      ],
+      "properties": {
+        "state": {
+          "enum": [
+            "pinned",
+            "partial",
+            "not_recorded"
+          ]
+        },
+        "id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "revision": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sha256": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/sha256"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "gaps": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "const": "pinned"
+              }
+            },
+            "required": [
+              "state"
+            ]
+          },
+          "then": {
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "revision": {
+                "type": "string",
+                "minLength": 1
+              },
+              "sha256": {
+                "$ref": "#/$defs/sha256"
+              }
+            }
+          }
+        }
+      ]
+    }
   },
-  "allOf":[
-    {"if":{"properties":{"kind":{"const":"assessment"}},"required":["kind"]},"then":{"required":["assessor","finding"]}},
-    {"if":{"properties":{"kind":{"const":"current_context"}},"required":["kind"]},"then":{"not":{"required":["finding"]}}}
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "assessment"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "then": {
+        "required": [
+          "assessor",
+          "finding"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "current_context"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "then": {
+        "not": {
+          "required": [
+            "finding"
+          ]
+        }
+      }
+    }
   ]
 }
