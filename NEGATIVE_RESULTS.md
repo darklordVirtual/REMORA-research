@@ -24,7 +24,7 @@ backlog below disagrees with those markers.
 | `accepted` | Measured, published, and **not to be "fixed"** — a falsified hypothesis or a dataset that cannot answer the question asked of it | No. Tuning against these would be retrofitting |
 | `superseded` | The finding caused a change; a later section documents the result | No. Read it for the causal chain |
 
-Counts as of 2026-11-10: **41 `open`**, **33 `accepted`**, **31 `superseded`**.
+Counts as of 2026-12-16: **42 `open`**, **33 `accepted`**, **31 `superseded`**.
 
 ## The actual backlog
 
@@ -225,6 +225,13 @@ cites only `open` sections and that no `open` section is missing a theme.
    pilot's tools declare no flow blocks, and the prerequisite check accepts
    any non-empty string as evidence. Open until the work packages are done
    and the check verifies what it is given.
+
+26. **MGAV-found library gaps repaired, checked only by their author** (§106):
+   a release returned a settled charge, the record-chain check reported
+   linkage as validity, and the provenance DAG accepted forks as a lineage.
+   All three are repaired with tests. The payload check and the lineage check
+   help only callers that use them. Open until an independent run of the
+   vault families confirms the repairs and the REST path has a payload check.
 
 <!-- backlog-end -->
 
@@ -7253,3 +7260,63 @@ Limits:
   progress is close to done was not assessed.
 - What evidence the check should demand is not designed here. A digest of
   a committed artifact per work package is one candidate.
+
+## §106 A released charge, an edited audit record and a forked lineage all verified (2026-12-16)
+<!-- finding-status: open -->
+
+**Status:** repaired with tests in the library paths named below. Open: every
+case is the author's (run through REMORA-vault, also the author's), and two
+of the repairs are opt-in for the caller.
+
+REMORA-vault's MGAV suites were run against `dev` 1a5fcb4 through task-only
+adapters, with fresh development seeds of 256 cases per family. They are not
+sealed holdouts. The vault reports are `MGAV-COVERAGE-ROUND-2026-12-16.md`
+and `MGAV-FORMAL-DEV-RUN-2026-12-16.md`, with findings G-005, AC-001 and
+LF-001 in `MGAV-FINDINGS.json`. Three results needed a change here.
+
+- **G-005, a release returned a settled charge.**
+  `LimitLedger.release_in` deleted an operation's reservation rows whatever
+  its state. Releasing an operation that had already been settled gave its
+  charge back. With a limit of 10: reserve 8, settle, release, and a second
+  reserve of 8 was accepted, so 16 was committed against 10. In the vault run,
+  4 of 666 reserve decisions were wrongly accepted this way. REMORA's
+  dispatcher calls `release` only after a fence refusal or a trusted
+  `ToolDidNotExecute`, before the tool runs, and the run did not reach this
+  path through the dispatcher. The gap was in the guard any caller can use.
+  Repair: `release_in` leaves a `settled` or `released` operation as it is and
+  returns False; `LimitGuard.release` and `did_not_execute` pass that on.
+  Reserved, started and unknown operations, expired reservations and a
+  reviewer's `not_executed` resolution are released as before. The same class
+  serves SQLite and Postgres. Tests: `tests/limits/test_limits_release_after_settle.py`;
+  five of its seven fail on 1a5fcb4.
+- **AC-001, the record-chain check reports linkage only.**
+  `verify_audit_record_chain` checks links and the genesis anchor; its
+  docstring says so, and the CLI labels that path `chain_linkage`. Its result
+  did not, so a caller saw `valid` for an edited record whose stored hash was
+  left in place. In the vault run 48 of 256 broken chains verified (wrong
+  record hash or wrong sequence number). Repair: the result carries `scope`
+  (`linkage` or `linkage+payload`). An optional `recompute_hash` callable
+  checks each record's own hash (`hash_mismatch`, and `hash_unverifiable`
+  when it cannot). The CLI reports the scope. With a recompute function for
+  the vault's record format, the same 256 chains gave 0 wrong VALID.
+  Tests: `tests/test_envelope_persistence.py`.
+- **LF-001, the provenance DAG is not a decision lineage.** By design the DAG
+  allows several roots and several children per node, and node ids include a
+  timestamp. In the vault run, 100 of 256 lineages that a NOSAI
+  `decision_lineage` reading refuses verified: 40 repeated entries, 31 second
+  roots, 29 equivocations. Repair: `ProvenanceDAG.verify_lineage()` checks one
+  root, at most one parent and one child per node, and no envelope recorded
+  twice. With it the vault's 100 cases are refused. `verify_integrity` is
+  unchanged. Tests: `tests/test_provenance_dag.py::TestLineage`.
+
+Limits:
+
+- `recompute_hash` and `verify_lineage` help only callers that use them. The
+  REST path has no recompute function for API envelopes; it relies on
+  `envelope_signature` when `REMORA_ENVELOPE_SIGNING_KEY` is set.
+- Whether the DAG should be offered as a NOSAI `decision_lineage` at all is an
+  owner decision, not taken here.
+- In the same run, 34 to 35 further reserve decisions differed because a
+  repeated `reserve` with the same operation id is an idempotent retry in
+  REMORA. That is the documented contract, not a defect, and it is not
+  changed.

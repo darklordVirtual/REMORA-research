@@ -255,6 +255,39 @@ class ProvenanceDAG:
 
         return len(errors) == 0, errors
 
+    def verify_lineage(self) -> tuple[bool, list[str]]:
+        """Check that the DAG is one linear decision lineage, beyond ``verify_integrity``.
+
+        The DAG allows branching and several roots by design. A consumer that
+        reads it as a decision lineage (NOSAI ``decision_lineage``) needs more:
+        exactly one root, at most one parent and at most one child per node
+        (two successors of one decision is equivocation), and no envelope hash
+        recorded twice (node ids include a timestamp, so a repeated decision
+        gets a new id). Found by the MGAV mgav-nosai/1 family ``lineage_fork``
+        (REMORA-vault MGAV-FINDINGS.json LF-001). ``verify_integrity`` runs
+        first; its errors are included.
+
+        Returns (is_lineage, list_of_errors).
+        """
+        ok, errors = self.verify_integrity()
+        errors = list(errors)
+        if len(self._roots) != 1 and self._nodes:
+            errors.append(f"lineage: {len(self._roots)} roots, expected 1")
+        for nid, node in sorted(self._nodes.items()):
+            if len(node.parent_ids) > 1:
+                errors.append(f"lineage: node {nid} has {len(node.parent_ids)} parents")
+            children = self._children.get(nid, [])
+            if len(children) > 1:
+                errors.append(f"lineage: node {nid} has {len(children)} successors (equivocation)")
+        seen: dict[str, str] = {}
+        for nid, node in sorted(self._nodes.items()):
+            if node.envelope_hash in seen:
+                errors.append(f"lineage: envelope {node.envelope_hash} recorded by {seen[node.envelope_hash]} "
+                              f"and {nid}")
+            else:
+                seen[node.envelope_hash] = nid
+        return not errors, errors
+
     def extract_subtree(self, node_id: str) -> "ProvenanceDAG":
         """Extract a sub-DAG rooted at the given node (for selective audit)."""
         sub = ProvenanceDAG()
