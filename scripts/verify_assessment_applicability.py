@@ -34,8 +34,10 @@ def read_context(path: Path, kind: str):
             raise ValueError(f"{path}: {key} must be an object")
     if not isinstance(data.get("scope"), str) or not data["scope"]:
         raise ValueError(f"{path}: scope must be a non-empty string")
-    if not isinstance(data["validity"].get("state"), str):
-        raise ValueError(f"{path}: validity.state is required")
+    if data["validity"].get("state") not in {"bounded", "not_specified"}:
+        raise ValueError(f"{path}: validity.state is unsupported")
+    if data["evidence"].get("state") not in {"complete", "partial", "unknown"}:
+        raise ValueError(f"{path}: evidence.state is unsupported")
     actual = hashlib.sha256(claim["text"].encode("utf-8")).hexdigest()
     if claim.get("sha256") != actual:
         raise ValueError(f"{path}: claim.sha256 does not match exact UTF-8 claim.text")
@@ -66,7 +68,10 @@ def evidence_key(value):
         return None
     rows = []
     for item in items:
-        if not isinstance(item, dict) or any(not item.get(k) for k in ("id", "uri", "revision", "sha256")):
+        if not isinstance(item, dict) or any(not isinstance(item.get(k), str) or not item.get(k) for k in ("id", "uri", "revision", "sha256")):
+            return None
+        digest = item["sha256"]
+        if item.get("revision_status") != "pinned" or len(digest) != 64 or any(ch not in "0123456789abcdef" for ch in digest):
             return None
         rows.append(tuple(item[k] for k in ("id", "uri", "revision", "sha256")))
     return sorted(rows)
