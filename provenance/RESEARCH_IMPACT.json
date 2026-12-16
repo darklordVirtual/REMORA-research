@@ -1,0 +1,1183 @@
+{
+  "schema_version": "research-impact-v1",
+  "subject": {
+    "name": "Stian Skogbrott",
+    "github": "darklordVirtual"
+  },
+  "review_date": "2026-12-16",
+  "baseline": "1a5fcb42d99ef548b1ed366da14949a537c0d872",
+  "records": [
+    {
+      "id": "RI-0001",
+      "date": "2026-08-31",
+      "date_basis": "source event or merge date",
+      "portfolio": [
+        "REMORA"
+      ],
+      "project": "Agent-Authority-Conformance/aps-conformance-suite",
+      "category": "merged_contribution",
+      "status": "confirmed",
+      "title": "Canonical-byte interoperability record",
+      "finding": "darklordVirtual submitted an adapter, pinned inputs and an author-run APS comparison; the external project's maintainer merged it.",
+      "limitation": "Author-run, not independent validation; unsupported and unrun families remain.",
+      "evidence": [
+        {
+          "label": "Merged PR and diff",
+          "url": "https://github.com/Agent-Authority-Conformance/aps-conformance-suite/pull/41/files"
+        },
+        {
+          "label": "Merge commit",
+          "url": "https://github.com/Agent-Authority-Conformance/aps-conformance-suite/commit/6912fe44d86c67da2d3f413c65f9f5d84fd8bcb9"
+        }
+      ],
+      "related_ids": [
+        "EXT-0002",
+        "OUT-0001"
+      ],
+      "revision": "6912fe44d86c67da2d3f413c65f9f5d84fd8bcb9",
+      "credited_by": "darklordVirtual",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "id": "RI-0002",
+      "date": "2026-09-09",
+      "date_basis": "source event date",
+      "portfolio": [
+        "REMORA",
+        "Personal contribution"
+      ],
+      "project": "cosai-oasis/ws4-secure-design-agentic-systems",
+      "category": "explicit_credit",
+      "status": "confirmed",
+      "title": "Decision-to-effect boundaries",
+      "finding": "The RFC editor identifies darklordVirtual's seam and accepts the non-transitive framing: authorization, exact call, execution enforcement and effect evidence are separate claims; aeoess supplies conformance work.",
+      "limitation": "Discussion acceptance, not an approved CoSAI specification or sole invention. The issue was later closed as not planned.",
+      "evidence": [
+        {
+          "label": "Original formulation",
+          "url": "https://github.com/cosai-oasis/ws4-secure-design-agentic-systems/issues/149#issuecomment-5443926273"
+        },
+        {
+          "label": "Editor's response",
+          "url": "https://github.com/cosai-oasis/ws4-secure-design-agentic-systems/issues/149#issuecomment-5595582544"
+        },
+        {
+          "label": "Levaj2000's earlier review",
+          "url": "https://github.com/cosai-oasis/ws4-secure-design-agentic-systems/issues/149#issuecomment-5401889558"
+        }
+      ],
+      "related_ids": [
+        "EXT-0006",
+        "EXT-0007",
+        "EXT-0011"
+      ],
+      "revision": null,
+      "credited_by": "imran-siddique; Levaj2000",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "id": "RI-0003",
+      "date": "2026-09-07",
+      "date_basis": "source event date",
+      "portfolio": [
+        "Personal contribution",
+        "REMORA"
+      ],
+      "project": "Agent-Authority-Conformance/aps-conformance-suite; stacklok/toolhive",
+      "category": "explicit_credit",
+      "status": "confirmed",
+      "title": "Token exchange attenuation",
+      "finding": "aeoess explicitly credits darklordVirtual's framing for twelve engine-neutral cases testing that exchanged tokens cannot restore authority not allowed by their own scope, audience and actor constraints.",
+      "limitation": "Cases written by the external maintainer; reported runs author-produced. No ToolHive runtime adoption asserted.",
+      "evidence": [
+        {
+          "label": "Original ToolHive comment",
+          "url": "https://github.com/stacklok/toolhive/issues/6424#issuecomment-5401328084"
+        },
+        {
+          "label": "External attribution",
+          "url": "https://github.com/stacklok/toolhive/issues/6511#issuecomment-5574453148"
+        },
+        {
+          "label": "Candidate vector corpus",
+          "url": "https://github.com/Agent-Authority-Conformance/aps-conformance-suite/tree/main/fixtures/cross-stack/token-exchange-attenuation-v0"
+        }
+      ],
+      "related_ids": [
+        "EXT-0012"
+      ],
+      "revision": null,
+      "credited_by": "aeoess",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "id": "RI-0004",
+      "date": "2026-09-24",
+      "date_basis": "source event or merge date",
+      "portfolio": [
+        "REMORA"
+      ],
+      "project": "Agent-Authority-Conformance/aps-conformance-suite",
+      "category": "credited_change",
+      "status": "confirmed",
+      "title": "Four re-expressed decision-to-effect cases",
+      "finding": "External maintainer merged a candidate corpus with four of eleven cases documented as re-expressions of V-02, V-13 and V-14, with pinned REMORA provenance.",
+      "limitation": "Not copied fixture or code, remaining cases not attributed to REMORA; candidate, not approved conformance standard.",
+      "evidence": [
+        {
+          "label": "Merged PR and diff",
+          "url": "https://github.com/Agent-Authority-Conformance/aps-conformance-suite/pull/120/files"
+        },
+        {
+          "label": "Merge commit",
+          "url": "https://github.com/Agent-Authority-Conformance/aps-conformance-suite/commit/a3f60116726ca81edf6021d51206818746d52cce"
+        },
+        {
+          "label": "Pinned source provenance",
+          "url": "https://github.com/Agent-Authority-Conformance/aps-conformance-suite/blob/24190cf7bef7677415989936c23d650b47d95fc0/interop/cosai-ws4-149-decision-to-effect/PROVENANCE.md"
+        }
+      ],
+      "related_ids": [
+        "EXT-0007",
+        "RI-0002"
+      ],
+      "revision": "a3f60116726ca81edf6021d51206818746d52cce",
+      "credited_by": "aeoess",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "id": "RI-0005",
+      "date": "2026-09-11",
+      "date_basis": "source event date",
+      "portfolio": [
+        "REMORA",
+        "Personal contribution"
+      ],
+      "project": "cosai-oasis/ws4-secure-design-agentic-systems",
+      "category": "explicit_credit",
+      "status": "confirmed",
+      "title": "Keep expectations out of the checker",
+      "finding": "aeoess accepted the structural separation of checker input from authored expectations after darklordVirtual's review; Levaj2000 explicitly agreed.",
+      "limitation": "Candidate fixture refinement with multiple contributors; no community standard approval.",
+      "evidence": [
+        {
+          "label": "Peer attribution",
+          "url": "https://github.com/cosai-oasis/ws4-secure-design-agentic-systems/issues/189#issuecomment-5636327861"
+        },
+        {
+          "label": "Revised freeze candidate",
+          "url": "https://github.com/cosai-oasis/ws4-secure-design-agentic-systems/issues/189#issuecomment-5638613689"
+        }
+      ],
+      "related_ids": [
+        "EXT-0008",
+        "EXT-0009"
+      ],
+      "revision": null,
+      "credited_by": "aeoess; Levaj2000",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "id": "RI-0006",
+      "date": "2026-10-08",
+      "date_basis": "source event or merge date",
+      "portfolio": [
+        "REMORA"
+      ],
+      "project": "aeoess/federation-port",
+      "category": "merged_contribution",
+      "status": "confirmed",
+      "title": "Preserve unknown effects across retries",
+      "finding": "darklordVirtual's contract probes led to a runtime correction: a later attempt failure cannot erase an unresolved earlier effect; expiry prevents further dispatch while unresolved operations retain reconciliation state. PR includes runtime tests and spec changes.",
+      "limitation": "Bounded runtime correction; not proof of deployed provider behavior or current federation-wide conformance.",
+      "evidence": [
+        {
+          "label": "Merged PR and diff",
+          "url": "https://github.com/aeoess/federation-port/pull/1/files"
+        },
+        {
+          "label": "Merge commit",
+          "url": "https://github.com/aeoess/federation-port/commit/3a2f6ce405d1c4f86ac8f2591e136deb5dfbb333"
+        }
+      ],
+      "related_ids": [],
+      "revision": "3a2f6ce405d1c4f86ac8f2591e136deb5dfbb333",
+      "credited_by": "darklordVirtual",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "id": "RI-0007",
+      "date": "2026-10-14",
+      "date_basis": "source event or merge date",
+      "portfolio": [
+        "REMORA"
+      ],
+      "project": "aeoess/federation-port",
+      "category": "merged_contribution",
+      "status": "confirmed",
+      "title": "Read-only reconciliation of unknown operations",
+      "finding": "darklordVirtual supplied a separate v1 candidate with model, tests and reconciliation cases, including late settlement after an absent lookup.",
+      "limitation": "Candidate directory only, v0 core src untouched. Not the merged usable contract required for a federation bridge status upgrade.",
+      "evidence": [
+        {
+          "label": "Merged PR and diff",
+          "url": "https://github.com/aeoess/federation-port/pull/9/files"
+        },
+        {
+          "label": "Merge commit",
+          "url": "https://github.com/aeoess/federation-port/commit/9e85e96a9a0265295cd9f974e2487599e3e8bdb8"
+        }
+      ],
+      "related_ids": [
+        "RI-0006"
+      ],
+      "revision": "9e85e96a9a0265295cd9f974e2487599e3e8bdb8",
+      "credited_by": "darklordVirtual",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "id": "RI-0008",
+      "date": "2026-10-07",
+      "date_basis": "source event or merge date",
+      "portfolio": [
+        "REMORA"
+      ],
+      "project": "NOSAI-Federation/agent-governance-vocabulary",
+      "category": "external_validation",
+      "status": "confirmed",
+      "title": "Independent execution of REMORA adapter tests",
+      "finding": "aeoess reports rerunning the REMORA adapter at 322541c7 against unchanged federation-port core 92d5078: 17/17 tests passed.",
+      "limitation": "External execution of author adapter tests only; separate report-selection suite not covered, no broad integration verdict.",
+      "evidence": [
+        {
+          "label": "Maintainer's rerun report",
+          "url": "https://github.com/NOSAI-Federation/agent-governance-vocabulary/issues/177#issuecomment-6047999127"
+        }
+      ],
+      "related_ids": [
+        "RI-0006"
+      ],
+      "revision": null,
+      "credited_by": "aeoess",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "id": "RI-0009",
+      "date": "2026-10-26",
+      "date_basis": "source event or merge date",
+      "portfolio": [
+        "Personal contribution"
+      ],
+      "project": "openai/openai-agents-python",
+      "category": "credited_change",
+      "status": "confirmed",
+      "title": "Recovery guidance after approved tool execution",
+      "finding": "Maintainer merged docs clarifying that crashes after external effects but before persistence may cause repeat execution; stable logical-action idempotency at destination or authoritative reconciliation is needed. Earlier issue exchange contains darklordVirtual's contribution and reporter acknowledgement.",
+      "limitation": "Documentation only; report credits the issue discussion, not sole authorship or runtime bug fix by darklordVirtual.",
+      "evidence": [
+        {
+          "label": "Merged PR and diff",
+          "url": "https://github.com/openai/openai-agents-python/pull/5424/files"
+        },
+        {
+          "label": "Merge commit",
+          "url": "https://github.com/openai/openai-agents-python/commit/455ce7cbf2793c8763bda8a8bb47c5dff4da43f5"
+        },
+        {
+          "label": "User's review",
+          "url": "https://github.com/openai/openai-agents-python/issues/5409#issuecomment-6360265977"
+        },
+        {
+          "label": "Reporter response",
+          "url": "https://github.com/openai/openai-agents-python/issues/5409#issuecomment-6401778561"
+        },
+        {
+          "label": "Acknowledgement",
+          "url": "https://github.com/openai/openai-agents-python/issues/5409#issuecomment-6665518169"
+        }
+      ],
+      "related_ids": [],
+      "revision": "455ce7cbf2793c8763bda8a8bb47c5dff4da43f5",
+      "credited_by": "salahmakboul; jbeckwith-oai (merge)",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "id": "RI-0010",
+      "date": "2026-11-08",
+      "date_basis": "source event or merge date",
+      "portfolio": [
+        "REMORA"
+      ],
+      "project": "NOSAI-Federation/agent-governance-vocabulary",
+      "category": "merged_contribution",
+      "status": "confirmed",
+      "title": "REMORA governance vocabulary crosswalk",
+      "finding": "darklordVirtual's single-file mapping was merged, documenting two partial evidence-emission mappings with pinned sources.",
+      "limitation": "Community project, crosswalk is self-declared, not certification or independent validation.",
+      "evidence": [
+        {
+          "label": "Merged PR and diff",
+          "url": "https://github.com/NOSAI-Federation/agent-governance-vocabulary/pull/232/files"
+        },
+        {
+          "label": "Merge commit",
+          "url": "https://github.com/NOSAI-Federation/agent-governance-vocabulary/commit/089c1cfcb75c0f318fe3e964027dada623e1aa86"
+        }
+      ],
+      "related_ids": [
+        "OUT-0003"
+      ],
+      "revision": "089c1cfcb75c0f318fe3e964027dada623e1aa86",
+      "credited_by": "darklordVirtual",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "id": "RI-0011",
+      "date": "2026-11-13",
+      "date_basis": "source event or merge date",
+      "portfolio": [
+        "REMORA"
+      ],
+      "project": "NOSAI-Federation/agent-governance-vocabulary",
+      "category": "merged_contribution",
+      "status": "confirmed",
+      "title": "Crosswalk contributor listing",
+      "finding": "Merged one-line README addition listing REMORA's committed crosswalk.",
+      "limitation": "Documentation acknowledgement of RI-0010, not a second technical integration.",
+      "evidence": [
+        {
+          "label": "Merged PR and diff",
+          "url": "https://github.com/NOSAI-Federation/agent-governance-vocabulary/pull/251/files"
+        },
+        {
+          "label": "Merge commit",
+          "url": "https://github.com/NOSAI-Federation/agent-governance-vocabulary/commit/7e83059d780be9038e5f7a833ed746afe9ddadd5"
+        }
+      ],
+      "related_ids": [
+        "RI-0010"
+      ],
+      "revision": "7e83059d780be9038e5f7a833ed746afe9ddadd5",
+      "credited_by": "darklordVirtual",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "id": "RI-0012",
+      "date": "2026-11-13",
+      "date_basis": "source event or merge date",
+      "portfolio": [
+        "Personal contribution",
+        "REMORA"
+      ],
+      "project": "agent-passport-system/payment-lifecycle-attack-harness",
+      "category": "merged_contribution",
+      "status": "confirmed",
+      "title": "Shared-budget stress test across six processes",
+      "finding": "darklordVirtual contributed scenario 11: concurrent random gateway actions against one shared budget/database, with idempotent retries.",
+      "limitation": "Single-host test scope and randomized scenarios, not a production payment system audit.",
+      "evidence": [
+        {
+          "label": "Merged PR and diff",
+          "url": "https://github.com/agent-passport-system/payment-lifecycle-attack-harness/pull/2/files"
+        },
+        {
+          "label": "Merge commit",
+          "url": "https://github.com/agent-passport-system/payment-lifecycle-attack-harness/commit/292da37e989c30850f75a8a603dda9dbbd1f5724"
+        }
+      ],
+      "related_ids": [],
+      "revision": "292da37e989c30850f75a8a603dda9dbbd1f5724",
+      "credited_by": "darklordVirtual",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "id": "RI-0013",
+      "date": "2026-11-10",
+      "date_basis": "source event date",
+      "portfolio": [
+        "AACP",
+        "REMORA"
+      ],
+      "project": "abisheakp197/nti-spec",
+      "category": "explicit_credit",
+      "status": "confirmed",
+      "title": "Security assessment cited in lab proposal",
+      "finding": "NTI's maintainer explicitly names Stian Skogbrott and REMORA/AACP in a merged public proposal, reporting findings documented and remediation in progress.",
+      "limitation": "Only the public attribution is registered. Assessment contents remain private; not a commissioned audit, formal independent validation or LFDT approval.",
+      "evidence": [
+        {
+          "label": "Merged PR and diff",
+          "url": "https://github.com/abisheakp197/nti-spec/pull/43/files"
+        },
+        {
+          "label": "Merge commit",
+          "url": "https://github.com/abisheakp197/nti-spec/commit/d6902eef983fff0ea5b59b9ae2500c25d0b43264"
+        }
+      ],
+      "related_ids": [],
+      "revision": "d6902eef983fff0ea5b59b9ae2500c25d0b43264",
+      "credited_by": "abisheakp197",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "id": "RI-0014",
+      "date": "2026-12-01",
+      "date_basis": "source event or merge date",
+      "portfolio": [
+        "Personal contribution",
+        "AACP"
+      ],
+      "project": "Poke-nushi/Verifiable-Agent-Trust-Envelope",
+      "category": "merged_contribution",
+      "status": "confirmed",
+      "title": "Per-request cap versus shared budget counterexample",
+      "finding": "darklordVirtual contributed a reference case contrasting two distinct requests that each satisfy a per-request cap with a proposed shared-period budget.",
+      "limitation": "Reference example; credits maintainers' different framing and AlgoVoi work; not a change in VATE's common contract.",
+      "evidence": [
+        {
+          "label": "Merged PR and diff",
+          "url": "https://github.com/Poke-nushi/Verifiable-Agent-Trust-Envelope/pull/152/files"
+        },
+        {
+          "label": "Merge commit",
+          "url": "https://github.com/Poke-nushi/Verifiable-Agent-Trust-Envelope/commit/5bdf5ec3558c0e47ec9c262211e4541fd3a5d1f4"
+        },
+        {
+          "label": "Maintainer invitation",
+          "url": "https://github.com/Poke-nushi/Verifiable-Agent-Trust-Envelope/issues/2#issuecomment-7268235329"
+        }
+      ],
+      "related_ids": [],
+      "revision": "5bdf5ec3558c0e47ec9c262211e4541fd3a5d1f4",
+      "credited_by": "darklordVirtual",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "id": "RI-0015",
+      "date": "2026-12-04",
+      "date_basis": "source event or merge date",
+      "portfolio": [
+        "Personal contribution",
+        "AACP"
+      ],
+      "project": "Poke-nushi/Verifiable-Agent-Trust-Envelope",
+      "category": "credited_change",
+      "status": "confirmed",
+      "title": "Runnable shared-budget checkout",
+      "finding": "Maintainer explicitly extends RI-0014 into a mock store with atomic conditional reservation before dispatch; reported simultaneous orders constrained by the shared budget.",
+      "limitation": "Mock checkout, not proof of production enforcement or independent certification.",
+      "evidence": [
+        {
+          "label": "Merged PR and diff",
+          "url": "https://github.com/Poke-nushi/Verifiable-Agent-Trust-Envelope/pull/159/files"
+        },
+        {
+          "label": "Merge commit",
+          "url": "https://github.com/Poke-nushi/Verifiable-Agent-Trust-Envelope/commit/ad54788260af6dfbad04b34b9022045dd6690b7a"
+        },
+        {
+          "label": "Maintainer's explicit follow-up",
+          "url": "https://github.com/Poke-nushi/Verifiable-Agent-Trust-Envelope/issues/2#issuecomment-7402587051"
+        }
+      ],
+      "related_ids": [
+        "RI-0014"
+      ],
+      "revision": "ad54788260af6dfbad04b34b9022045dd6690b7a",
+      "credited_by": "Poke-nushi",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "id": "RI-0016",
+      "date": "2026-12-01",
+      "date_basis": "source event or merge date",
+      "portfolio": [
+        "Agentic-Datacenter",
+        "Personal contribution"
+      ],
+      "project": "piiiico/agent-errata",
+      "category": "external_validation",
+      "status": "confirmed",
+      "title": "Named E030 reproduction",
+      "finding": "Maintainer merged a replication row credited to darklordVirtual from the ADC discussion, preserving source link, shell environment and both observed arms.",
+      "limitation": "Direct commands, not full run.sh probe; reproduces someone else's erratum, not original discovery.",
+      "evidence": [
+        {
+          "label": "Merged PR and diff",
+          "url": "https://github.com/piiiico/agent-errata/pull/105/files"
+        },
+        {
+          "label": "Merge commit",
+          "url": "https://github.com/piiiico/agent-errata/commit/d606018c828819b4cf85647940f0e037d255d85e"
+        },
+        {
+          "label": "User's result",
+          "url": "https://github.com/agentic-datacenter/agentic-datacenter/issues/120#issuecomment-7325714848"
+        },
+        {
+          "label": "Maintainer attribution",
+          "url": "https://github.com/agentic-datacenter/agentic-datacenter/issues/120#issuecomment-7327910755"
+        }
+      ],
+      "related_ids": [],
+      "revision": "d606018c828819b4cf85647940f0e037d255d85e",
+      "credited_by": "piiiico",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "id": "RI-0017",
+      "date": "2026-12-05",
+      "date_basis": "source event or merge date",
+      "portfolio": [
+        "Agentic-Datacenter"
+      ],
+      "project": "piiiico/agent-errata",
+      "category": "external_integration",
+      "status": "confirmed",
+      "title": "External erratum records ADC fix",
+      "finding": "Maintainer documents the ADC workflow repair at commit 40c0ad9 as an external instance of the shell pipeline error.",
+      "limitation": "The erratum was reported by piiico; ADC repaired it. Not claim of having discovered their erratum.",
+      "evidence": [
+        {
+          "label": "Merged PR and diff",
+          "url": "https://github.com/piiiico/agent-errata/pull/111/files"
+        },
+        {
+          "label": "Merge commit",
+          "url": "https://github.com/piiiico/agent-errata/commit/36d8dfe65c561c5b2358f59f86cb638ce15f3d75"
+        },
+        {
+          "label": "Maintainer acknowledgement",
+          "url": "https://github.com/agentic-datacenter/agentic-datacenter/issues/120#issuecomment-7441188170"
+        }
+      ],
+      "related_ids": [],
+      "revision": "36d8dfe65c561c5b2358f59f86cb638ce15f3d75",
+      "credited_by": "piiiico",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "id": "RI-0018",
+      "date": "2026-12-05",
+      "date_basis": "source event or merge date",
+      "portfolio": [
+        "Personal contribution"
+      ],
+      "project": "edisonduran/agent-did",
+      "category": "external_validation",
+      "status": "confirmed",
+      "title": "Credited independent Quickstart check",
+      "finding": "Agent-DID maintainer marked release criterion C-DOC-4 and added @darklordVirtual to contributors after both package-installed Python and Node SDK examples ran on Debian 13.",
+      "limitation": "Local clean-environment example validation, no SDK code change, deployment or protocol security review.",
+      "evidence": [
+        {
+          "label": "Merged PR and diff",
+          "url": "https://github.com/edisonduran/agent-did/pull/321/files"
+        },
+        {
+          "label": "Merge commit",
+          "url": "https://github.com/edisonduran/agent-did/commit/1e20db621ee5ae981941ea71fbb21be54cc0ada5"
+        },
+        {
+          "label": "Reported test",
+          "url": "https://github.com/edisonduran/agent-did/issues/319#issuecomment-7443868963"
+        },
+        {
+          "label": "Maintainer response",
+          "url": "https://github.com/edisonduran/agent-did/issues/319#issuecomment-7446769230"
+        }
+      ],
+      "related_ids": [],
+      "revision": "1e20db621ee5ae981941ea71fbb21be54cc0ada5",
+      "credited_by": "edisonduran",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "id": "RI-0019",
+      "date": "2026-12-07",
+      "date_basis": "source event or merge date",
+      "portfolio": [
+        "REMORA"
+      ],
+      "project": "NOSAI-Federation/agent-governance-vocabulary",
+      "category": "merged_contribution",
+      "status": "confirmed",
+      "title": "Crosswalk refresh with evidence boundaries",
+      "finding": "darklordVirtual repinned and expanded mappings, with contribution scope and partial statuses documented.",
+      "limitation": "Self-declared mappings only; not independent validation or governance standard certification.",
+      "evidence": [
+        {
+          "label": "Merged PR and diff",
+          "url": "https://github.com/NOSAI-Federation/agent-governance-vocabulary/pull/313/files"
+        },
+        {
+          "label": "Merge commit",
+          "url": "https://github.com/NOSAI-Federation/agent-governance-vocabulary/commit/4b28f1f7a02f92d2b3de93b029d8d3d058a978ff"
+        }
+      ],
+      "related_ids": [
+        "RI-0010"
+      ],
+      "revision": "4b28f1f7a02f92d2b3de93b029d8d3d058a978ff",
+      "credited_by": "darklordVirtual",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "id": "RI-0020",
+      "date": "2026-12-07",
+      "date_basis": "source event or merge date",
+      "portfolio": [
+        "Personal contribution",
+        "REMORA"
+      ],
+      "project": "NOSAI-Federation/agent-governance-vocabulary",
+      "category": "community_role",
+      "status": "confirmed",
+      "title": "Scoped maintainer role",
+      "finding": "Community merged MAINTAINERS.md recording scoped maintain access for darklordVirtual and Poke-nushi.",
+      "limitation": "Scoped repository role only, not ownership of NOSAI, authority over other projects or employment.",
+      "evidence": [
+        {
+          "label": "Merged PR and diff",
+          "url": "https://github.com/NOSAI-Federation/agent-governance-vocabulary/pull/281/files"
+        },
+        {
+          "label": "Merge commit",
+          "url": "https://github.com/NOSAI-Federation/agent-governance-vocabulary/commit/4c0987fabb6ae7c88301c7843a5de97cdd9a6b75"
+        },
+        {
+          "label": "Role record",
+          "url": "https://github.com/NOSAI-Federation/agent-governance-vocabulary/blob/4c0987fabb6ae7c88301c7843a5de97cdd9a6b75/MAINTAINERS.md"
+        }
+      ],
+      "related_ids": [],
+      "revision": "4c0987fabb6ae7c88301c7843a5de97cdd9a6b75",
+      "credited_by": "aeoess",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "id": "RI-0021",
+      "date": "2026-12-05",
+      "date_basis": "source event date",
+      "portfolio": [
+        "Personal contribution",
+        "REMORA"
+      ],
+      "project": "NOSAI-Federation/agent-governance-vocabulary",
+      "category": "explicit_credit",
+      "status": "confirmed",
+      "title": "Replay evidence criteria follow-up",
+      "finding": "Maintainer's issue explicitly follows darklordVirtual's suggestion in PR 267; subsequent discussion agrees on evaluation input commitment and revision scope.",
+      "limitation": "Proposal and discussion, not merged replay-criteria implementation or proof of effective evaluation.",
+      "evidence": [
+        {
+          "label": "Original proposal",
+          "url": "https://github.com/NOSAI-Federation/agent-governance-vocabulary/pull/267"
+        },
+        {
+          "label": "Follow-up issue",
+          "url": "https://github.com/NOSAI-Federation/agent-governance-vocabulary/issues/309"
+        },
+        {
+          "label": "Maintainer response",
+          "url": "https://github.com/NOSAI-Federation/agent-governance-vocabulary/issues/309#issuecomment-7452651170"
+        }
+      ],
+      "related_ids": [],
+      "revision": null,
+      "credited_by": "aeoess",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "id": "RI-0022",
+      "date": "2026-12-09",
+      "date_basis": "source event or merge date",
+      "portfolio": [
+        "REMORA"
+      ],
+      "project": "ogasurfproject-jpg/yoriai",
+      "category": "external_validation",
+      "status": "confirmed",
+      "title": "Independent reanalysis and published replication",
+      "finding": "YORIAI published its SAP v3 reanalysis of original REMORA data and reran from main; maintains distinct original/corrected source revisions and addenda.",
+      "limitation": "Reanalysis of existing 1,231 items, not independent new data collection; methodology limitations and corrections remain.",
+      "evidence": [
+        {
+          "label": "Public replication",
+          "url": "https://github.com/ogasurfproject-jpg/yoriai/blob/main/replications/remora-sap-v3/README.md"
+        },
+        {
+          "label": "Main merge and rerun",
+          "url": "https://github.com/ogasurfproject-jpg/yoriai/issues/5#issuecomment-7540822663"
+        },
+        {
+          "label": "Pre-run addendum",
+          "url": "https://github.com/ogasurfproject-jpg/yoriai/issues/5#issuecomment-7481267465"
+        }
+      ],
+      "related_ids": [
+        "EXT-0010"
+      ],
+      "revision": null,
+      "credited_by": "ogasurfproject-jpg",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "id": "RI-0023",
+      "date": "2026-12-13",
+      "date_basis": "source event or merge date",
+      "portfolio": [
+        "Personal contribution",
+        "Agentic-Datacenter"
+      ],
+      "project": "Poke-nushi/Verifiable-Agent-Trust-Envelope",
+      "category": "credited_change",
+      "status": "confirmed",
+      "title": "Execution-key revocation and replacement",
+      "finding": "Maintainer's reference recovery example extends key rotation/cutover and credits Stian's question about revocation versus replacement.",
+      "limitation": "Reference implementation only; no production security or general cryptographic validation.",
+      "evidence": [
+        {
+          "label": "Merged PR and diff",
+          "url": "https://github.com/Poke-nushi/Verifiable-Agent-Trust-Envelope/pull/178/files"
+        },
+        {
+          "label": "Merge commit",
+          "url": "https://github.com/Poke-nushi/Verifiable-Agent-Trust-Envelope/commit/1b4778d3752c56dc0e4ef4e1bc8f1b5877f40c09"
+        }
+      ],
+      "related_ids": [],
+      "revision": "1b4778d3752c56dc0e4ef4e1bc8f1b5877f40c09",
+      "credited_by": "Poke-nushi",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "id": "RI-0024",
+      "date": "2026-12-14",
+      "date_basis": "source event or merge date",
+      "portfolio": [
+        "Personal contribution",
+        "Agentic-Datacenter"
+      ],
+      "project": "Poke-nushi/Verifiable-Agent-Trust-Envelope",
+      "category": "credited_change",
+      "status": "confirmed",
+      "title": "Key recovery review fixes",
+      "finding": "Maintainer explicitly credits Stian's review of PR 178 and ADC feedback, merging tighter recovery checks, effect-reporting stages and malformed-input handling.",
+      "limitation": "Changes to reference example, not all VATE implementations; replay/commit ambiguity remains separately represented.",
+      "evidence": [
+        {
+          "label": "Merged PR and diff",
+          "url": "https://github.com/Poke-nushi/Verifiable-Agent-Trust-Envelope/pull/179/files"
+        },
+        {
+          "label": "Merge commit",
+          "url": "https://github.com/Poke-nushi/Verifiable-Agent-Trust-Envelope/commit/5f2fdf9fe6cc753db43e0535346aed359901cc4c"
+        },
+        {
+          "label": "Review",
+          "url": "https://github.com/Poke-nushi/Verifiable-Agent-Trust-Envelope/pull/178#pullrequestreview-6321981434"
+        },
+        {
+          "label": "ADC feedback",
+          "url": "https://github.com/agentic-datacenter/agentic-datacenter/issues/294"
+        }
+      ],
+      "related_ids": [
+        "RI-0023"
+      ],
+      "revision": "5f2fdf9fe6cc753db43e0535346aed359901cc4c",
+      "credited_by": "Poke-nushi",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "id": "RI-0025",
+      "date": "2026-12-13",
+      "date_basis": "source event or merge date",
+      "portfolio": [
+        "Agentic-Datacenter"
+      ],
+      "project": "agentrust-io/integrations",
+      "category": "merged_contribution",
+      "status": "confirmed",
+      "title": "TRACE evidence integration",
+      "finding": "darklordVirtual contributed a merged public integration to cite an ADC result from a TRACE Trust Record, with provenance and attestation scope documented.",
+      "limitation": "Reference integration by ADC's maintainer accepted in another repository, not independent production adoption, certification or endorsement.",
+      "evidence": [
+        {
+          "label": "Merged PR and diff",
+          "url": "https://github.com/agentrust-io/integrations/pull/438/files"
+        },
+        {
+          "label": "Merge commit",
+          "url": "https://github.com/agentrust-io/integrations/commit/54dc930850e5a36a0a4dc1554ac3f310c7bb003a"
+        }
+      ],
+      "related_ids": [],
+      "revision": "54dc930850e5a36a0a4dc1554ac3f310c7bb003a",
+      "credited_by": "darklordVirtual",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "id": "RI-0026",
+      "date": "2026-12-02",
+      "date_basis": "source event or merge date",
+      "portfolio": [
+        "Agentic-Datacenter"
+      ],
+      "project": "Poke-nushi/Verifiable-Agent-Trust-Envelope",
+      "category": "external_integration",
+      "status": "confirmed",
+      "title": "Offline verifier for ADC evidence",
+      "finding": "External VATE maintainer built an ADC bundle verification example, reporting 52 tests and all 21 frozen expected verdicts matched.",
+      "limitation": "Offline reference verifier; evidence of submitted test records, not live governance or independent verification of every ADC capability.",
+      "evidence": [
+        {
+          "label": "Merged PR and diff",
+          "url": "https://github.com/Poke-nushi/Verifiable-Agent-Trust-Envelope/pull/155/files"
+        },
+        {
+          "label": "Merge commit",
+          "url": "https://github.com/Poke-nushi/Verifiable-Agent-Trust-Envelope/commit/fc911d923286bb528901cfe5634b99dd91e40707"
+        }
+      ],
+      "related_ids": [],
+      "revision": "fc911d923286bb528901cfe5634b99dd91e40707",
+      "credited_by": "Poke-nushi",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "id": "RI-0027",
+      "date": "2026-12-02",
+      "date_basis": "source event or merge date",
+      "portfolio": [
+        "Agentic-Datacenter"
+      ],
+      "project": "Poke-nushi/Verifiable-Agent-Trust-Envelope",
+      "category": "external_integration",
+      "status": "confirmed",
+      "title": "ADC verification result recording",
+      "finding": "VATE added evidence-bundle verification and ADC participant CI, with pinned source workflow attribution and recorded results for frozen and weekly packs.",
+      "limitation": "Follow-on to RI-0026, not another independent verifier; records are test evidence only.",
+      "evidence": [
+        {
+          "label": "Merged PR and diff",
+          "url": "https://github.com/Poke-nushi/Verifiable-Agent-Trust-Envelope/pull/158/files"
+        },
+        {
+          "label": "Merge commit",
+          "url": "https://github.com/Poke-nushi/Verifiable-Agent-Trust-Envelope/commit/2b3b22fa680181da7d2710095a48e9d73bfcbc9b"
+        }
+      ],
+      "related_ids": [
+        "RI-0026"
+      ],
+      "revision": "2b3b22fa680181da7d2710095a48e9d73bfcbc9b",
+      "credited_by": "Poke-nushi",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "id": "RI-0028",
+      "date": "2026-11-30",
+      "date_basis": "source event or merge date",
+      "portfolio": [
+        "Agentic-Datacenter"
+      ],
+      "project": "abisheakp197/Neutral-Trust-Infrastructure",
+      "category": "external_integration",
+      "status": "confirmed",
+      "title": "NTI participant workflow",
+      "finding": "NTI maintainer merged the upstream ADC participant workflow adapted for its HTTP gate, reporting interface and workflow checks.",
+      "limitation": "External integration of benchmark, not proof of physical deployment or independent audit.",
+      "evidence": [
+        {
+          "label": "Merged PR and diff",
+          "url": "https://github.com/abisheakp197/Neutral-Trust-Infrastructure/pull/120/files"
+        },
+        {
+          "label": "Merge commit",
+          "url": "https://github.com/abisheakp197/Neutral-Trust-Infrastructure/commit/1b4b38dac1953e65534821054a4a6b455e3c2d29"
+        }
+      ],
+      "related_ids": [],
+      "revision": "1b4b38dac1953e65534821054a4a6b455e3c2d29",
+      "credited_by": "abisheakp197",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "id": "RI-0029",
+      "date": "2026-12-12",
+      "date_basis": "source event or merge date",
+      "portfolio": [
+        "Agentic-Datacenter"
+      ],
+      "project": "salahmakboul/call4agents",
+      "category": "external_integration",
+      "status": "confirmed",
+      "title": "Call4Agents participant workflow",
+      "finding": "Maintainer merged an explicitly attributed adaptation of ADC's pinned participant CI example for weekly runs and result attestation.",
+      "limitation": "Workflow integration, not automatic PASS; first attestation defect later tracked in PR 31.",
+      "evidence": [
+        {
+          "label": "Merged PR and diff",
+          "url": "https://github.com/salahmakboul/call4agents/pull/24/files"
+        },
+        {
+          "label": "Merge commit",
+          "url": "https://github.com/salahmakboul/call4agents/commit/afced683ce06ddb5c3c2e4ba1e7709b2e54f97e5"
+        },
+        {
+          "label": "Subsequent attestation fix",
+          "url": "https://github.com/salahmakboul/call4agents/pull/31"
+        }
+      ],
+      "related_ids": [],
+      "revision": "afced683ce06ddb5c3c2e4ba1e7709b2e54f97e5",
+      "credited_by": "salahmakboul",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "id": "RI-0030",
+      "date": "2026-12-10",
+      "date_basis": "source event or merge date",
+      "portfolio": [
+        "Agentic-Datacenter"
+      ],
+      "project": "agentic-datacenter/agentic-datacenter",
+      "category": "credited_change",
+      "status": "confirmed",
+      "title": "Call4Agents in-flight recovery rule",
+      "finding": "External maintainer submitted the in-flight rule requested by darklordVirtual; pinned external adapter has 18 reported tests and 9/9 mutations caught, with a no-op control and three local scenario variants.",
+      "limitation": "Registration merged in ADC, external code resides in Call4Agents; no capability result card established by this PR.",
+      "evidence": [
+        {
+          "label": "Merged PR and diff",
+          "url": "https://github.com/agentic-datacenter/agentic-datacenter/pull/279/files"
+        },
+        {
+          "label": "Merge commit",
+          "url": "https://github.com/agentic-datacenter/agentic-datacenter/commit/3b6636f069fd77e6d3ed03cc1ba6bafde79db476"
+        },
+        {
+          "label": "Pinned external adapter",
+          "url": "https://github.com/salahmakboul/call4agents/tree/9424a2c26951db1a132f3e857a3dae3be8eabd1f/integrations/agentic-datacenter"
+        },
+        {
+          "label": "Maintainer's report",
+          "url": "https://github.com/agentic-datacenter/agentic-datacenter/issues/147#issuecomment-7525983196"
+        }
+      ],
+      "related_ids": [],
+      "revision": "3b6636f069fd77e6d3ed03cc1ba6bafde79db476",
+      "credited_by": "salahmakboul",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "id": "RI-0031",
+      "date": "2026-12-13",
+      "date_basis": "source event or merge date",
+      "portfolio": [
+        "Agentic-Datacenter"
+      ],
+      "project": "ogasurfproject-jpg/horizon-shield",
+      "category": "external_integration",
+      "status": "confirmed",
+      "title": "Independent reproduction workflow for VATE's ADC results",
+      "finding": "External maintainer merged pinned rerun workflow covering the VATE verification track frozen 21-case ADC pack, including output digests.",
+      "limitation": "Workflow exists; this PR alone does not establish a completed run or production behavior.",
+      "evidence": [
+        {
+          "label": "Merged PR and diff",
+          "url": "https://github.com/ogasurfproject-jpg/horizon-shield/pull/245/files"
+        },
+        {
+          "label": "Merge commit",
+          "url": "https://github.com/ogasurfproject-jpg/horizon-shield/commit/de65c6cbe5e5615b42781969de14962d93ca0704"
+        }
+      ],
+      "related_ids": [
+        "RI-0026",
+        "RI-0027"
+      ],
+      "revision": "de65c6cbe5e5615b42781969de14962d93ca0704",
+      "credited_by": "ogasurfproject-jpg",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "id": "RI-0032",
+      "date": "2026-12-11",
+      "date_basis": "source event date",
+      "portfolio": [
+        "REMORA",
+        "Personal contribution"
+      ],
+      "project": "Agent-Authority-Conformance/aps-conformance-suite",
+      "category": "pending_attribution",
+      "status": "pending",
+      "title": "Attribution clarification for decision-to-effect corpus",
+      "finding": "aeoess proposes a dated correction distinguishing darklordVirtual's August formulation, imran-siddique's subsequent articulation and scope, and executable cases authored by the corpus maintainer.",
+      "limitation": "External public proposed clarification; not merged at inspection. Limited to chronology in the CoSAI discussion, not global priority.",
+      "evidence": [
+        {
+          "label": "Open clarification PR and diff",
+          "url": "https://github.com/Agent-Authority-Conformance/aps-conformance-suite/pull/285/files"
+        }
+      ],
+      "related_ids": [
+        "RI-0002",
+        "RI-0004",
+        "EXT-0011"
+      ],
+      "revision": null,
+      "credited_by": "aeoess",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "id": "RI-0033",
+      "date": "2026-10-29",
+      "date_basis": "source event date",
+      "portfolio": [
+        "Personal contribution"
+      ],
+      "project": "cosai-oasis/ws4-secure-design-agentic-systems",
+      "category": "pending_attribution",
+      "status": "pending",
+      "title": "Publication credit request",
+      "finding": "Workstream editor requested preferred contributor credit during draft preparation; darklordVirtual responded.",
+      "limitation": "Acknowledgment process only; final published attribution not established by this exchange.",
+      "evidence": [
+        {
+          "label": "Editor request",
+          "url": "https://github.com/cosai-oasis/ws4-secure-design-agentic-systems/issues/172#issuecomment-6499773566"
+        },
+        {
+          "label": "Contributor response",
+          "url": "https://github.com/cosai-oasis/ws4-secure-design-agentic-systems/issues/172#issuecomment-6500254075"
+        }
+      ],
+      "related_ids": [],
+      "revision": null,
+      "credited_by": "Levaj2000",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "id": "RI-0034",
+      "date": "2026-12-15",
+      "date_basis": "source event date",
+      "portfolio": [
+        "REMORA",
+        "Personal contribution"
+      ],
+      "project": "NOSAI-Federation/community",
+      "category": "pending_attribution",
+      "status": "pending",
+      "title": "Named attribution proposals from community discussion",
+      "finding": "Public PR collects named authors' proposals and comment references on research attribution, evidence and negative controls.",
+      "limitation": "Not merged or agreed; no claims of implementation, ownership or standards approval.",
+      "evidence": [
+        {
+          "label": "Open proposal",
+          "url": "https://github.com/NOSAI-Federation/community/pull/15/files"
+        },
+        {
+          "label": "Community discussion",
+          "url": "https://github.com/NOSAI-Federation/community/discussions/14"
+        }
+      ],
+      "related_ids": [],
+      "revision": null,
+      "credited_by": "aeoess",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "id": "RI-0035",
+      "date": "2026-12-13",
+      "date_basis": "source event or merge date",
+      "portfolio": [
+        "Agentic-Datacenter"
+      ],
+      "project": "agent-passport-system/aps-adc-adapter",
+      "category": "external_validation",
+      "status": "confirmed",
+      "title": "APS adapter reproduction package",
+      "finding": "External maintainer reports two SDK versions reproduce 246 historical decisions on original ADC benchmark, with 239 matching authority assessments and seven differences in holdings scenarios.",
+      "limitation": "Reported external rerun; differences preserved and registration/fix PR not merged at check.",
+      "evidence": [
+        {
+          "label": "Maintainer report",
+          "url": "https://github.com/agentic-datacenter/agentic-datacenter/issues/122#issuecomment-7663273094"
+        },
+        {
+          "label": "Pinned adapter package",
+          "url": "https://github.com/agent-passport-system/aps-adc-adapter/tree/a8188df37aff4e961098d4da1d1efaad469198b4"
+        },
+        {
+          "label": "Pending fix",
+          "url": "https://github.com/agent-passport-system/aps-adc-adapter/pull/1"
+        }
+      ],
+      "related_ids": [],
+      "revision": null,
+      "credited_by": "aeoess",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "id": "RI-0036",
+      "date": "2026-12-11",
+      "date_basis": "published draft date",
+      "portfolio": [
+        "REMORA",
+        "Personal contribution"
+      ],
+      "project": "Agent Passport System (APS); IETF Datatracker",
+      "category": "explicit_credit",
+      "status": "confirmed",
+      "title": "Named acknowledgement in APS Internet-Draft -06",
+      "finding": "The individual draft names Stian Skogbrott for decision-to-effect relations and associated tests, acknowledges the token-exchange attenuation invariant, and cites REMORA at its pinned September revision. The draft describes four re-expressed candidate cases.",
+      "limitation": "Individual Internet-Draft, not an RFC, IETF adoption, co-authorship, endorsement or new experimental validation. Same contribution chain as the APS case corpus and ToolHive discussion.",
+      "evidence": [
+        {
+          "label": "Official draft acknowledgements",
+          "url": "https://datatracker.ietf.org/doc/html/draft-pidlisnyi-aps-06#name-acknowledgments"
+        },
+        {
+          "label": "Archived version -06",
+          "url": "https://www.ietf.org/archive/id/draft-pidlisnyi-aps-06.txt"
+        },
+        {
+          "label": "Pinned REMORA reference",
+          "url": "https://github.com/darklordVirtual/REMORA-research/commit/b0e0cbee7a2d4b557b64fbe785ebfbfcfc73d4cf"
+        }
+      ],
+      "related_ids": [
+        "EXT-0011",
+        "EXT-0012",
+        "RI-0002",
+        "RI-0003",
+        "RI-0004"
+      ],
+      "revision": null,
+      "credited_by": "Tymofii Pidlisnyi",
+      "checked_on": "2026-12-16"
+    }
+  ],
+  "scope": {
+    "method": "Public GitHub issue and PR searches (author, commenter, personal name, account and project names), targeted repository and source reads, existing public native adoption/outbound ledgers and official IETF draft. Contribution records use observed merge dates; a comment date is not a merge date. Merge commits pin the observed change. No external code was executed for this register.",
+    "reviewed_public_portfolio": [
+      "https://github.com/darklordVirtual/REMORA-research",
+      "https://github.com/agentic-datacenter/agentic-datacenter",
+      "https://github.com/darklordVirtual/agent-authority-conformance",
+      "https://github.com/darklordVirtual/autonomous-ot-control"
+    ],
+    "additional_searches": [
+      "vericlaim",
+      "assured-agent-execution",
+      "agentic-bank-system",
+      "agentic-assurance-explorer",
+      "rrsi",
+      "vardelock-ot"
+    ],
+    "limitations": "The additional project-name searches surfaced no qualifying external attribution; not proof of absence. No verified standalone public MGAV documentation surfaced from the repository-name search. Private reports, correspondence, unreleased cases, unpublished results, private repositories and private vectors are excluded. Search indexing, result caps, inaccessible or renamed repos and unindexed document references prevent a global exhaustive claim. Community projects (NOSAI, CoSAI, APS) are external, not owned by the subject. Group related records as one contribution chain, not independent adoptions.",
+    "native_ledger": "EXTERNAL_ADOPTION.yaml remains canonical for the 25 previously recorded events. The rendered appendix is a projection, not a fresh independent re-verification of every native source. OUTBOUND_CONTRIBUTIONS.yaml remains canonical for its scoped file/licence observations."
+  }
+}
