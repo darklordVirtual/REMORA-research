@@ -177,9 +177,9 @@
     },
     ".github/workflows/ci.yml": {
       "concepts": [],
-      "git_blob": "c0014f65bab64a3f143cbb569896364e4d9c42b9",
+      "git_blob": "13718f3c4b4e1866e576f621454fc85d105d267f",
       "mode": "100644",
-      "sha256": "8f76387bb2617eead71024bcca32bd251c37a660ef5dd4a9420669f75678aac7"
+      "sha256": "bea87aec01d1d2edecb17ebd5ecf4c39e32407e1e833163b2802734196286c8e"
     },
     ".github/workflows/codegraph-index.yml": {
       "concepts": [],
@@ -24979,7 +24979,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "c18307ba27ea889c0bf6b4855cd574f6aa4702e17ee765bb6609915c76c11e36",
+  "register_sha256": "379ae9dcafe532046727d0acb8196d5cf8cc6a50f0af2874dd1919d0fbe7391f",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null
