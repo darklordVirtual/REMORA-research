@@ -11900,9 +11900,9 @@
     },
     "provenance/attribution/manifest-v1.json": {
       "concepts": [],
-      "git_blob": "02f67b37c1215ab4b47e4967b34d4be7dfba47b8",
+      "git_blob": "1f481ce061c99202d5482725254347b162b53434",
       "mode": "100644",
-      "sha256": "867db5ba80b20e82e5f380dcbdf59ce9f19f22f34a6bc0329dcb147bdc770d89"
+      "sha256": "b7672bf51f79008b5fa28dc7e42f2df2e8ac064616b817ec2a29c2c9017e7eb5"
     },
     "provenance/attribution/observations-v1.json": {
       "concepts": [],
@@ -24979,7 +24979,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "28e722ace2e35a909d5bafb70ddd96f99aeee80c015a35c12a3b47bd6ea608e7",
+  "register_sha256": "c18307ba27ea889c0bf6b4855cd574f6aa4702e17ee765bb6609915c76c11e36",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null
