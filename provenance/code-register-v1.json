@@ -2951,7 +2951,7 @@
       "concepts": [],
       "git_blob": "ed705ba95b4795262a9b4d2aa718507378e8ad88",
       "mode": "100644",
-      "sha256": "2e93e066a557806fb2b2645473b99e29de74818ad2410082616f8c24c3c677db"
+      "sha256": "529da5ab965fda6c9d15af6d8461683698d450d497784eb3d2eb8f0f45ebe2cf"
     },
     "artifacts/interop/runs/README.md": {
       "concepts": [],
@@ -8516,7 +8516,7 @@
       "concepts": [],
       "git_blob": "6ef3e870b1f570846b6f7f4fd97894a0075e8a96",
       "mode": "100644",
-      "sha256": "88a9bb0cc9ef4c78bffb665ff69d1e61e7c9715ffd359b7fc4bacb50dc0d7884"
+      "sha256": "58fb471d8c053420ddc40163e04ce5d20eb18c36bf60e31aa2a8918fbedfc873"
     },
     "docs/interop/remora-capabilities-v1.schema.json": {
       "concepts": [],
@@ -24577,9 +24577,9 @@
     },
     "workers/agent-control/package-lock.json": {
       "concepts": [],
-      "git_blob": "99ad31a72879c72076f500592a1abd35679cf022",
+      "git_blob": "c467be2e2a5fb1431dcb698bea02c8ab088ad45f",
       "mode": "100644",
-      "sha256": "24543daddfa2e7e8cb16ac8d3e8298e1b6828dfcbf57daf6660854ef6b683632"
+      "sha256": "c989973d7953a077599dab0ca2fe0448912f74b70828fc0e64d3770519c6ab7d"
     },
     "workers/agent-control/package.json": {
       "concepts": [],
@@ -24787,9 +24787,9 @@
     },
     "workers/mcp-gateway/package-lock.json": {
       "concepts": [],
-      "git_blob": "3eb593bd49a15ef5c9051239d03ce544c991c978",
+      "git_blob": "afa47ccb63f9578c9c71754ce0d2e43bb404b817",
       "mode": "100644",
-      "sha256": "ee45e201c364b19d9cf2173e1ac239177699cb20582c730c706063e42096a47c"
+      "sha256": "e8726162b7eab98bd037da8a8ed3fe2284d61b84c3e91bd1220f844dd6fbb0c3"
     },
     "workers/mcp-gateway/package.json": {
       "concepts": [],
@@ -24925,9 +24925,9 @@
     },
     "workers/rag-oracle/package-lock.json": {
       "concepts": [],
-      "git_blob": "0895884790d93349ff1cf29fc6410c7ba72585c8",
+      "git_blob": "699cc9933e8340fa8e5181762c09c5310144240a",
       "mode": "100644",
-      "sha256": "fd67550778dda9c4c2a96ac2441ff8482d5970b7ef1c6c9a40f2c7ebb3d6d289"
+      "sha256": "32fb719465a27cd1a98280a58c53b81902e1de28f7f87fb0ba076de5aaed8aa5"
     },
     "workers/rag-oracle/package.json": {
       "concepts": [],
@@ -24979,7 +24979,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "3580ffdbd36e19dfb3989215eff10c5af852657218b8d699d98aa0f16bf8fae9",
+  "register_sha256": "86c4414a75526b3f4e9b364563b3cbc138687fcfa3f19020d677cc0f246c8d19",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null
