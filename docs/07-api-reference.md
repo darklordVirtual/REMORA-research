@@ -1288,6 +1288,19 @@ model sees refusals where it expects a narrowed grant.
   approval with the same tool and target and `amount <= cap`; reports the
   maximum number covered and one assignment. Amounts are `int` or `Decimal`.
   **Library only.**
+- `remora/governance/evidence_metrics.py` (2026-12-17): read-only diagnostics
+  over one trusted snapshot, on nonnegative integer ticks. `status_at` reads an
+  issuer log up to `through` and answers UNKNOWN when an entry after the
+  subject's latest decision is missing. `version_at` applies the one version
+  whose half-open interval `[start, end)` holds the instant and refuses an
+  overlap or a gap. `reading_bounds` trims `faulty` readings from each end of
+  the fresh ones (age `<= max_age`) and answers UNKNOWN with `2 * faulty` or
+  fewer. `completion` gives the strict and quality-weighted completion ratios
+  as exact fractions over the non-pending tasks in `[start, end)`.
+  `retention_summary` replays requests under a simulated retention and counts
+  EXECUTE, DUPLICATE and CONFLICT; it never expires a live key, so durable
+  idempotency stays permanent (M11). The caller authenticates the sources.
+  **Library only**: no route, queue or execution path calls these functions.
 - `remora/governance/activation_manifest.py`: the Capability Activation
   Manifest of SDD unified capability execution v1.1 §3 (ADR-UE-03), contract
   `capability-activation/v1` (`schemas/capability_activation_manifest_v1.yaml`).
