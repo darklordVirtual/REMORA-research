@@ -217,7 +217,7 @@ are first-class here, see `NEGATIVE_RESULTS.md` and
 
 **To reach `LIMITED_ENFORCEMENT`, still open:** REM-024, REM-030, CAP-003≥ENFORCED_PRODUCTION, CAP-004≥ENFORCED_PRODUCTION, CAP-007≥PERSISTED_ATOMIC.
 
-**Capabilities:** 16 of 32 wired to the API path or deeper ([wiring register](assurance/capability_register_v1.yaml)); full gate status in [release_gates.md](assurance/release_gates.md), maturity ladder in [release_profiles_v1.yaml](assurance/release_profiles_v1.yaml).
+**Capabilities:** 18 of 32 wired to the API path or deeper ([wiring register](assurance/capability_register_v1.yaml)); full gate status in [release_gates.md](assurance/release_gates.md), maturity ladder in [release_profiles_v1.yaml](assurance/release_profiles_v1.yaml).
 <!-- END GENERATED: status -->
 
 Shadow-mode research only; not certified for production. The load-bearing caveats:
