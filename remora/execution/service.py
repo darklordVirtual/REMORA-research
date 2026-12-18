@@ -62,6 +62,11 @@ from remora.governance.review_queue import (
     approver_count,
 )
 from remora.governance.task_identity import TaskIdentity
+from remora.policy.decision_engine import (
+    hard_guard_refusal,
+    non_waivable_reasons_fired,
+    unresolved_safety_signals,
+)
 from remora.policy.report import DecisionAction, DecisionReason, DecisionReport
 from remora.timebase import utc_now
 from remora.toolcall.toolspec import ToolSpecRefused
@@ -843,8 +848,17 @@ def execute_approved_item(
     ws1_gate: Ws1GatePort | None = None,
     ws1_capability: Callable[[Any, str], Any] | None = None,
     admission: AdmissionPort | None = None,
+    evidence_gate: Callable[..., tuple[str | None, dict[str, str] | None]] | None = None,
+    authority_gate: Callable[..., str | None] | None = None,
 ) -> dict[str, Any]:
     """Execute a previously approved item under full re-gating.
+
+    A safety signal that stands for the call now stops it as ``unresolved_safety_signal``,
+    approved or not, unless ``evidence_gate`` finds a valid resolution (owner decision
+    2026-12-11). ``evidence_gate`` (X-23) re-reads the evidence resolution this
+    call needs against the fresh observation. A resolution that has expired, was issued under
+    another policy, or no longer covers the signals refuses the execution like any other context
+    refusal; the approval stays standing.
 
     With ``async_dispatch`` (issue #82) the function returns after DURABLE
     AUTHORIZATION — the queue's EXECUTE outcome and the dispatch-intent row
@@ -933,6 +947,26 @@ def execute_approved_item(
             "this item was approved under cumulative limits that are no longer the "
             "ones in force; it must be assessed and approved again",
             reason=LIMITS_CHANGED)
+    if context_refusal is None and non_waivable_reasons_fired(fresh_obs):
+        # An approval granted before a non-waivable invariant held, or under a
+        # reading that did not see it, is not a licence to run now (X-20).
+        context_refusal = ApprovalContextRefused(
+            "a non-waivable safety invariant holds for this call now; "
+            "approval does not lift it",
+            reason="non_waivable_safety_invariant")
+    if context_refusal is None and evidence_gate is not None:
+        evidence_reason, _binding = evidence_gate(
+            fresh_obs, approver=None, proposal_id=assessed_proposal_id)
+        if evidence_reason:
+            context_refusal = ApprovalContextRefused(
+                "the evidence resolution this call needs is not valid now", reason=evidence_reason)
+    if context_refusal is None and authority_gate is not None:
+        # X-22 (opt-in): the dependencies bound at approval are read again from their
+        # authoritative sources; a changed requirement or an invalid one stops the call.
+        authority_reason = authority_gate(fresh_obs, proposal_id=assessed_proposal_id)
+        if authority_reason:
+            context_refusal = ApprovalContextRefused(
+                "an authority this call depends on is not valid now", reason=authority_reason)
     acting_for = _acting_for(
         _assessed_payload(chain, tenant, assessed_proposal_id), principal)
     ws1: Ws1OutcomePort | None = None
@@ -995,6 +1029,18 @@ def execute_approved_item(
             # dispatch can check a limit's second tier against it.
             authorized_approvers = (approver_count(q.item(item_id))
                                     if outcome.decision is ExecutionDecision.EXECUTE else 0)
+            if (outcome.decision is ExecutionDecision.EXECUTE and evidence_gate is None
+                    and unresolved_safety_signals(fresh_obs)):
+                # The queue found the fresh decision no riskier than the approved one,
+                # which is the case exactly when the approval itself covered the signal:
+                # an approval given while approval still lifted one. A signal that
+                # appeared after the approval never gets here; the queue voids that
+                # approval above and the item needs a new one. With no gate there is no
+                # resolution to rest on, so this does not run. Raised inside the
+                # transaction: the authorization is rolled back and nothing is consumed.
+                raise ApprovalContextRefused(
+                    "a safety signal stands for this call; approval does not lift it",
+                    reason="unresolved_safety_signal")
             if outcome.decision is not ExecutionDecision.EXECUTE:
                 # REM-047: a re-gate refusal is a terminal state transition,
                 # and its audit event now commits with it. Appended after the
@@ -1575,8 +1621,14 @@ def dispatch_pending_intent(
     ws1_gate: Ws1GatePort | None = None,
     ws1_capability: Callable[[Any, str], Any] | None = None,
     admission: AdmissionPort | None = None,
+    evidence_gate: Callable[..., tuple[str | None, dict[str, str] | None]] | None = None,
 ) -> dict[str, Any] | None:
     """Dispatch one DISPATCH_PENDING intent from a separate worker (issue #82).
+
+    A non-waivable invariant or a safety signal that stands for the call when the worker
+    reaches it stops the dispatch, as on the synchronous path: the 202 was an answer to the
+    request, not a licence that outlives the signal. ``evidence_gate`` (X-23) is asked for a
+    valid resolution; without one a safety signal refuses as ``unresolved_safety_signal``.
 
     The dispatch half of :func:`execute_approved_item`'s async mode, with
     the SAME record shapes. Order (issue #417): the EXCLUSIVE claim comes
@@ -1727,6 +1779,20 @@ def dispatch_pending_intent(
                                  and regate.fresh_action is not None
                                  else None),
             }
+    # Approval does not lift these, and the queue's re-gate above does not ask. A signal that
+    # appeared after the approval is refused there. One the approval itself covered is not:
+    # the fresh decision has the reasons that were approved, and before 2026-12-11 an item
+    # approved with a safety signal and answered 202 ran here.
+    if refusal is None:
+        assert fresh_obs is not None
+        if non_waivable_reasons_fired(fresh_obs):
+            refusal = "non_waivable_safety_invariant"
+        elif unresolved_safety_signals(fresh_obs):
+            if evidence_gate is None:
+                refusal = "unresolved_safety_signal"
+            else:
+                refusal, _binding = evidence_gate(
+                    fresh_obs, approver=None, proposal_id=str(proposal_id or "") or None)
     ws1: Ws1OutcomePort | None = None
     if refusal is None and fresh_semantic is not None:
         proposer = acting_for or actor
@@ -2339,6 +2405,7 @@ def redeem_accept_token(
     ws1_gate: Ws1GatePort | None = None,
     ws1_capability: Callable[[Any, str], Any] | None = None,
     admission: AdmissionPort | None = None,
+    authority_gate: Callable[..., str | None] | None = None,
 ) -> dict[str, Any]:
     """Execute a directly-ACCEPTed proposal under its single-use token.
 
@@ -2500,6 +2567,36 @@ def redeem_accept_token(
         raise TokenRefused(
             "flow refused at redemption: the call's information flow is not "
             "clean now", flow_refusal)
+
+    # A token is necessary, not sufficient (X-21): the deterministic hard
+    # guards are read again from the world as it stands, before the grant is spent.
+    guard_refusal = hard_guard_refusal(obs)
+    if guard_refusal is not None:
+        chain.append(tenant, {
+            "event": "execution_hard_guard_refused",
+            "proposal_id": proposal_id,
+            "actor": principal,
+            "grant_jti": token.jti,
+            "detail": guard_refusal.value,
+        })
+        raise TokenRefused(
+            "hard guard refused at redemption: a safety invariant that did not "
+            "hold when this token was issued holds now", f"hard_guard_{guard_refusal.value}")
+
+    if authority_gate is not None:
+        # X-22 (opt-in): validity of the declared dependencies, read before the grant is spent.
+        authority_reason = authority_gate(obs, proposal_id=str(proposal_id or ""))
+        if authority_reason:
+            chain.append(tenant, {
+                "event": "execution_authority_dependency_refused",
+                "proposal_id": proposal_id,
+                "actor": principal,
+                "grant_jti": token.jti,
+                "detail": authority_reason,
+            })
+            raise TokenRefused(
+                "authority dependency refused at redemption: a principal this call rests on "
+                "is no longer valid", authority_reason)
 
     def _record_intent() -> Any:
         # Durable dispatch intent before any side effect (FT-02).

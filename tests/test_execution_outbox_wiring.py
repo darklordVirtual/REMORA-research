@@ -50,8 +50,8 @@ def client(monkeypatch, tmp_path):
                         lambda request: "employee-1")
     monkeypatch.setattr(api_mod, "_require_tenant_capability",
                         lambda role, tenant, cap: None)
-    monkeypatch.setattr(api_mod, "_enforce_review_approval_role",
-                        lambda **kwargs: None)
+    from tests.approval_policy import reviewer_approves
+    reviewer_approves(monkeypatch)
     exec_mod._QUEUES.clear()
     exec_mod._ITEM_TENANT.clear()
     exec_mod._CHAIN = TenantAuditChain()
@@ -176,8 +176,8 @@ def test_full_flow_against_a_durable_backend(monkeypatch, tmp_path) -> None:
                         lambda request: "employee-1")
     monkeypatch.setattr(api_mod, "_require_tenant_capability",
                         lambda role, tenant, cap: None)
-    monkeypatch.setattr(api_mod, "_enforce_review_approval_role",
-                        lambda **kwargs: None)
+    from tests.approval_policy import reviewer_approves
+    reviewer_approves(monkeypatch)
     exec_mod._QUEUES.clear()
     exec_mod._ITEM_TENANT.clear()
     exec_mod._CHAIN = TenantAuditChain()

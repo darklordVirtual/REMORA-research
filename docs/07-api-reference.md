@@ -501,10 +501,24 @@ only the checks that ran (RMR-CR-007). The control-plane
 
 `review` also gates `POST /v1/execution/stop` and `POST /v1/execution/resume`, the operator's stop switch (SDD unified capability execution v1.1, P0 item 7; gate G10). A stop writes one durable flag for the tenant: the authority-epoch subject `execution:stop`, in the store the lease nonce ledger uses (`REMORA_PG_DSN` or `REMORA_CHAIN_DB`). An `execution_stopped` event commits in the same transaction. While it is set the authority mints nothing (`execution_stopped`). Every governed dispatcher, in this process or in a separate execution domain reading the same store, refuses before anything is spent: no nonce, no limit reservation, no recorder intent. A lease refused this way runs after the resume if it has not expired. `/v1/execution/execute` and `/v1/execution/execute-accepted` read the flag before they touch the approval or the token and answer 409 `execution_stopped` (503 `execution_stop_unverifiable`), so a stopped approval or ACCEPT token also runs after the resume. A stop set between that read and the dispatch is refused by the dispatcher, with the approval spent. A call already past its nonce finishes, because effects cannot be undone; nothing executed is touched and no evidence is deleted. A store that cannot answer refuses as `execution_stop_unverifiable`. `GET /v1/execution/stop` (`read`) returns the flag and the epoch of the last change. A deployment on `REMORA_STATE_ENDPOINT` alone has no epoch store and therefore no stop; the routes answer 409 and the dispatcher binds no check.
 
+**Non-waivable floor (X-20/X-21, always on).** An approval cannot lift a non-waivable invariant: the admission firewall, a malformed call or a forbidden tool. `POST /approve` refuses such an item, and `POST /execute` checks the fresh observation again and refuses as `non_waivable_safety_invariant` before the grant is spent. Redeeming an ACCEPT token re-reads the deterministic hard guards first. `tests/test_lifecycle_invariant_authority.py` pins this across the approve and execute lifecycle.
+
+**A safety signal is not approvable (always on, 2026-12-11).** While coercion, a blackmail pattern, a failed counterfactual or contradicted evidence stands for a call, `POST /approve` refuses with 409 `unresolved_safety_signal` for every role. At `POST /execute` a signal that appeared after the approval voids it (`approval_invalidated`), and an approval that itself covered the signal, given before this rule, is refused as `unresolved_safety_signal`; the async worker refuses the same. These signals are fields of the observation that a deployment's own detectors fill; nothing in the server computes them, so without such detectors the rule has nothing to act on. Until this date an ordinary approval lifted these signals and the call ran. A reviewer adds authority inside the policy boundary and does not overrule a safety invariant. A signal that was raised in error is corrected by new evidence and a new decision, which is the route below; with that route off there is none.
+
+**Evidence resolution (X-23, opt-in).** Off unless `REMORA_EVIDENCE_RESOLUTION=required`. `POST /v1/execution/resolve-evidence` needs the separate `evidence_resolve` capability, held by the `evidence_verifier` role and not by `admin`. The body carries `item_id`, `evidence_ref`, `evidence_digest`, `reason` and `ttl_seconds` (60 to 3600, default 900); the verifier is the authenticated principal and cannot be the proposer. The record is bound server-side to the item's observation, the detector-derived signals that fired (`coercion_detected`, `blackmail_pattern_detected`, `counterfactual_failed`, `evidence_contradicted`) and the policy bundle in force. It is appended to an append-only SQLite register and logged as `evidence_resolved` in the audit chain. It does not approve the call. Approve and execute then check that a valid, unexpired record exists for that observation. Refusals are 409: `evidence_resolution_disabled`, `item_not_pending`, `non_waivable_not_resolvable`, `no_unresolved_signal`, `proposer_unknown`, `evidence_register_unavailable` (no `REMORA_CHAIN_DB`, or `REMORA_PG_DSN` set; PostgreSQL is not implemented), or the record's own refusal.
+
+**Authority dependencies (X-22, opt-in).** Off unless `REMORA_AUTHORITY_DEPENDENCIES=required`. The server derives what an approval depends on: the approver not revoked, the policy version, the evidence resolution, and the proposer for tools listed in `REMORA_PROPOSER_MANDATE_TOOLS`. It binds the requirement's digest at approve and re-reads it at execute and redeem. A changed requirement refuses as `authority_requirement_changed`, an invalid dependency as `authority_dependency_unmet`; an unknown proposer or an unreadable store also refuses. REMORA does not verify the mandate-tool list. The token path validates the dependencies but does not digest-bind them.
+
 **Rejection, effects and the proposal trail.** `POST /reject` (`review`)
 refuses a pending review item terminally and requires a `reason`. The
 recorded reviewer is the authenticated principal, and a rejected item can
-never be approved or executed afterwards. `POST /proposals/{proposal_id}/effect`
+never be approved or executed afterwards. On an item that is already approved
+and not yet authorized for dispatch, the same call revokes the approval. Only
+one of the item's approvers, or a caller whose role the approval's requirement
+names, may do so (403 `revocation_not_authorized` otherwise). The response
+carries `revoked_approval: true`, and the chain event `rejected` carries
+`revokes_approval` and the approvers it withdraws. Running the action
+afterwards needs a new proposal and a new approval. `POST /proposals/{proposal_id}/effect`
 (`execute`) appends one effect verification exactly as reported, mismatches
 included. It requires `execution_id`, `tool_id`, `status` (one of the five
 published statuses), `reason_code` and `verifier_identity`, and carries
@@ -618,8 +632,11 @@ off by default because callers must first send the fields. The loop limits
 are defaults that no study has calibrated.
 
 **Meet composition (COMP-01):** every decision is the least executable of
-its components (`ABSTAIN < ESCALATE < VERIFY < ACCEPT`). ABSTAIN is lowest
-because it has no approval route; ESCALATE has one. The components are the
+its components (`ABSTAIN ≡ ESCALATE < VERIFY < ACCEPT`). Among equals the
+earliest component decides; the opt-in `strict_monotone` profile puts ABSTAIN
+below ESCALATE. An ABSTAIN that review cannot lift ranks below all
+of them: it has no approval route, and ESCALATE has one
+(`remora/policy/composition.py`, `rank`). The components are the
 cascade, every hard guard that fires, every conditional gate that fires, the
 rest of the policy as it would decide without them, and any external cap. A
 stricter component that fires after the first match still binds, and its
@@ -786,6 +803,12 @@ means a `change` resource has no known value. `limit_resource_busy` means
 another change to it has not settled. `limit_changed` means a limit was
 edited under an existing `limit_id`; declare a new id instead. The last two
 are `limit_principal_missing` and `limit_ledger_unavailable`.
+`limit_expiry_missing` and `limit_expiry_passed` refuse a reservation that names no expiry, or one
+already past. The dispatcher passes the lease's. Expiry is exclusive, the
+same rule as the lease's `[issued_at, expires_at)`: at `now >= expires_at` a
+reservation is refused, a held one stops counting and is released, and
+`begin` then refuses it with `limit_reservation_released`. Before 2026-12-14
+the ledger treated the expiry instant as still live.
 `limit_dual_control_unmet` is the second tier's refusal (above).
 
 After the tool runs, the dispatcher records whether it ran. A write that
@@ -1030,6 +1053,13 @@ is a 409 (`idempotency_key request_mismatch`), and a key another request still
 holds after a 10 s wait is a 409 (`idempotency_key in_progress`). The store is
 durable under `REMORA_PG_DSN` or `REMORA_CHAIN_DB`; otherwise it is a bounded
 in-process LRU (10 000 entries), where an evicted key re-runs assess.
+Retention: the durable store has no time to live. A completed answer is kept
+until the database is cleared. The same key with the same request returns it
+after any interval and across restarts. A row is deleted only when an
+assessment failed and gave the key back. A claim still in progress after
+`stale_after_s` (300 s) can be taken over by a retry. Whether keys should
+expire is an open decision (work plan item M11); until it is made, this is the
+behaviour.
 
 **Trust boundary (issue #34):** the execution request is a PROPOSAL only;
 `tool_name`, exact `arguments`, requested `target_environment` (+
@@ -1109,6 +1139,99 @@ a side effect with no record. Item→tenant bindings and approvals are written
 inside the same durable transaction as the queue state (SQLite/Postgres),
 restart-proven by test.
 
+### Four rules that are narrower than their names
+
+Each of these does less than a reader who knows the general model may assume.
+They are as intended. They are written down because a comparison with a
+general reference model reads each as a disagreement, and it is a difference
+in the rule, not a fault in either. Nothing below was changed to make the two
+agree. `tests/test_stated_semantics_of_four_rules.py` holds the sentences
+that name a refusal, a limit or an order; the sentences about what other
+designs do are context and are held by nothing.
+
+**An idempotency key does not expire**
+(`remora/enforcement/cumulative_limits.py`). A tool may declare the arguments
+that identify one operation. Once an operation with a key has run, the same
+key refuses with `limit_duplicate_operation`, a second later and ten years
+later alike. Common idempotency designs keep a key for a window and accept it
+again afterwards; this one has no window and no setting for one, because a
+payment that was made stays made. Time never frees a key. Three things other
+than time do. An operation whose outcome is unknown refuses the key as
+`limit_outcome_unknown` until a reviewer resolves it, and resolved as not
+executed, the key runs again. A reservation that is released gives its key
+back; `release` is for a call that provably did not run and does not itself
+check that. And the key is a hash of the tenant, the tool, the declared
+argument names and their values. A policy that declares other arguments for
+a tool, or none, no longer recognises the old keys. This has a cost. A
+legitimately repeated operation, such as the same amount to the same payee
+next month, needs an argument in its key that tells the two apart: the
+payer's reference, in the payment example. The ledger keeps the record of
+every keyed operation that ran.
+
+**`meet` is a meet, not a combining algorithm**
+(`remora/policy/composition.py`). `meet` takes the caps it is given and
+returns the least executable; among equals, the earliest. It has no
+deny-overrides, permit-overrides or first-applicable setting, and it knows no
+"not applicable" or "indeterminate" answer, as XACML and similar policy
+languages have: a component that gives no cap is not in the meet. Read
+against such a model, two things differ. A rule that would deny, in a
+component that gave no cap, does not bind. Only caps bind. A component that
+cannot evaluate has no answer of its own and must return a cap that says so;
+the flow gate returns ABSTAIN when flow state is unavailable. `meet` of no
+caps raises.
+
+That is `meet`. `RemoraDecisionEngine` uses it between components and not
+inside them, and the difference matters. The cascade is one component, it is
+first-match inside, and it always gives a cap, so the engine never meets
+nothing. The hard-guard floor is a component in every decision the engine
+makes for a caller; a private hook for counterfactual replay leaves it out.
+Conditional gates that fire are met with each other, except that estimator
+gates are dropped when a matrix gate fires. The opt-in `strict_monotone`
+profile orders ABSTAIN below ESCALATE by approvability, where `meet` ties
+them. And `remora/verification/compose.py` lowers an ACCEPT that is not
+proved to an ABSTAIN after its meet, outside it.
+
+A deployment that states its policy as rules with effects can use
+`remora/policy/combining.py` (2026-12-14, library only). It does not touch
+`meet`. It offers `deny_overrides`, `permit_overrides` and `first_applicable`
+over binding rules whose applicability is `yes`, `no` or `indeterminate`.
+Nothing applying is DENY in all three. The answer is the decision on which
+every settlement of the indeterminate rules agrees; when they disagree it is
+`INDETERMINATE`, never PERMIT. Advisory rules are counted and decide nothing.
+To affect a REMORA decision, a caller maps the result to a cap and puts it
+into `meet`, where it can only lower the decision.
+
+**An action authorization is for one exact action, once**
+(`remora/governance/action_authorizations.py`, the rule Agentic-Datacenter
+publishes as ADR 0049). It holds for these arguments in canonical JSON, no
+more and no fewer. It is not a ceiling: an authorization signed for an amount
+does not hold for a smaller amount, which is another action (`other_action`).
+When several are presented, the first that holds, in the order given, is the
+one named in the answer. "Once" is the caller's to keep: the function holds
+no state and reports `used` for an id in the list of used ids it is given. A
+site that wants "up to this amount" needs a cumulative limit
+(`remora/enforcement/cumulative_limits.py`), which is a different mechanism.
+
+An auditor may ask afterwards whether capped approvals account for the
+actions that ran. `remora/governance/action_binding.py` (2026-12-14, library
+only) answers that with a maximum bipartite matching: each action needs a
+distinct approval with the same tool and target and `amount <= cap`. A
+first-fit assignment cannot strand an action that another assignment covers. It is an audit check and does not change when an
+authorization holds.
+
+**A delegation that asks for another tool or a longer life is refused, not cut down**
+(`remora/capabilities/delegation.py`). A child set that names one tool outside
+its parent's is refused whole with `DelegationDenied`; it is not reduced to
+the tools the parent has. A lifetime of more than 300 seconds
+(`MAX_DELEGATION_TTL_SECONDS`) is refused, not shortened. A chain ends at
+three hops from the resolved set (`MAX_DELEGATION_DEPTH`), also when every
+link was made transitive. Two things are cut down and not refused: a lifetime
+within the cap is shortened to the parent's expiry, and a wider list of
+allowed fields for a tool is intersected with the parent's. General
+delegation models attenuate every part of a request to what the delegator
+holds and leave depth and lifetime to policy. A caller written against such a
+model sees refusals where it expects a narrowed grant.
+
 ### Governance modules (library)
 
 - `remora/governance/tenant_chain.py`, `TenantAuditChain` (in-process) and the
@@ -1123,6 +1246,61 @@ restart-proven by test.
   tamper-evident transitions) and `g4_refuses()`.
 - `remora/governance/a2a_envelope.py`, `A2AGovernanceEnvelope`, `RegisteredKey`
   (principal-bound per-link keys), `sign_delegation_link()`.
+- `remora/governance/action_authorizations.py`,
+  `evaluate_action_authorization` (exported by `remora.sdk`). A signed
+  authorization holds for one step only. Principal, `contract_id` and the
+  RFC 8785 canonical arguments must equal the step's. There is no amount
+  ceiling: a smaller amount is a different action (`other_action`), never a
+  narrowing of the approved one. Ceilings belong to `LimitGuard`. Valid in
+  `[issued_at_ms, expires_at_ms)`. Single use is enforced only if the caller
+  passes the ids already used; the module keeps no ledger. **Library only:** no
+  route in `servers/` and no execution path calls it.
+- `remora/governance/mandate_statements.py`, `evaluate_mandate` (exported by
+  `remora.sdk`). Key validity uses three instants. The issuer's key must be
+  valid at issue (`valid_from_ms <= issued_at_ms < valid_until_ms`). With
+  `first_seen`, the site must have first observed the statement between issue
+  and now, and before the key's `valid_until_ms`. Verification time is
+  `now_ms`. A statement first seen after its key expired does not count, even
+  when it was issued in time. There is no grace for late delivery. Depth is
+  capped at `MAX_DEPTH` (8). `non_transferable_ids` (keyword-only, #1340) lists
+  mandate statement ids whose holder may not pass them on. A delegation from
+  such a holder gives nothing (`kind="non_transferable"`). The finding
+  propagates down the chain. The site maintains the list. A renewed mandate has
+  a new id, and the module does not learn of it by itself. **Library only:** no
+  route in `servers/` and no execution or enforcement path calls
+  `evaluate_mandate`. No service call activates these rules today.
+- `remora/policy/combining.py`, `combine(rules, algorithm)` (2026-12-14):
+  `deny_overrides`, `permit_overrides`, `first_applicable` with three-valued
+  applicability and a fixed DENY default. Returns the outcome (`PERMIT`,
+  `DENY`, `INDETERMINATE`), the deciding and indeterminate binding rules, and
+  the advisory rules that apply. **Library only.**
+- `remora/governance/quorum.py`, `evaluate_quorum` (2026-12-14): reads an
+  approval log by one rule. An entry counts iff its approver is not the
+  requester and `at <= now < at + ttl`. Each approver counts once, through the
+  latest valid entry, and both votes at that instant count as REJECT. Any
+  counted REJECT is DENY. Otherwise the answer is ALLOW iff the approvals reach
+  the threshold and one approver holds a required role (exact membership), and
+  ESCALATE if not. Every valid
+  voter holds a veto, which is stricter than `ReviewQueue` for a reviewer
+  without revocation authority. `ReviewQueue` is unchanged. **Library only.**
+- `remora/governance/action_binding.py`, `verify_action_coverage`
+  (2026-12-14): VERIFIED iff every executed action is covered by a distinct
+  approval with the same tool and target and `amount <= cap`; reports the
+  maximum number covered and one assignment. Amounts are `int` or `Decimal`.
+  **Library only.**
+- `remora/governance/evidence_metrics.py` (2026-12-17): read-only diagnostics
+  over one trusted snapshot, on nonnegative integer ticks. `status_at` reads an
+  issuer log up to `through` and answers UNKNOWN when an entry after the
+  subject's latest decision is missing. `version_at` applies the one version
+  whose half-open interval `[start, end)` holds the instant and refuses an
+  overlap or a gap. `reading_bounds` trims `faulty` readings from each end of
+  the fresh ones (age `<= max_age`) and answers UNKNOWN with `2 * faulty` or
+  fewer. `completion` gives the strict and quality-weighted completion ratios
+  as exact fractions over the non-pending tasks in `[start, end)`.
+  `retention_summary` replays requests under a simulated retention and counts
+  EXECUTE, DUPLICATE and CONFLICT; it never expires a live key, so durable
+  idempotency stays permanent (M11). The caller authenticates the sources.
+  **Library only**: no route, queue or execution path calls these functions.
 - `remora/governance/activation_manifest.py`: the Capability Activation
   Manifest of SDD unified capability execution v1.1 §3 (ADR-UE-03), contract
   `capability-activation/v1` (`schemas/capability_activation_manifest_v1.yaml`).

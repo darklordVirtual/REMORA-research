@@ -97,3 +97,21 @@ def test_the_workflow_runs_the_gate_and_keeps_the_log() -> None:
     assert "scripts/check_mutation_sweep_measured.py mutation-run.log" in workflow
     assert "mutation-run.log" in workflow.split("Upload results", 1)[1]
     assert "issues: write" in workflow
+
+
+def test_the_sandbox_copies_what_the_selected_tests_read_at_import() -> None:
+    """#1172: a selected test read a file outside the sandbox at import, the selection
+    did not collect, and eight scheduled sweeps measured nothing."""
+    import tomllib
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    cfg = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))["tool"]["mutmut"]
+    selected = set(cfg["pytest_add_cli_args_test_selection"])
+    needed = {
+        "tests/test_limits_holdout_replay.py": "artifacts/ot-pilot/limits-holdout-v1/limits-v1.trusted-key",
+        "tests/test_cli_dcsim_contract.py": "artifacts/sdk/public_api_v1.json",
+    }
+    for test, path in needed.items():
+        assert test in selected and (root / path).is_file()
+        assert any(path.startswith(prefix) for prefix in cfg["also_copy"]), path

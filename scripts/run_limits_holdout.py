@@ -181,7 +181,7 @@ def replay_shift(shift: dict[str, Any], policy, registry, pristine: dict[str, An
         refusal = guard.reserve(tenant=TENANT, principal=PRINCIPAL, tool_name=w["tool"],
                                 arguments=w["args"], operation_id=op,
                                 request_hash=_request_hash(w["tool"], w["args"]), now=now,
-                                approvers=granted)
+                                approvers=granted, expires_at=now + 3600)
         stage = "reserve"
         if refusal is None:
             refusal, stage = guard.begin(op), "begin"

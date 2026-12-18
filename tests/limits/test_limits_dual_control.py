@@ -14,6 +14,7 @@ charge, against the approver count the signed lease carries.
 """
 from __future__ import annotations
 
+import time
 import sqlite3
 from types import SimpleNamespace
 
@@ -34,7 +35,7 @@ def _guard(tmp_path, *, limits=DUAL_LIMITS, meters=METERS, name="dual.db"):
 def _reserve(guard, op, value, *, approvers=0, now=T0):
     return guard.reserve(tenant="t", principal="p", tool_name="move",
                          arguments={"unit": "AHU-1", "value": value}, operation_id=op,
-                         request_hash=f"h-{op}", now=now, approvers=approvers)
+                         request_hash=f"h-{op}", now=now, approvers=approvers, expires_at=now + 3600)
 
 
 def _move(guard, op, value, *, approvers=0, now=T0):
@@ -183,7 +184,7 @@ def _dispatcher(guard):
 
 
 def _lease(nonce, approver_count=0, signed=True):
-    return SimpleNamespace(tenant_id="t", actor_identity="p", nonce=nonce, expires_at=None,
+    return SimpleNamespace(tenant_id="t", actor_identity="p", nonce=nonce, expires_at=time.time() + 3600,
                            tool_args_hash="h" * 64, proposal_id="prop",
                            approver_count=approver_count, is_signed=signed)
 

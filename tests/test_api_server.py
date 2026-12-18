@@ -319,7 +319,9 @@ def test_review_and_follow_up_endpoints(monkeypatch: pytest.MonkeyPatch) -> None
         headers={
             "Authorization": "Bearer test-token",
             "X-Remora-Tenant": "tenant-review",
-            "X-Remora-Role": "admin",  # explicit — operator lacks review; admin has wildcard capability
+            # The role the shipped high-risk profile names. Operator lacks
+            # review; admin has the capability and is not the named role.
+            "X-Remora-Role": "domain_expert",
         },
     )
     assert review.status_code == 200

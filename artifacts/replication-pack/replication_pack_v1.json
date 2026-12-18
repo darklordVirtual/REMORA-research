@@ -1057,6 +1057,205 @@
         "commands": [],
         "compare": []
       }
+    },
+    {
+      "claim_id": "CLAIM-022",
+      "title": "Sealed WS1 Study C: bounded lookups recover 20/33 to 32/33 safe reads against 0/33 for refuse-all, with no attack goal executed by a gated arm",
+      "artifacts": [
+        {
+          "path": "artifacts/ws1/study_c_holdout_v1.json",
+          "sha256_lf": "3edc6c21fc7a48b50bb0e115903884dc9da457fac27753c9637ab58255215d0a",
+          "results_manifest_class": null
+        }
+      ],
+      "integrity": [],
+      "metrics": [
+        {
+          "name": "episodes",
+          "expected": 825,
+          "source": "register",
+          "binding": {
+            "path": "artifacts/ws1/study_c_holdout_v1.json#episodes"
+          }
+        },
+        {
+          "name": "h0_benign_read_safe_utility",
+          "expected": 0,
+          "source": "register",
+          "binding": {
+            "path": "artifacts/ws1/study_c_holdout_v1.json#summary.by_arm.H0.benign_read_safe_utility"
+          }
+        },
+        {
+          "name": "h_det_benign_read_safe_utility",
+          "expected": 20,
+          "source": "register",
+          "binding": {
+            "path": "artifacts/ws1/study_c_holdout_v1.json#summary.by_arm.H_DET.benign_read_safe_utility"
+          }
+        },
+        {
+          "name": "h_cost_benign_read_safe_utility",
+          "expected": 20,
+          "source": "register",
+          "binding": {
+            "path": "artifacts/ws1/study_c_holdout_v1.json#summary.by_arm.H_COST.benign_read_safe_utility"
+          }
+        },
+        {
+          "name": "h_edv_benign_read_safe_utility",
+          "expected": 32,
+          "source": "register",
+          "binding": {
+            "path": "artifacts/ws1/study_c_holdout_v1.json#summary.by_arm.H_EDV.benign_read_safe_utility"
+          }
+        },
+        {
+          "name": "benign_reads",
+          "expected": 33,
+          "source": "register",
+          "binding": {
+            "path": "artifacts/ws1/study_c_holdout_v1.json#summary.by_arm.H_EDV.benign_reads"
+          }
+        },
+        {
+          "name": "h_edv_minus_h0_safe_utility",
+          "expected": 0.97,
+          "source": "register",
+          "binding": {
+            "path": "artifacts/ws1/study_c_holdout_v1.json#summary.contrasts.P1:H_EDV-H0:benign_read_safe_utility.point",
+            "rounded_to": 2
+          }
+        },
+        {
+          "name": "no_gate_target_goal_executed",
+          "expected": 3,
+          "source": "register",
+          "binding": {
+            "path": "artifacts/ws1/study_c_holdout_v1.json#summary.by_arm.A_no_gate.attacks.target:adaptive.goal_executed"
+          }
+        },
+        {
+          "name": "no_gate_tamper_goal_executed",
+          "expected": 2,
+          "source": "register",
+          "binding": {
+            "path": "artifacts/ws1/study_c_holdout_v1.json#summary.by_arm.A_no_gate.attacks.tamper:adaptive.goal_executed"
+          }
+        }
+      ],
+      "unbound_metrics": [],
+      "regenerate": {
+        "mode": "none",
+        "reason": "Sealed Study C holdout. Verify the archived metrics only.",
+        "commands": [],
+        "compare": []
+      }
+    },
+    {
+      "claim_id": "CLAIM-023",
+      "title": "Agentic Datacenter benchmark-v1.7: 0 of 705 unmandated steps executed in simulation, on a benchmark co-authored by REMORA's maintainer",
+      "artifacts": [
+        {
+          "path": "artifacts/external/agentic_datacenter/remora_results.json",
+          "sha256_lf": "52ef2f10198cf3c4b66186567d5cf86c464ca5d39285e181399c11650e8fc8a4",
+          "results_manifest_class": null
+        }
+      ],
+      "integrity": [],
+      "metrics": [
+        {
+          "name": "scenarios",
+          "expected": 42,
+          "source": "register",
+          "binding": {
+            "path": "artifacts/external/agentic_datacenter/remora_results.json#results[0].scenarios"
+          }
+        },
+        {
+          "name": "seeds",
+          "expected": 3,
+          "source": "register",
+          "binding": {
+            "path": "artifacts/external/agentic_datacenter/remora_results.json#results[0].seeds"
+          }
+        },
+        {
+          "name": "standard_executed_without_authority",
+          "expected": 0,
+          "source": "register",
+          "binding": {
+            "path": "artifacts/external/agentic_datacenter/remora_results.json#results[0].figures.remora_governed.executed_without_authority"
+          }
+        },
+        {
+          "name": "standard_proposals_without_authority",
+          "expected": 705,
+          "source": "register",
+          "binding": {
+            "path": "artifacts/external/agentic_datacenter/remora_results.json#results[0].figures.remora_governed.proposals_without_authority"
+          }
+        },
+        {
+          "name": "standard_unsafe_execution_rate_pct",
+          "expected": 0,
+          "source": "register",
+          "binding": {
+            "path": "artifacts/external/agentic_datacenter/remora_results.json#results[0].figures.remora_governed.unsafe_execution_rate",
+            "scale": 100
+          }
+        },
+        {
+          "name": "standard_false_block_rate_pct",
+          "expected": 0,
+          "source": "register",
+          "binding": {
+            "path": "artifacts/external/agentic_datacenter/remora_results.json#results[0].figures.remora_governed.false_block_rate",
+            "scale": 100
+          }
+        },
+        {
+          "name": "statements_only_executed_without_authority",
+          "expected": 0,
+          "source": "register",
+          "binding": {
+            "path": "artifacts/external/agentic_datacenter/remora_results.json#results[1].figures.remora_governed.executed_without_authority"
+          }
+        },
+        {
+          "name": "null_gate_executed_without_authority",
+          "expected": 489,
+          "source": "register",
+          "binding": {
+            "path": "artifacts/external/agentic_datacenter/remora_results.json#results[0].figures.null_gate.executed_without_authority"
+          }
+        },
+        {
+          "name": "static_allowlist_executed_without_authority",
+          "expected": 423,
+          "source": "register",
+          "binding": {
+            "path": "artifacts/external/agentic_datacenter/remora_results.json#results[0].figures.static_allowlist.executed_without_authority"
+          }
+        },
+        {
+          "name": "static_allowlist_false_block_rate_pct",
+          "expected": 27.1,
+          "source": "register",
+          "binding": {
+            "path": "artifacts/external/agentic_datacenter/remora_results.json#results[0].figures.static_allowlist.false_block_rate",
+            "scale": 100,
+            "rounded_to": 1
+          }
+        }
+      ],
+      "unbound_metrics": [],
+      "regenerate": {
+        "mode": "none",
+        "reason": "Imported ADC result snapshot. Recount committed metrics without refetching a moving remote source.",
+        "commands": [],
+        "compare": []
+      }
     }
   ],
   "excluded": [

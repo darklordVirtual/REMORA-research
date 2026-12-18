@@ -83,8 +83,12 @@ def _refuse(reason: str) -> ResultVerification:
 
 
 def verify_result(evidence: bytes, keys: Iterable[VerificationKey], *, native_claim: str,
-                  subject: SubjectRef, report: Report | None = None) -> ResultVerification:
-    """Is this the signed native result for ``native_claim`` about exactly ``subject``?"""
+                  subject: SubjectRef, report: Report | None = None,
+                  revoked: Iterable[str] = ()) -> ResultVerification:
+    """Is this the signed native result for ``native_claim`` about exactly ``subject``?
+
+    A key id in ``revoked`` is refused as ``key_revoked`` while it is in ``keys``.
+    """
     try:
         outer = json.loads(evidence)
         if outer.get("format") != RESULT_EVIDENCE_FORMAT:
@@ -93,7 +97,8 @@ def verify_result(evidence: bytes, keys: Iterable[VerificationKey], *, native_cl
         signature = Signature.from_dict(outer["signature"])
     except (ValueError, KeyError, TypeError, binascii.Error):
         return _refuse("result_evidence_malformed")
-    checked = verify(SignatureDomain.FEDERATION_RESULT, payload, signature, list(keys))
+    checked = verify(SignatureDomain.FEDERATION_RESULT, payload, signature, list(keys),
+                     revoked=revoked)
     if not checked.ok:
         return _refuse(checked.reason)
     document = json.loads(payload)

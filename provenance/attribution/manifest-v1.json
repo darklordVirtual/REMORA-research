@@ -1,0 +1,53 @@
+{
+  "establishes": "digest binding only; no claim of signer, time, independent review or priority",
+  "files": {
+    ".github/workflows/attribution-assurance.yml": {
+      "sha256": "8be596e7ed118f5e1271ae0dad63cc14d697aa7c36928555d7a75d9c33bfdaff",
+      "size": 3031
+    },
+    "provenance/REMORA-ATTRIBUTION-INVENTORY-v1.json": {
+      "sha256": "e24857a1241109f9477af6deb777f5a749048c477998cdd9aa971822f7f8a0dc",
+      "size": 1018839
+    },
+    "provenance/REMORA-ATTRIBUTION-INVENTORY-v1.md": {
+      "sha256": "518fab606a65586669e91b69f23849cfbbf2cd7bc91633e0808fd00a1f0460e2",
+      "size": 132041
+    },
+    "provenance/attribution/README.md": {
+      "sha256": "6570c3fe3a6c4d45d376902fcada1ccb26fc4f67573de3df20104e72e579fcfb",
+      "size": 5431
+    },
+    "provenance/attribution/external-reviews-v1.json": {
+      "sha256": "5b32fccb4ab1e91268ea66144b1badc895f90038b3b001db453f4c7c8b1aac4b",
+      "size": 4364
+    },
+    "provenance/attribution/inventory-v1.schema.json": {
+      "sha256": "a497c80caf43132f3f56bf47a85d9c007e8798eedb25190eb9f8a71323919115",
+      "size": 6736
+    },
+    "provenance/attribution/observations-v1.json": {
+      "sha256": "8a85328f1d149c68403475d81bb32bbbd08d8773a6218f797f9252ca0524f817",
+      "size": 14139
+    },
+    "provenance/attribution/review-input-v1.json": {
+      "sha256": "1f26a7835cfb63a438df8b92fc9f8092c9e13ab53cddc935deff55a339b902c0",
+      "size": 233076
+    },
+    "provenance/attribution/source-resolution-v1.json": {
+      "sha256": "3fbbbd5acbf1f68b25bff46aeb302bcdd7fbb235776b0eaa4e34dd8763f587d6",
+      "size": 102446
+    },
+    "scripts/build_attribution_inventory.py": {
+      "sha256": "5b697ee0414381f70158e3af1a72fa057ce00a6f414045a19900375f9d75e175",
+      "size": 42614
+    },
+    "scripts/run_attribution_controls.py": {
+      "sha256": "e7d7081532efeaf948f99fa82384d335912e5c217b61bc8bb937c6ed60872425",
+      "size": 8446
+    }
+  },
+  "previous_inventory_sha256": "5fd60a6558e479b69165240f6b60fceb237c45100fe5e5673b5701873b7a5074",
+  "schema_version": "remora-attribution-manifest-v1",
+  "source_revision": "59cfc3c5f6548baed291ab78531b8091d9f961a6",
+  "version": "1.2"
+}

@@ -58,7 +58,7 @@ def _executor(dsn):
 def _pay(guard, op, reference, amount=7000):
     return guard.reserve(tenant="t", principal="p", tool_name="pay",
                          arguments={"payee": "acme", "amount": amount, "reference": reference},
-                         operation_id=op, request_hash=f"h-{op}", now=T0)
+                         operation_id=op, request_hash=f"h-{op}", now=T0, expires_at=T0 + 3600)
 
 
 def _reserved(dsn) -> int:
@@ -119,14 +119,14 @@ def test_postgres_a_change_meter_is_busy_across_executors(dsn):
     a, b = _executor(dsn), _executor(dsn)
     move = {"unit": "AHU-1", "value": 20.0}
     assert a.reserve(tenant="t", principal="p", tool_name="move", arguments=move,
-                     operation_id="A", request_hash="h", now=T0) is None
+                     operation_id="A", request_hash="h", now=T0, expires_at=T0 + 3600) is None
     assert b.reserve(tenant="t", principal="p", tool_name="move",
                      arguments={"unit": "AHU-1", "value": 19.5},
-                     operation_id="B", request_hash="h", now=T0) == cl.RESOURCE_BUSY
+                     operation_id="B", request_hash="h", now=T0, expires_at=T0 + 3600) == cl.RESOURCE_BUSY
     a.settle("A", ok=True)
     assert b.reserve(tenant="t", principal="p", tool_name="move",
                      arguments={"unit": "AHU-1", "value": 19.5},
-                     operation_id="B", request_hash="h", now=T0) is None
+                     operation_id="B", request_hash="h", now=T0, expires_at=T0 + 3600) is None
     assert b.ledger.charges("B") == [("move\x1f*\x1fAHU-1", 5)]   # measured from a's 20.0
 
 
@@ -137,7 +137,7 @@ def test_postgres_an_expired_reservation_is_released_by_the_other_executor(dsn):
                      operation_id="A", request_hash="h-A", now=T0, expires_at=T0 + 60) is None
     assert b.reserve(tenant="t", principal="p", tool_name="pay",
                      arguments={"payee": "acme", "amount": 14000, "reference": "INV-2"},
-                     operation_id="B", request_hash="h-B", now=T0 + 61) is None
+                     operation_id="B", request_hash="h-B", now=T0 + 61, expires_at=(T0 + 61) + 3600) is None
     assert a.begin("A") == cl.RESERVATION_RELEASED
     assert _reserved(dsn) == 14000
 
@@ -187,7 +187,7 @@ def test_postgres_keeps_reservation_times_to_the_second(dsn):
     def pay(op, now):
         return guard.reserve(tenant="t", principal="p", tool_name="pay",
                              arguments={"payee": "acme", "amount": 7000, "reference": op},
-                             operation_id=op, request_hash=f"h-{op}", now=now)
+                             operation_id=op, request_hash=f"h-{op}", now=now, expires_at=now + 3600)
 
     assert pay("A", T0 + 1) is None
     assert pay("B", T0 + 1) is None

@@ -28,6 +28,7 @@ Two more, recorded as open in NEGATIVE_RESULTS section 97 and closed here
 """
 from __future__ import annotations
 
+import time
 import os
 import uuid
 from types import SimpleNamespace
@@ -111,7 +112,7 @@ def pay(guard, op, reference="INV-1", amount=7000, now=T0, expires_at=None):
     return guard.reserve(tenant="t", principal="p", tool_name="pay",
                          arguments={"payee": "acme", "amount": amount, "reference": reference},
                          operation_id=op, request_hash=f"h-{op}", now=now,
-                         expires_at=expires_at)
+                         expires_at=now + 3600 if expires_at is None else expires_at)
 
 
 def spent(guard) -> int:
@@ -170,7 +171,7 @@ def test_a_retry_of_the_same_lease_is_not_a_duplicate(guard):
 ])
 def test_a_payment_that_cannot_be_identified_does_not_run(guard, arguments):
     assert guard.reserve(tenant="t", principal="p", tool_name="pay", arguments=arguments,
-                         operation_id="A", request_hash="h", now=T0) == \
+                         operation_id="A", request_hash="h", now=T0, expires_at=T0 + 3600) == \
         cl.IDEMPOTENCY_KEY_INVALID
 
 
@@ -321,11 +322,11 @@ def test_a_tool_with_no_trusted_source_never_frees_on_the_adapters_word(tmp_path
 def test_an_untrusted_statement_about_a_change_leaves_the_resource_unknown(guard):
     move = {"unit": "AHU-1", "value": 20.0}
     assert guard.reserve(tenant="t", principal="p", tool_name="move", arguments=move,
-                         operation_id="A", request_hash="h", now=T0) is None
+                         operation_id="A", request_hash="h", now=T0, expires_at=T0 + 3600) is None
     assert guard.did_not_execute("A", "move", "controller") is False
     assert guard.reserve(tenant="t", principal="p", tool_name="move",
                          arguments={"unit": "AHU-1", "value": 19.5},
-                         operation_id="B", request_hash="h", now=T0) == cl.BASELINE_UNKNOWN
+                         operation_id="B", request_hash="h", now=T0, expires_at=T0 + 3600) == cl.BASELINE_UNKNOWN
 
 
 @pytest.mark.parametrize("non_execution", [
@@ -417,16 +418,16 @@ def test_a_started_operation_is_never_released_by_time(guard):
 def test_resolving_a_change_puts_the_value_back(guard):
     move = {"unit": "AHU-1", "value": 20.0}
     assert guard.reserve(tenant="t", principal="p", tool_name="move", arguments=move,
-                         operation_id="A", request_hash="h", now=T0) is None
+                         operation_id="A", request_hash="h", now=T0, expires_at=T0 + 3600) is None
     guard.settle("A", ok=False)                        # the controller did not answer
     nxt = {"unit": "AHU-1", "value": 19.5}
     assert guard.reserve(tenant="t", principal="p", tool_name="move", arguments=nxt,
-                         operation_id="B", request_hash="h", now=T0) == cl.BASELINE_UNKNOWN
+                         operation_id="B", request_hash="h", now=T0, expires_at=T0 + 3600) == cl.BASELINE_UNKNOWN
     assert guard.resolve(tenant="t", operation_id="A", executed=False,
                          resolved_by="reviewer-1") is None
     # Measured from 19.0 again: 0.5, not from the unwritten 20.0.
     assert guard.reserve(tenant="t", principal="p", tool_name="move", arguments=nxt,
-                         operation_id="B", request_hash="h", now=T0) is None
+                         operation_id="B", request_hash="h", now=T0, expires_at=T0 + 3600) is None
     assert guard.ledger.charges("B") == [("move\x1f*\x1fAHU-1", 5)]
 
 
@@ -442,7 +443,7 @@ def _dispatcher(guard):
 
 
 def _lease(nonce):
-    return SimpleNamespace(tenant_id="t", actor_identity="p", nonce=nonce, expires_at=None,
+    return SimpleNamespace(tenant_id="t", actor_identity="p", nonce=nonce, expires_at=time.time() + 3600,
                            tool_args_hash="h" * 64, proposal_id="prop")
 
 

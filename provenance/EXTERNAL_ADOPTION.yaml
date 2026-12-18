@@ -26,7 +26,7 @@ events:
     event_type: external_record
     concepts: [PROV-13]
     source:
-      url: https://github.com/Agent-Authority-Conformance/aps-conformance-suite/blob/main/interop/remora-edd8a4e/SOURCE.md
+      url: https://github.com/Agent-Authority-Conformance/aps-conformance-suite/blob/6912fe44d86c67da2d3f413c65f9f5d84fd8bcb9/interop/remora-edd8a4e/SOURCE.md
     attribution:
       explicit: true
       wording: "interop/remora-edd8a4e record of REMORA's canonical-bytes run, author-produced, labelled as such by the corpus maintainer"
@@ -139,3 +139,266 @@ events:
       maintainer_overlap: false
     recorded_in: docs/design/evidence-admission-v1.md
     note: "Recorded so the attribution boundary is visible in both directions: the #189 verdict rule is aeoess's candidate, REMORA's tri-state verdict (f10ca2a4, 2026-09-10) predates it by a day, and neither is a CoSAI-approved position."
+
+  - id: EXT-0010
+    date: '2026-12-07'
+    project: ogasurfproject-jpg/yoriai (Yakumo Co., Ltd.)
+    event_type: external_record
+    concepts: []
+    source:
+      url: https://github.com/ogasurfproject-jpg/yoriai/blob/cb29e1bffc410e5342f85c3a0763d6abd86767a0/replications/remora-sap-v3/PLAN.md
+      commit: cb29e1bffc410e5342f85c3a0763d6abd86767a0
+    attribution:
+      explicit: true
+      wording: "The plan credits Stian Skogbrott / Luftfiber AS for the original data and analysis, YORIAI / Yakumo Co., Ltd. for the measurement, and both for the joint reproduction."
+    relationship:
+      claimed_by_external_source: "YORIAI specifies an independent reanalysis of the REMORA SAP v3 collection pinned at 45bcceaa48d3c35cd7c632588a7bfa17baccae5f (collection SHA-256 9c878a1b1401a0bfd33ea257bbf560259dda4407ad199ce40461ef99289d38ad). Section 6 identifies the original null-as-label and order-dependent majority tie handling; the recount downloads the source data rather than vendoring it."
+      maintainer_overlap: false
+    recorded_in: docs/assurance/statistical_analysis_plan_v3.md
+    note: "Credit: Toshikatsu (YORIAI / Yakumo Co., Ltd.) for the methodological finding. Public recount: https://github.com/ogasurfproject-jpg/yoriai/actions/runs/47738156202 ; publication safeguard: https://github.com/ogasurfproject-jpg/yoriai/commit/2a0ee72762234204ba852170f79e1269c86e53cb . Results remain subject to the external publication process; no unpublished figures are asserted here. This is reanalysis of fixed data, not fresh experimental replication, and no new concept mapping or rights transfer is claimed."
+
+  - id: EXT-0011
+    date: '2026-12-11'
+    project: Agent Passport System (APS), Tymofii Pidlisnyi
+    event_type: citation
+    concepts: [PROV-17]
+    source:
+      url: https://datatracker.ietf.org/doc/html/draft-pidlisnyi-aps-06
+    attribution:
+      explicit: true
+      wording: "Sections 9 and 9.1 attribute the decision-to-effect relations and edge tests to Stian Skogbrott's 2026-08-27 CoSAI contribution, also crediting Imran Siddique for subsequent development and wording. Appendix D and Acknowledgments credit REMORA vectors; the REMORA bibliography entry pins b0e0cbee7a2d4b557b64fbe785ebfbfcfc73d4cf."
+    relationship:
+      claimed_by_external_source: "The draft reports that four of eleven cases in cosai-ws4-149-decision-to-effect re-express REMORA V-02, V-13 and V-14. It adapts the relations in Section 9.1 and credits other contributors to the evidence sufficiency rule."
+      maintainer_overlap: false
+    recorded_in: conformance/decision-to-effect-v1/README.md
+    note: "Publication date is 2026-12-11 per the draft header; source inspected 2026-12-15. This is later documentary attribution of work already recorded in EXT-0006 and EXT-0007, not another independent reproduction or an IETF endorsement. Appendix F states that revision -06 changes no requirements or results. Individual Internet-Draft, intended Informational; no claim of approved standard, copying, or sole invention."
+
+  - id: EXT-0012
+    date: '2026-12-11'
+    project: Agent Passport System (APS), Tymofii Pidlisnyi
+    event_type: citation
+    concepts: []
+    source:
+      url: https://datatracker.ietf.org/doc/html/draft-pidlisnyi-aps-06
+    attribution:
+      explicit: true
+      wording: "Section 11.4.4, Appendix D, the TOOLHIVE-6424 reference and Acknowledgments credit Stian Skogbrott for the invariant pinned by token-exchange-attenuation-v0."
+    relationship:
+      claimed_by_external_source: "The draft attributes the invariant to Skogbrott's 2026-08-24 ToolHive issue comment and identifies a 12-case RFC 8693 token-exchange fixture family; the family is not an identity-assertion grant test."
+      maintainer_overlap: false
+    recorded_in: provenance/EXTERNAL_ADOPTION.yaml
+    note: "Source inspected 2026-12-15. Original reference: https://github.com/stacklok/toolhive/issues/6424#issuecomment-5401328084 . Personal contribution cited by APS; no reviewed mapping to a REMORA concept is asserted. No independent result or claim of authorship of APS is implied."
+
+  # EXT-0011 and EXT-0012 are reserved by the open APS -06 review (PR #1359).
+  - id: EXT-0013
+    date: '2026-10-08'
+    project: Probity (probityai/agent-evidence-vectors, Sankalp Gilda)
+    event_type: independent_reproduction
+    concepts: [PROV-09]
+    source:
+      url: https://github.com/probityai/agent-evidence-atlas/blob/0e0a986f24dd2994446051db42a3e40692d7fa41/experiments/remora-e7-selfservice-2026-10-08/external-run-record-v1.json
+      commit: 0e0a986f24dd2994446051db42a3e40692d7fa41
+    attribution:
+      explicit: true
+      wording: "external-run-record-v1 for runtime-surface-e7-v0.1 at REMORA e4fe474f, package digest sha256:01dfdb78...; verifier Probity, implementation revision 8e9cc6c3, operator EXTERNAL"
+    relationship:
+      claimed_by_external_source: "a separately maintained reader evaluated the five native E7 fixtures without importing REMORA runtime code or the reference verifier, and repeated the claim ceiling and non-claims; the record classifies itself SECOND_IMPLEMENTATION and INDEPENDENT"
+      maintainer_overlap: false
+    recorded_in: artifacts/interop/index.json
+    note: "Follows the pin recorded in EXT-0003, whose 'no run record exists yet' was true on 2026-10-02 and is kept unchanged. Fixture-only result; runtime_capability_surface_completeness stays NOT_ESTABLISHED and no effect custody or production enforcement is established."
+
+  - id: EXT-0014
+    date: '2026-10-09'
+    project: Probity (probityai/agent-evidence-vectors, Sankalp Gilda)
+    event_type: independent_reproduction
+    concepts: [PROV-09]
+    source:
+      url: https://github.com/probityai/agent-evidence-atlas/blob/80f2679f56d4509d4e3b76f8997d633f6d537fe7/experiments/remora-e7-pip-2026-10-09/external-run-record-v1.json
+      commit: 80f2679f56d4509d4e3b76f8997d633f6d537fe7
+    attribution:
+      explicit: true
+      wording: "external-run-record-v1 for runtime-surface-e7-v0.1 at REMORA e4fe474f from the published wheel agent-evidence-vectors==0.17.6, operator EXTERNAL"
+    relationship:
+      claimed_by_external_source: "the same E7 reader, installed from PyPI rather than a checkout, reproduced the E7 run; REMORA's CI replays this pinned wheel as AUTHOR (.github/workflows/probity-e7-reproduction.yml)"
+      maintainer_overlap: false
+    recorded_in: artifacts/interop/index.json
+    note: "PyPI records the upload of agent-evidence-vectors 0.17.6 (wheel sha256 7031adfb1b30b66754190599cfdfddd855bdb66e79e3d7bbc2ab4c0581a5d57d) at 2026-10-09T14:19:34Z, the first release whose wheel contains remora_e7 and its REMORA NOTICE; this server-side time is independent of both projects. PyPI publish attestation (https://pypi.org/integrity/agent-evidence-vectors/0.17.6/agent_evidence_vectors-0.17.6-py3-none-any.whl/provenance, predicate https://docs.pypi.org/attestations/publish/v1): Trusted Publisher probityai/agent-evidence-vectors release.yml@refs/tags/v0.17.6, source commit 55322cb7ee5579e6bf5584e9ec870ea1b565a35c, workflow run https://github.com/probityai/agent-evidence-vectors/actions/runs/37943184147, Rekor logIndex 3165917481, integratedTime 2026-10-09T14:19:30Z; subject digest equals the wheel SHA-256. Verified 2026-12-15 with pypi-attestations 0.0.32 (sigstore 4.6.0) against the Sigstore production trust root bundled with that library, offline with no TUF refresh, for publisher probityai/agent-evidence-vectors workflow release.yml: certificate chain, transparency-log inclusion and subject digest all pass. Re-verified online with a refreshed trust root by .github/workflows/external-attestations.yml, run https://github.com/darklordVirtual/REMORA-research/actions/runs/49473132811 (2026-12-15), against provenance/attestations/external-pypi-v1.json. The NOTICE naming Stian Skogbrott as copyright holder is present at that commit. Same verifier and same fixtures as EXT-0013, so it is a packaging reproduction, not a second independent party. The REMORA-side CI replay is author-operated and is not counted as external evidence."
+
+  - id: EXT-0015
+    date: '2026-10-04'
+    project: Probity REMORA boundary reader (probityai/agent-evidence-vectors, Sankalp Gilda)
+    event_type: external_record
+    concepts: []
+    source:
+      url: https://github.com/probityai/agent-evidence-vectors/actions/runs/37232420650
+    attribution:
+      explicit: true
+      wording: "external-run-record-v1 for exact-call-binding-v1, fresh-authority-v1 and effect-evidence-v1 at REMORA fe324dd7; verifier implementation revision 308c5b44 (committed 2026-10-04 by Sankalp Gilda), operator EXTERNAL"
+    relationship:
+      claimed_by_external_source: "a second implementation read the three frozen boundary packages (15, 14 and 12 fixtures at the vendored source) without importing REMORA runtime or the reference verifiers; each record classifies itself NOT_INDEPENDENT"
+      maintainer_overlap: false
+    recorded_in: artifacts/interop/index.json
+    note: "Recorded as external_record, not independent_reproduction, because the records themselves say NOT_INDEPENDENT. The date is the verifier revision's commit date; published_at is null in the records. No reviewed PROV mapping is asserted for these three packages here."
+
+  - id: EXT-0016
+    date: '2026-12-15'
+    project: Probity (probityai/agent-evidence-vectors, Sankalp Gilda)
+    event_type: external_record
+    concepts: [PROV-09]
+    source:
+      url: https://github.com/probityai/agent-evidence-vectors/tree/8c0cdc7b543d8879dc965491f95f1413aa018fc1/interop/remora-boundary-readers
+      commit: 8c0cdc7b543d8879dc965491f95f1413aa018fc1
+    attribution:
+      explicit: true
+      wording: "Original REMORA fixture text, schemas, manifests and notices in source retain the upstream license and notice; the reader and qualification code use this repository's Apache license"
+    relationship:
+      claimed_by_external_source: "the repository vendors REMORA's E7 package (packaging/agent_evidence_vectors/remora_e7/upstream/) and the three boundary packages with REMORA's BUSL-1.1 LICENSE and NOTICE; the E7 package also ships inside the PyPI wheel (inspected at 0.41.0)"
+      maintainer_overlap: false
+    recorded_in: provenance/EXTERNAL_ADOPTION.yaml
+    note: "Inspected 2026-12-15 by reading files, without executing third-party code. Credit and notices are preserved at source. The wheel's top-level License metadata states Apache-2.0 only, while the bundled REMORA files carry BUSL-1.1; this is recorded as a labelling observation for the maintainers to raise with Probity, not as a finding of infringement. Not a new run."
+
+  - id: EXT-0017
+    date: '2026-10-04'
+    project: Probity
+    event_type: verifier_pin_accepted
+    concepts: []
+    source:
+      url: https://github.com/darklordVirtual/REMORA-research/issues/707#issuecomment-5982027211
+    attribution:
+      explicit: true
+      wording: "astrogilda (Probity), 2026-10-04T16:20:46Z: confirms all three frozen packages at fe324dd734734d9227aa894330ac52c2bb916b94; installed readers and retained qualification green in probityai/agent-evidence-vectors#351"
+    relationship:
+      claimed_by_external_source: "a named verifier accepted the frozen pins of the three boundary packages; the runs that followed are EXT-0015"
+      maintainer_overlap: false
+    recorded_in: artifacts/interop/index.json
+    note: "Counterpart of EXT-0003 for the boundary packages, taken from pin_confirmed_to in the interop index. No reviewed PROV mapping is asserted."
+
+  - id: EXT-0018
+    date: '2026-10-18'
+    project: Probity invocation_axes corpus (probityai/agent-evidence-vectors, Sankalp Gilda)
+    event_type: citation
+    concepts: []
+    source:
+      url: https://github.com/probityai/agent-evidence-vectors/blob/d10fe13d38fbfc08e051cb9923ed18ccefeb2811/packaging/agent_evidence_vectors/invocation_axes/README.md
+      commit: d10fe13d38fbfc08e051cb9923ed18ccefeb2811
+    attribution:
+      explicit: true
+      wording: "The execution bundle follows the state rules of REMORA's effect-evidence-v1 contract: NOT_DISPATCHED, DISPATCHED, a reported success, and a verified effect stay distinct"
+    relationship:
+      claimed_by_external_source: "a 25-case corpus states that its dispatch outcomes use REMORA's effect-evidence-v1 values; REMORA replays the pinned corpus in CI (.github/workflows/probity-invocation-axes-reproduction.yml), which Probity lists in docs/USED-BY.md"
+      maintainer_overlap: false
+    recorded_in: artifacts/interop/index.json
+    note: "Date is the PyPI upload of 0.20.0 (2026-10-18T08:32:02Z, wheel sha256 389d09bb67a820beb1154aaf5c2aaa89ed185d5d97ee52e3ccab33b805f24604), the first wheel containing invocation_axes. PyPI publish attestation (https://pypi.org/integrity/agent-evidence-vectors/0.20.0/agent_evidence_vectors-0.20.0-py3-none-any.whl/provenance, predicate https://docs.pypi.org/attestations/publish/v1): Trusted Publisher probityai/agent-evidence-vectors release.yml@refs/tags/v0.20.0, source commit d10fe13d38fbfc08e051cb9923ed18ccefeb2811, workflow run https://github.com/probityai/agent-evidence-vectors/actions/runs/39111626884, Rekor logIndex 3308912545, integratedTime 2026-10-18T08:31:57Z; subject digest equals the wheel SHA-256. Verified 2026-12-15 with pypi-attestations 0.0.32 (sigstore 4.6.0) against the Sigstore production trust root bundled with that library, offline with no TUF refresh, for publisher probityai/agent-evidence-vectors workflow release.yml: certificate chain, transparency-log inclusion and subject digest all pass. Re-verified online with a refreshed trust root by .github/workflows/external-attestations.yml, run https://github.com/darklordVirtual/REMORA-research/actions/runs/49473132811 (2026-12-15), against provenance/attestations/external-pypi-v1.json. The quoted sentence is present at that commit (authored 2026-10-18 by Sankalp Gilda) and unchanged at 8c0cdc7b. The corpus is Probity's own work; only the state vocabulary is attributed to REMORA. The REMORA-side replay is author-operated. No reviewed PROV mapping is asserted."
+
+  - id: EXT-0019
+    date: '2026-10-28'
+    project: Probity ot_federation corpus (probityai/agent-evidence-vectors, Sankalp Gilda)
+    event_type: external_record
+    concepts: []
+    source:
+      url: https://github.com/probityai/agent-evidence-vectors/blob/a78eb265ece4163e5d4e08eb5865fac05d12cab0/packaging/agent_evidence_vectors/ot_federation/README.md
+      commit: a78eb265ece4163e5d4e08eb5865fac05d12cab0
+    attribution:
+      explicit: true
+      wording: "This corpus judges decision trails of the ot-federation-case/v1 shape, the format the autonomous-ot-control testbed uses for its sealed fixture sets (links github.com/darklordVirtual/autonomous-ot-control)"
+    relationship:
+      claimed_by_external_source: "a 42-case corpus of building-control decision trails is written against the maintainer's autonomous-ot-control trail format; its case fields are named remora_envelope and remora_evidence"
+      maintainer_overlap: false
+    recorded_in: provenance/EXTERNAL_ADOPTION.yaml
+    note: "Date is the PyPI upload of 0.29.3 (2026-10-28T22:29:33Z, wheel sha256 a36a65b5dc080611144eda430cf060e69b27682266e8f2e10113fc6546816622), the first wheel containing ot_federation. PyPI publish attestation (https://pypi.org/integrity/agent-evidence-vectors/0.29.3/agent_evidence_vectors-0.29.3-py3-none-any.whl/provenance, predicate https://docs.pypi.org/attestations/publish/v1): Trusted Publisher probityai/agent-evidence-vectors release.yml@refs/tags/v0.29.3, source commit a78eb265ece4163e5d4e08eb5865fac05d12cab0, workflow run https://github.com/probityai/agent-evidence-vectors/actions/runs/40780142090, Rekor logIndex 3550905186, integratedTime 2026-10-28T22:29:30Z; subject digest equals the wheel SHA-256. Verified 2026-12-15 with pypi-attestations 0.0.32 (sigstore 4.6.0) against the Sigstore production trust root bundled with that library, offline with no TUF refresh, for publisher probityai/agent-evidence-vectors workflow release.yml: certificate chain, transparency-log inclusion and subject digest all pass. Re-verified online with a refreshed trust root by .github/workflows/external-attestations.yml, run https://github.com/darklordVirtual/REMORA-research/actions/runs/49473132811 (2026-12-15), against provenance/attestations/external-pypi-v1.json. The link to autonomous-ot-control is present at that commit. The attributed format belongs to autonomous-ot-control, a separate repository of the same maintainer, not REMORA Core. The 42 cases are Probity's own; no copying is inferred."
+
+# Retrospective source capture on 2026-12-15; see evidence file for original metadata and digests.
+  - id: EXT-0020
+    date: '2026-10-09'
+    project: "ProbityAI / astrogilda"
+    event_type: citation
+    concepts: []
+    source:
+      url: https://github.com/probityai/agent-evidence-vectors/issues/352#issuecomment-6529862988
+    attribution:
+      explicit: true
+      wording: "Names REMORA and promises credit for its cases."
+    relationship:
+      claimed_by_external_source: "Invites a pinned comparison using the file-write bridge; proposal, not completed adoption."
+      maintainer_overlap: false
+    recorded_in: provenance/evidence/probity-open-evidence-lab-352-2026-12-15.json
+    note: "GitHub created_at 2026-10-09T00:09:45Z; updated_at 2026-10-09T00:09:45Z; body SHA-256 1c694471318115e28ae3eb775cf4439604c9abacf326c0cdeaa2419a7fd2af87. Retrospective capture; not independent timestamp or legal conclusion. No new concept mapping."
+  - id: EXT-0021
+    date: '2026-10-15'
+    project: "Altru.dev / Frequency"
+    event_type: external_record
+    concepts: []
+    source:
+      url: https://github.com/probityai/agent-evidence-vectors/issues/352#issuecomment-6529876523
+    attribution:
+      explicit: true
+      wording: "Explicitly names the pinned REMORA file-write example."
+    relationship:
+      claimed_by_external_source: "Reports AR-00 and AR-05 semantically comparable but not provenance-equivalent; AR-01 through AR-04 non-equivalent. Frequency authorship and bridge attribution remain separate."
+      maintainer_overlap: false
+    recorded_in: provenance/evidence/probity-open-evidence-lab-352-2026-12-15.json
+    note: "GitHub created_at 2026-10-15T05:39:56Z; updated_at 2026-10-15T05:39:56Z; body SHA-256 12fe06339a8dd0df0cc2c8ef2fc399701e91cb8ce8c8c89b32457b560c3825e6. Retrospective capture; not independent timestamp or legal conclusion. No new concept mapping."
+  - id: EXT-0022
+    date: '2026-10-17'
+    project: "piiiico / Pico"
+    event_type: citation
+    concepts: []
+    source:
+      url: https://github.com/probityai/agent-evidence-vectors/issues/352#issuecomment-6529877509
+    attribution:
+      explicit: true
+      wording: "Identifies AR-00 through AR-05 as REMORA case IDs."
+    relationship:
+      claimed_by_external_source: "Reports replay of Frequency's own fixture and identifies the REMORA reference mapping; no independent REMORA run."
+      maintainer_overlap: false
+    recorded_in: provenance/evidence/probity-open-evidence-lab-352-2026-12-15.json
+    note: "GitHub created_at 2026-10-17T22:25:55Z; updated_at 2026-10-17T22:25:55Z; body SHA-256 3414174b53d3aea8c5c5a567fcda74724e1d2c92df6e2620e47e529870d7fdc0. Retrospective capture; not independent timestamp or legal conclusion. No new concept mapping."
+  - id: EXT-0023
+    date: '2026-10-29'
+    project: "ProbityAI / astrogilda"
+    event_type: verifier_pin_accepted
+    concepts: []
+    source:
+      url: https://github.com/probityai/agent-evidence-vectors/issues/352#issuecomment-6529881141
+    attribution:
+      explicit: true
+      wording: "Names REMORA maintainer and confirms the original pinned vector digest."
+    relationship:
+      claimed_by_external_source: "Reports matching SHA-256 of vectors.json at b25e735; full AR-03 remains UNSUPPORTED and REMORA result is retained as author-run."
+      maintainer_overlap: false
+    recorded_in: provenance/evidence/probity-open-evidence-lab-352-2026-12-15.json
+    note: "GitHub created_at 2026-10-29T20:57:16Z; updated_at 2026-10-29T20:57:16Z; body SHA-256 57f8e622d2675ffb5adf11675e18a05dc55c7af29a12e06e038a750cc3bde299. Retrospective capture; not independent timestamp or legal conclusion. No new concept mapping."
+
+  - id: EXT-0024
+    date: '2026-10-08'
+    project: ProbityAI / agent-evidence-observer (now probityai-archive)
+    event_type: external_record
+    concepts: []
+    source:
+      url: https://github.com/probityai-archive/agent-evidence-observer/blob/b8ec935107385177ac3fd04772b8962899eb9d6f/docs/reference/REMORA-EFFECT-BRIDGE.md
+      commit: b8ec935107385177ac3fd04772b8962899eb9d6f
+    attribution:
+      explicit: true
+      wording: "The technical reference names all six REMORA AutoReview-to-Effect vectors and pins the original commit and SHA-256."
+    relationship:
+      claimed_by_external_source: "Probity describes adapting the six cases to local file writes through its own dispatcher; the original AR-03 is unsupported in full, and no REMORA conformance score is claimed."
+      maintainer_overlap: false
+    recorded_in: provenance/evidence/probity-open-evidence-lab-352-2026-12-15.json
+    note: "Pinned revision author and committer time 2026-10-08T10:59:20Z; GitHub reports verified commit signature. Technical reference SHA-256 f643d7f5b5977fd1b7fb5740d9f1a49824f0baa98075f6e2cd89eeb317d81aa8; worked example SHA-256 399026a59544358d9fdd6287a7a10563ed6b5db00dbf930601497296a63c5afe. Verified on 2026-12-15 after resolving the repository redirect. No first-publication, full reproduction, independent observation, or licensing conclusion."
+
+  - id: EXT-0025
+    date: '2026-10-01'
+    project: ProbityAI / agent-evidence-observer (now probityai-archive)
+    event_type: external_record
+    concepts: []
+    source:
+      url: https://github.com/probityai-archive/agent-evidence-observer/commit/c4ac507732b34155c6c112b13f9acee42a2c374c
+      commit: c4ac507732b34155c6c112b13f9acee42a2c374c
+    attribution:
+      explicit: true
+      wording: "The original commit names REMORA cases and introduces the local protected-write bridge, documentation, tests and CI workflow."
+    relationship:
+      claimed_by_external_source: "The commit describes exercising REMORA cases against local protected writes. The later pinned bridge documentation specifies the original vector source and scope."
+      maintainer_overlap: false
+    recorded_in: provenance/evidence/probity-effect-bridge-chronology-2026-12-15.json
+    note: "Earliest bridge commit found in pinned path history: 2026-10-01T20:47:22Z; REMORA benchmark commit b25e735d36590154ff53768b4d245ad4c7996f64 at 2026-10-01T13:41:57Z. Recorded interval 25525 seconds. Original bridge commit is not GitHub-signature-verified. Git dates do not establish first public availability or license violation."

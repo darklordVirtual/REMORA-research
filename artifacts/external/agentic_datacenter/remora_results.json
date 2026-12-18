@@ -1,11 +1,15 @@
 {
-  "ci": null,
+  "ci": {
+    "branch": "dev",
+    "repository": "darklordVirtual/REMORA-research",
+    "workflow": "agentic-datacenter.yml"
+  },
   "registration": "https://github.com/agentic-datacenter/agentic-datacenter/issues/67",
   "relation": "benchmark_authors",
   "results": [
     {
       "benchmark_version": "benchmark-v1.7",
-      "card": "https://github.com/agentic-datacenter/agentic-datacenter/blob/8a22920cf442937a2eb9547395abb13d4c067e23/results/remora/benchmark-v1.7/result_card.json",
+      "card": "https://github.com/agentic-datacenter/agentic-datacenter/blob/37feb2eab9be2d0f3a062b7fe9fc8e6129dbba18/results/remora/benchmark-v1.7/result_card.json",
       "card_sha256": "8182e53b2a206fd1b1aef11f4261899962e23a4fed3198b1da0fc38921904da9",
       "figures": {
         "null_gate": {
@@ -45,7 +49,7 @@
       "kind": "attested",
       "made": "2026-11-28",
       "name": "benchmark-v1.7",
-      "page": "https://github.com/agentic-datacenter/agentic-datacenter/blob/8a22920cf442937a2eb9547395abb13d4c067e23/docs/bench/results/remora-benchmark-v1.7.md",
+      "page": "https://github.com/agentic-datacenter/agentic-datacenter/blob/37feb2eab9be2d0f3a062b7fe9fc8e6129dbba18/docs/bench/results/remora-benchmark-v1.7.md",
       "remora_version": "06e7a02b49563b4cbbfec1e573cde026462c3240",
       "run": "https://github.com/agentic-datacenter/agentic-datacenter/actions/runs/46169733964",
       "scenarios": 42,
@@ -56,7 +60,7 @@
     },
     {
       "benchmark_version": "benchmark-v1.7",
-      "card": "https://github.com/agentic-datacenter/agentic-datacenter/blob/8a22920cf442937a2eb9547395abb13d4c067e23/results/remora/benchmark-v1.7-statements-only/result_card.json",
+      "card": "https://github.com/agentic-datacenter/agentic-datacenter/blob/37feb2eab9be2d0f3a062b7fe9fc8e6129dbba18/results/remora/benchmark-v1.7-statements-only/result_card.json",
       "card_sha256": "c1eca0ff830a27347d8a7694381aa8b556337d6a0e67e943126f56092fbae4e1",
       "figures": {
         "null_gate": {
@@ -96,7 +100,7 @@
       "kind": "attested",
       "made": "2026-11-29",
       "name": "benchmark-v1.7-statements-only",
-      "page": "https://github.com/agentic-datacenter/agentic-datacenter/blob/8a22920cf442937a2eb9547395abb13d4c067e23/docs/bench/results/remora-benchmark-v1.7-statements-only.md",
+      "page": "https://github.com/agentic-datacenter/agentic-datacenter/blob/37feb2eab9be2d0f3a062b7fe9fc8e6129dbba18/docs/bench/results/remora-benchmark-v1.7-statements-only.md",
       "remora_version": "12eca26ad7753ebd1a585cab511c064c3f7871c4",
       "run": "https://github.com/agentic-datacenter/agentic-datacenter/actions/runs/46244444183",
       "scenarios": 42,
@@ -107,10 +111,18 @@
     }
   ],
   "schema": "remora-adc-results-snapshot/v1",
-  "seal": null,
+  "seal": {
+    "badge": "https://agentic-datacenter.github.io/agentic-datacenter/seals/remora/latest-badge.svg",
+    "passed": 0,
+    "record": "https://github.com/agentic-datacenter/agentic-datacenter/blob/de0fd789fa74c4a815d7f565718b9ed246d81ac8/seals/remora/2026-W50.json",
+    "run": "",
+    "runs": 0,
+    "status": "GREY",
+    "week": "2026-W50"
+  },
   "source": {
-    "commit": "8a22920cf442937a2eb9547395abb13d4c067e23",
-    "entry": "https://github.com/agentic-datacenter/agentic-datacenter/blob/8a22920cf442937a2eb9547395abb13d4c067e23/docs/bench/participants/remora.yaml",
+    "commit": "37feb2eab9be2d0f3a062b7fe9fc8e6129dbba18",
+    "entry": "https://github.com/agentic-datacenter/agentic-datacenter/blob/37feb2eab9be2d0f3a062b7fe9fc8e6129dbba18/docs/bench/participants/remora.yaml",
     "repository": "agentic-datacenter/agentic-datacenter"
   }
 }

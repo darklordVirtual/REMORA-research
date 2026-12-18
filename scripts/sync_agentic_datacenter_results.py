@@ -68,6 +68,9 @@ SEAL_END = "<!-- END GENERATED: agentic-datacenter seal -->"
 ROW_MARK = "<!-- GENERATED: agentic-datacenter row (scripts/sync_agentic_datacenter_results.py) -->"
 INDEX = f"{ADC_URL}/blob/main/docs/bench/results/index.md"
 SNAPSHOT_LINK = "artifacts/external/agentic_datacenter/remora_results.json"
+# The register entry these figures are bound to; check_readme_findings_registered.py
+# fails a findings row that shows a number without one.
+CLAIM_ID = "CLAIM-023"
 
 Get = Callable[[str], bytes]
 
@@ -300,7 +303,7 @@ def render_row(snapshot: Mapping[str, Any]) -> str:
     )
     more = (
         f"{links} · [all systems]({INDEX}) · [snapshot]({SNAPSHOT_LINK}) "
-        f"(ADC `{snapshot['source']['commit'][:12]}`)"
+        f"(ADC `{snapshot['source']['commit'][:12]}`) · {CLAIM_ID}"
     )
     return f"| Operational benchmark evidence: [Agentic Datacenter]({ADC_URL}) | {short} | {more} | {ROW_MARK}"
 

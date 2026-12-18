@@ -270,7 +270,7 @@ Boundary:
 Primary sources:
 
 - Behrouz, Razaviyayn, Zhong, and Mirrokni, "Nested Learning: The Illusion of
-  Deep Learning Architecture", PDF: https://abehrouz.github.io/files/NL.pdf.
+  Deep Learning Architectures" (NeurIPS 2025), PDF: https://abehrouz.github.io/files/NL.pdf.
 - Google Research, "Introducing Nested Learning: A new ML paradigm for
   continual learning", November 7, 2025.
 
@@ -565,7 +565,7 @@ recorder is down. How separate the process really is depends on the
 deployment's OS boundary, which REMORA does not configure.
 
 **Procedure and completion (RES-018).** Singh, Kumar, Agarwal et al. (2026)
-match procedural obligations against traces. Xiao and Nuzzo (2026)
+match procedural obligations against traces. Xiao, Liu and Nuzzo (2026)
 supervise tool-call traces with temporal contracts, and Smyth,
 Mantilla-Ramos, Tikeng Notsawo et al. (2026) measure agents claiming
 completion they did not reach. REMORA takes a small finite-state part: four
@@ -717,6 +717,12 @@ narrows the scope before it, and may add signed conditions on the call's
 arguments. The chain must start at an authority the verifier names. The
 envelope is a reference path with no receiving route, and nothing in it is
 claimed as new.
+
+## 20. Evidence Admission and Deterministic Monitor Composition
+
+RES-028 maps the CoSAI WS4 *Agent Containment* draft §7.4 clauses C1–C6, not the whole workstream or later clause C7 and IND cases. The [original clause table](https://github.com/cosai-oasis/ws4-secure-design-agentic-systems/blob/84604125869469926968acdf433501f87d1d1665/whitepapers/agent-containment.md#74-evidence-sufficiency-for-absence-claims) credits drafting contributions from Tymofii Pidlisnyi, Stian Skogbrott, Imran Siddique, Jeff Leva and Alex Chernysh; the later contributor list credits Sankalp Gilda for §7.4. Exact clause-level credit, source revisions, changed paraphrase and CC BY 4.0 terms are in [Evidence Admission v1](design/evidence-admission-v1.md). The earlier REMORA evidence-sufficiency corpus and this later adaptation are distinct. CAP-025 is library-only; no adoption, approval or runtime enforcement follows.
+
+RES-029 documents WS1 (PROV-19), including the opt-in runtime path and the historical sealed synthetic Study C (CLAIM-022). RES-030 documents the separate WS2 prototype (PROV-20), which is not wired into that path. Both concept classifications remain UNKNOWN. See their concept records and the matrix for the tested scope, negative findings and open prior-art comparisons. No deployed or general safety guarantee is inferred.
 
 ## Positioning Statement
 

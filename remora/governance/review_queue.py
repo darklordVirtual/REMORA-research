@@ -259,6 +259,44 @@ class PendingReview:
     approvals: tuple[Approval, ...] = ()
 
 
+class ApproverRoleRefused(ValueError):
+    """The approver's role is not one the approval's requirement names.
+
+    The deployment's policy resolves which roles may approve an item and
+    refuses the others on the way in. The queue makes the same comparison
+    where the approval is written and again where it is read back, so an
+    approval the requirement excludes is neither recorded nor executed,
+    whichever caller reached the queue.
+    """
+
+
+def required_roles(required_role: str | None) -> frozenset[str]:
+    """The roles a requirement names: one role, or several separated by commas."""
+    if not required_role:
+        return frozenset()
+    return frozenset(r for r in (part.strip().lower() for part in required_role.split(",")) if r)
+
+
+def role_authorized(approver_role: str | None, required_role: str | None) -> bool:
+    """Whether ``approver_role`` is one of the roles ``required_role`` names.
+
+    Exact membership. No role stands in for another: a senior role does not
+    satisfy a junior requirement and ``admin`` satisfies none it is not named
+    in. Without a requirement every role is authorized.
+    """
+    need = required_roles(required_role)
+    return not need or (approver_role or "").strip().lower() in need
+
+
+class RevocationAuthorityRefused(ValueError):
+    """The caller has no authority to revoke this item's approval.
+
+    Authority to revoke is explicit: one of the item's approvers may withdraw
+    it, and so may a principal whose role the approval's requirement names.
+    Nobody else, whatever their role.
+    """
+
+
 class ApproverAlreadyApproved(ValueError):
     """The approver already approved this item; a second approver must differ."""
 
@@ -466,6 +504,53 @@ class ReviewQueue:
             )
             return rejected
 
+    def revoke_approval(self, item_id: str, revoker: str, reason: str, *,
+                        revoker_role: str | None = None) -> PendingReview:
+        """Withdraw an item's approval before it authorizes anything. Terminal.
+
+        Only an APPROVED item can be revoked: one a reviewer approved and
+        ``execute`` has not yet authorized. The item ends REJECTED, its
+        approvals are removed, and no later call can approve or execute it;
+        running the action needs a new proposal and a new approval. ``execute``
+        and this method take the same lock, so an item is either authorized
+        first, and the revocation refuses, or revoked first, and the execution
+        refuses. ``reason`` is mandatory.
+
+        Raises :class:`RevocationAuthorityRefused` unless ``revoker`` is one
+        of the item's approvers or ``revoker_role`` is a role the approval's
+        requirement names.
+        """
+        with self._lock:
+            if not reason or not reason.strip():
+                raise ValueError("a revocation must carry a reason")
+            item = self._items[item_id]
+            if item.status is not ItemStatus.APPROVED:
+                raise ValueError(
+                    f"item {item_id} is {item.status.value}, not approved; "
+                    "only an approval that has not been authorized can be revoked"
+                )
+            approvals = item.approvals or ((item.approval,) if item.approval is not None else ())
+            approvers = _approvers(item)
+            required = next((a.required_role for a in approvals if a.required_role), None)
+            by_role = bool(required) and role_authorized(revoker_role, required)
+            if revoker not in approvers and not by_role:
+                raise RevocationAuthorityRefused(
+                    f"{revoker} may not revoke the approval of item {item_id}")
+            revoked = replace(item, status=ItemStatus.REJECTED, approval=None, approvals=())
+            self._items[item_id] = revoked
+            self._log.append(
+                "approval_revoked",
+                {
+                    "item_id": item_id,
+                    "revoker": revoker,
+                    "revoker_role": revoker_role,
+                    "authority": "approver" if revoker in approvers else "required_role",
+                    "approvers": list(approvers),
+                    "reason": reason,
+                },
+            )
+            return revoked
+
     def revoke_principal(self, principal: str, *, reason: str = "") -> None:
         """Withdraw ``principal``'s authority for every pending execution.
 
@@ -530,6 +615,10 @@ class ReviewQueue:
                 f"{MAX_APPROVAL_TTL} (got {approval_ttl}); "
                 "no-expiry approvals are not supported (audit finding F-2)"
             )
+        if not role_authorized(approver_role, required_role):
+            raise ApproverRoleRefused(
+                f"approval of item {item_id} requires one of: "
+                f"{', '.join(sorted(required_roles(required_role)))}")
         item = self._items[item_id]
         now = self._now_fn()
         if item.status is not ItemStatus.PENDING:
@@ -664,6 +753,32 @@ class ReviewQueue:
                 ExecutionDecision.APPROVAL_EXPIRED,
                 None,
                 "approval expired; item returned to review queue",
+            )
+
+        # 4a. Role: an approval whose recorded role is not among the roles its
+        # recorded requirement names never authorizes. Approvals written by
+        # this queue cannot be in that state; one restored from a store
+        # written before the check existed can.
+        unauthorized = next(
+            (a.approver for a in item.approvals or ((item.approval,) if item.approval else ())
+             if not role_authorized(a.approver_role, a.required_role)), None)
+        if unauthorized is not None:
+            item.status = ItemStatus.PENDING
+            item.approval = None
+            item.approvals = ()
+            self._log.append(
+                "approval_invalidated",
+                {
+                    "item_id": item_id,
+                    "reason": "approver_role_not_authorized",
+                    "approver": unauthorized,
+                },
+            )
+            return ExecutionOutcome(
+                ExecutionDecision.APPROVAL_INVALIDATED,
+                None,
+                "approval recorded under a role its requirement does not name; "
+                "item returned to review queue",
             )
 
         # 4a'. Revoked approver: the approval was valid when issued and is

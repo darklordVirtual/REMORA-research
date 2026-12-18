@@ -5,11 +5,16 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
+import time
 import pytest
 
 from remora.enforcement import cumulative_limits as cl
 
 T0 = 1_800_000_000.0
+#: How long a test reservation is held when the test does not say: as long as
+#: the hourly windows used here, so an unsettled reservation stands in for a
+#: spend for one window, as it did before a reservation had to carry an expiry.
+LEASE = 3600
 METERS = {
     "pay": [{"quantity": "spend", "kind": "sum", "argument": "amount", "unit_argument": "cur"}],
     "move": [{"quantity": "movement", "kind": "change", "argument": "value", "scale": 10,
@@ -42,7 +47,8 @@ def guard(tmp_path):
 
 def reserve(guard, tool, op, now=T0, principal="p", **arguments):
     return guard.reserve(tenant="t", principal=principal, tool_name=tool, arguments=arguments,
-                         operation_id=op, request_hash=f"h-{op}", now=now)
+                         operation_id=op, request_hash=f"h-{op}", now=now,
+                         expires_at=cl._epoch(now) + LEASE)
 
 
 def settle(guard, op, ok=True):
@@ -301,7 +307,7 @@ def test_preview_reserves_nothing(guard):
 ])
 def test_an_unreadable_call_is_refused_before_the_ledger(guard, tool, arguments, reason):
     assert guard.reserve(tenant="t", principal="p", tool_name=tool, arguments=arguments,
-                         operation_id="op", request_hash="h", now=T0) == reason
+                         operation_id="op", request_hash="h", now=T0, expires_at=T0 + 3600) == reason
 
 
 def test_a_call_without_a_principal_is_refused(guard):
@@ -359,7 +365,7 @@ def _dispatcher(guard):
 
 
 def _lease(nonce="n1"):
-    return SimpleNamespace(tenant_id="t", actor_identity="p", nonce=nonce, expires_at=None,
+    return SimpleNamespace(tenant_id="t", actor_identity="p", nonce=nonce, expires_at=time.time() + 3600,
                            tool_args_hash="h" * 64, proposal_id="prop")
 
 
@@ -688,10 +694,10 @@ def test_the_key_separator_is_refused_in_every_part(guard):
     sep = "\x1f"
     assert guard.reserve(tenant="t", principal="p", tool_name="move",
                          arguments={"unit": f"AHU{sep}1", "value": 19.5},
-                         operation_id="op", request_hash="h") == cl.RESOURCE_INVALID
+                         operation_id="op", request_hash="h", expires_at=time.time() + 3600) == cl.RESOURCE_INVALID
     assert guard.reserve(tenant="t", principal="p", tool_name="pay",
                          arguments={"amount": 1, "cur": f"J{sep}PY"},
-                         operation_id="op", request_hash="h") == cl.UNIT_INVALID
+                         operation_id="op", request_hash="h", expires_at=time.time() + 3600) == cl.UNIT_INVALID
     assert reserve(guard, "pay", "A", principal=f"p{sep}x", amount=1, cur="JPY") == \
         cl.PRINCIPAL_INVALID
     assert guard.fence("op") is None  # nothing was recorded for a refused call

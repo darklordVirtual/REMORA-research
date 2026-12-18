@@ -71,7 +71,9 @@ prior_art:
   note: "Not yet reviewed. Adjacent work to compare against before any classification: capability-based
     and attribute-based access control with environment attributes (XACML, PA-SRC-007), least-privilege
     read grants in agent frameworks, and the repository's own earlier grounded-read path (GROUNDED_READ_ACCEPT,
-    2026-08-06), of which this is the deployment-declared, production-capable extension. Classification stays
+    2026-08-06), of which this is the deployment-declared, production-capable extension. PACE (PA-SRC-021,
+    2026-10-01) is earlier: its R2 fast path releases low-impact calls (reversible, empty sink, no persistence)
+    without a path certificate. Classification stays
     UNKNOWN until a dated review in PRIOR_ART.yaml names this concept."
 evolution:
 - stage: first_recorded

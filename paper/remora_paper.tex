@@ -1059,8 +1059,15 @@ configuration. Malformed evidence is a processing failure, not a negative
 property verdict. The module does not feed the frozen conformance checkers,
 effect verification or the execution decision; it supplies a contract for
 evaluating the provenance of future observations. Its six clauses follow
-the evidence-sufficiency premises of the CoSAI workstream on secure design
-of agentic systems (WS4, \S7.4; \path{docs/design/evidence-admission-v1.md}).
+draft clauses C1--C6 of \S7.4, ``Evidence sufficiency for absence claims'',
+in the \emph{Agent Containment} whitepaper of the CoSAI workstream on secure
+design of agentic systems (WS4). That text is an unapproved draft; REMORA
+maps revision \texttt{84604125} of 2026-10-01
+(\path{docs/design/evidence-admission-v1.md}). The section was led by
+Sankalp Gilda. Its contributor list credits Tymofii Pidlisnyi for C1--C4
+and C6, Alex Chernysh for C5 and the present author for C1, C4 and C6.
+The clause source table of that revision also names imran-siddique and
+Levaj2000.
 \texttt{NOT\_ESTABLISHED} is a conclusion reached after verification ran;
 malformed input is a processing failure; self-report is not independent
 observation. Absence needs producer visibility and coverage for the same
@@ -2713,9 +2720,15 @@ ARC-Challenge, MMLU-Pro). Oracle inference via the Groq API (earlier
 rounds) and Cloudflare Workers AI (the 2026-07 clean round). Open Policy
 Agent used for policy evaluation. Negative results documented in full in
 \texttt{NEGATIVE\_RESULTS.md}; the authors thank all reviewers who pointed
-out scope corrections and limitations. We thank contributor Erlend Barli
-(\texttt{github.com/erlendbarli}) for contributions to the project
-(see \texttt{CONTRIBUTORS.md}).
+out scope corrections and limitations. Special thanks are extended to Erlend Bårli-Olsen
+(\texttt{github.com/erlendbarli}), research contributor in AI governance,
+technical assurance and operational validation. His sustained critical
+reviews identified discrepancies between research claims and
+implementation, and he contributed to shadow-mode pilot design and evaluation
+methodology. His constructive feedback, including the July 2026 issue reports
+and subsequent methodological input, helped strengthen the project's claim
+discipline and practical evaluation framework. See
+\texttt{docs/CONTRIBUTORS.md} for the scope and evidence of his contributions.
 
 % =====================================================================
 \section*{Use of AI-Assisted Development Tools}

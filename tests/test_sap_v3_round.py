@@ -3,9 +3,13 @@
 """Tests for the SAP v3 round's pure analysis machinery (no network)."""
 from __future__ import annotations
 
+from itertools import permutations
+
 import pytest
 
 from experiments.sap_v3_round import (
+    corrected_majority_row,
+    majority_polarity,
     pav_fit,
     pav_predict,
     signals_for,
@@ -106,3 +110,46 @@ def test_signals_use_calibrated_confidence() -> None:
     assert 0.0 <= sig["calibrated_mean_confidence"] <= 1.0
     # margin is 2-1 = 1 plus the bounded calibrated mean.
     assert 1.0 <= sig["margin_plus_calibrated_confidence"] <= 2.0
+
+@pytest.mark.parametrize(
+    ("votes", "expected"),
+    [
+        ([True, False, None], None),
+        ([True, None, None], None),
+        ([False, None, None], None),
+        ([None, None, None], None),
+        ([True, True, None], True),
+        ([False, False, None], False),
+        ([True, True, False], True),
+        ([False, False, True], False),
+        ([True, True, True], True),
+        ([False, False, False], False),
+        ([], None),
+    ],
+)
+def test_majority_is_order_invariant(votes, expected) -> None:
+    for ordered in permutations(votes):
+        assert majority_polarity(list(ordered)) is expected
+
+
+def test_majority_rejects_noncanonical_votes() -> None:
+    with pytest.raises(ValueError):
+        majority_polarity([True, False, "true"])
+
+
+def test_corrected_majority_row_preserves_original_and_null_is_not_correct() -> None:
+    row = {
+        "votes": [True, False, None],
+        "ground_truth": True,
+        "majority_prediction": True,
+        "majority_correct": True,
+        "temperature": 0.1,
+    }
+    corrected = corrected_majority_row(row)
+    assert corrected["majority_prediction"] is None
+    assert corrected["majority_correct"] is False
+    assert corrected["temperature"] == row["temperature"]
+    assert row["majority_prediction"] is True
+    assert row["majority_correct"] is True
+    assert corrected_majority_row({**row, "ground_truth": False,
+                                  "votes": [False, False, None]})["majority_correct"] is True

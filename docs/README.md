@@ -202,6 +202,8 @@ Several topics have more than one document. This table says which to open.
 | [remediation_register.yaml](assurance/remediation_register.yaml) | Open remediation gaps |
 | [capability_register_v1.yaml](assurance/capability_register_v1.yaml) | Capability wiring status |
 | [credential_topology.yaml](assurance/credential_topology.yaml) | Credential custody and agent-zone reachability (Agent Authority property E) |
+| [YORIAI SAP v3 replication](assurance/external_replication_yoriai_sap_v3.md) | External statistical results, reciprocal recount and limits on interpretation |
+| [key_register_v1.yaml](assurance/key_register_v1.yaml) | One entry per signing purpose and the public keys published for it, with derived kids checked by `scripts/check_key_register.py`; holds no private material and does not say which keys a deployment trusts |
 | [authority_state_topology.yaml](assurance/authority_state_topology.yaml) | Every in-process store whose loss changes an authority decision, and whether losing it re-authorizes or only loses evidence |
 | [results_manifest_v1.yaml](assurance/results_manifest_v1.yaml) | Measured reproduction class of every committed result (regenerable, drifted, live, unverified, frozen), from an offline rerun of each generator |
 | [fasttrack_register_v1.yaml](assurance/fasttrack_register_v1.yaml) | Fast-track work-package status |
