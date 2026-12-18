@@ -175,6 +175,8 @@ This is the field REMORA operates in, and the positioning boundaries matter.
 
 **Tamper-evident logs.** Schneier and Kelsey (1999) make log entries written before a logging machine's compromise unreadable to the attacker and impossible to change or delete undetectably. Crosby and Wallach (2009) give tamper-evident history trees with efficient membership and consistency proofs, and Certificate Transparency (Laurie et al., 2013; Laurie et al., 2021) publishes append-only Merkle-tree logs that third parties audit. REMORA's audit chain is a per-tenant SHA-256 hash chain (§8.2). It detects modification of a historical entry but not replacement of the whole chain. It has no forward-secure keying and is not anchored in an external log; these works are what a hardened chain would borrow from.
 
+**Position within mitigation-landscape surveys.** Saeri et al. (2025) synthesize 2,206 AI risk mitigations extracted from 47 governance, policy and technical frameworks into the MIT AI Risk Initiative (AIRI) Mitigation Repository (MIT AI Risk Initiative, 2026), classified along five taxonomies (mitigation domain, instrument, implementing actor, AI lifecycle stage, NIST AI RMF function). In the mitigation-domain taxonomy, “Human Oversight & Agentic Control” — mitigations that bound agent autonomy or let humans intervene — is the smallest AI-system category, at 31 of 2,206 records (1.4%); an accompanying 272-expert Delphi study rates competitive dynamics and power centralization among the risks most likely to cause severe or catastrophic harm by 2030 while only 15 records in the whole repository address either. A full-text search of the repository's record names and definitions for “conformal prediction” and “uncertainty routing” returns no matches. Read against this landscape, REMORA sits inside AIRI's thinnest category and instantiates its records mechanistically rather than at the practice level the category otherwise documents: where the repository's closest entries describe agent identifiers as unspecified unique IDs, audit logging as recording operations for later review, and autonomy limits as sandboxing or pre-deployment review, REMORA binds actor identity to an authenticated credential rather than a self-reported header (§4.4), chains decisions in a hash-linked, tamper-evident DecisionEnvelope (§8) rather than a general-purpose log, and routes on structural, multi-oracle disagreement under conformal risk control (§7) rather than a single reviewer's judgment — a mechanism this evidence scan's search finds no entry for. This is offered as external corroboration that the problem class is under-addressed, not as a claim that the cited survey discusses or evaluates REMORA.
+
 ---
 
 ## 3. Problem Statement
@@ -1376,6 +1378,8 @@ Where AI-assisted output informed implementation or prose, the final responsibil
 
 - Lodderstedt, T., Richer, J., & Campbell, B. (2023). OAuth 2.0 Rich Authorization Requests. RFC 9396 (Standards Track), IETF.
 
+- MIT AI Risk Initiative. (2026). AI Risk Mitigation Repository and Mitigations Explorer. https://airisk.mit.edu/ai-risk-mitigations. Snapshot of 8 October 2026, 2,206 records.
+
 - Model Context Protocol contributors. (2025). Model Context Protocol specification, revision 2025-11-25. https://modelcontextprotocol.io/specification/2025-11-25
 
 - Mohri, C. & Hashimoto, T. (2024). Language models with conformal factuality guarantees. *ICML 2024*.
@@ -1401,6 +1405,8 @@ Where AI-assisted output informed implementation or prose, the final responsibil
 - Qin, S., Zhuang, H., Zhou, Y., Han, Y., & Zhang, X. (2026). AIRGuard: Guarding agent actions with runtime authority control. arXiv:2605.28914v1.
 
 - Rebedea, T., et al. (2023). NeMo Guardrails: A toolkit for controllable and safe LLM applications with programmable rails. *EMNLP 2023 System Demonstrations*.
+
+- Saeri, A. K., Lloyd George, S., & Graham, J. (2025). Mapping AI risk mitigations: Evidence scan and preliminary AI risk mitigation taxonomy. *arXiv:2512.11931*.
 
 - Rhodes, J., & Kang, G. (2026). Proof of execution: Runtime verification for governed AI agent actions. arXiv:2607.05397v1.
 
