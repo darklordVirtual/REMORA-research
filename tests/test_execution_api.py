@@ -731,12 +731,19 @@ def test_idempotency_store_dedups_and_evicts(monkeypatch):
 
 
 def test_revoked_approver_invalidates_the_pending_execution(client, monkeypatch) -> None:
-    """Property B through the routes: approve, revoke the approver, execute."""
+    """Property B through the routes: approve, revoke the approver, execute.
+
+    The proposer and executor is agent-1; employee-1 only approves. A revoked
+    caller is refused at the route since F-011
+    (tests/test_revoked_principal_holds_no_pending_authority.py), so the
+    approver must be someone else for this property to be reached."""
     import servers.api as api_mod
 
+    monkeypatch.setattr(api_mod, "_authenticated_principal", lambda request: "agent-1")
     r = client.post("/v1/execution/assess", json=PROD_WRITE)
     assert r.json()["decision"] == "escalate"
     item_id = r.json()["review_item_id"]
+    monkeypatch.setattr(api_mod, "_authenticated_principal", lambda request: "employee-1")
     r = client.post("/v1/execution/approve",
                     json={"item_id": item_id, "approval_ttl_seconds": 900})
     assert r.status_code == 200, r.text
@@ -752,7 +759,7 @@ def test_revoked_approver_invalidates_the_pending_execution(client, monkeypatch)
 
     # The approval was valid when issued and is void now.
     monkeypatch.setattr(api_mod, "_authenticated_principal",
-                        lambda request: "employee-1")
+                        lambda request: "agent-1")
     r = client.post("/v1/execution/execute",
                     json={"item_id": item_id, "tool_call": PROD_WRITE})
     assert r.status_code == 200, r.text
