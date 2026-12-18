@@ -38,8 +38,8 @@
       "size": 102446
     },
     "scripts/build_attribution_inventory.py": {
-      "sha256": "4b371a39fafcb4016d71afa3458ccec77f899bfbeb210a46673bf6f198673292",
-      "size": 41371
+      "sha256": "5b697ee0414381f70158e3af1a72fa057ce00a6f414045a19900375f9d75e175",
+      "size": 42614
     },
     "scripts/run_attribution_controls.py": {
       "sha256": "e7d7081532efeaf948f99fa82384d335912e5c217b61bc8bb937c6ed60872425",

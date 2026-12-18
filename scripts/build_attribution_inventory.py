@@ -68,6 +68,21 @@ def read_json(root, path):
     return json.loads((root / path).read_text(encoding="utf-8"))
 
 
+def artifact_status(root, path, pin, expected_sha256):
+    """Classify one declared artifact at the pinned revision.
+
+    'verified' and 'mismatch' compare SHA-256 over the bytes in the pinned tree.
+    'untracked': the pinned tree does not contain the path and the checked-out ignore
+    rules exclude it, so it is local build output that nobody can check from the
+    repository. 'missing': not in the pinned tree and not ignored. Only 'verified'
+    passes; 'untracked' means cannot check, not wrong, and is kept apart from both."""
+    got = subprocess.run(["git", "cat-file", "blob", f"{pin}:{path}"], cwd=root, capture_output=True, check=False)
+    if got.returncode == 0:
+        return "verified" if digest(got.stdout) == expected_sha256 else "mismatch"
+    ignored = subprocess.run(["git", "check-ignore", "-q", "--no-index", path], cwd=root, capture_output=True, check=False)
+    return "untracked" if ignored.returncode == 0 else "missing"
+
+
 def native_bytes(root, path, pin, expected, snapshot_dir=None):
     """Verify exact native inputs as they were at the pinned revision.
 
@@ -80,7 +95,11 @@ def native_bytes(root, path, pin, expected, snapshot_dir=None):
     if snapshot_dir is not None:
         data = (snapshot_dir / path).read_bytes()
     else:
-        data = subprocess.check_output(["git", "show", f"{pin}:{path}"], cwd=root)
+        got = subprocess.run(["git", "show", f"{pin}:{path}"], cwd=root, capture_output=True, check=False)
+        if got.returncode:
+            raise ValueError(f"native source {artifact_status(root, path, pin, expected['sha256'])} at {pin}: {path}; "
+                             "an input the pinned tree does not contain cannot be verified")
+        data = got.stdout
     if digest(data) != expected["sha256"] or blob(data) != expected["git_blob"]:
         raise ValueError(f"native source drift: {path}; review and re-pin, never silently refresh claims")
     return data

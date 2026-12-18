@@ -284,3 +284,25 @@ def test_revision_order_rejects_a_cited_revision_after_the_assertion_day(tmp_pat
     INV.check_revision_order(root, [rec], "2026-01-01")
     with pytest.raises(ValueError, match="revision_after_statement"):
         INV.check_revision_order(root, [rec], "2025-12-31")
+
+
+def test_artifact_status_keeps_cannot_check_apart_from_wrong(tmp_path: Path) -> None:
+    root, pin, pinned = _repo_with_ledger(tmp_path)
+    (root / ".gitignore").write_text("build/\n")
+    (root / "build").mkdir()
+    (root / "build" / "paper.pdf").write_bytes(b"local")
+    import hashlib
+    good = hashlib.sha256(pinned).hexdigest()
+    assert INV.artifact_status(root, "provenance/EXTERNAL_ADOPTION.yaml", pin, good) == "verified"
+    assert INV.artifact_status(root, "provenance/EXTERNAL_ADOPTION.yaml", pin, "0" * 64) == "mismatch"
+    assert INV.artifact_status(root, "build/paper.pdf", pin, hashlib.sha256(b"local").hexdigest()) == "untracked"
+    assert INV.artifact_status(root, "docs/absent.md", pin, good) == "missing"
+
+
+def test_an_input_absent_from_the_pin_still_stops_the_build_with_its_status(tmp_path: Path) -> None:
+    root, pin, _ = _repo_with_ledger(tmp_path)
+    (root / ".gitignore").write_text("build/\n")
+    with pytest.raises(ValueError, match="native source untracked"):
+        INV.native_bytes(root, "build/paper.pdf", pin, {"sha256": "0" * 64, "git_blob": "0" * 40})
+    with pytest.raises(ValueError, match="native source missing"):
+        INV.native_bytes(root, "docs/absent.md", pin, {"sha256": "0" * 64, "git_blob": "0" * 40})
