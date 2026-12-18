@@ -1,10 +1,10 @@
 # REMORA attribution inventory v1.2
 
-**Unreleased review draft; not yet deposited or attested, held for further external review.** Generated from the native registers and reviewed declaration inputs; not a ratified NOSAI standard, independent certification or legal conclusion.
+**Released self-declared review draft; not independently reviewed, not yet deposited or attested.** Generated from the native registers and reviewed declaration inputs; not a ratified NOSAI standard, independent certification or legal conclusion.
 
 Native source snapshot: [59cfc3c5f6548baed291ab78531b8091d9f961a6](https://github.com/darklordVirtual/REMORA-research/commit/59cfc3c5f6548baed291ab78531b8091d9f961a6). As of 2026-12-16. Private Vault data excluded.
 Previous public draft: [immutable version](https://github.com/darklordVirtual/REMORA-research/blob/6c9ec7266289988849aec109b87c7b520e7ee654/provenance/REMORA-ATTRIBUTION-INVENTORY-v1.json); SHA-256 5fd60a6558e479b69165240f6b60fceb237c45100fe5e5673b5701873b7a5074.
-Machine-readable JSON: [inventory](REMORA-ATTRIBUTION-INVENTORY-v1.json), SHA-256 `0e3cebe0e63507ae1511e89bf0ff9c22223e0c1919c3a8b0e0743ae5ea67ec3f`.
+Machine-readable JSON: [inventory](REMORA-ATTRIBUTION-INVENTORY-v1.json), SHA-256 `470141715368ce0258d7290633887745db408fed17e84a1594240600a40bc6a5`.
 AEM draft credit: Xinghua Zhao (UIBC). APS inventory credit: Tymofii Pidlisnyi; NOSAI Discussion #14 and Community PR #15 are proposals, not decisions.
 
 ## Changes in v1.2

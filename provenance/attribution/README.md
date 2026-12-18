@@ -1,6 +1,6 @@
 # Attribution inventory: reproduction and publication
 
-This is a public producer-declared projection, not a NOSAI standard or an independent audit. The current version is 1.2, an unreleased review draft. Version 1.1 is the published one (commit `6c9ec726`, Zenodo DOI 10.5281/zenodo.25253833) and is never edited.
+This is a public producer-declared projection, not a NOSAI standard or an independent audit. The current version is 1.2, released as a self-declared review draft under the tag `attribution-inventory-v1.2`. It is not independently reviewed and not yet deposited on Zenodo. Version 1.1 (commit `6c9ec726`, Zenodo DOI 10.5281/zenodo.25253833) is the previous release and is never edited.
 
 ## What changed in 1.2
 
