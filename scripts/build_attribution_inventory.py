@@ -10,6 +10,8 @@ import hashlib
 import json
 import re
 import subprocess
+import sys
+from datetime import datetime, timezone
 from collections import Counter
 from pathlib import Path
 
@@ -143,6 +145,37 @@ def _needle(rev, res):
     return rev.split(":", 1)[1] if rev.split(":", 1)[0] in {"arXiv", "doi", "isbn", "acl"} else rev
 
 
+def commit_exists(root, revision):
+    return subprocess.run(["git", "rev-parse", "--verify", "--quiet", f"{revision}^{{commit}}"],
+                          cwd=root, capture_output=True, check=False).returncode == 0
+
+
+def revision_time_status(root, revision, not_after_epoch):
+    """Whether a cited revision existed when a statement about it was made.
+
+    Returns 'unknown_revision' when root holds no such commit, 'revision_after_statement'
+    when the commit's committer time is later than not_after_epoch, otherwise 'ok'. A
+    committer time is a claim made inside the repository, not independent evidence: this
+    catches order errors, it does not date anything."""
+    if not commit_exists(root, revision):
+        return "unknown_revision"
+    t = int(subprocess.check_output(["git", "show", "-s", "--format=%ct", revision], cwd=root, text=True).strip())
+    return "revision_after_statement" if t > not_after_epoch else "ok"
+
+
+def check_revision_order(root, records, as_of):
+    """Every REMORA revision the inventory cites must exist and predate the assertion day (UTC)."""
+    end = int(datetime.strptime(as_of, "%Y-%m-%d").replace(tzinfo=timezone.utc).timestamp()) + 86399
+    seen = {}
+    for r in records:
+        revs = [r["subject"]["revision"]] + [e["revision"] for e in r["evidence"] if e.get("revision") and e["url"].startswith(REPO)]
+        for rev in revs:
+            if rev not in seen:
+                seen[rev] = revision_time_status(root, rev, end)
+            if seen[rev] != "ok":
+                raise ValueError(f"{r['id']}: cited revision {rev}: {seen[rev]} (asserted {as_of})")
+
+
 def recorded_strings(root, pin, previous, needles, snapshot_dir=None):
     """Which needles REMORA itself had written down: in its tree at the native
     pin, or in the v1.1 attribution inputs at the previous inventory revision.
@@ -157,6 +190,9 @@ def recorded_strings(root, pin, previous, needles, snapshot_dir=None):
                 text = f.read_text(encoding="utf-8", errors="ignore")
                 found |= {n for n in needles if n in text}
         return found
+    for rev in (pin, previous):
+        if not commit_exists(root, rev):
+            raise ValueError(f"unknown revision {rev}: git grep would report it as an absence")
     pattern = "\n".join(needles) + "\n"
     # Text records only: registers, docs, manifests and lock files. Result and
     # dataset payloads are large and never carry source revisions.
@@ -261,6 +297,32 @@ def _sha(text):
     return digest(str(text).encode("utf-8"))
 
 
+CLAIM_BINDING_FIELDS = ("claim_id", "claim", "source")
+
+
+def record_digest(record, exclude=()):
+    """SHA-256 over the RFC 8785 bytes of record without the members named in exclude.
+
+    claim_sha256 hashes the claim text only, so it identifies a wording and does not bind
+    the source revision. A digest over the canonical record binds every remaining member."""
+    if str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))
+    from remora.interop import jcs
+    return digest(jcs.canonicalise({k: v for k, v in record.items() if k not in exclude}))
+
+
+def claim_binding_sha256(record):
+    """Digest of the claim, its identifier and its source (revision included)."""
+    return record_digest({k: record[k] for k in CLAIM_BINDING_FIELDS if k in record})
+
+
+def _review_applies(record, reviewed_claim_sha256):
+    """A review applies to the current claim only if both the wording and the source are
+    unchanged since the reviewed version. Reviews are of the previous inventory, so a source
+    revision added since then is a change the reviewer did not see."""
+    return reviewed_claim_sha256 == record["claim_sha256"] and not record.get("source_revision_added_since_previous")
+
+
 def assessment(record):
     """The reviewer's finding, unchanged. Producer reasons go to producer_response,
     never into an assessment credited to someone else (Xinghua, comment 20438253)."""
@@ -283,7 +345,7 @@ def assessment(record):
         a = {k: last[k] for k in ("signature_validity", "source_correspondence", "claim_support", "supported_scope", "not_established")}
         a.update(assessed_by=f"{last['reviewer']} ({last['review']}, on v{last['reviewed_version']})", reason_codes=list(last["reason_codes"]),
                  assessed_claim_sha256=last["reviewed_claim_sha256"],
-                 applies_to_current_claim=last["reviewed_claim_sha256"] == record["claim_sha256"],
+                 applies_to_current_claim=_review_applies(record, last["reviewed_claim_sha256"]),
                  note="The reviewer's finding as recorded; producer reasons and later changes are in producer_response.")
     resp = {"by": "producer", "reason_codes": sorted(set(mine)),
             "note": "Producer-declared limits of this record; not part of any external finding."}
@@ -295,6 +357,7 @@ def assessment(record):
 def version_claims(records, previous_claims):
     for r in records:
         r["claim_sha256"] = _sha(r["claim"])
+        r["claim_binding_sha256"] = claim_binding_sha256(r)
         history = []
         for c in r.get("corrections", []):
             if c["field"] == "claim":
@@ -403,6 +466,8 @@ def build(root=ROOT, snapshot_dir=None):
             else:
                 m = source_manifest[path]
             r["evidence"].append(dict(m, id=f"{r['id']}-E{i}", path=path, as_of=as_of, basis="declared_by_producer", observer="producer_self", carrier="emitted", scope=f"Recorded declaration or bounded observation in {path}; byte integrity is not truth.", ref=m["url"]))
+    if snapshot_dir is None:
+        check_revision_order(root, records, as_of)
     prev_inv = json.loads(subprocess.check_output(["git", "show", f"{previous}:{STEM}.json"], cwd=root)) if snapshot_dir is None else {"records": []}
     version_claims(records, {r["id"]: r["claim"] for r in prev_inv["records"]})
     attach_reviews(records, read_json(root, REVIEWS), curated["previous_inventory_sha256"], (root / REVIEWS).read_bytes())
@@ -462,6 +527,8 @@ def validate(inventory, schema):
         reviewers = [e for e in r["evidence"] if e["observer"] == "reviewer"]
         if a["assessed_by"] is None and a["claim_support"] != "not_evaluated":
             raise ValueError(f"{r['id']}: claim support asserted without a reviewer")
+        if r.get("claim_binding_sha256") != claim_binding_sha256(r):
+            raise ValueError(f"{r['id']}: claim binding hash does not match the claim and its source")
         if r["claim_sha256"] != _sha(r["claim"]) or r["claim_version"] != 1 + len(r.get("supersedes", [])):
             raise ValueError(f"{r['id']}: claim hash or version does not match the claim")
         xr = r.get("external_reviews") or []
@@ -470,8 +537,8 @@ def validate(inventory, schema):
                 raise ValueError(f"{r['id']}: assessment carries reasons the reviewer did not give")
             if a.get("assessed_claim_sha256") not in {r["claim_sha256"], *(h["claim_sha256"] for h in r.get("supersedes", []))}:
                 raise ValueError(f"{r['id']}: assessed claim is not in this record's claim history")
-            if a.get("applies_to_current_claim") is not (a["assessed_claim_sha256"] == r["claim_sha256"]):
-                raise ValueError(f"{r['id']}: applies_to_current_claim disagrees with the claim hashes")
+            if a.get("applies_to_current_claim") is not _review_applies(r, a["assessed_claim_sha256"]):
+                raise ValueError(f"{r['id']}: applies_to_current_claim disagrees with the claim hashes and source")
         elif a["reason_codes"]:
             raise ValueError(f"{r['id']}: reason codes without an assessor belong in producer_response")
         if a["claim_support"] == "supported" and not a.get("supported_scope"):
