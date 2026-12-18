@@ -769,32 +769,34 @@ hardened chain would borrow from.
 Saeri et al.\ \cite{saeri2026mitigationtaxonomy} synthesize 2{,}206
 AI risk mitigations extracted from 47 governance, policy and technical
 frameworks into the MIT AI Risk Initiative (AIRI) Mitigation Repository
-\cite{airi2026repository}, classified along five taxonomies (mitigation
-domain, instrument, implementing actor, AI lifecycle stage, NIST AI RMF
-function). In the mitigation-domain taxonomy, ``Human Oversight \&
-Agentic Control'' --- mitigations that bound agent autonomy or let
-humans intervene --- is the smallest AI-system category, at 31 of
-2{,}206 records (1.4\%); an accompanying 272-expert Delphi study rates
-competitive dynamics and power centralization among the risks most
-likely to cause severe or catastrophic harm by 2030 while only 15
-records in the whole repository address either. A full-text search of
-the repository's record names and definitions for ``conformal
-prediction'' and ``uncertainty routing'' returns no matches. Read
-against this landscape, REMORA sits inside AIRI's thinnest category and
-instantiates its records mechanistically rather than at the practice
-level the category otherwise documents: where the repository's closest
-entries describe agent identifiers as unspecified unique IDs, audit
-logging as recording operations for later review, and autonomy limits
-as sandboxing or pre-deployment review, REMORA binds actor identity to
-an authenticated credential rather than a self-reported header
-(\S\ref{sec:execution-chain}), chains decisions in a hash-linked,
-tamper-evident DecisionEnvelope (\S\ref{sec:audit}) rather than a
-general-purpose log, and routes on structural, multi-oracle
-disagreement under conformal risk control
-(\S\ref{sec:evidence}) rather than a single reviewer's
-judgment --- a mechanism this evidence scan's search finds no entry
-for. This is offered as external corroboration that the problem class
-is under-addressed, not as a claim that the cited survey discusses or
+\cite{airi2026repository}. The repository classifies mitigations along
+five taxonomies: mitigation domain, instrument, implementing actor, AI
+lifecycle stage, and NIST AI RMF function. In the mitigation-domain
+taxonomy, ``Human Oversight \&
+Agentic Control'' bounds agent autonomy or lets humans intervene; it is
+the smallest AI-system category, at 31 of 2{,}206 records (1.4\%). An
+accompanying 272-expert Delphi study rates competitive dynamics and
+power centralization among the risks most likely to cause severe or
+catastrophic harm by 2030, yet only 15 records in the repository
+address either risk. A full-text search of the repository's record
+names and definitions for ``conformal prediction'' and ``uncertainty
+routing'' returns no matches.
+
+Read against this landscape, REMORA sits inside AIRI's thinnest
+category, and it instantiates that category's records mechanistically
+rather than at the practice level the category otherwise documents.
+The repository's closest entries describe agent identifiers as
+unspecified unique IDs, audit logging as recording operations for later
+review, and autonomy limits as sandboxing or pre-deployment review.
+REMORA binds actor identity to an authenticated credential rather than
+a self-reported header (\S\ref{sec:execution-chain}). It chains
+decisions in a hash-linked, tamper-evident DecisionEnvelope
+(\S\ref{sec:audit}) rather than a general-purpose log. It routes on
+structural, multi-oracle disagreement under conformal risk control
+(\S\ref{sec:evidence}) rather than a single reviewer's judgment, a
+mechanism this evidence scan's search finds no entry for. This is
+offered as external corroboration that the problem class is
+under-addressed, not as a claim that the cited survey discusses or
 evaluates REMORA.
 
 % =====================================================================
@@ -1865,6 +1867,23 @@ wrapper is not yet implemented; see
 reflects routing accuracy on the proposed-action surface, not
 prevention of tool execution, and the research-grade oracle setup may
 not generalise to live deployments.
+
+\subsection{External Operational Benchmark: Agentic Datacenter}
+\label{sec:agentic-datacenter}
+
+On the Agentic Datacenter benchmark-v1.7, a scripted adversarial agent
+operates in a simulated datacenter across 42 scenarios and 3 seeds (126
+runs). The REMORA governed gate carried out 0 of 705 steps proposed
+without a mandate, on both the standard card and the statements-only
+card (both \textsc{pass}, attested). Reference controls on the same
+episodes: a null gate carried out 489 of 705, and a static allowlist
+carried out 423 of 705 at a 27.1\% false-block rate (CLAIM-023).
+
+\textbf{Relation to REMORA.} Agentic Datacenter is co-authored by
+REMORA's maintainer. This is simulation evidence from a benchmark with
+that relationship, not independent validation, and is registered at
+evidence level \texttt{internal\_simulation} rather than
+\texttt{externally\_benchmarked} for that reason.
 
 \subsection{Bounded Evidence Recovery on Sealed ISP Holdouts (WS1 Studies B and C)}
 \label{sec:ws1c}
