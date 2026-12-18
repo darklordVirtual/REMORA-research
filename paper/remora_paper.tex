@@ -762,6 +762,38 @@ entry but not replacement of the whole chain. It has no forward-secure
 keying and is not anchored in an external log; these works are what a
 hardened chain would borrow from.
 
+\paragraph{Position within mitigation-landscape surveys.}
+Saeri et al.\ \cite{saeri2026mitigationtaxonomy} synthesize 2{,}206
+AI risk mitigations extracted from 47 governance, policy and technical
+frameworks into the MIT AI Risk Initiative (AIRI) Mitigation Repository
+\cite{airi2026repository}, classified along five taxonomies (mitigation
+domain, instrument, implementing actor, AI lifecycle stage, NIST AI RMF
+function). In the mitigation-domain taxonomy, ``Human Oversight \&
+Agentic Control'' --- mitigations that bound agent autonomy or let
+humans intervene --- is the smallest AI-system category, at 31 of
+2{,}206 records (1.4\%); an accompanying 272-expert Delphi study rates
+competitive dynamics and power centralization among the risks most
+likely to cause severe or catastrophic harm by 2030 while only 15
+records in the whole repository address either. A full-text search of
+the repository's record names and definitions for ``conformal
+prediction'' and ``uncertainty routing'' returns no matches. Read
+against this landscape, REMORA sits inside AIRI's thinnest category and
+instantiates its records mechanistically rather than at the practice
+level the category otherwise documents: where the repository's closest
+entries describe agent identifiers as unspecified unique IDs, audit
+logging as recording operations for later review, and autonomy limits
+as sandboxing or pre-deployment review, REMORA binds actor identity to
+an authenticated credential rather than a self-reported header
+(\S\ref{sec:execution-chain}), chains decisions in a hash-linked,
+tamper-evident DecisionEnvelope (\S\ref{sec:audit}) rather than a
+general-purpose log, and routes on structural, multi-oracle
+disagreement under conformal risk control
+(\S\ref{sec:evidence}) rather than a single reviewer's
+judgment --- a mechanism this evidence scan's search finds no entry
+for. This is offered as external corroboration that the problem class
+is under-addressed, not as a claim that the cited survey discusses or
+evaluates REMORA.
+
 % =====================================================================
 \section{Problem Statement}
 \label{sec:problem}
@@ -2990,6 +3022,18 @@ Raji, I.~D., Xu, P., Honigsberg, C., \& Ho, D.~E.\ (2022).
 Outsider oversight: Designing a third party audit ecosystem for AI
 governance.
 \emph{AIES '22}. arXiv:2206.04737.
+
+\bibitem{saeri2026mitigationtaxonomy}
+Saeri, A.~K., Lloyd George, S., \& Graham, J.\ (2025).
+Mapping AI risk mitigations: Evidence scan and preliminary AI risk
+mitigation taxonomy.
+\emph{arXiv:2512.11931}.
+
+\bibitem{airi2026repository}
+MIT AI Risk Initiative.
+AI Risk Mitigation Repository and Mitigations Explorer.
+\url{https://airisk.mit.edu/ai-risk-mitigations}.
+Snapshot of 8 October 2026, 2{,}206 records.
 
 \bibitem{ramdas2023game}
 Ramdas, A., Gr\"unwald, P., Vovk, V., \& Shafer, G.\ (2023).
