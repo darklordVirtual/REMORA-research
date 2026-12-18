@@ -1,8 +1,10 @@
 # REMORA: Governed Execution Assurance for Tool-Using AI Agents
 
-**Stian Skogbrott** (Luftfiber AS) · [https://github.com/darklordVirtual/REMORA-research](https://github.com/darklordVirtual/REMORA-research)
+**Stian Skogbrott** (Luftfiber AS) · [https://github.com/darklordVirtual/REMORA-research](https://github.com/darklordVirtual/REMORA-research) · ORCID: [0009-0007-0632-0100](https://orcid.org/0009-0007-0632-0100)
 
 *Paper version v0.12.0 · revision 2026-11-03 · repository release tag `v0.12.0` (historical release; the tag predates this paper revision).*
+
+*DOI (project archive, all versions): [10.5281/zenodo.24954853](https://doi.org/10.5281/zenodo.24954853) · DOI (this source snapshot): [10.5281/zenodo.24954854](https://doi.org/10.5281/zenodo.24954854).*
 
 <!-- PAPER_SYNC: this version + revision line is the single authority for the
      paper's version stamp. scripts/check_paper_sync.py requires the SAME
