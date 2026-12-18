@@ -7601,9 +7601,9 @@
     },
     "docs/assurance/prose_style_baseline.json": {
       "concepts": [],
-      "git_blob": "f5a238b070d2779a0ce617128e32768f30679f05",
+      "git_blob": "183b087a3a710bdacd0fcea627187efa052b4fbb",
       "mode": "100644",
-      "sha256": "2718599037e0912f1f0458ff05dd0da89a5aad30a1c4c99e947499750170e123"
+      "sha256": "fe396169602df53313d4d0ee00c89e960a36b7b0b91ecf120bca9c982914174a"
     },
     "docs/assurance/provenance_concepts_v1.yaml": {
       "concepts": [],
@@ -11798,21 +11798,21 @@
     },
     "paper/remora_paper.md": {
       "concepts": [],
-      "git_blob": "d296601a62192e40acc424f24e1cfb51b0372493",
+      "git_blob": "2a370ff05d8adc683d7b9a8b71af7c7a56242ad0",
       "mode": "100644",
-      "sha256": "ae60d9522a96dac7c20290141a9d0d71eb18f76dc9f791b39f7064a9375effa0"
+      "sha256": "56fa2fe3574ad98afc47d451c66ed4a3bba100f04638a4d7fef5e8055cc8348b"
     },
     "paper/remora_paper.pdf": {
       "concepts": [],
-      "git_blob": "07e26fcda56d35e34012e124ce69f51206e9e761",
+      "git_blob": "016ce38d6cc38d31e5d9845b390f505fc1c9cab9",
       "mode": "100644",
-      "sha256": "2a539bb9368550e3e97dcba85b4e00c6712caafc0330310103f7ba15e0a20ddb"
+      "sha256": "dea9cd0433548b154dcfe66338d2f83c2395776498c51b5d28e1faad1ba83ccc"
     },
     "paper/remora_paper.tex": {
       "concepts": [],
-      "git_blob": "f9fbe1bf82f0a29fb101d52eaa5cbe41c00f34e8",
+      "git_blob": "ee451b937a7fb8e4a4fafe661b6131bb3ef6f949",
       "mode": "100644",
-      "sha256": "f59535f36a9fe31968d2e5413970a707085cac8677834eddfeb05501c9eb7251"
+      "sha256": "e041eee2f49a83fb2c760b4b7af68cb64bea259ae72684a951dedd3b3d27e69d"
     },
     "provenance/AUTHORS.yaml": {
       "concepts": [],
@@ -24991,7 +24991,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "2f92686b295cd50825dea856860973205c734ceb7e21fb06134904ece0a6b7cf",
+  "register_sha256": "f73355da41eae78273ee73b65391e5d6ca71d3a253214dad9a1586aec5fdc0d4",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null
