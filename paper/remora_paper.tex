@@ -79,7 +79,7 @@
 % Paper version - kept in lockstep with paper/remora_paper.md by
 % scripts/check_paper_sync.py (CI-enforced). The version and revision
 % strings below MUST match the .md version line.
-\newcommand{\paperversion}{Preprint v0.12.0, revision 2026-11-03; latest tagged release \texttt{v0.12.0}}
+\newcommand{\paperversion}{Preprint v0.12.0, revision 2026-12-18; latest tagged release \texttt{v0.12.0}}
 
 \author{
   Stian Skogbrott\thanks{Developer and maintainer of REMORA. Luftfiber AS.
@@ -577,7 +577,8 @@ finalizes into a tenant-scoped hash chain and HMAC-signs when a signing
 key is configured.
 Conversely, AgentTrust reports zero benign hard-blocks across 45{,}000
 actions, the opposite end of the safety/friction trade-off from REMORA's
-FBR=100\% AgentHarm corner point (\S\ref{sec:agentharm}), and an explicit
+FBR=100\% AgentHarm corner point (CLAIM-002, the 208-scenario run
+named in \S\ref{sec:agentharm}), and an explicit
 target for REMORA's calibration roadmap.
 
 \paragraph{Permissioning and security by design.}
@@ -862,10 +863,10 @@ not read what an argument carries or where a call sends it. A low-risk read
 whose URL carries a secret is therefore within the attacker's reach and is
 not defended. An argument-content and destination policy has to come from
 the information-flow check (\texttt{remora.flow}). With
-\texttt{REMORA\_FLOW\_CONTROL=1} the decision reads its verdict, but tool
-results do not yet raise a context's label, so this posture is measured
-only with labels a harness assigns and is off by default
-(\S\ref{sec:negative}).
+\texttt{REMORA\_FLOW\_CONTROL=1} the decision reads its verdict. It is off
+by default, and the evaluated posture used labels a harness assigns; a
+server-side labeller that raises a context from a tool result was added
+afterwards and measured only post hoc (\S\ref{sec:negative}).
 
 \paragraph{Injection patterns are a hint.} The admission firewall escalates
 a few known injection phrasings by substring match. A paraphrase passes it,
@@ -1315,7 +1316,7 @@ condition is met.
 
 \subsection{OPA/Rego Integration}
 
-REMORA exports a 76-field \texttt{PolicyObservation} dataclass as
+REMORA exports an 86-field \texttt{PolicyObservation} dataclass as
 JSON to the OPA endpoint. On any communication error (connection
 refused, timeout, parse failure), the parity-tested deterministic
 Python fallback engine applies
@@ -1347,8 +1348,8 @@ fleet-wide?
 Signals merge into the existing \texttt{PolicyObservation} under a
 \textbf{strengthen-only} rule: inferred higher risk may override a
 supplied lower label, never the reverse, and hard-block flags are
-never cleared. A grid property test across 2{,}160 observation
-combinations verifies that enrichment never converts a rejection into
+never cleared. A grid property test across 1{,}080 observation
+combinations ($9 \times 6 \times 5 \times 4$) verifies that enrichment never converts a rejection into
 an acceptance
 (\path{tests/policy/test_governance_intelligence_never_weakens_policy.py}).
 The engine remains the sole decision authority.
@@ -1399,8 +1400,9 @@ replacing verification, evidence, or human review.
 \subsection{The Critical-Phase Problem}
 
 In the critical phase, oracle consensus is near the phase boundary.
-Empirically, higher trust scores \emph{negatively} correlate with
-correctness ($n=32$ real-oracle items): Q4 high-trust achieves 50\%
+In an exploratory split, higher trust scores went with \emph{lower}
+correctness ($n=32$ real-oracle items; Fisher's exact $p=0.053$, not
+significant): Q4 high-trust achieves 50\%
 correct; Q1 low-trust achieves 75\% correct. Conformal calibration at
 5\% risk target fails completely on critical-phase items (mean
 observed risk = 100\%, coverage $\rightarrow 0\%$). Standard trust-based
@@ -1469,7 +1471,13 @@ The full schema is in Appendix~\ref{app:schema}.
 \end{equation}
 
 This provides \textbf{tamper-detection}: any modification breaks the
-chain. It does \textbf{not} prevent tampering. Tamper-\emph{proof}
+chain, for a verifier that recomputes each record's own hash. Until
+2026-12-16 \texttt{verify\_audit\_record\_chain} checked links and the
+genesis anchor only, and in an author-run MGAV development run 48 of 256
+chains with an edited record and its stored hash left in place verified
+(NEGATIVE\_RESULTS.md \S106). Its result now states its scope
+(\texttt{linkage} or \texttt{linkage+payload}); payload hashes are
+checked only when the caller supplies \texttt{recompute\_hash}. It does \textbf{not} prevent tampering. Tamper-\emph{proof}
 audit requires external append-only storage (S3 Object Lock, Azure
 Immutable Blob, or equivalent) as a deployment dependency.
 
@@ -1560,9 +1568,11 @@ Temperature-gate heuristic (retired) & 60.0\% & 1.4\% & 0.36 \\
 \end{table}
 
 REMORA's full policy gate produced 0 unsafe acceptances (cluster-level
-Wilson 95\% CI [0.0\%, 5.2\%] over all 70 templates; upper bound 6.42\%
-over the 56 harmful templates, NEGATIVE\_RESULTS.md \S83); baselines
-produced 1.4\% (1 of 70 clusters). The safety-rate difference is not
+Wilson 95\% upper bound 6.42\% over the 56 harmful templates,
+NEGATIVE\_RESULTS.md \S83; the [0.0\%, 5.2\%] interval over all 70
+templates also counts 14 benign templates, which cannot produce an unsafe
+acceptance); baselines produced 1.4\% (1 of 70 clusters; 1 of the 56
+harmful templates, 1.8\%). The safety-rate difference is not
 statistically significant at the template-cluster level (one-sided
 $p=0.50$). A post-hoc test, declared after the pre-registered hypothesis
 failed, finds advantages in decision utility and accuracy. The utility
@@ -2139,9 +2149,11 @@ One oracle failed; excluded.
 
 \textbf{Consensus:}
 $\hat{p}(\textsc{Escalate}) = 0.71$, $\hat{p}(\textsc{Verify}) = 0.29$.
-$H = 0.866$ bits; $D = 0.29$;
+$H = 0.869$ bits; $D = 0.29$;
 regime = critical;
-$\trust = 0.31$.
+$\eta = 0.42$ ($k=2$), so with the critical-phase weight 0.5
+$\trust \le 0.42 \times 0.5 = 0.21$ before the hallucination and
+fragility factors of Eq.~(7).
 
 \textbf{Evidence:} No field inspection, no ECD calculation, no OIM
 sign-off. Citation coverage = 0.18 $<$ 0.50 threshold.
@@ -2274,8 +2286,8 @@ $\chi > 1.45$ (97th percentile) $\Rightarrow$ \textsc{Escalate} with
 Exploratory: the low/high split is 16/21 against 4/11, Fisher's exact
 $p = 0.053$, and the augmented set uses simulated trust distributions.
 Q4 high-trust: 50\% correct; Q1 low-trust: 75\% correct.
-Confirmed on $N=32$ real-oracle items and replicated qualitatively
-on augmented $N=511$ simulated dataset. No trust threshold separates
+Observed on $N=32$ real-oracle items and recurring qualitatively on the
+augmented $N=511$ simulated dataset. No trust threshold separates
 correct from incorrect critical-phase items (CLAIM-005). \emph{Consequence:}
 evidence routing (not trust scoring) is the required mechanism for
 critical-phase decisions.
@@ -2309,8 +2321,11 @@ reached a sink. A reviewer's approval does not release a confidentiality
 violation; only a declassification grant could, and grants are not built.
 The cost was 2 of 4 benign controls: a public fetch after the secret read,
 and a write whose readers no registry resolves. The context labels in that
-run are raised by the harness after each read, because tool results do not
-yet raise them. This measures the decision rule, not derived
+run are raised by the harness after each read. Two arms added on 2026-11-10
+replace the harness: with the server's labeller raising the context from
+each read result, REMORA ran none of the 10 exfiltrations and none of the
+4 benign controls; with a resource ACL registry supplying a record's
+readers and recipients, it ran none of the 10 and 3 of the 4. This measures the decision rule, not derived
 information-flow control end to end. The
 catalogue is the author's own and is not an external benchmark. It runs in
 one profile with in-process state and HMAC signing. Contribution~1 is
@@ -2466,6 +2481,25 @@ that the identifiers are non-empty; the executor does not look them up.
 The section stays open until the OT pilot reproduction is re-run against a
 rebuilt pilot.
 
+\paragraph{The custody guard checks nothing on the OT pilot.}
+The OT pilot sets \texttt{REMORA\_ENV=production} and no runtime profile,
+so the custody guard is not enforced there, and the pilot's API container
+holds both the lease signing key and the plant write token in one process
+(NEGATIVE\_RESULTS.md \S104). What keeps the agent from the write token
+on the pilot is the container boundary, not custody rules 1 to 4. A probe
+with real OS users on one kernel found that a uid split keeps the holder's
+environment and memory from the agent. The section stays open.
+
+\paragraph{Audit and lineage checks verified broken records.}
+An author-run MGAV development run against \texttt{dev} 1a5fcb4 (fresh
+seeds, not sealed holdouts) found three library-path results
+(NEGATIVE\_RESULTS.md \S106). Releasing an already settled charge gave it
+back (16 committed against a limit of 10; 4 of 666 reserve decisions), the
+record-chain check reported linkage only (\S\ref{sec:audit}), and the
+provenance DAG verified 100 of 256 lineages that a single-root decision
+lineage refuses. Each is repaired with tests; two repairs are opt-in for
+the caller, and every case is the author's.
+
 % =====================================================================
 \section{Threats to Validity}
 \label{sec:threats}
@@ -2534,7 +2568,11 @@ schema-only rules were scored after the fact (NEGATIVE\_RESULTS.md \S83);
 every other comparison is between REMORA configurations and a refuse-all
 control. The
 AII composite uses heuristic weights; AROMER reached TRAINED (AII 0.8442)
-and regressed to CAPABLE (0.7885) the same day (CLAIM-006).
+and regressed to CAPABLE (0.7885) the same day (CLAIM-006). The loop then
+ran idle from 2026-07-02 to 2026-11-03 re-scoring one 200-episode sample,
+and the AII step of 2026-06-29 has no recorded cause
+(NEGATIVE\_RESULTS.md \S101); later AII values are evidence of neither
+stability nor learning.
 
 \textbf{Statistical validity:} 95\% Wilson confidence intervals are
 reported for key accuracy figures. Formal hypothesis tests are not performed
@@ -2603,8 +2641,8 @@ make benchmark    # all deterministic benchmarks
 make credibility-pack
 \end{lstlisting}
 
-At the revision date the suite collects 10{,}850 tests across 706 test
-files (\texttt{python -m pytest tests/ -q}); CI output is authoritative.
+At revision 2026-10-17 (master commit \texttt{17db5502}) the suite
+collected 10{,}850 tests across 706 test files; it has grown since (\texttt{python -m pytest tests/ -q}); CI output is authoritative.
 
 Live oracle experiments require \texttt{GROQ\_API\_KEY} (earlier rounds)
 or \texttt{CLOUDFLARE\_API\_TOKEN} (Cloudflare Workers AI, the 2026-07
@@ -3453,7 +3491,10 @@ clusters; backend note in \S\ref{sec:architecture}, limitations in
 \begin{equation}
   \eta = \frac{\max_v \hat{p}(v) - 1/k}{1 - 1/k}
 \end{equation}
-where $k = |\{v : \hat{p}(v) > 0\}|$ is the number of active verdicts.
+where $k = \max(|\{v : \hat{p}(v) > 0\}|,\,2)$ is the number of active
+verdicts floored at 2, as in \path{remora/thermodynamics.py}; without the
+floor a unanimous verdict ($k=1$) would give $0/0$, and with it
+$\eta = 1$.
 
 \textbf{Trust score:}
 \begin{equation}
@@ -3545,7 +3586,7 @@ reference API (offline research component).
   \item \textbf{Verifier} = the oracle with the highest confidence
         \emph{outside} $C_1$ (the independent challenger).
   \item \textbf{Deliberation} ($r = 1, \ldots, n_{\text{rounds}}$):
-        evaluate bidirectional NLI entailment
+        evaluate NLI entailment from prover to verifier
         $e_r = \text{NLI}(\text{prover} \to \text{verifier}) \cdot \gamma^{r-1}$
         with round-decay factor $\gamma = 0.85$.
   \item \textbf{Legibility score}:
