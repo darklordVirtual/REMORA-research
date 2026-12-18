@@ -4,7 +4,7 @@
 
 *Paper version v0.12.0 · revision 2026-12-18 · repository release tag `v0.12.0` (historical release; the tag predates this paper revision).*
 
-*DOI (project archive, all versions): [10.5281/zenodo.24954853](https://doi.org/10.5281/zenodo.24954853) · DOI (this source snapshot): [10.5281/zenodo.24954854](https://doi.org/10.5281/zenodo.24954854).*
+*DOI (project archive, all versions): [10.5281/zenodo.24954853](https://doi.org/10.5281/zenodo.24954853) · DOI (archived source snapshot `research-archive-2026-12-07`, which predates this revision): [10.5281/zenodo.24954854](https://doi.org/10.5281/zenodo.24954854).*
 
 <!-- PAPER_SYNC: this version + revision line is the single authority for the
      paper's version stamp. scripts/check_paper_sync.py requires the SAME
@@ -1122,7 +1122,7 @@ The OT pilot sets `REMORA_ENV=production` and no runtime profile, so the custody
 
 ### 13.20 Audit and Lineage Checks Verified Broken Records (Active)
 
-An author-run MGAV development run against `dev` 1a5fcb4 (fresh seeds, not sealed holdouts) found three library-path results (NEGATIVE_RESULTS.md §106). A release of an already settled charge gave the charge back, so 16 was committed against a limit of 10 (4 of 666 reserve decisions). The record-chain check reported linkage only (§9.2). The provenance DAG verified 100 of 256 lineages that a single-root decision lineage refuses. Each is repaired with tests; two of the repairs are opt-in for the caller, and every case is the author's.
+An author-run MGAV development run against `dev` 1a5fcb4 (fresh seeds, not sealed holdouts) found three library-path results (NEGATIVE_RESULTS.md §106). A release of an already settled charge gave the charge back, so 16 was committed against a limit of 10 (4 of 666 reserve decisions). The record-chain check reported linkage only (§8.2). The provenance DAG verified 100 of 256 lineages that a single-root decision lineage refuses. Each is repaired with tests; two of the repairs are opt-in for the caller, and every case is the author's.
 
 ## 14. Threats to Validity
 
