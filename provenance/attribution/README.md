@@ -1,6 +1,6 @@
 # Attribution inventory: reproduction and publication
 
-This is a public producer-declared projection, not a NOSAI standard or an independent audit. The current version is 1.2, an unreleased review draft. Version 1.1 is the published one (commit `6c9ec726`, Zenodo DOI 10.5281/zenodo.25253833) and is never edited.
+This is a public producer-declared projection, not a NOSAI standard or an independent audit. Version 1.2 is the current published review draft ([Zenodo DOI 10.5281/zenodo.25312764](https://doi.org/10.5281/zenodo.25312764); [archived Git revision `cbc32495`](https://github.com/darklordVirtual/REMORA-research/tree/cbc32495874c86334bb1bb8f9754021a8ee6d4b7)). Version 1.1 remains the historical published snapshot (commit `6c9ec726`, [Zenodo DOI 10.5281/zenodo.25253833](https://doi.org/10.5281/zenodo.25253833)). Neither archive is edited.
 
 ## What changed in 1.2
 
@@ -12,7 +12,7 @@ An external reviewer (XR-0001, `@eddyflores100-lang`, NOSAI Discussion #14) spot
 
 Every revision also states when it became known (`evidence_time`): recorded by REMORA in its own records, the inventory's own scope pin, or established later by a producer lookup with its date. A later lookup narrows a source but does not show which revision was consulted when it was used. The build searches REMORA's tree at the native pin and the v1.1 inputs, and rejects a later finding presented as recorded at use (controls AT-027 and AT-028).
 
-Zenodo deposit and attestation of 1.2 wait for further external review. The immutable prior draft is linked from the generated inventory. Original material remains under its applicable license; third-party licenses are separate.
+The archived v1.2 README was frozen before deposit and still describes publication and attestation as pending. Use the [archived manifest](https://github.com/darklordVirtual/REMORA-research/blob/cbc32495874c86334bb1bb8f9754021a8ee6d4b7/provenance/attribution/manifest-v1.json) for the deposited snapshot, not the manifest on this development branch. Publication and build provenance do not establish independent review of the inventory as a whole; individual findings retain their recorded scopes. Original material remains under its applicable license; third-party licenses are separate.
 
 ## Reproduction
 
