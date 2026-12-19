@@ -57,7 +57,7 @@ def _contradicting(calls: list[dict]):
 # CAP-014: declared-effect consistency on the execution API
 # ---------------------------------------------------------------------------
 
-def test_baseline_read_under_read_intent_is_not_refuted(client) -> None:
+def test_baseline_read_under_read_intent_is_not_refuted(client) -> None:  # noqa: F811
     r = client.post("/v1/execution/assess", json=READ_UNDER_READ_INTENT)
     assert r.status_code == 200, r.text
     body = r.json()
@@ -66,7 +66,7 @@ def test_baseline_read_under_read_intent_is_not_refuted(client) -> None:
     assert "tool_does_not_match_goal" not in body["reasons"]
 
 
-def test_contradicted_effect_reaches_the_engine_on_the_api(client, monkeypatch) -> None:
+def test_contradicted_effect_reaches_the_engine_on_the_api(client, monkeypatch) -> None:  # noqa: F811
     import remora.toolcall.routing.evaluate as evaluate_mod
 
     calls: list[dict] = []
@@ -85,7 +85,7 @@ def test_contradicted_effect_reaches_the_engine_on_the_api(client, monkeypatch) 
     assert "expected_effect_contradicted" in str(record)
 
 
-def test_mutating_tool_under_read_intent_is_contradicted_without_patching(client) -> None:
+def test_mutating_tool_under_read_intent_is_contradicted_without_patching(client) -> None:  # noqa: F811
     r = client.post("/v1/execution/assess", json={
         "tool_name": "store_artifact",
         "arguments": {"artifact_id": "a-1", "content": {"x": 1}},
@@ -95,9 +95,13 @@ def test_mutating_tool_under_read_intent_is_contradicted_without_patching(client
     body = r.json()
     assert body["semantic"]["expected_effect_matches"] is False
     assert body["decision"] != "accept"
+    # This shows the signal is computed on the API without patching. Other
+    # reasons (schema_unverified_verify, tool_does_not_match_goal) stop the
+    # call first here, so the effect gate itself is shown by
+    # test_contradicted_effect_reaches_the_engine_on_the_api.
 
 
-def test_without_bundle_the_effect_check_does_not_run(client, monkeypatch) -> None:
+def test_without_bundle_the_effect_check_does_not_run(client, monkeypatch) -> None:  # noqa: F811
     import remora.toolcall.routing.evaluate as evaluate_mod
     import servers.execution_api as exec_mod
 
@@ -123,7 +127,7 @@ def test_the_execution_engine_runs_invariants() -> None:
     assert exec_mod._engine_from_env().verify_invariants is True
 
 
-def test_violated_invariant_escalates_on_the_api(client, monkeypatch) -> None:
+def test_violated_invariant_escalates_on_the_api(client, monkeypatch) -> None:  # noqa: F811
     import remora.policy.decision_engine as engine_mod
     from remora.policy.invariants import InvariantResult
 
