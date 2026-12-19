@@ -162,7 +162,7 @@ For external review or pilot work, set `REMORA_RUNTIME_PROFILE=review` or `contr
 
 ## Verify it from outside
 
-REMORA publishes what it claims and asks other implementations to check it ([agent-governance-vocabulary#177](https://github.com/aeoess/agent-governance-vocabulary/issues/177)). It does not take foreign evidence as authority, and verifying a REMORA artifact is not an endorsement.
+REMORA publishes what it claims and asks other implementations to check it ([agent-governance-vocabulary#177](https://github.com/NOSAI-Federation/agent-governance-vocabulary/issues/177)). It does not take foreign evidence as authority, and verifying a REMORA artifact is not an endorsement.
 
 | You want to | Start here |
 |---|---|
