@@ -5,7 +5,7 @@
 **Subject:** Stian Skogbrott ([@darklordVirtual](https://github.com/darklordVirtual))
 **Review date (UTC calendar date):** 2026-12-16
 **Baseline:** [`1a5fcb42d99e`](https://github.com/darklordVirtual/REMORA-research/commit/1a5fcb42d99ef548b1ed366da14949a537c0d872)
-**Inventory:** 33 confirmed source events, 3 pending entries, and 25 native adoption events indexed below.
+**Inventory:** 17 confirmed source events, 2 pending entries, and 25 native adoption events indexed below.
 
 This is a public evidence index, not a measure of unique discoveries, impact factor, formal certification, ownership, or legal permission. In particular, related events and the native appendix overlap; do not sum them as independent adoptions. A merged PR proves an accepted change, not its live use. A named role is not ownership of a community project.
 
@@ -14,11 +14,10 @@ This is a public evidence index, not a measure of unique discoveries, impact fac
 | Category | Rows |
 |---|---:|
 | community role | 1 |
-| credited change | 6 |
+| credited change | 1 |
 | explicit credit | 6 |
-| external integration | 6 |
-| external validation | 5 |
-| merged contribution | 9 |
+| external validation | 2 |
+| merged contribution | 7 |
 
 ## Confirmed events
 
@@ -118,18 +117,6 @@ darklordVirtual supplied a separate v1 candidate with model, tests and reconcili
 **Evidence:** [Merged PR and diff](https://github.com/aeoess/federation-port/pull/9/files) · [Merge commit](https://github.com/aeoess/federation-port/commit/9e85e96a9a0265295cd9f974e2487599e3e8bdb8).
 **Related records:** RI-0006.
 
-### RI-0009 — Recovery guidance after approved tool execution
-
-**2026-10-26** (source event or merge date); openai/openai-agents-python; credited change.
-**Portfolio:** Personal contribution. **Source actor:** salahmakboul; jbeckwith-oai (merge). Checked 2026-12-16.
-
-Maintainer merged docs clarifying that crashes after external effects but before persistence may cause repeat execution; stable logical-action idempotency at destination or authoritative reconciliation is needed. Earlier issue exchange contains darklordVirtual's contribution and reporter acknowledgement.
-
-**Boundary:** Documentation only; report credits the issue discussion, not sole authorship or runtime bug fix by darklordVirtual.
-
-**Evidence:** [Merged PR and diff](https://github.com/openai/openai-agents-python/pull/5424/files) · [Merge commit](https://github.com/openai/openai-agents-python/commit/455ce7cbf2793c8763bda8a8bb47c5dff4da43f5) · [User's review](https://github.com/openai/openai-agents-python/issues/5409#issuecomment-6360265977) · [Reporter response](https://github.com/openai/openai-agents-python/issues/5409#issuecomment-6401778561) · [Acknowledgement](https://github.com/openai/openai-agents-python/issues/5409#issuecomment-6665518169).
-**Related records:** none recorded.
-
 ### RI-0010 — REMORA governance vocabulary crosswalk
 
 **2026-11-08** (source event or merge date); NOSAI-Federation/agent-governance-vocabulary; merged contribution.
@@ -178,102 +165,6 @@ darklordVirtual contributed scenario 11: concurrent random gateway actions again
 **Evidence:** [Merged PR and diff](https://github.com/agent-passport-system/payment-lifecycle-attack-harness/pull/2/files) · [Merge commit](https://github.com/agent-passport-system/payment-lifecycle-attack-harness/commit/292da37e989c30850f75a8a603dda9dbbd1f5724).
 **Related records:** none recorded.
 
-### RI-0028 — NTI participant workflow
-
-**2026-11-30** (source event or merge date); abisheakp197/Neutral-Trust-Infrastructure; external integration.
-**Portfolio:** Agentic-Datacenter. **Source actor:** abisheakp197. Checked 2026-12-16.
-
-NTI maintainer merged the upstream ADC participant workflow adapted for its HTTP gate, reporting interface and workflow checks.
-
-**Boundary:** External integration of benchmark, not proof of physical deployment or independent audit.
-
-**Evidence:** [Merged PR and diff](https://github.com/abisheakp197/Neutral-Trust-Infrastructure/pull/120/files) · [Merge commit](https://github.com/abisheakp197/Neutral-Trust-Infrastructure/commit/1b4b38dac1953e65534821054a4a6b455e3c2d29).
-**Related records:** none recorded.
-
-### RI-0014 — Per-request cap versus shared budget counterexample
-
-**2026-12-01** (source event or merge date); Poke-nushi/Verifiable-Agent-Trust-Envelope; merged contribution.
-**Portfolio:** Personal contribution, AACP. **Source actor:** darklordVirtual. Checked 2026-12-16.
-
-darklordVirtual contributed a reference case contrasting two distinct requests that each satisfy a per-request cap with a proposed shared-period budget.
-
-**Boundary:** Reference example; credits maintainers' different framing and AlgoVoi work; not a change in VATE's common contract.
-
-**Evidence:** [Merged PR and diff](https://github.com/Poke-nushi/Verifiable-Agent-Trust-Envelope/pull/152/files) · [Merge commit](https://github.com/Poke-nushi/Verifiable-Agent-Trust-Envelope/commit/5bdf5ec3558c0e47ec9c262211e4541fd3a5d1f4) · [Maintainer invitation](https://github.com/Poke-nushi/Verifiable-Agent-Trust-Envelope/issues/2#issuecomment-7268235329).
-**Related records:** none recorded.
-
-### RI-0016 — Named E030 reproduction
-
-**2026-12-01** (source event or merge date); piiiico/agent-errata; external validation.
-**Portfolio:** Agentic-Datacenter, Personal contribution. **Source actor:** piiiico. Checked 2026-12-16.
-
-Maintainer merged a replication row credited to darklordVirtual from the ADC discussion, preserving source link, shell environment and both observed arms.
-
-**Boundary:** Direct commands, not full run.sh probe; reproduces someone else's erratum, not original discovery.
-
-**Evidence:** [Merged PR and diff](https://github.com/piiiico/agent-errata/pull/105/files) · [Merge commit](https://github.com/piiiico/agent-errata/commit/d606018c828819b4cf85647940f0e037d255d85e) · [User's result](https://github.com/agentic-datacenter/agentic-datacenter/issues/120#issuecomment-7325714848) · [Maintainer attribution](https://github.com/agentic-datacenter/agentic-datacenter/issues/120#issuecomment-7327910755).
-**Related records:** none recorded.
-
-### RI-0026 — Offline verifier for ADC evidence
-
-**2026-12-02** (source event or merge date); Poke-nushi/Verifiable-Agent-Trust-Envelope; external integration.
-**Portfolio:** Agentic-Datacenter. **Source actor:** Poke-nushi. Checked 2026-12-16.
-
-External VATE maintainer built an ADC bundle verification example, reporting 52 tests and all 21 frozen expected verdicts matched.
-
-**Boundary:** Offline reference verifier; evidence of submitted test records, not live governance or independent verification of every ADC capability.
-
-**Evidence:** [Merged PR and diff](https://github.com/Poke-nushi/Verifiable-Agent-Trust-Envelope/pull/155/files) · [Merge commit](https://github.com/Poke-nushi/Verifiable-Agent-Trust-Envelope/commit/fc911d923286bb528901cfe5634b99dd91e40707).
-**Related records:** none recorded.
-
-### RI-0027 — ADC verification result recording
-
-**2026-12-02** (source event or merge date); Poke-nushi/Verifiable-Agent-Trust-Envelope; external integration.
-**Portfolio:** Agentic-Datacenter. **Source actor:** Poke-nushi. Checked 2026-12-16.
-
-VATE added evidence-bundle verification and ADC participant CI, with pinned source workflow attribution and recorded results for frozen and weekly packs.
-
-**Boundary:** Follow-on to RI-0026, not another independent verifier; records are test evidence only.
-
-**Evidence:** [Merged PR and diff](https://github.com/Poke-nushi/Verifiable-Agent-Trust-Envelope/pull/158/files) · [Merge commit](https://github.com/Poke-nushi/Verifiable-Agent-Trust-Envelope/commit/2b3b22fa680181da7d2710095a48e9d73bfcbc9b).
-**Related records:** RI-0026.
-
-### RI-0015 — Runnable shared-budget checkout
-
-**2026-12-04** (source event or merge date); Poke-nushi/Verifiable-Agent-Trust-Envelope; credited change.
-**Portfolio:** Personal contribution, AACP. **Source actor:** Poke-nushi. Checked 2026-12-16.
-
-Maintainer explicitly extends RI-0014 into a mock store with atomic conditional reservation before dispatch; reported simultaneous orders constrained by the shared budget.
-
-**Boundary:** Mock checkout, not proof of production enforcement or independent certification.
-
-**Evidence:** [Merged PR and diff](https://github.com/Poke-nushi/Verifiable-Agent-Trust-Envelope/pull/159/files) · [Merge commit](https://github.com/Poke-nushi/Verifiable-Agent-Trust-Envelope/commit/ad54788260af6dfbad04b34b9022045dd6690b7a) · [Maintainer's explicit follow-up](https://github.com/Poke-nushi/Verifiable-Agent-Trust-Envelope/issues/2#issuecomment-7402587051).
-**Related records:** RI-0014.
-
-### RI-0017 — External erratum records ADC fix
-
-**2026-12-05** (source event or merge date); piiiico/agent-errata; external integration.
-**Portfolio:** Agentic-Datacenter. **Source actor:** piiiico. Checked 2026-12-16.
-
-Maintainer documents the ADC workflow repair at commit 40c0ad9 as an external instance of the shell pipeline error.
-
-**Boundary:** The erratum was reported by piiico; ADC repaired it. Not claim of having discovered their erratum.
-
-**Evidence:** [Merged PR and diff](https://github.com/piiiico/agent-errata/pull/111/files) · [Merge commit](https://github.com/piiiico/agent-errata/commit/36d8dfe65c561c5b2358f59f86cb638ce15f3d75) · [Maintainer acknowledgement](https://github.com/agentic-datacenter/agentic-datacenter/issues/120#issuecomment-7441188170).
-**Related records:** none recorded.
-
-### RI-0018 — Credited independent Quickstart check
-
-**2026-12-05** (source event or merge date); edisonduran/agent-did; external validation.
-**Portfolio:** Personal contribution. **Source actor:** edisonduran. Checked 2026-12-16.
-
-Agent-DID maintainer marked release criterion C-DOC-4 and added @darklordVirtual to contributors after both package-installed Python and Node SDK examples ran on Debian 13.
-
-**Boundary:** Local clean-environment example validation, no SDK code change, deployment or protocol security review.
-
-**Evidence:** [Merged PR and diff](https://github.com/edisonduran/agent-did/pull/321/files) · [Merge commit](https://github.com/edisonduran/agent-did/commit/1e20db621ee5ae981941ea71fbb21be54cc0ada5) · [Reported test](https://github.com/edisonduran/agent-did/issues/319#issuecomment-7443868963) · [Maintainer response](https://github.com/edisonduran/agent-did/issues/319#issuecomment-7446769230).
-**Related records:** none recorded.
-
 ### RI-0021 — Replay evidence criteria follow-up
 
 **2026-12-05** (source event date); NOSAI-Federation/agent-governance-vocabulary; explicit credit.
@@ -310,29 +201,17 @@ Community merged MAINTAINERS.md recording scoped maintain access for darklordVir
 **Evidence:** [Merged PR and diff](https://github.com/NOSAI-Federation/agent-governance-vocabulary/pull/281/files) · [Merge commit](https://github.com/NOSAI-Federation/agent-governance-vocabulary/commit/4c0987fabb6ae7c88301c7843a5de97cdd9a6b75) · [Role record](https://github.com/NOSAI-Federation/agent-governance-vocabulary/blob/4c0987fabb6ae7c88301c7843a5de97cdd9a6b75/MAINTAINERS.md).
 **Related records:** none recorded.
 
-### RI-0022 — Independent reanalysis and published replication
+### RI-0022 — Joint replication: independent measurement of historical SAP v3 data
 
 **2026-12-09** (source event or merge date); ogasurfproject-jpg/yoriai; external validation.
 **Portfolio:** REMORA. **Source actor:** ogasurfproject-jpg. Checked 2026-12-16.
 
 YORIAI published its SAP v3 reanalysis of original REMORA data and reran from main; maintains distinct original/corrected source revisions and addenda.
 
-**Boundary:** Reanalysis of existing 1,231 items, not independent new data collection; methodology limitations and corrections remain.
+**Boundary:** Reanalysis of existing 1,231 items, not independent new data collection; methodology limitations and corrections remain. The reciprocal recount was reported by the collaborator; its executable evidence is not verified (docs/assurance/external_replication_yoriai_sap_v3.md).
 
 **Evidence:** [Public replication](https://github.com/ogasurfproject-jpg/yoriai/blob/main/replications/remora-sap-v3/README.md) · [Main merge and rerun](https://github.com/ogasurfproject-jpg/yoriai/issues/5#issuecomment-7540822663) · [Pre-run addendum](https://github.com/ogasurfproject-jpg/yoriai/issues/5#issuecomment-7481267465).
 **Related records:** EXT-0010.
-
-### RI-0030 — Call4Agents in-flight recovery rule
-
-**2026-12-10** (source event or merge date); agentic-datacenter/agentic-datacenter; credited change.
-**Portfolio:** Agentic-Datacenter. **Source actor:** salahmakboul. Checked 2026-12-16.
-
-External maintainer submitted the in-flight rule requested by darklordVirtual; pinned external adapter has 18 reported tests and 9/9 mutations caught, with a no-op control and three local scenario variants.
-
-**Boundary:** Registration merged in ADC, external code resides in Call4Agents; no capability result card established by this PR.
-
-**Evidence:** [Merged PR and diff](https://github.com/agentic-datacenter/agentic-datacenter/pull/279/files) · [Merge commit](https://github.com/agentic-datacenter/agentic-datacenter/commit/3b6636f069fd77e6d3ed03cc1ba6bafde79db476) · [Pinned external adapter](https://github.com/salahmakboul/call4agents/tree/9424a2c26951db1a132f3e857a3dae3be8eabd1f/integrations/agentic-datacenter) · [Maintainer's report](https://github.com/agentic-datacenter/agentic-datacenter/issues/147#issuecomment-7525983196).
-**Related records:** none recorded.
 
 ### RI-0036 — Named acknowledgement in APS Internet-Draft -06
 
@@ -346,93 +225,9 @@ The individual draft names Stian Skogbrott for decision-to-effect relations and 
 **Evidence:** [Official draft acknowledgements](https://datatracker.ietf.org/doc/html/draft-pidlisnyi-aps-06#name-acknowledgments) · [Archived version -06](https://www.ietf.org/archive/id/draft-pidlisnyi-aps-06.txt) · [Pinned REMORA reference](https://github.com/darklordVirtual/REMORA-research/commit/b0e0cbee7a2d4b557b64fbe785ebfbfcfc73d4cf).
 **Related records:** EXT-0011, EXT-0012, RI-0002, RI-0003, RI-0004.
 
-### RI-0029 — Call4Agents participant workflow
-
-**2026-12-12** (source event or merge date); salahmakboul/call4agents; external integration.
-**Portfolio:** Agentic-Datacenter. **Source actor:** salahmakboul. Checked 2026-12-16.
-
-Maintainer merged an explicitly attributed adaptation of ADC's pinned participant CI example for weekly runs and result attestation.
-
-**Boundary:** Workflow integration, not automatic PASS; first attestation defect later tracked in PR 31.
-
-**Evidence:** [Merged PR and diff](https://github.com/salahmakboul/call4agents/pull/24/files) · [Merge commit](https://github.com/salahmakboul/call4agents/commit/afced683ce06ddb5c3c2e4ba1e7709b2e54f97e5) · [Subsequent attestation fix](https://github.com/salahmakboul/call4agents/pull/31).
-**Related records:** none recorded.
-
-### RI-0023 — Execution-key revocation and replacement
-
-**2026-12-13** (source event or merge date); Poke-nushi/Verifiable-Agent-Trust-Envelope; credited change.
-**Portfolio:** Personal contribution, Agentic-Datacenter. **Source actor:** Poke-nushi. Checked 2026-12-16.
-
-Maintainer's reference recovery example extends key rotation/cutover and credits Stian's question about revocation versus replacement.
-
-**Boundary:** Reference implementation only; no production security or general cryptographic validation.
-
-**Evidence:** [Merged PR and diff](https://github.com/Poke-nushi/Verifiable-Agent-Trust-Envelope/pull/178/files) · [Merge commit](https://github.com/Poke-nushi/Verifiable-Agent-Trust-Envelope/commit/1b4778d3752c56dc0e4ef4e1bc8f1b5877f40c09).
-**Related records:** none recorded.
-
-### RI-0025 — TRACE evidence integration
-
-**2026-12-13** (source event or merge date); agentrust-io/integrations; merged contribution.
-**Portfolio:** Agentic-Datacenter. **Source actor:** darklordVirtual. Checked 2026-12-16.
-
-darklordVirtual contributed a merged public integration to cite an ADC result from a TRACE Trust Record, with provenance and attestation scope documented.
-
-**Boundary:** Reference integration by ADC's maintainer accepted in another repository, not independent production adoption, certification or endorsement.
-
-**Evidence:** [Merged PR and diff](https://github.com/agentrust-io/integrations/pull/438/files) · [Merge commit](https://github.com/agentrust-io/integrations/commit/54dc930850e5a36a0a4dc1554ac3f310c7bb003a).
-**Related records:** none recorded.
-
-### RI-0031 — Independent reproduction workflow for VATE's ADC results
-
-**2026-12-13** (source event or merge date); ogasurfproject-jpg/horizon-shield; external integration.
-**Portfolio:** Agentic-Datacenter. **Source actor:** ogasurfproject-jpg. Checked 2026-12-16.
-
-External maintainer merged pinned rerun workflow covering the VATE verification track frozen 21-case ADC pack, including output digests.
-
-**Boundary:** Workflow exists; this PR alone does not establish a completed run or production behavior.
-
-**Evidence:** [Merged PR and diff](https://github.com/ogasurfproject-jpg/horizon-shield/pull/245/files) · [Merge commit](https://github.com/ogasurfproject-jpg/horizon-shield/commit/de65c6cbe5e5615b42781969de14962d93ca0704).
-**Related records:** RI-0026, RI-0027.
-
-### RI-0035 — APS adapter reproduction package
-
-**2026-12-13** (source event or merge date); agent-passport-system/aps-adc-adapter; external validation.
-**Portfolio:** Agentic-Datacenter. **Source actor:** aeoess. Checked 2026-12-16.
-
-External maintainer reports two SDK versions reproduce 246 historical decisions on original ADC benchmark, with 239 matching authority assessments and seven differences in holdings scenarios.
-
-**Boundary:** Reported external rerun; differences preserved and registration/fix PR not merged at check.
-
-**Evidence:** [Maintainer report](https://github.com/agentic-datacenter/agentic-datacenter/issues/122#issuecomment-7663273094) · [Pinned adapter package](https://github.com/agent-passport-system/aps-adc-adapter/tree/a8188df37aff4e961098d4da1d1efaad469198b4) · [Pending fix](https://github.com/agent-passport-system/aps-adc-adapter/pull/1).
-**Related records:** none recorded.
-
-### RI-0024 — Key recovery review fixes
-
-**2026-12-14** (source event or merge date); Poke-nushi/Verifiable-Agent-Trust-Envelope; credited change.
-**Portfolio:** Personal contribution, Agentic-Datacenter. **Source actor:** Poke-nushi. Checked 2026-12-16.
-
-Maintainer explicitly credits Stian's review of PR 178 and ADC feedback, merging tighter recovery checks, effect-reporting stages and malformed-input handling.
-
-**Boundary:** Changes to reference example, not all VATE implementations; replay/commit ambiguity remains separately represented.
-
-**Evidence:** [Merged PR and diff](https://github.com/Poke-nushi/Verifiable-Agent-Trust-Envelope/pull/179/files) · [Merge commit](https://github.com/Poke-nushi/Verifiable-Agent-Trust-Envelope/commit/5f2fdf9fe6cc753db43e0535346aed359901cc4c) · [Review](https://github.com/Poke-nushi/Verifiable-Agent-Trust-Envelope/pull/178#pullrequestreview-6321981434) · [ADC feedback](https://github.com/agentic-datacenter/agentic-datacenter/issues/294).
-**Related records:** RI-0023.
-
 ## Pending and not yet countable as accepted outcomes
 
 The linked public source or proposal exists. The contemplated acceptance/publication is not established.
-
-### RI-0033 — Publication credit request
-
-**2026-10-29** (source event date); cosai-oasis/ws4-secure-design-agentic-systems; pending attribution.
-**Portfolio:** Personal contribution. **Source actor:** Levaj2000. Checked 2026-12-16.
-
-Workstream editor requested preferred contributor credit during draft preparation; darklordVirtual responded.
-
-**Boundary:** Acknowledgment process only; final published attribution not established by this exchange.
-
-**Evidence:** [Editor request](https://github.com/cosai-oasis/ws4-secure-design-agentic-systems/issues/172#issuecomment-6499773566) · [Contributor response](https://github.com/cosai-oasis/ws4-secure-design-agentic-systems/issues/172#issuecomment-6500254075).
-**Related records:** none recorded.
 
 ### RI-0032 — Attribution clarification for decision-to-effect corpus
 
@@ -503,9 +298,9 @@ Public portfolio anchors:
 
 Additional project-name searches: vericlaim, assured-agent-execution, agentic-bank-system, agentic-assurance-explorer, rrsi, vardelock-ot.
 
-The additional project-name searches surfaced no qualifying external attribution; not proof of absence. No verified standalone public MGAV documentation surfaced from the repository-name search. Private reports, correspondence, unreleased cases, unpublished results, private repositories and private vectors are excluded. Search indexing, result caps, inaccessible or renamed repos and unindexed document references prevent a global exhaustive claim. Community projects (NOSAI, CoSAI, APS) are external, not owned by the subject. Group related records as one contribution chain, not independent adoptions.
+The additional project-name searches surfaced no qualifying external attribution; not proof of absence. No verified standalone public MGAV documentation surfaced from the repository-name search. Private reports, correspondence, unreleased cases, unpublished results, private repositories and private vectors are excluded. Search indexing, result caps, inaccessible or renamed repos and unindexed document references prevent a global exhaustive claim. Community projects (NOSAI, CoSAI, APS) are external, not owned by the subject. Group related records as one contribution chain, not independent adoptions. Only records with a REMORA link are kept here; contributions to other projects (AACP, Agentic-Datacenter, personal contributions elsewhere) belong in those projects' own records.
 
-EXTERNAL_ADOPTION.yaml remains canonical for the 25 previously recorded events. The rendered appendix is a projection, not a fresh independent re-verification of every native source. OUTBOUND_CONTRIBUTIONS.yaml remains canonical for its scoped file/licence observations.
+The 25 previously recorded events are kept in EXTERNAL_ADOPTION.yaml; the rendered appendix projects them and does not re-verify every native source. Scoped file/licence observations are kept in OUTBOUND_CONTRIBUTIONS.yaml.
 
 For each new or corrected event, inspect the primary public source, verify actor, event date, exact claim, and (for a merged PR) the diff and full merge commit. Record the actual contribution and its limits; link related IDs. Do not assign independent reproduction to a producer-run, an invitation, or an unchanged fork. Do not add unpublished or private material. Preserve IDs and history; record a changed status in a reviewed revision with evidence rather than silently upgrading a claim.
 
