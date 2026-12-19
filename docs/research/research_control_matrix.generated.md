@@ -879,7 +879,7 @@ Every reference in [`paper/remora_paper.md`](../../paper/remora_paper.md) with t
 | Grounds a module (no dedicated line) | 11 | present in the codebase |
 | Evaluation source | 6 | present in the codebase |
 | Standard, regulation or tool | 10 | no code claim |
-| Related-work positioning only | 56 | no code claim |
+| Related-work positioning only | 58 | no code claim |
 
 ### Implemented research line (8)
 
@@ -944,7 +944,7 @@ Aligned with or integrated, not a research result. Alignment is a mapping claim,
 | `open-2024-open` | url:https://www.openpolicyagent.org/ | none | [`remora/policy/opa_adapter.py`](../../remora/policy/opa_adapter.py) | OPA/Rego adapter, failing closed to the Python engine. |
 | `standards-2021-norsok` | none | none | none | NORSOK D-010 well-barrier framing in the case study. |
 
-### Related-work positioning only (56)
+### Related-work positioning only (58)
 
 Compared against or used as framing in the paper. No code, no evaluation - and that is the honest status, not an oversight.
 
@@ -981,6 +981,7 @@ Compared against or used as framing in the paper. No code, no evaluation - and t
 | `kuncheva-2003-measures` | none | none | none | Ensemble diversity measures. |
 | `lakshminarayanan-2017-simple` | none | none | none | Deep ensembles. |
 | `michael-2026-permission` | arxiv:2607.13718 | none | none | Agent-permissions survey; names the open low-burden/formal/deterministic triad REMORA is positioned against. Survey size verified against the arXiv abstract 2026-08-26: '21 proposals for agent permissions systems' - the paper's count. |
+| `mit-2026-airi` | none | none | none | MIT AIRI Mitigation Repository (snapshot 2026-10-08, 2,206 records); locates REMORA in the Human Oversight & Agentic Control category. |
 | `mohri-2024-language` | none | none | none | Conformal factuality; pre-empts the general LLM-abstention move. |
 | `mu-2024-rule` | none | none | none | Rule-based rewards - safety rules in training, not enforcement. |
 | `qin-2026-airguard` | arxiv:2605.28914 | none | none | AIRGuard - authority confusion and action-time authorization; explicit non-claim: predates/parallels REMORA on pre-action checks. |
@@ -988,6 +989,7 @@ Compared against or used as framing in the paper. No code, no evaluation - and t
 | `rebedea-2023-nemo` | none | none | none | NeMo Guardrails. |
 | `rhodes-2026-poe` | arxiv:2607.05397 | none | none | Proof of Execution - certificate-first execution evidence; REMORA differs by growing evidence out of a deployed enforcement path. |
 | `ruan-2024-identifying` | none | none | none | ToolEmu anticipates the Shadow Mode counterfactual idea. |
+| `saeri-2025-mitigations` | arxiv:2512.11931 | none | none | Evidence scan and mitigation taxonomy behind the AIRI repository; external corroboration that the problem class is under-addressed, not an evaluation of REMORA. |
 | `schneier-1999-secure` | doi:10.1145/317087.317089 | none | none | Secure audit logs (ACM TISSEC 2(2):159-176; volume/issue per Crossref). REMORA's chain has no forward-secure keying. Verified against the primary source 2026-10-18 (PRF-017). |
 | `shamsujjoha-2024-taxonomy` | arxiv:2408.02205 | none | none | Swiss-cheese guardrail taxonomy. |
 | `sharma-2025-constitutional` | arxiv:2501.18837 | none | none | Constitutional classifiers. |
