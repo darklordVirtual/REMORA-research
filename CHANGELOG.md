@@ -4,6 +4,14 @@ This file lists externally relevant changes by release. Fine-grained development
 
 ## Unreleased
 
+### Execution API: refused attempts are recorded; execute-accepted takes an idempotency key (2026-12-19)
+
+- **Behaviour change, recording only:** a 403 from the role check on `POST /v1/execution/assess`, `/v1/execution/execute` and `/v1/execution/execute-accepted` now appends an `attempt_refused` event (principal, role, capability, route, tool name, reason `forbidden`) to the tenant chain and returns its ID in `X-Remora-Correlation-Id`. The 403 and its detail are unchanged. A chain that cannot record it turns the 403 into a 503; the attempt is refused either way. Unauthenticated and rate-limited requests write nothing.
+- `POST /v1/execution/execute-accepted` takes an optional `idempotency_key`, scoped to the principal and bound to the token and call. Same key and request: the recorded answer, nothing runs. Same key, different request: 409 `idempotency_key request_mismatch`, nothing runs. A refused redemption releases the key. Without a key nothing changes. The key space is separate from `/assess`.
+- Not covered: other routes, and refusals after the role check (task, delegation, capability set, stop), still leave no `attempt_refused` record.
+- Tests: `tests/test_attempt_refused_and_execute_idempotency.py` (13); six of them fail on `dev` 9b4c350.
+- Motivation: the MGAV portable conformance scenarios AUD-EARLY-001 and EXEC-CONFLICT-001 (private Vault, `remora/CONFORMANCE.md`) reported both as unsupported against `dev` 9b4c350. Whether they now pass is measured in the Vault, not here; nothing in this entry is a measurement.
+
 ### Library: read-only evidence metrics (2026-12-17)
 
 - `remora/governance/evidence_metrics.py`: `status_at` (issuer log with gaps), `version_at` (half-open version intervals, overlap and gap refused), `reading_bounds` (fresh readings trimmed by a fault bound), `completion` (exact strict and quality-weighted ratios) and `retention_summary` (counterfactual replay under a simulated retention). Taken from PR #1369 without its site-review dispatch hook, which changes `servers/execution_api.py` and stays in that PR for review.
