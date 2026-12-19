@@ -64,7 +64,7 @@ records:
       - crosswalk/remora.yaml
     declared_target_license:
       spdx: Apache-2.0
-      evidence_url: https://github.com/aeoess/agent-governance-vocabulary/blob/main/LICENSE
+      evidence_url: https://github.com/NOSAI-Federation/agent-governance-vocabulary/blob/089c1cfcb75c0f318fe3e964027dada623e1aa86/LICENSE
     boundary:
       remora_core_files_included: false
       note: Proposed crosswalk, not yet merged as of the observed date; no REMORA Core source-file licence is altered. Acceptance, endorsement and downstream use are not established.

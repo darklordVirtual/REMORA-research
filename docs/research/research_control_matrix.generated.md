@@ -161,7 +161,7 @@ Three maturity notions are kept apart. A line's **maturity** here says how far t
 
 ## RES-008; Nested learning, context flow, continuum memory
 
-- Source: Behrouz, Razaviyayn, Zhong & Mirrokni, Nested Learning: The Illusion of Deep Learning Architecture (https://abehrouz.github.io/files/NL.pdf); Google Research blog, 2025-11-07. (idea family / generic construct; attributed via docs/09-related-work.md, not cited in code)
+- Source: Behrouz, Razaviyayn, Zhong & Mirrokni, Nested Learning: The Illusion of Deep Learning Architectures, NeurIPS 2025 (https://abehrouz.github.io/files/NL.pdf); Google Research blog, 2025-11-07. (idea family / generic construct; attributed via docs/09-related-work.md, not cited in code)
 - Concepts: nested_learning, context_flow, continuum_memory, governed_self_modification
 - REMORA controls: context_flow_governance, governed_memory_layers, reviewed_policy_proposals
 - Code: [`remora/governance/context_flow.py`](../../remora/governance/context_flow.py), [`remora/governance/memory_layers.py`](../../remora/governance/memory_layers.py), [`remora/governance/nested_governance.py`](../../remora/governance/nested_governance.py)
@@ -316,7 +316,7 @@ Three maturity notions are kept apart. A line's **maturity** here says how far t
 
 - Source: Singh, P., Kumar, S., Agarwal, A. et al. (2026). ContractEval: Query-Conditioned Execution Matching for Procedural Instruction Conformance. arXiv:2609.09458. (cited in code; anchor `2609.09458`; CI-verified)
   - procedural obligations matched against execution traces
-  - builds on: Xiao, Y. & Nuzzo, P. (2026). Symbolic Temporal Supervision of LLM Agents Using Contracts. arXiv:2609.18128 (temporal contracts over tool-call traces).
+  - builds on: Xiao, Y., Liu, J. & Nuzzo, P. (2026). Symbolic Temporal Supervision of LLM Agents Using Contracts. arXiv:2609.18128 (temporal contracts over tool-call traces).
   - builds on: Smyth, N., Mantilla-Ramos, Y.-J., Tikeng Notsawo, P. Jr et al. (2026). Quantifying Overclaiming Propensity in Frontier LLM Agents. arXiv:2609.20812 (completion claims agents did not reach).
 - Concepts: trace_level_obligation, online_and_replay_equivalence, completion_is_derived
 - REMORA controls: finite_state_obligation_monitor, pre_dispatch_procedure_refusal, overclaim_flag
@@ -1071,7 +1071,7 @@ Reverse scan: every `arXiv:` and `RFC` identifier appearing in `remora/**/*.py`,
 | arXiv:2608.27443 | Yan (2026), user-authored permission policies | [`remora/governance/task_identity.py`](../../remora/governance/task_identity.py) | `yan-2026-permission-policies` | none |
 | arXiv:2609.03340 | Chen, Wang & Brinton (2026), Fresh Memory, Stale Plans | [`remora/governance/plan_binding.py`](../../remora/governance/plan_binding.py) | `chen-2026-fresh-memory-stale-plans` | none |
 | arXiv:2609.09458 | Singh et al. (2026), ContractEval | [`remora/governance/procedure.py`](../../remora/governance/procedure.py) | `singh-2026-contracteval` | none |
-| arXiv:2609.18128 | Xiao & Nuzzo (2026), Symbolic Temporal Supervision | [`remora/governance/procedure.py`](../../remora/governance/procedure.py) | `xiao-2026-temporal-contracts` | none |
+| arXiv:2609.18128 | Xiao, Liu & Nuzzo (2026), Symbolic Temporal Supervision | [`remora/governance/procedure.py`](../../remora/governance/procedure.py) | `xiao-2026-temporal-contracts` | none |
 | arXiv:2609.19425 | Iyer (2026), Closed-World Resolution | [`remora/enforcement/resolved_effect.py`](../../remora/enforcement/resolved_effect.py) | `iyer-2026-closed-world-resolution` | none |
 | arXiv:2609.20812 | Smyth et al. (2026), Overclaiming Propensity | [`remora/governance/procedure.py`](../../remora/governance/procedure.py) | `smyth-2026-overclaiming` | none |
 | arXiv:2609.30266 | Qin et al. (2026), Agents Tamper With Their Own Traces | [`remora/audit/recorder.py`](../../remora/audit/recorder.py) | `qin-2026-trace-tampering` | none |

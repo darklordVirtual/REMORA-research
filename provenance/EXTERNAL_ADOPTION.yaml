@@ -26,7 +26,7 @@ events:
     event_type: external_record
     concepts: [PROV-13]
     source:
-      url: https://github.com/Agent-Authority-Conformance/aps-conformance-suite/blob/main/interop/remora-edd8a4e/SOURCE.md
+      url: https://github.com/Agent-Authority-Conformance/aps-conformance-suite/blob/6912fe44d86c67da2d3f413c65f9f5d84fd8bcb9/interop/remora-edd8a4e/SOURCE.md
     attribution:
       explicit: true
       wording: "interop/remora-edd8a4e record of REMORA's canonical-bytes run, author-produced, labelled as such by the corpus maintainer"
