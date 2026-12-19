@@ -306,3 +306,11 @@ def test_an_input_absent_from_the_pin_still_stops_the_build_with_its_status(tmp_
         INV.native_bytes(root, "build/paper.pdf", pin, {"sha256": "0" * 64, "git_blob": "0" * 40})
     with pytest.raises(ValueError, match="native source missing"):
         INV.native_bytes(root, "docs/absent.md", pin, {"sha256": "0" * 64, "git_blob": "0" * 40})
+
+
+def test_a_pin_this_clone_does_not_hold_is_not_reported_missing(tmp_path: Path) -> None:
+    root, pin, _ = _repo_with_ledger(tmp_path)
+    absent = "0123456789abcdef0123456789abcdef01234567"
+    assert INV.artifact_status(root, "provenance/EXTERNAL_ADOPTION.yaml", absent, "0" * 64) == "pin_unavailable"
+    with pytest.raises(ValueError, match="native source pin_unavailable"):
+        INV.native_bytes(root, "provenance/EXTERNAL_ADOPTION.yaml", absent, {"sha256": "0" * 64, "git_blob": "0" * 40})

@@ -74,8 +74,15 @@ def artifact_status(root, path, pin, expected_sha256):
     'verified' and 'mismatch' compare SHA-256 over the bytes in the pinned tree.
     'untracked': the pinned tree does not contain the path and the checked-out ignore
     rules exclude it, so it is local build output that nobody can check from the
-    repository. 'missing': not in the pinned tree and not ignored. Only 'verified'
-    passes; 'untracked' means cannot check, not wrong, and is kept apart from both."""
+    repository. 'missing': not in the pinned tree and not ignored. 'pin_unavailable':
+    the pinned commit itself is not in this clone (a shallow or partial checkout),
+    so nothing about the path can be said; fetch the history and run again.
+    Only 'verified' passes; 'untracked' and 'pin_unavailable' mean cannot check,
+    not wrong, and are kept apart from 'mismatch' and 'missing'."""
+    have_pin = subprocess.run(["git", "cat-file", "-e", f"{pin}^{{commit}}"], cwd=root,
+                              capture_output=True, check=False)
+    if have_pin.returncode != 0:
+        return "pin_unavailable"
     got = subprocess.run(["git", "cat-file", "blob", f"{pin}:{path}"], cwd=root, capture_output=True, check=False)
     if got.returncode == 0:
         return "verified" if digest(got.stdout) == expected_sha256 else "mismatch"
