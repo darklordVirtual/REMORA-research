@@ -11882,9 +11882,9 @@
     },
     "provenance/RESEARCH_IMPACT.md": {
       "concepts": [],
-      "git_blob": "1dd62b27beb22b0c804139fbddd503eb7b04cf91",
+      "git_blob": "998803569da1a22b15725985e47c113452b4ed0c",
       "mode": "100644",
-      "sha256": "5da6b26220b7c6c03633025d6a863afe84f0615252957b98d2a00769864ae7c9"
+      "sha256": "f088119d3285185d7f9fd3aa2022df21bd07f074ee750a01fe0452bdda87be0b"
     },
     "provenance/archive-releases.md": {
       "concepts": [],
@@ -25051,7 +25051,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "23b689773aac1d61ef4e0e29bf5cc76422326683c92d37d627e3acf919b83219",
+  "register_sha256": "6ada55597536878e8048b331098bdc86b0a265872cf8072653a86f246b37a6ee",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null
