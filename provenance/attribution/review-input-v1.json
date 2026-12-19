@@ -1,5 +1,28 @@
 {
-  "as_of": "2026-12-15",
+  "as_of": "2026-12-16",
+  "changes": [
+    "External review XR-0001 (reviewer eddyflores100-lang, NOSAI Discussion #14) recorded with its scope and per-record findings; the findings apply to v1.1 and are not altered by the response.",
+    "PA-SRC-003 pinned to an upper-bound suite revision with paths, linked to the three pinned APS runs, and its claim corrected: the A to G property model is REMORA's own Agent Authority Conformance v0.1, not part of the APS suite.",
+    "Every source now carries a revision or a typed revision_status with basis. v1.1 left 165 of 192 revisions null; an unpinned mutable locator now fails the build.",
+    "Every revision states when it became known: recorded by REMORA, the inventory's own scope pin, or established later by lookup. A later lookup narrows a source but does not show what was consulted at use, as nutstrut noted in discussioncomment-20437447; the build searches REMORA's own records and rejects a later finding presented as recorded at use.",
+    "Following Xinghua Zhao's independent consumer check (discussioncomment-20438253): each claim carries claim_version and claim_sha256, a corrected claim lists the claims it supersedes, and an external assessment is bound to the hash of the claim it reviewed. The assessment holds only the reviewer's finding; producer reasons moved to producer_response. Controls AT-029 to AT-032.",
+    "Each external assessment states applies_to_current_claim, derived from the claim hashes. For PA-SRC-003 it is false: XR-0001 remains an authentic finding about claim version 1 and does not establish anything about version 2 (nutstrut, discussioncomment-20438845). Controls AT-033 and AT-034.",
+    "Canonical registers corrected at source: PA-SRC-003 covers text in PRIOR_ART.yaml, the Nested Learning title in the control matrix and related work, the EXT-0002 locator in EXTERNAL_ADOPTION.yaml and a branch-only licence link in OUTBOUND_CONTRIBUTIONS.yaml.",
+    "Short upstream commits in material and licence records expanded to full commits from REMORA's own lock and manifest files; branch-only locators (EXT-0002, REUSE-ADC) resolved to the commits they name.",
+    "Attribution errors corrected: dropped first authors in RW-021, RW-024 and RW-027; a dropped middle author (Johnna Liu) in RW-020 and SHELF-036, checked against arXiv v1; author-year-only entries given full titles and arXiv identifiers; vague section references located.",
+    "Signature validity, source correspondence and claim support reported as separate axes with the four outcomes supported, contradicted, insufficient_evidence and not_evaluated.",
+    "The six research-shelf sources never confirmed by the shelf were looked up on 2026-12-16 by the producer: all exist. SHELF-004 gains its authors, SHELF-006 and SHELF-028 their published titles, SHELF-028 a record locator instead of a rolling listing; SHELF-007 is the same work as SHELF-042. The shelf's own UNVERIFIED status is unchanged.",
+    "arXiv versions pinned where the submission history settles them: PA-SRC-029 to 031 (v1, already recorded in the native register), RW-014, RW-016, RW-017, RW-019, RW-020 and RW-021.",
+    "The 19 prior-art reviews behind the concept classifications are now disclosed as AI-assisted with human review pending.",
+    "REUSE-APS-PROFILE now records its licence (Apache-2.0, checked against LICENSE at the pinned suite revision).",
+    "Attribution errors in the native prior-art register corrected: PA-SRC-004 carried a wrong title (the work is 'Secure Audit Logs to Support Computer Forensics') and PA-SRC-009 a wrong venue (Macaroons appeared at NDSS 2014, not USENIX Security); RW-008 gains the published plural title and venue.",
+    "All 26 author-year-only related-work entries identified by producer web search with venue and, where one exists, DOI; each lookup source is recorded.",
+    "Dataset snapshots pinned for REUSE-01 and REUSE-06 to REUSE-09: each loader reads an upstream main branch whose latest commit predates REMORA's earliest dated record, so the revision fetched is determined.",
+    "PA-SRC-003 also records b64cc8df, the newest suite revision REMORA itself held when the prior-art review ran, beside the upper bound.",
+    "arXiv versions resolved for 56 sources from submission histories; one (SHELF-002) stays unresolved and a few are bounds.",
+    "Five shelf sources upgraded to VERIFIED_RETRIEVED in the canonical shelf after their record pages were retrieved; none was read, and HANSARD stays UNVERIFIED.",
+    "Still open, and not closable by the producer: human review of the 19 AI-assisted prior-art reviews; editable discussion sources (EXT-0003, 0005, 0006, 0008); web pages whose content at use was not captured; the APS suite revision actually read for PA-SRC-003."
+  ],
   "declared_by": {
     "github": "darklordVirtual",
     "name": "Stian Skogbrott",
@@ -12,8 +35,9 @@
     "standard_adopted": false,
     "working_record": "https://github.com/NOSAI-Federation/community/pull/15"
   },
-  "previous_inventory_sha256": "2a566562cd16cd169b9a8f5f18d33edc993a29cb21737dc17178f0807a2eab0c",
-  "previous_inventory_url": "https://github.com/darklordVirtual/REMORA-research/blob/d6ac0c29224c2051ac86993ac09f0a07fe2bd9ae/provenance/REMORA-ATTRIBUTION-INVENTORY-v1.json",
+  "previous_inventory_doi": "10.5281/zenodo.25253833",
+  "previous_inventory_sha256": "5fd60a6558e479b69165240f6b60fceb237c45100fe5e5673b5701873b7a5074",
+  "previous_inventory_url": "https://github.com/darklordVirtual/REMORA-research/blob/6c9ec7266289988849aec109b87c7b520e7ee654/provenance/REMORA-ATTRIBUTION-INVENTORY-v1.json",
   "records": [
     {
       "category": "prior_art_and_comparison",
@@ -4855,6 +4879,6 @@
       "url": "https://github.com/darklordVirtual/REMORA-research/blob/59cfc3c5f6548baed291ab78531b8091d9f961a6/tests/governance/vectors/README.md"
     }
   },
-  "status": "self-declared public review draft",
-  "version": "1.1"
+  "status": "unreleased review draft; not yet deposited or attested, held for further external review",
+  "version": "1.2"
 }

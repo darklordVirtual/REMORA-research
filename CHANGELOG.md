@@ -4,6 +4,20 @@ This file lists externally relevant changes by release. Fine-grained development
 
 ## Unreleased
 
+### A revoked principal keeps no pending authority (F-011, 2026-12-18)
+
+- **Behaviour change, narrowing only:** `/v1/execution/assess`, `/execute` and `/execute-accepted` refuse a revoked caller, or the proposer a named delegate acts for, with 409 `principal_revoked` before an approval or token is spent; 503 `revocation_store_unavailable` when the store cannot answer. The async worker settles such an intent REFUSED before the claim; when the store cannot answer the intent stays pending for the next run.
+- Before this, `/revoke-principal` only voided approvals the principal had granted: a revoked proposer still redeemed its ACCEPT tokens and executed its approved items.
+- Not covered: a revocation written between the route read and dispatch is caught only under atomic admission; `/dispatch-leased` does not re-read revocation, so the window there is the lease TTL.
+- Tests: `tests/test_revoked_principal_holds_no_pending_authority.py`; `tests/test_authority_dependencies_runtime.py` keeps the X-22 dependency path covered behind the route check.
+
+### Library: read-only evidence metrics (2026-12-17)
+
+- `remora/governance/evidence_metrics.py`: `status_at` (issuer log with gaps), `version_at` (half-open version intervals, overlap and gap refused), `reading_bounds` (fresh readings trimmed by a fault bound), `completion` (exact strict and quality-weighted ratios) and `retention_summary` (counterfactual replay under a simulated retention). Taken from PR #1369 without its site-review dispatch hook, which changes `servers/execution_api.py` and stays in that PR for review.
+- Library only: no route, queue or execution path calls these functions, and no behaviour changes. `retention_summary` never expires a live idempotency key; retention stays permanent (open decision M11).
+- Tests: `tests/test_governance_evidence_metrics.py` (5).
+- Motivation: the private MGAV run of 2026-12-17 against `dev` cbc3249 reported the families `completion_ratio`, `reading_quorum` and `version_overlap` as NOT_TESTED, because the pinned Vault adapter imports this module and `dev` did not have it. Whether these functions agree with that suite is measured in the Vault, not here; nothing in this entry is a measurement.
+
 ### Keys: deny-lists for every remaining verifier, lease rotation overlap, v1 lease revocation (2026-12-14)
 
 - Closes the gaps the strict xfails in `tests/test_key_revocation_all_domains.py` and `tests/test_lease_validity_and_revocation_separate.py` recorded; the markers are removed.

@@ -18,7 +18,7 @@ sources:
   - id: PA-SRC-003
     kind: external_specification
     locator: https://github.com/Agent-Authority-Conformance/aps-conformance-suite
-    covers: "Agent Passport System conformance vocabulary and fixtures; the A to G property model REMORA was assessed against"
+    covers: "Agent Passport System conformance vocabulary and fixtures, used as an external comparator in the 2026-10-04 review; the A to G property model is REMORA's own Agent Authority Conformance v0.1 (docs/benchmarks/agent-authority-conformance-v0.1.md), not part of this suite"
     note: an external vocabulary, not a REMORA artifact; relevant to PROV-03, PROV-05, PROV-06, PROV-13
   # Canonical pre-2026 literature used by the 2026-10-04 review round
   # (PA-REV-001 to PA-REV-017). Identifiers below are standards documents
@@ -26,7 +26,7 @@ sources:
   # in the concept records.
   - id: PA-SRC-004
     kind: publication
-    locator: "Schneier & Kelsey (1999), Secure Audit Logs to Withstand Computer Break-ins, ACM TISSEC 2(2); https://www.schneier.com/academic/paperfiles/paper-auditlogs.pdf"
+    locator: "Schneier & Kelsey (1999), Secure Audit Logs to Support Computer Forensics, ACM TISSEC 2(2):159-176 (per Crossref; the author's page says 1(3)); doi:10.1145/317087.317089; https://www.schneier.com/academic/paperfiles/paper-auditlogs.pdf"
     covers: "hash-chained, authenticated audit logs that survive a compromised writer; relevant to PROV-01"
   - id: PA-SRC-005
     kind: external_specification
@@ -46,7 +46,7 @@ sources:
     covers: "JSON Web Token: signed, expiring, audience-restricted claims; relevant to PROV-05, PROV-06"
   - id: PA-SRC-009
     kind: publication
-    locator: "Birgisson et al. (2014), Macaroons: Cookies with Contextual Caveats, USENIX Security; https://research.google/pubs/macaroons-cookies-with-contextual-caveats/"
+    locator: "Birgisson et al. (2014), Macaroons: Cookies with Contextual Caveats for Decentralized Authorization in the Cloud, NDSS 2014; doi:10.14722/ndss.2014.23212; https://research.google/pubs/macaroons-cookies-with-contextual-caveats/"
     covers: "bearer tokens with contextual caveats attenuating exact operations; relevant to PROV-03, PROV-06, PROV-16"
   - id: PA-SRC-010
     kind: publication
