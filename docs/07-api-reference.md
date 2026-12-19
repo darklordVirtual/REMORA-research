@@ -1061,6 +1061,30 @@ assessment failed and gave the key back. A claim still in progress after
 expire is an open decision (work plan item M11); until it is made, this is the
 behaviour.
 
+`POST /v1/execution/execute-accepted` takes an optional `idempotency_key` in
+its own key space. A key used on `/assess` does not answer it. The execute
+permission and the task, capability and stop checks run first. The key is then
+reserved for the principal and the rest of the request (token and call) before
+the token is read. The same key with the same request returns the recorded
+answer and runs nothing. The same key with a different request is a 409
+(`idempotency_key request_mismatch`) and runs nothing. A redemption that is
+refused (409 `binding_refused`, a consumed token and so on) gives the key back.
+Without a key the route is unchanged: a second redemption of a token is a 409.
+Storage and retention are those of `/assess` above.
+
+**Refused attempts are recorded.** This covers the role check of
+`POST /v1/execution/assess` (`assess`), `/v1/execution/execute` and
+`/v1/execution/execute-accepted` (`execute`). When an authenticated principal's
+role lacks the capability, the answer is still 403 with the same detail. The
+tenant chain gets an `attempt_refused` event before anything else is read. The event names the
+principal, role, capability, route, `tool_name` and `reason: forbidden`. Its
+`proposal_id` and `correlation_id` are one fresh ID. The 403 returns it in the
+`X-Remora-Correlation-Id` header. If the chain cannot record it the answer is
+503 and the attempt is still refused. An unauthenticated or rate-limited
+request writes nothing, so the event rate is bounded by the tenant limiter.
+Other routes, and the refusals after the role check (task, delegation,
+capability set, stop), are not recorded this way.
+
 **Trust boundary (issue #34):** the execution request is a PROPOSAL only;
 `tool_name`, exact `arguments`, requested `target_environment` (+
 `idempotency_key`, and optionally `intent_ref` / `untrusted_context`, both

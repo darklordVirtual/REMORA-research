@@ -775,6 +775,19 @@
             "title": "Execution Token",
             "type": "object"
           },
+          "idempotency_key": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Idempotency Key"
+          },
           "tool_call": {
             "$ref": "#/components/schemas/ToolCallRequest"
           }
