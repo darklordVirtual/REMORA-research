@@ -450,7 +450,7 @@ def _require_tenant_capability_audited(role: str, tenant: str, capability: str, 
                 "reason": "forbidden",
                 "detail": str(exc.detail),
             })
-        except Exception as audit_exc:  # noqa: BLE001 - any chain failure
+        except Exception as audit_exc:  # any chain failure
             raise HTTPException(
                 status_code=503,
                 detail="attempt refused; the refusal could not be recorded",
