@@ -27,6 +27,9 @@ from remora.policy.combining import Outcome, Rule, combine
 
 @dataclass(frozen=True)
 class ReviewSubject:
+    """The call under review. ``principal`` is the agent that proposed it,
+    whoever dispatches it; quorum excludes its vote and the mandate is its."""
+
     tenant: str
     principal: str
     proposal_id: str

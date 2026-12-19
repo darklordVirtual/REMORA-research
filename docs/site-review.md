@@ -20,7 +20,11 @@ decision is inferred from the caller. Deny overrides, quorum and amount
 coverage must all agree before ordinary execution continues. This is an
 additional veto. It does not atomically reserve a cap, replace the existing
 single-use authorization, or attest the provider. The site owns the data
-source and its freshness. The local tests cover the accepted-token route.
+source and its freshness. The subject's principal is the proposer of the call,
+also on the review, worker and lease routes, where someone else dispatches.
+The call hash covers the arguments as proposed, before flow handles are
+resolved. The local tests drive the accepted-token route and the dispatch
+boundary with a reviewer dispatching another agent's call.
 
 The evidence_metrics module accepts a trusted single-scope snapshot for
 partial log analysis, half-open version coverage, fault-trimmed readings,

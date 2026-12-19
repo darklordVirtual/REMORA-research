@@ -3954,7 +3954,8 @@ def _dispatch_under_lease(
         if stopped:
             return {"executed": False, "refusal_reason": "execution_stopped",
                     "proposal_id": proposal_id}
-    site_mode = _os.getenv("REMORA_SITE_REVIEW", "off")
+    # Normalised as REMORA_ASYNC_DISPATCH is; any other value still refuses.
+    site_mode = (_os.getenv("REMORA_SITE_REVIEW") or "off").strip().lower()
     if site_mode != "off":
         site_refusal: str | None = "site_review_unavailable"
         if site_mode == "required" and site_review_provider is not None:
@@ -3967,7 +3968,13 @@ def _dispatch_under_lease(
                     name=tool_call.tool_name, arguments=tool_call.arguments, tenant=tenant,
                     target=tool_call.target_environment,
                 )
-                subject = ReviewSubject(tenant, principal, proposal_id, tool_call.tool_name, call_hash)
+                # The proposer, not whoever dispatches: on the review path the
+                # executing reviewer, in the worker the requester and on the
+                # lease route the lease actor would otherwise stand in, and a
+                # proposer's own vote would count toward the site quorum.
+                # _with_flow_principal sets the proposer on every path.
+                proposer = _FLOW_PRINCIPAL.get() or principal
+                subject = ReviewSubject(tenant, proposer, proposal_id, tool_call.tool_name, call_hash)
                 site_refusal = review_site(subject, now, site_review_provider)
             except Exception:
                 site_refusal = "site_review_unavailable"
