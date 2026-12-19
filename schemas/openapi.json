@@ -775,6 +775,19 @@
             "title": "Execution Token",
             "type": "object"
           },
+          "idempotency_key": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Idempotency Key"
+          },
           "tool_call": {
             "$ref": "#/components/schemas/ToolCallRequest"
           }
@@ -2796,6 +2809,16 @@
             },
             "description": "Role lacks the required capability for this tenant."
           },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                }
+              }
+            },
+            "description": "The caller, or the proposer a named delegate acts for, has been revoked (principal_revoked); nothing was assessed."
+          },
           "422": {
             "content": {
               "application/json": {
@@ -2805,6 +2828,16 @@
               }
             },
             "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                }
+              }
+            },
+            "description": "The revocation store could not answer (revocation_store_unavailable); nothing was assessed."
           }
         },
         "summary": "Assess",
@@ -3260,7 +3293,7 @@
                 }
               }
             },
-            "description": "Item not in an executable state, or execution is stopped (execution_stopped); a stopped item stays approved."
+            "description": "Item not in an executable state, execution is stopped (execution_stopped), or the caller or the proposer it acts for is revoked (principal_revoked); the item stays approved."
           },
           "422": {
             "content": {
@@ -3280,7 +3313,7 @@
                 }
               }
             },
-            "description": "The stop flag could not be read (execution_stop_unverifiable); nothing was spent."
+            "description": "The stop flag or the revocation store could not be read (execution_stop_unverifiable, revocation_store_unavailable); nothing was spent."
           }
         },
         "summary": "Execute",
@@ -3345,7 +3378,7 @@
                 }
               }
             },
-            "description": "Token refused: replayed/consumed, payload binding mismatch, expired, wrong audience, or not an ACCEPT; or execution is stopped (execution_stopped), with the token unspent."
+            "description": "Token refused: replayed/consumed, payload binding mismatch, expired, wrong audience, or not an ACCEPT; or execution is stopped (execution_stopped), or the caller or the proposer it acts for is revoked (principal_revoked), with the token unspent."
           },
           "422": {
             "content": {
@@ -3365,7 +3398,7 @@
                 }
               }
             },
-            "description": "The stop flag could not be read (execution_stop_unverifiable); the token is unspent."
+            "description": "The stop flag or the revocation store could not be read (execution_stop_unverifiable, revocation_store_unavailable); the token is unspent."
           }
         },
         "summary": "Execute Accepted",
@@ -4747,7 +4780,7 @@
                 }
               }
             },
-            "description": "Revocation recorded; pending executions approved by this principal will be refused at the re-gate."
+            "description": "Revocation recorded; pending executions approved by this principal will be refused at the re-gate, and the principal's own pending items and ACCEPT tokens are refused as principal_revoked."
           },
           "401": {
             "content": {

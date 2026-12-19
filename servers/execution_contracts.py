@@ -593,6 +593,12 @@ class ExecuteAcceptedRequest(BaseModel):
 
     execution_token: dict[str, Any]
     tool_call: ToolCallRequest
+    # Optional. Scoped to the authenticated principal and bound to the rest
+    # of this request: the same key with the same token and call returns the
+    # recorded answer and runs nothing; the same key with a different request
+    # is a 409 (idempotency_key request_mismatch) and runs nothing. A key on
+    # this route never answers an /assess request.
+    idempotency_key: str | None = Field(None, min_length=1, max_length=200)
 
 
 class RejectRequest(BaseModel):
