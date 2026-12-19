@@ -133,7 +133,22 @@ def test_on_and_declared_a_revoked_proposer_stops_its_approved_call(x22):
     assert x22.revoke("operator").status_code == 200
     r = x22.execute(item, tc)
     # The route refuses the revoked caller before the dependency check (F-011).
-    assert r.status_code == 409 and r.json()["detail"] in ("principal_revoked", UNMET), r.text
+    assert r.status_code == 409 and r.json()["detail"] == "principal_revoked", r.text
+    assert not x22.effects
+
+
+def test_on_and_declared_the_dependency_still_stops_a_proposer_revoked_after_the_route(
+        x22, monkeypatch):
+    """X-22 is the second line: with the F-011 route read passed (a revocation
+    written between that read and the gate), the dependency still refuses."""
+    import servers.execution_api as exec_mod
+
+    x22.on("*")
+    item, tc, _ = _approved(x22)
+    assert x22.revoke("operator").status_code == 200
+    monkeypatch.setattr(exec_mod, "_revoked_or_refuse", lambda tenant, principals: None)
+    r = x22.execute(item, tc)
+    assert r.status_code == 409 and r.json()["detail"] == UNMET, r.text
     assert not x22.effects
 
 
@@ -200,7 +215,8 @@ def test_an_unreadable_revocation_store_fails_closed(x22, monkeypatch):
 
     monkeypatch.setattr(review_queue.ReviewQueue, "is_revoked", boom)
     r = x22.execute(item, tc)
-    assert r.status_code in (409, 503) and not x22.effects, r.text
+    assert r.status_code == 503 and r.json()["detail"] == "revocation_store_unavailable", r.text
+    assert not x22.effects
 
 
 def test_the_token_path_stops_a_revoked_proposer_when_declared(x22):

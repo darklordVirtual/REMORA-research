@@ -1773,6 +1773,15 @@ def dispatch_pending_intent(
         # revocation, or that of the proposer a delegate acts for. Checked
         # before the claim and before any grant.
         refusal = revoked_principal_refusal(transaction, tenant, (actor, acting_for))
+        if refusal == REVOCATION_STORE_UNAVAILABLE:
+            # Not an answer: the row stays pending and the next worker run
+            # asks again, as when the re-gate's own revocation read raised.
+            # Settling it REFUSED would end an authorized dispatch for good
+            # on a transient outage.
+            from remora.governance.revocation_store import RevocationStoreUnavailable
+
+            raise RevocationStoreUnavailable(
+                "revocation store unavailable; the intent stays pending")
     if refusal is None:
         try:
             assert fresh_obs is not None and fresh_semantic is not None

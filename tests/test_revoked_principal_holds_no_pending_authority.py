@@ -74,6 +74,9 @@ def client(monkeypatch, tmp_path):
     exec_mod._reset_tool_dispatcher()
     exec_mod._reset_outbox()
     yield TestClient(api_mod.app)
+    # Undo REMORA_CHAIN_DB first: resetting while it still names this test's
+    # database left _OUTBOX bound to it for the tests that run after.
+    monkeypatch.undo()
     exec_mod._reset_tool_dispatcher()
     exec_mod._reset_outbox()
 
@@ -194,6 +197,38 @@ def test_an_unanswerable_revocation_store_refuses_with_503_and_spends_nothing(
     r = client.post("/v1/execution/execute", json={"item_id": item_id, "tool_call": WRITE_CALL})
     assert r.status_code == 503, r.text
     assert r.json()["detail"] == "revocation_store_unavailable"
+    assert _item_status(item_id) is ItemStatus.APPROVED
+    assert _effects() == 0
+
+
+def test_an_unanswerable_store_leaves_an_async_intent_pending(client, monkeypatch):
+    """A transient outage is not a refusal: the row is retried, not settled."""
+    from remora.governance.revocation_store import RevocationStoreUnavailable
+
+    monkeypatch.setenv("REMORA_ASYNC_DISPATCH", "1")
+    call = {**WRITE_CALL, "delegated_executor": SERVICE}
+    item_id = _approved_item(client, call=call)
+    _as(SERVICE)
+    r = client.post("/v1/execution/execute", json={"item_id": item_id, "tool_call": call})
+    assert r.status_code == 202, r.text
+    proposal_id = r.json()["proposal_id"]
+
+    exec_mod = _exec_mod()
+    queue = exec_mod._queue("acme")
+    real = queue.is_revoked
+
+    def down(principal):
+        raise RevocationStoreUnavailable("store down")
+
+    monkeypatch.setattr(queue, "is_revoked", down)
+    with pytest.raises(RevocationStoreUnavailable):
+        exec_mod.dispatch_pending_intents("acme", worker_id="w-f011")
+    row = exec_mod._outbox().rows_for_proposal("acme", proposal_id)[0]
+    assert row.state is not OutboxState.REFUSED
+    assert _effects() == 0
+    monkeypatch.setattr(queue, "is_revoked", real)
+    results = exec_mod.dispatch_pending_intents("acme", worker_id="w-f011")
+    assert [res["tool_execution"]["executed"] for res in results] == [True]
 
 
 def test_the_async_worker_refuses_a_row_whose_proposer_was_revoked_after_the_202(

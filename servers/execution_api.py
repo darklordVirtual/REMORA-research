@@ -2775,6 +2775,12 @@ def _downgrade_only_bool(registry_value: bool | None, request_value: bool | None
     200: {"model": ExecutionAssessResponse,
           "description": "Governance decision; conditional keys are absent, never null."},
     **_AUTH_RESPONSES,
+    409: {"model": ErrorDetail,
+          "description": "The caller, or the proposer a named delegate acts for, "
+                         "has been revoked (principal_revoked); nothing was assessed."},
+    503: {"model": ErrorDetail,
+          "description": "The revocation store could not answer "
+                         "(revocation_store_unavailable); nothing was assessed."},
 })
 def assess(req: ToolCallRequest, request: Request) -> dict[str, Any]:
     """Assess a proposed tool call — nothing executes here.
@@ -3520,7 +3526,9 @@ def limits_resolve(req: LimitResolveRequest, request: Request) -> dict[str, Any]
 
 @router.post("/revoke-principal", responses={
     200: {"description": "Revocation recorded; pending executions approved "
-                         "by this principal will be refused at the re-gate."},
+                         "by this principal will be refused at the re-gate, and "
+                         "the principal's own pending items and ACCEPT tokens "
+                         "are refused as principal_revoked."},
     **_AUTH_RESPONSES,
 })
 def revoke_principal(req: RevokePrincipalRequest, request: Request) -> dict[str, Any]:
@@ -4150,11 +4158,15 @@ def _dispatch_under_lease_fenced(
                          "Poll the proposal lifecycle for the outcome."},
     **_AUTH_RESPONSES,
     404: {"model": ErrorDetail, "description": "Review item not found for this tenant."},
-    409: {"model": ErrorDetail, "description": "Item not in an executable state, or "
-                                               "execution is stopped (execution_stopped); "
-                                               "a stopped item stays approved."},
-    503: {"model": ErrorDetail, "description": "The stop flag could not be read "
-                                               "(execution_stop_unverifiable); nothing "
+    409: {"model": ErrorDetail, "description": "Item not in an executable state, "
+                                               "execution is stopped (execution_stopped), "
+                                               "or the caller or the proposer it acts for "
+                                               "is revoked (principal_revoked); the item "
+                                               "stays approved."},
+    503: {"model": ErrorDetail, "description": "The stop flag or the revocation store "
+                                               "could not be read "
+                                               "(execution_stop_unverifiable, "
+                                               "revocation_store_unavailable); nothing "
                                                "was spent."},
 })
 def execute(req: ExecuteRequest, request: Request) -> dict[str, Any] | JSONResponse:
@@ -4248,11 +4260,13 @@ def execute(req: ExecuteRequest, request: Request) -> dict[str, Any] | JSONRespo
     409: {"model": ErrorDetail,
           "description": "Token refused: replayed/consumed, payload binding "
                          "mismatch, expired, wrong audience, or not an ACCEPT; "
-                         "or execution is stopped (execution_stopped), with the "
-                         "token unspent."},
+                         "or execution is stopped (execution_stopped), or the "
+                         "caller or the proposer it acts for is revoked "
+                         "(principal_revoked), with the token unspent."},
     503: {"model": ErrorDetail,
-          "description": "The stop flag could not be read "
-                         "(execution_stop_unverifiable); the token is unspent."},
+          "description": "The stop flag or the revocation store could not be "
+                         "read (execution_stop_unverifiable, "
+                         "revocation_store_unavailable); the token is unspent."},
 })
 def execute_accepted(req: ExecuteAcceptedRequest, request: Request) -> dict[str, Any]:
     """Execute a directly-ACCEPTed proposal under its single-use token.
