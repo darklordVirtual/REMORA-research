@@ -293,12 +293,12 @@ material require coordination with their owner.
 
 Runner failure checks retain separate assertions for nonzero exit, no report
 and no `PASS`, as requested by @imokokok in
-[aeoess/agent-governance-vocabulary#177](https://github.com/aeoess/agent-governance-vocabulary/issues/177#issuecomment-5974100278).
+[NOSAI-Federation/agent-governance-vocabulary#177](https://github.com/NOSAI-Federation/agent-governance-vocabulary/issues/177#issuecomment-5974100278).
 This is finder attribution for the failure pattern, not a claim of coauthorship,
 endorsement or external evaluation of REMORA's runner. REMORA owns and tests
 its implementation. The public self-service default and separate admission
 step follow @aeoess's
-[proposal](https://github.com/aeoess/agent-governance-vocabulary/issues/177#issuecomment-5986386137).
+[proposal](https://github.com/NOSAI-Federation/agent-governance-vocabulary/issues/177#issuecomment-5986386137).
 
 E7 has two pinned external Probity run records (2026-10-08 self-service and
 2026-10-09 pip), each matching the five frozen fixture outcomes. The Federation
@@ -491,7 +491,7 @@ non-claims repeated. The schema (`external-run-record-v1`) rejects any other
 combination. A second implementation that misses one condition is real
 evidence and is recorded; it moves the contract to `REPRODUCED`, not to
 `EXTERNALLY_VERIFIED`. This is the claim and provenance discipline of
-aeoess/agent-governance-vocabulary#179.
+NOSAI-Federation/agent-governance-vocabulary#179.
 
 `INDEPENDENT` is this definition, not a blind study. The two E7 records
 (`runtime-surface-e7-v0.1`, Probity, 2026-10-08 and 2026-10-09) meet it, and

@@ -1,7 +1,7 @@
 # REMORA Federation Bridge and loss-aware interoperability
 
 Status: implemented 2026-10-07 for `federation-port/v0` (Mode A, portable
-verifier). Context: [aeoess/agent-governance-vocabulary#177](https://github.com/aeoess/agent-governance-vocabulary/issues/177).
+verifier). Context: [NOSAI-Federation/agent-governance-vocabulary#177](https://github.com/NOSAI-Federation/agent-governance-vocabulary/issues/177).
 There, [federation-port](https://github.com/aeoess/federation-port) was
 published as a V0 prototype. The next test it named was an adapter written by
 another project, for a check it already performs, without changing the core.
@@ -134,7 +134,7 @@ same operation + same claim id + different report  !=  same claim evaluation
 
 This ambiguity was highlighted by Rul1an in the Federation #177 discussion
 using the LATE and LATE-CONFLICT synthetic fixtures
-([comment](https://github.com/aeoess/agent-governance-vocabulary/issues/177#issuecomment-6047105582)).
+([comment](https://github.com/NOSAI-Federation/agent-governance-vocabulary/issues/177#issuecomment-6047105582)).
 In LATE, a first report made before any result was delivered is CONTRADICTED
 and a later one ESTABLISHED. In LATE-CONFLICT, the first is ESTABLISHED and a
 second, made after a conflicting final result, is CONTRADICTED. Taking the
