@@ -30,7 +30,7 @@ rather than assumed away.
 """
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from contextlib import AbstractContextManager
 from datetime import datetime, timedelta
 from types import SimpleNamespace
@@ -1650,6 +1650,17 @@ def _proposer_of_item(tenant: str, item_id: str) -> str | None:
     return str(actor) if actor else None
 
 
+def _acting_for_item(tenant: str, item_id: str, executor: str) -> str:
+    """The proposer *executor* acts for as the item's named delegate, or ""."""
+    from remora.execution.service import _acting_for, _assessed_payload
+
+    try:
+        _toolspec_hash, proposal_id = _assessed_record(tenant, item_id)
+        return _acting_for(_assessed_payload(_CHAIN, tenant, proposal_id), executor)
+    except Exception:
+        return ""
+
+
 def _with_flow_principal(principal: str | None, run: Callable[[], Any]) -> Any:
     """Run *run* with the flow principal set to *principal*.
 
@@ -1971,6 +1982,28 @@ def _stop_or_refuse(tenant: str) -> None:
         raise HTTPException(status_code=503, detail="execution_stop_unverifiable") from exc
     if stopped:
         raise HTTPException(status_code=409, detail="execution_stopped")
+
+
+def _revoked_or_refuse(tenant: str, principals: Sequence[str]) -> None:
+    """Refuse a call whose caller, or the proposer a named delegate acts
+    for, has been revoked, before an approval or a token is spent (F-011).
+
+    409 ``principal_revoked``, or 503 ``revocation_store_unavailable`` when
+    the store cannot answer. The token or approval stays unspent, so nothing
+    is consumed by a refusal. A revocation written after this read is caught
+    by atomic admission where it is configured; without it the window is
+    one request, as for the stop switch.
+    """
+    from remora.execution.service import (
+        REVOCATION_STORE_UNAVAILABLE,
+        revoked_principal_refusal,
+    )
+
+    refusal = revoked_principal_refusal(db_transaction_state, tenant, principals)
+    if refusal == REVOCATION_STORE_UNAVAILABLE:
+        raise HTTPException(status_code=503, detail=refusal)
+    if refusal is not None:
+        raise HTTPException(status_code=409, detail=refusal)
 
 
 def _require_capability_set() -> bool:
@@ -2797,6 +2830,12 @@ def _downgrade_only_bool(registry_value: bool | None, request_value: bool | None
     200: {"model": ExecutionAssessResponse,
           "description": "Governance decision; conditional keys are absent, never null."},
     **_AUTH_RESPONSES,
+    409: {"model": ErrorDetail,
+          "description": "The caller, or the proposer a named delegate acts for, "
+                         "has been revoked (principal_revoked); nothing was assessed."},
+    503: {"model": ErrorDetail,
+          "description": "The revocation store could not answer "
+                         "(revocation_store_unavailable); nothing was assessed."},
 })
 def assess(req: ToolCallRequest, request: Request) -> dict[str, Any]:
     """Assess a proposed tool call — nothing executes here.
@@ -2817,6 +2856,7 @@ def assess(req: ToolCallRequest, request: Request) -> dict[str, Any]:
     # finding 4).
     _require_tenant_capability_audited(role, tenant, "assess", route="/v1/execution/assess",
                                        tool_name=req.tool_name)
+    _revoked_or_refuse(tenant, (principal,))
     _task_or_refuse(req)
     _delegation_or_refuse(req, tenant, principal)
     dual_control = _limits_or_refuse(req, tenant, principal) or ()
@@ -3542,7 +3582,9 @@ def limits_resolve(req: LimitResolveRequest, request: Request) -> dict[str, Any]
 
 @router.post("/revoke-principal", responses={
     200: {"description": "Revocation recorded; pending executions approved "
-                         "by this principal will be refused at the re-gate."},
+                         "by this principal will be refused at the re-gate, and "
+                         "the principal's own pending items and ACCEPT tokens "
+                         "are refused as principal_revoked."},
     **_AUTH_RESPONSES,
 })
 def revoke_principal(req: RevokePrincipalRequest, request: Request) -> dict[str, Any]:
@@ -3964,6 +4006,10 @@ def _flow_at_dispatch(tenant: str, tool_call: ToolCallRequest, expected: tuple[i
     return None, commit, resolved, release, approved
 
 
+# Set during application startup by the trusted deployment, never by a request.
+site_review_provider: Any = None
+
+
 def _dispatch_under_lease(
     *,
     tenant: str,
@@ -4006,6 +4052,32 @@ def _dispatch_under_lease(
         if stopped:
             return {"executed": False, "refusal_reason": "execution_stopped",
                     "proposal_id": proposal_id}
+    # Normalised as REMORA_ASYNC_DISPATCH is; any other value still refuses.
+    site_mode = (_os.getenv("REMORA_SITE_REVIEW") or "off").strip().lower()
+    if site_mode != "off":
+        site_refusal: str | None = "site_review_unavailable"
+        if site_mode == "required" and site_review_provider is not None:
+            try:
+                from remora.governance.site_review import ReviewSubject
+                from remora.governance.site_review import assess as review_site
+                from remora.policy.observation import canonical_tool_call_hash
+
+                call_hash = canonical_tool_call_hash(
+                    name=tool_call.tool_name, arguments=tool_call.arguments, tenant=tenant,
+                    target=tool_call.target_environment,
+                )
+                # The proposer, not whoever dispatches: on the review path the
+                # executing reviewer, in the worker the requester and on the
+                # lease route the lease actor would otherwise stand in, and a
+                # proposer's own vote would count toward the site quorum.
+                # _with_flow_principal sets the proposer on every path.
+                proposer = _FLOW_PRINCIPAL.get() or principal
+                subject = ReviewSubject(tenant, proposer, proposal_id, tool_call.tool_name, call_hash)
+                site_refusal = review_site(subject, now, site_review_provider)
+            except Exception:
+                site_refusal = "site_review_unavailable"
+        if site_refusal is not None:
+            return {"executed": False, "refusal_reason": site_refusal, "proposal_id": proposal_id}
     if presented_lease is None:
         # Q8.2, the fresh check of SDD §15: resolved again at the moment the
         # lease is minted, and signed into it.
@@ -4172,11 +4244,15 @@ def _dispatch_under_lease_fenced(
                          "Poll the proposal lifecycle for the outcome."},
     **_AUTH_RESPONSES,
     404: {"model": ErrorDetail, "description": "Review item not found for this tenant."},
-    409: {"model": ErrorDetail, "description": "Item not in an executable state, or "
-                                               "execution is stopped (execution_stopped); "
-                                               "a stopped item stays approved."},
-    503: {"model": ErrorDetail, "description": "The stop flag could not be read "
-                                               "(execution_stop_unverifiable); nothing "
+    409: {"model": ErrorDetail, "description": "Item not in an executable state, "
+                                               "execution is stopped (execution_stopped), "
+                                               "or the caller or the proposer it acts for "
+                                               "is revoked (principal_revoked); the item "
+                                               "stays approved."},
+    503: {"model": ErrorDetail, "description": "The stop flag or the revocation store "
+                                               "could not be read "
+                                               "(execution_stop_unverifiable, "
+                                               "revocation_store_unavailable); nothing "
                                                "was spent."},
 })
 def execute(req: ExecuteRequest, request: Request) -> dict[str, Any] | JSONResponse:
@@ -4198,6 +4274,7 @@ def execute(req: ExecuteRequest, request: Request) -> dict[str, Any] | JSONRespo
     _task_or_refuse(req.tool_call)
     _capability_or_refuse(req.tool_call, principal, tenant)
     _stop_or_refuse(tenant)
+    _revoked_or_refuse(tenant, (principal, _acting_for_item(tenant, req.item_id, principal)))
     reconcile_stale_dispatches(tenant)  # FT-02 lazy sweep (see assess)
     # Issue #82: async mode answers 202 after durable authorization; the
     # dispatch half belongs to the standalone worker
@@ -4270,11 +4347,13 @@ def execute(req: ExecuteRequest, request: Request) -> dict[str, Any] | JSONRespo
     409: {"model": ErrorDetail,
           "description": "Token refused: replayed/consumed, payload binding "
                          "mismatch, expired, wrong audience, or not an ACCEPT; "
-                         "or execution is stopped (execution_stopped), with the "
-                         "token unspent."},
+                         "or execution is stopped (execution_stopped), or the "
+                         "caller or the proposer it acts for is revoked "
+                         "(principal_revoked), with the token unspent."},
     503: {"model": ErrorDetail,
-          "description": "The stop flag could not be read "
-                         "(execution_stop_unverifiable); the token is unspent."},
+          "description": "The stop flag or the revocation store could not be "
+                         "read (execution_stop_unverifiable, "
+                         "revocation_store_unavailable); the token is unspent."},
 })
 def execute_accepted(req: ExecuteAcceptedRequest, request: Request) -> dict[str, Any]:
     """Execute a directly-ACCEPTed proposal under its single-use token.
@@ -4334,6 +4413,10 @@ def execute_accepted(req: ExecuteAcceptedRequest, request: Request) -> dict[str,
 
         flow_principal = _acting_for(
             _assessed_payload(_CHAIN, tenant, str(token.request_id or "")), principal) or principal
+        # F-011: a token outlives neither its redeemer's revocation nor that of
+        # the proposer a delegate redeems for. Inside the reservation, so a
+        # refusal gives the idempotency key back.
+        _revoked_or_refuse(tenant, (principal, flow_principal))
 
         # Orchestration lives in remora.execution.service (issue #241, slice 9);
         # this route binds the module's ambient state and maps domain errors.
