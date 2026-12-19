@@ -404,6 +404,61 @@ def _idempotency_claim(tenant: str, principal: str, key: str,
     except IdempotencyConflict as exc:
         raise HTTPException(status_code=409, detail=f"idempotency_key {exc.reason}") from exc
 
+
+#: Response header naming the chain entry of a refused attempt.
+CORRELATION_HEADER = "X-Remora-Correlation-Id"
+
+
+def _require_tenant_capability_audited(role: str, tenant: str, capability: str, *,
+                                       route: str, tool_name: str | None = None) -> None:
+    """Refuse a role without ``capability`` and record the refused attempt.
+
+    The role check runs before any proposal exists, so a refusal here left no
+    trace in the tenant chain: a principal could probe the routes that create
+    or exercise authority without anything recording it. On a 403 the chain
+    gets an ``attempt_refused`` event naming the authenticated principal, the
+    role, the capability, the route and the reason ``forbidden``; the 403 is
+    unchanged and carries the event's correlation ID in a response header.
+
+    Only a principal that has authenticated and is inside the tenant's rate
+    limit reaches this check, so an unauthenticated caller writes nothing and
+    an authenticated one cannot write faster than the limiter allows. If the
+    chain cannot record the refusal the answer is 503: the attempt is still
+    refused, and a refusal that should be on record is not reported as one
+    that is.
+    """
+    from servers import api as api_mod
+
+    try:
+        api_mod._require_tenant_capability(role, tenant, capability)
+    except HTTPException as exc:
+        if exc.status_code != 403:
+            raise
+        from uuid import uuid4
+
+        correlation_id = str(uuid4())
+        try:
+            _CHAIN.append(tenant, {
+                "event": "attempt_refused",
+                "proposal_id": correlation_id,
+                "correlation_id": correlation_id,
+                "principal": _FLOW_PRINCIPAL.get(),
+                "role": role,
+                "capability": capability,
+                "route": route,
+                "tool_name": tool_name,
+                "reason": "forbidden",
+                "detail": str(exc.detail),
+            })
+        except Exception as audit_exc:  # any chain failure
+            raise HTTPException(
+                status_code=503,
+                detail="attempt refused; the refusal could not be recorded",
+            ) from audit_exc
+        raise HTTPException(status_code=403, detail=exc.detail,
+                            headers={CORRELATION_HEADER: correlation_id}) from exc
+
+
 TOOL_REGISTRY: dict[str, dict[str, Any]] = {
     "delete_production_database": {
         "risk_tier": "critical",
@@ -2799,7 +2854,8 @@ def assess(req: ToolCallRequest, request: Request) -> dict[str, Any]:
     # The permission and request checks come before any stored answer: a
     # cached response is still an assess response (code review of 898758f,
     # finding 4).
-    api_mod._require_tenant_capability(role, tenant, "assess")
+    _require_tenant_capability_audited(role, tenant, "assess", route="/v1/execution/assess",
+                                       tool_name=req.tool_name)
     _revoked_or_refuse(tenant, (principal,))
     _task_or_refuse(req)
     _delegation_or_refuse(req, tenant, principal)
@@ -4213,7 +4269,8 @@ def execute(req: ExecuteRequest, request: Request) -> dict[str, Any] | JSONRespo
     tenant, role, principal = _auth(request)
     from servers import api as api_mod
 
-    api_mod._require_tenant_capability(role, tenant, "execute")
+    _require_tenant_capability_audited(role, tenant, "execute", route="/v1/execution/execute",
+                                       tool_name=req.tool_call.tool_name)
     _task_or_refuse(req.tool_call)
     _capability_or_refuse(req.tool_call, principal, tenant)
     _stop_or_refuse(tenant)
@@ -4323,66 +4380,88 @@ def execute_accepted(req: ExecuteAcceptedRequest, request: Request) -> dict[str,
     tenant, role, principal = _auth(request)
     from servers import api as api_mod
 
-    api_mod._require_tenant_capability(role, tenant, "execute")
+    _require_tenant_capability_audited(role, tenant, "execute",
+                                       route="/v1/execution/execute-accepted",
+                                       tool_name=req.tool_call.tool_name)
     _task_or_refuse(req.tool_call)
     _capability_or_refuse(req.tool_call, principal, tenant)
     _stop_or_refuse(tenant)
     reconcile_stale_dispatches(tenant)
 
+    # Reserved after the permission checks and before the token is read, so
+    # a key answers only a request this principal may make, and one key runs
+    # one redemption. The key space is this route's own.
+    claim = None
+    if req.idempotency_key:
+        claim = _idempotency_claim(
+            tenant, principal, f"execute-accepted:{req.idempotency_key}", req)
+        if claim.response is not None:
+            return claim.response
     try:
-        token = PolicyDecisionToken.from_dict(req.execution_token)
-    except (KeyError, TypeError, ValueError) as exc:
-        raise HTTPException(
-            status_code=409, detail=f"malformed execution token: {exc}"
-        ) from exc
+        try:
+            token = PolicyDecisionToken.from_dict(req.execution_token)
+        except (KeyError, TypeError, ValueError) as exc:
+            raise HTTPException(
+                status_code=409, detail=f"malformed execution token: {exc}"
+            ) from exc
 
-    # Flow contexts belong to the proposer. A delegate the proposal named
-    # (and only that delegate) redeems in the proposer's context, as the
-    # review path and the worker do; anyone else reads its own context and,
-    # if it is not the proposer, is refused later as context_mismatch.
-    from remora.execution.service import _acting_for, _assessed_payload
+        # Flow contexts belong to the proposer. A delegate the proposal named
+        # (and only that delegate) redeems in the proposer's context, as the
+        # review path and the worker do; anyone else reads its own context and,
+        # if it is not the proposer, is refused later as context_mismatch.
+        from remora.execution.service import _acting_for, _assessed_payload
 
-    flow_principal = _acting_for(
-        _assessed_payload(_CHAIN, tenant, str(token.request_id or "")), principal) or principal
-    # F-011: a token outlives neither its redeemer's revocation nor that of
-    # the proposer a delegate redeems for.
-    _revoked_or_refuse(tenant, (principal, flow_principal))
+        flow_principal = _acting_for(
+            _assessed_payload(_CHAIN, tenant, str(token.request_id or "")), principal) or principal
+        # F-011: a token outlives neither its redeemer's revocation nor that of
+        # the proposer a delegate redeems for. Inside the reservation, so a
+        # refusal gives the idempotency key back.
+        _revoked_or_refuse(tenant, (principal, flow_principal))
 
-    # Orchestration lives in remora.execution.service (issue #241, slice 9);
-    # this route binds the module's ambient state and maps domain errors.
-    try:
-        response = _with_flow_principal(flow_principal, lambda: _redeem_accept_token(
-            tenant=tenant, principal=principal, token=token,
-            tool_call=req.tool_call,
-            chain=_CHAIN, gate=_GATE, outbox=_outbox,
-            worker_id=f"api:{_os.getpid()}",
-            build_observation=_observation_with_context,
-            record_dispatch_intent=_record_dispatch_intent,
-            dispatch_under_lease=_dispatch_under_lease,
-            lifecycle_guard=_lifecycle_guard,
-            note_proposal_id=_note_proposal_id,
-            resolve_toolspec=_resolve_toolspec,
-            assessed_toolspec=_assessed_toolspec_for_proposal,
-            policy_bundle_hash=_current_policy_bundle_hash,
-            require_execution_context=context_required(),
-            ws1_gate=_ws1_gate(),
-            ws1_capability=_ws1_capability(tenant),
-            admission=_admission(),
-            authority_gate=_authority_gate_for(tenant),
-        ))
-    except ExecutionContextRefused as exc:
-        raise HTTPException(status_code=409, detail=exc.reason) from exc
-    except ToolSpecChanged as exc:
-        api_mod.record_execution_execute(executed=False, refusal=exc.reason)
-        raise HTTPException(status_code=409, detail=exc.reason) from exc
-    except TokenRefused as exc:
-        api_mod.record_execution_execute(executed=False, refusal=exc.refusal)
-        raise HTTPException(status_code=409, detail=exc.refusal) from exc
-    tool_execution = response["tool_execution"]
-    api_mod.record_execution_execute(
-        executed=bool(tool_execution["executed"]),
-        refusal=tool_execution.get("refusal_reason"),
-    )
+        # Orchestration lives in remora.execution.service (issue #241, slice 9);
+        # this route binds the module's ambient state and maps domain errors.
+        try:
+            response = _with_flow_principal(flow_principal, lambda: _redeem_accept_token(
+                tenant=tenant, principal=principal, token=token,
+                tool_call=req.tool_call,
+                chain=_CHAIN, gate=_GATE, outbox=_outbox,
+                worker_id=f"api:{_os.getpid()}",
+                build_observation=_observation_with_context,
+                record_dispatch_intent=_record_dispatch_intent,
+                dispatch_under_lease=_dispatch_under_lease,
+                lifecycle_guard=_lifecycle_guard,
+                note_proposal_id=_note_proposal_id,
+                resolve_toolspec=_resolve_toolspec,
+                assessed_toolspec=_assessed_toolspec_for_proposal,
+                policy_bundle_hash=_current_policy_bundle_hash,
+                require_execution_context=context_required(),
+                ws1_gate=_ws1_gate(),
+                ws1_capability=_ws1_capability(tenant),
+                admission=_admission(),
+                authority_gate=_authority_gate_for(tenant),
+            ))
+        except ExecutionContextRefused as exc:
+            raise HTTPException(status_code=409, detail=exc.reason) from exc
+        except ToolSpecChanged as exc:
+            api_mod.record_execution_execute(executed=False, refusal=exc.reason)
+            raise HTTPException(status_code=409, detail=exc.reason) from exc
+        except TokenRefused as exc:
+            api_mod.record_execution_execute(executed=False, refusal=exc.refusal)
+            raise HTTPException(status_code=409, detail=exc.refusal) from exc
+        tool_execution = response["tool_execution"]
+        api_mod.record_execution_execute(
+            executed=bool(tool_execution["executed"]),
+            refusal=tool_execution.get("refusal_reason"),
+        )
+    except BaseException:
+        if claim is not None:
+            _idempotency_store().release(claim)
+        raise
+    if claim is not None:
+        # False only after a stale takeover (a redemption that ran longer than
+        # the reservation). The token is single-use, so the other request is
+        # refused as consumed and this answer is still the only execution.
+        _idempotency_store().complete(claim, response)
     return response
 
 

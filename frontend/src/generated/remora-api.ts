@@ -1601,6 +1601,8 @@ export interface components {
             execution_token: {
                 [key: string]: unknown;
             };
+            /** Idempotency Key */
+            idempotency_key?: string | null;
             tool_call: components["schemas"]["ToolCallRequest"];
         };
         /**

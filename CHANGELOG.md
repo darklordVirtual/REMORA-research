@@ -4,6 +4,13 @@ This file lists externally relevant changes by release. Fine-grained development
 
 ## Unreleased
 
+### Execution API: refused attempts are recorded; execute-accepted takes an idempotency key (2026-12-19)
+
+- **Behaviour change, recording only:** a 403 from the role check on `POST /v1/execution/assess`, `/v1/execution/execute` and `/v1/execution/execute-accepted` now appends an `attempt_refused` event (principal, role, capability, route, tool name, reason `forbidden`) to the tenant chain and returns its ID in `X-Remora-Correlation-Id`. The 403 and its detail are unchanged. A chain that cannot record it turns the 403 into a 503; the attempt is refused either way. Unauthenticated and rate-limited requests write nothing.
+- `POST /v1/execution/execute-accepted` takes an optional `idempotency_key`, scoped to the principal and bound to the token and call. Same key and request: the recorded answer, nothing runs. Same key, different request: 409 `idempotency_key request_mismatch`, nothing runs. A refused redemption releases the key. Without a key nothing changes. The key space is separate from `/assess`.
+- Not covered: other routes, and refusals after the role check (task, delegation, capability set, stop), still leave no `attempt_refused` record.
+- Tests: `tests/test_attempt_refused_and_execute_idempotency.py` (13); six of them fail on `dev` 9b4c350.
+- Motivation: the MGAV portable conformance scenarios AUD-EARLY-001 and EXEC-CONFLICT-001 (private Vault, `remora/CONFORMANCE.md`) reported both as unsupported against `dev` 9b4c350. Whether they now pass is measured in the Vault, not here; nothing in this entry is a measurement.
 ### Optional site review at dispatch (2026-12-19, PR #1369)
 
 - `REMORA_SITE_REVIEW=required` with a trusted `servers.execution_api.site_review_provider` adds a veto at the shared lease dispatch boundary (`/execute`, `/execute-accepted`, the async worker, `/dispatch-leased`): deny-overrides rules, quorum, capped approval coverage and an optional site mandate (`remora/governance/site_review.py`). Off by default; an unknown mode, a missing provider or a provider error refuses as `site_review_unavailable`. The value is trimmed and lower-cased.
