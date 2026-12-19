@@ -2672,6 +2672,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorDetail"];
                 };
             };
+            /** @description The caller, or the proposer a named delegate acts for, has been revoked (principal_revoked); nothing was assessed. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDetail"];
+                };
+            };
             /** @description Validation Error */
             422: {
                 headers: {
@@ -2679,6 +2688,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description The revocation store could not answer (revocation_store_unavailable); nothing was assessed. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDetail"];
                 };
             };
         };
@@ -3026,7 +3044,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorDetail"];
                 };
             };
-            /** @description Item not in an executable state, or execution is stopped (execution_stopped); a stopped item stays approved. */
+            /** @description Item not in an executable state, execution is stopped (execution_stopped), or the caller or the proposer it acts for is revoked (principal_revoked); the item stays approved. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -3044,7 +3062,7 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
-            /** @description The stop flag could not be read (execution_stop_unverifiable); nothing was spent. */
+            /** @description The stop flag or the revocation store could not be read (execution_stop_unverifiable, revocation_store_unavailable); nothing was spent. */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -3095,7 +3113,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorDetail"];
                 };
             };
-            /** @description Token refused: replayed/consumed, payload binding mismatch, expired, wrong audience, or not an ACCEPT; or execution is stopped (execution_stopped), with the token unspent. */
+            /** @description Token refused: replayed/consumed, payload binding mismatch, expired, wrong audience, or not an ACCEPT; or execution is stopped (execution_stopped), or the caller or the proposer it acts for is revoked (principal_revoked), with the token unspent. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -3113,7 +3131,7 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
-            /** @description The stop flag could not be read (execution_stop_unverifiable); the token is unspent. */
+            /** @description The stop flag or the revocation store could not be read (execution_stop_unverifiable, revocation_store_unavailable); the token is unspent. */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -4238,7 +4256,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Revocation recorded; pending executions approved by this principal will be refused at the re-gate. */
+            /** @description Revocation recorded; pending executions approved by this principal will be refused at the re-gate, and the principal's own pending items and ACCEPT tokens are refused as principal_revoked. */
             200: {
                 headers: {
                     [name: string]: unknown;
