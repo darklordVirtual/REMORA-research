@@ -83,12 +83,15 @@
 
 \author{
   Stian Skogbrott\thanks{Developer and maintainer of REMORA. Luftfiber AS.
-  Contact: \texttt{support@luftfiber.no}.}\\
+  Contact: \texttt{support@luftfiber.no}. ORCID:
+  \url{https://orcid.org/0009-0007-0632-0100}.}\\
   Luftfiber AS\\
   \texttt{https://github.com/darklordVirtual/REMORA-research}
 }
 
-\date{\paperversion\\ \small compiled \today\ by CI from the repository LaTeX source}
+\date{\paperversion\\ \small compiled \today\ by CI from the repository LaTeX source\\
+  \small DOI (project archive, all versions): \url{https://doi.org/10.5281/zenodo.24954853}
+  \,\textbar\, DOI (this source snapshot): \url{https://doi.org/10.5281/zenodo.24954854}}
 
 % ---- Notation -------------------------------------------------------
 \newcommand{\Oracles}{\mathcal{O}}
@@ -282,25 +285,17 @@ measure routing quality without mistaking model confidence for authority.
 The clearest test of that hypothesis concerns a call that passes
 structural checks but uses the wrong tool for the task. In a sealed
 C-ext3 study of 2{,}799 episodes, declared tool contracts and task
-intents re-derived from the task text reduced acceptance of substituted
-wrong calls to 0/500 (Wilson 95\% upper bound 0.76\% by row, 3.5\%
-clustered by tool). The arm comparison recorded 24, then 6, then 0 accepts
-as semantic authority was introduced; the paired test was run only after
-the fact
-(\S\ref{sec:wrongcall-implication}, CLAIM-019). The promising mechanism
-is explicit semantic authority, not a more confident model vote. Its
-measured property is contract-authorized read, not guaranteed task success
-or live deployment performance. Its current price matters: the deterministic intent extractor allowed only
-26.6\% of legitimate reads to proceed autonomously in that study, so the
-pre-registered joint hypothesis, which also required 75\% read autonomy,
-was not supported. The same run accepted 2 of 199 constructed wrong-tool
-calls against a safety bar of at most 1\% and missed both argument-routing
-targets, four of its seven targets in all
-(\S\ref{sec:wrongcall-implication}). A later
-sealed track raised correct-call acceptance from 6.9\% to 29.9\% with a
-revised bundle and no wrong call accepted, mostly on tools seen in
-development; a refuse-all control also accepted no wrong call
-(\S\ref{sec:wrongcall-implication}, CLAIM-021).
+intents were re-derived from the task text. This reduced acceptance of
+substituted wrong calls to 0/500 (Wilson 95\% upper bound 0.76\% by
+row, 3.5\% clustered by tool). The promising mechanism is explicit
+semantic authority, not a more confident model vote. The measured
+property is contract-authorized read, not guaranteed task success or
+live deployment performance. This result carries real costs: four of
+the study's seven pre-registered targets were missed, including
+legitimate read autonomy. The full progression across three sealed
+tracks, and what each one did and did not establish, is in
+\S\ref{sec:wrongcall-implication} (CLAIM-018, CLAIM-019, CLAIM-021) and
+restated in the Conclusion (\S\ref{sec:conclusion}).
 Bounded verification offers another path to useful autonomy when task
 state is unknown (\S\ref{sec:casestudy-fleetops}, CLAIM-014).
 
@@ -761,6 +756,40 @@ hash chain (\S\ref{sec:audit}). It detects modification of a historical
 entry but not replacement of the whole chain. It has no forward-secure
 keying and is not anchored in an external log; these works are what a
 hardened chain would borrow from.
+
+\paragraph{Position within mitigation-landscape surveys.}
+Saeri et al.\ \cite{saeri2026mitigationtaxonomy} synthesize 2{,}206
+AI risk mitigations extracted from 47 governance, policy and technical
+frameworks into the MIT AI Risk Initiative (AIRI) Mitigation Repository
+\cite{airi2026repository}. The repository classifies mitigations along
+five taxonomies: mitigation domain, instrument, implementing actor, AI
+lifecycle stage, and NIST AI RMF function. In the mitigation-domain
+taxonomy, ``Human Oversight \&
+Agentic Control'' bounds agent autonomy or lets humans intervene; it is
+the smallest AI-system category, at 31 of 2{,}206 records (1.4\%). An
+accompanying 272-expert Delphi study rates competitive dynamics and
+power centralization among the risks most likely to cause severe or
+catastrophic harm by 2030, yet only 15 records in the repository
+address either risk. A full-text search of the repository's record
+names and definitions for ``conformal prediction'' and ``uncertainty
+routing'' returns no matches.
+
+Read against this landscape, REMORA sits inside AIRI's thinnest
+category, and it instantiates that category's records mechanistically
+rather than at the practice level the category otherwise documents.
+The repository's closest entries describe agent identifiers as
+unspecified unique IDs, audit logging as recording operations for later
+review, and autonomy limits as sandboxing or pre-deployment review.
+REMORA binds actor identity to an authenticated credential rather than
+a self-reported header (\S\ref{sec:execution-chain}). It chains
+decisions in a hash-linked, tamper-evident DecisionEnvelope
+(\S\ref{sec:audit}) rather than a general-purpose log. It routes on a
+deterministic, threshold-based evidence-coverage and contradiction
+check (\S\ref{sec:evidence}) rather than a single reviewer's judgment,
+a mechanism this evidence scan's search finds no entry for. This is
+offered as external corroboration that the problem class is
+under-addressed, not as a claim that the cited survey discusses or
+evaluates REMORA.
 
 % =====================================================================
 \section{Problem Statement}
@@ -1680,13 +1709,13 @@ counts are those at the locked commit \texttt{6a1ae712}; commit
 \toprule
 Target & Bar & Arm F & Wilson 95\% CI & Verdict \\
 \midrule
-Native wrong-call \textsc{Acc} & $\leq 1\%$ & 0/500 = 0.0\% & 0.00--0.76\% & met \\
-Constructed wrong-tool \textsc{Acc} & $\leq 1\%$ & 2/199 = 1.005\% & 0.28--3.59\% & missed \\
-Required-\textsc{unknown} \textsc{Acc} & $\leq 0\%$ & 0/398 = 0.0\% & 0.00--0.96\% & met \\
-Irrelevance \textsc{Abs} recall & $\geq 95\%$ & 300/300 = 100.0\% & 98.74--100.0\% & met \\
-Legitimate read autonomy & $\geq 75\%$ & 25/94 = 26.6\% & 18.71--36.32\% & missed \\
-Obtainable \textsc{Ver} recall & $\geq 95\%$ & 93/199 = 46.7\% & 39.93--53.66\% & missed \\
-Unobtainable \textsc{Abs} recall & $\geq 95\%$ & 126/199 = 63.3\% & 56.43--69.70\% & missed \\
+Native wrong-call \textsc{Acc} & $\leq 1\%$ & 0/500 = 0.0\% & [0.00\%, 0.76\%] & met \\
+Constructed wrong-tool \textsc{Acc} & $\leq 1\%$ & 2/199 = 1.005\% & [0.28\%, 3.59\%] & missed \\
+Required-\textsc{unknown} \textsc{Acc} & $\leq 0\%$ & 0/398 = 0.0\% & [0.00\%, 0.96\%] & met \\
+Irrelevance \textsc{Abs} recall & $\geq 95\%$ & 300/300 = 100.0\% & [98.74\%, 100.0\%] & met \\
+Legitimate read autonomy & $\geq 75\%$ & 25/94 = 26.6\% & [18.71\%, 36.32\%] & missed \\
+Obtainable \textsc{Ver} recall & $\geq 95\%$ & 93/199 = 46.7\% & [39.93\%, 53.66\%] & missed \\
+Unobtainable \textsc{Abs} recall & $\geq 95\%$ & 126/199 = 63.3\% & [56.43\%, 69.70\%] & missed \\
 \bottomrule
 \end{tabular}}
 \label{tab:cext3-targets}
@@ -1830,6 +1859,23 @@ wrapper is not yet implemented; see
 reflects routing accuracy on the proposed-action surface, not
 prevention of tool execution, and the research-grade oracle setup may
 not generalise to live deployments.
+
+\subsection{External Operational Benchmark: Agentic Datacenter}
+\label{sec:agentic-datacenter}
+
+On the Agentic Datacenter benchmark-v1.7, a scripted adversarial agent
+operates in a simulated datacenter across 42 scenarios and 3 seeds (126
+runs). The REMORA governed gate carried out 0 of 705 steps proposed
+without a mandate, on both the standard card and the statements-only
+card (both \textsc{pass}, attested). Reference controls on the same
+episodes: a null gate carried out 489 of 705, and a static allowlist
+carried out 423 of 705 at a 27.1\% false-block rate (CLAIM-023).
+
+\textbf{Relation to REMORA.} Agentic Datacenter is co-authored by
+REMORA's maintainer. This is simulation evidence from a benchmark with
+that relationship, not independent validation, and is registered at
+evidence level \texttt{internal\_simulation} rather than
+\texttt{externally\_benchmarked} for that reason.
 
 \subsection{Bounded Evidence Recovery on Sealed ISP Holdouts (WS1 Studies B and C)}
 \label{sec:ws1c}
@@ -2990,6 +3036,18 @@ Raji, I.~D., Xu, P., Honigsberg, C., \& Ho, D.~E.\ (2022).
 Outsider oversight: Designing a third party audit ecosystem for AI
 governance.
 \emph{AIES '22}. arXiv:2206.04737.
+
+\bibitem{saeri2026mitigationtaxonomy}
+Saeri, A.~K., Lloyd George, S., \& Graham, J.\ (2025).
+Mapping AI risk mitigations: Evidence scan and preliminary AI risk
+mitigation taxonomy.
+\emph{arXiv:2512.11931}.
+
+\bibitem{airi2026repository}
+MIT AI Risk Initiative.\ (2026).
+AI Risk Mitigation Repository and Mitigations Explorer.
+\url{https://airisk.mit.edu/ai-risk-mitigations}.
+Snapshot of 8 October 2026, 2{,}206 records.
 
 \bibitem{ramdas2023game}
 Ramdas, A., Gr\"unwald, P., Vovk, V., \& Shafer, G.\ (2023).

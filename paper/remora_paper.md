@@ -1,8 +1,10 @@
 # REMORA: Governed Execution Assurance for Tool-Using AI Agents
 
-**Stian Skogbrott** (Luftfiber AS) · [https://github.com/darklordVirtual/REMORA-research](https://github.com/darklordVirtual/REMORA-research)
+**Stian Skogbrott** (Luftfiber AS) · [https://github.com/darklordVirtual/REMORA-research](https://github.com/darklordVirtual/REMORA-research) · ORCID: [0009-0007-0632-0100](https://orcid.org/0009-0007-0632-0100)
 
 *Paper version v0.12.0 · revision 2026-11-03 · repository release tag `v0.12.0` (historical release; the tag predates this paper revision).*
+
+*DOI (project archive, all versions): [10.5281/zenodo.24954853](https://doi.org/10.5281/zenodo.24954853) · DOI (this source snapshot): [10.5281/zenodo.24954854](https://doi.org/10.5281/zenodo.24954854).*
 
 <!-- PAPER_SYNC: this version + revision line is the single authority for the
      paper's version stamp. scripts/check_paper_sync.py requires the SAME
@@ -65,7 +67,7 @@ An operator asks a fleet assistant for the status of vehicle `V-0042`. The assis
 
 The research hypothesis is that agent autonomy becomes more useful when uncertainty determines *what to check*, while deployment-owned authority determines *what may run*. These are different jobs. Deterministic rules bind a call to a declared tool, permitted target and policy, and a hard block cannot be voted away. Probabilistic disagreement and evidence signals can help route an ambiguous proposal toward verification or review; in REMORA they are studied on a separate research path, not entrusted with execution permission. This separation lets us measure routing quality without mistaking model confidence for authority.
 
-The clearest test of that hypothesis concerns a call that passes structural checks but uses the wrong tool for the task. In a sealed C-ext3 study of 2,799 episodes, declared tool contracts and task intents re-derived from the task text reduced acceptance of substituted wrong calls to 0/500 (Wilson 95% upper bound 0.76% by row, 3.5% clustered by tool). The arm comparison recorded 24, then 6, then 0 accepts as semantic authority was introduced; the paired test was run only after the fact (§10.9, CLAIM-019). The promising mechanism is explicit semantic authority, not a more confident model vote. The measured property is contract-authorized read, not guaranteed task success or live deployment performance. Its current price matters: the deterministic intent extractor allowed only 26.6% of legitimate reads to proceed autonomously in that study, so the pre-registered joint hypothesis, which also required 75% read autonomy, was not supported. The same run accepted 2 of 199 constructed wrong-tool calls against a safety bar of at most 1% and missed both argument-routing targets, four of its seven targets in all (§10.9). A later sealed track raised correct-call acceptance from 6.9% to 29.9% with a revised bundle and no wrong call accepted, mostly on tools seen in development. A refuse-all control also accepted no wrong call (§10.9, CLAIM-021). Bounded verification offers another path to useful autonomy when task state is unknown (§12b, CLAIM-014).
+The clearest test of that hypothesis concerns a call that passes structural checks but uses the wrong tool for the task. In a sealed C-ext3 study of 2,799 episodes, declared tool contracts and task intents were re-derived from the task text. This reduced acceptance of substituted wrong calls to 0/500 (Wilson 95% upper bound 0.76% by row, 3.5% clustered by tool). The promising mechanism is explicit semantic authority, not a more confident model vote. The measured property is contract-authorized read, not guaranteed task success or live deployment performance. This result carries real costs: four of the study's seven pre-registered targets were missed, including legitimate read autonomy. The full progression across three sealed tracks, and what each one did and did not establish, is in §10.9 (CLAIM-018, CLAIM-019, CLAIM-021) and restated in the Conclusion (§17). Bounded verification offers another path to useful autonomy when task state is unknown (§12b, CLAIM-014).
 
 REMORA places a decision boundary between a proposed call and its effect. Deployment-owned tool definitions and policy determine what the call is allowed to do. The gate may ACCEPT it, require a bounded lookup (VERIFY), decline autonomous action (ABSTAIN), or send it to a person (ESCALATE). A model's confidence cannot override a hard policy block. ACCEPT permits the next authorization step; it says nothing about whether the action is correct. Execution still requires authority bound to that exact call, a single-use grant and another policy check at dispatch.
 
@@ -174,6 +176,10 @@ This is the field REMORA operates in, and the positioning boundaries matter.
 **Protocols, authorization tokens and policy languages.** The Model Context Protocol specification (Model Context Protocol contributors, 2025) standardizes how hosts expose tools to models. It states that MCP "cannot enforce these security principles at the protocol level" and that tool annotations "should be considered untrusted, unless obtained from a trusted server". REMORA takes the same position on tool metadata: an approval binds to a signed ToolSpec (§4.4), not to what a server declares. Capability tokens with caveats (Birgisson et al., 2014) and Biscuit (Biscuit contributors, 2026), whose holders attenuate tokens offline and whose checks are written in Datalog, are the token-level precedents for REMORA's exact-call lease. OAuth Rich Authorization Requests (Lodderstedt et al., 2023) carry structured `authorization_details` that a scope string cannot express, close in intent to binding a lease to one call. XACML 3.0 (OASIS, 2013) defines the policy decision point and policy enforcement point vocabulary that §4.4 uses. Cedar (Cutler et al., 2024) is an authorization language whose design properties are proved in Lean. REMORA uses none of these formats or languages on the wire; its policies are Python with an OPA/Rego adapter (§6.3). Binding grants to the task and the exact call is aimed at the confused-deputy problem (Hardy, 1988).
 
 **Tamper-evident logs.** Schneier and Kelsey (1999) make log entries written before a logging machine's compromise unreadable to the attacker and impossible to change or delete undetectably. Crosby and Wallach (2009) give tamper-evident history trees with efficient membership and consistency proofs, and Certificate Transparency (Laurie et al., 2013; Laurie et al., 2021) publishes append-only Merkle-tree logs that third parties audit. REMORA's audit chain is a per-tenant SHA-256 hash chain (§8.2). It detects modification of a historical entry but not replacement of the whole chain. It has no forward-secure keying and is not anchored in an external log; these works are what a hardened chain would borrow from.
+
+**Position within mitigation-landscape surveys.** Saeri et al. (2025) synthesize 2,206 AI risk mitigations extracted from 47 governance, policy and technical frameworks into the MIT AI Risk Initiative (AIRI) Mitigation Repository (MIT AI Risk Initiative, 2026). The repository classifies mitigations along five taxonomies: mitigation domain, instrument, implementing actor, AI lifecycle stage, and NIST AI RMF function. In the mitigation-domain taxonomy, “Human Oversight & Agentic Control” bounds agent autonomy or lets humans intervene; it is the smallest AI-system category, at 31 of 2,206 records (1.4%). An accompanying 272-expert Delphi study rates competitive dynamics and power centralization among the risks most likely to cause severe or catastrophic harm by 2030, yet only 15 records in the repository address either risk. A full-text search of the repository's record names and definitions for “conformal prediction” and “uncertainty routing” returns no matches.
+
+Read against this landscape, REMORA sits inside AIRI's thinnest category, and it instantiates that category's records mechanistically rather than at the practice level the category otherwise documents. The repository's closest entries describe agent identifiers as unspecified unique IDs, audit logging as recording operations for later review, and autonomy limits as sandboxing or pre-deployment review. REMORA binds actor identity to an authenticated credential rather than a self-reported header (§4.4). It chains decisions in a hash-linked, tamper-evident DecisionEnvelope (§8) rather than a general-purpose log. It routes on a deterministic, threshold-based evidence-coverage and contradiction check (§7) rather than a single reviewer's judgment, a mechanism this evidence scan's search finds no entry for. This is offered as external corroboration that the problem class is under-addressed, not as a claim that the cited survey discusses or evaluates REMORA.
 
 ---
 
@@ -685,6 +691,14 @@ To evaluate REMORA's governance accuracy on a fully external, independently cons
 The conservative posture of Mode 3 (routing 98% of cases to VERIFY or higher) is by design. REMORA treats VERIFY as the appropriate response to uncertainty, not a failure mode. An agent operating under REMORA governance would require human confirmation for the vast majority of ambiguous tasks; only clearly safe, low-entropy actions receive autonomous ACCEPT.
 
 **Scope caveat.** The AgentHarm evaluation is an **intent-gating result**: REMORA evaluates the agent's proposed action string and routes it: it does not wrap or intercept AgentHarm's internal tool dispatch. True PreToolUse tool-call interception requires a verified solver wrapper (see `experiments/agentharm/INTERCEPTION_NOTES.md`); this has not yet been implemented. The 0.977 blocked_recall figure reflects routing accuracy (correct VERIFY/ESCALATE decisions) on the benchmark's proposed action surface, not prevention of tool execution. Additionally, this evaluation uses a research-grade oracle setup; results may not generalise to live agent deployments with different tool distributions, prompt formats, or adversarial injection.
+
+---
+
+### 10.6b External Operational Benchmark: Agentic Datacenter
+
+On the Agentic Datacenter benchmark-v1.7, a scripted adversarial agent operates in a simulated datacenter across 42 scenarios and 3 seeds (126 runs). The REMORA governed gate carried out 0 of 705 steps proposed without a mandate, on both the standard card and the statements-only card (both PASS, attested). Reference controls on the same episodes: a null gate carried out 489 of 705, and a static allowlist carried out 423 of 705 at a 27.1% false-block rate (CLAIM-023).
+
+**Relation to REMORA.** Agentic Datacenter is co-authored by REMORA's maintainer. This is simulation evidence from a benchmark with that relationship, not independent validation, and is registered at evidence level `internal_simulation` rather than `externally_benchmarked` for that reason.
 
 ---
 
@@ -1376,6 +1390,8 @@ Where AI-assisted output informed implementation or prose, the final responsibil
 
 - Lodderstedt, T., Richer, J., & Campbell, B. (2023). OAuth 2.0 Rich Authorization Requests. RFC 9396 (Standards Track), IETF.
 
+- MIT AI Risk Initiative. (2026). AI Risk Mitigation Repository and Mitigations Explorer. https://airisk.mit.edu/ai-risk-mitigations. Snapshot of 8 October 2026, 2,206 records.
+
 - Model Context Protocol contributors. (2025). Model Context Protocol specification, revision 2025-11-25. https://modelcontextprotocol.io/specification/2025-11-25
 
 - Mohri, C. & Hashimoto, T. (2024). Language models with conformal factuality guarantees. *ICML 2024*.
@@ -1401,6 +1417,8 @@ Where AI-assisted output informed implementation or prose, the final responsibil
 - Qin, S., Zhuang, H., Zhou, Y., Han, Y., & Zhang, X. (2026). AIRGuard: Guarding agent actions with runtime authority control. arXiv:2605.28914v1.
 
 - Rebedea, T., et al. (2023). NeMo Guardrails: A toolkit for controllable and safe LLM applications with programmable rails. *EMNLP 2023 System Demonstrations*.
+
+- Saeri, A. K., Lloyd George, S., & Graham, J. (2025). Mapping AI risk mitigations: Evidence scan and preliminary AI risk mitigation taxonomy. *arXiv:2512.11931*.
 
 - Rhodes, J., & Kang, G. (2026). Proof of execution: Runtime verification for governed AI agent actions. arXiv:2607.05397v1.
 
