@@ -2949,9 +2949,9 @@
     },
     "artifacts/interop/remora-boundary-summary-v1.json": {
       "concepts": [],
-      "git_blob": "d5d9cda17bf16c360fe0eff977a0e9c89ef4a4a1",
+      "git_blob": "a49ba9a17fcb249b8370bd2b5dcbfe56bfb4a182",
       "mode": "100644",
-      "sha256": "221e1383818703794cc7bb7933268261f90e6d4a119fb4c1d736fd1fd242cc4b"
+      "sha256": "c9b2bbeab80a5eff3a7e1bd7c0756a7b45d81859302e88109d42321ed51dafd2"
     },
     "artifacts/interop/runs/README.md": {
       "concepts": [],
@@ -7385,9 +7385,9 @@
     },
     "docs/assurance/capability_register_v1.yaml": {
       "concepts": [],
-      "git_blob": "d45f126bfffe199cae3a6e5066cd9beffd6d57f7",
+      "git_blob": "456e00b162551f3c4063e95a36559deb870c437c",
       "mode": "100644",
-      "sha256": "0e4f3ff8b1d01029be1e3dad0753ca54966e0737cef99edb4338a83dfc62fe20"
+      "sha256": "d87537e125f18b713ab311c33e38f4d7e722da88b7504c2fbd12ba6b75b9a1a8"
     },
     "docs/assurance/claim_metric_binding_baseline.json": {
       "concepts": [],
@@ -8514,9 +8514,9 @@
     },
     "docs/interop/remora-boundaries-v1.yaml": {
       "concepts": [],
-      "git_blob": "6e662a67095bac9e6d3be99a4914711dc4795a84",
+      "git_blob": "d3cd05f8aa0cd1ca899d63020bf4804fd83cae41",
       "mode": "100644",
-      "sha256": "4ddd0d565c16a339075b512ccc78641d0cdfaa0b8b6f75fcef8a2f69394f6851"
+      "sha256": "b04b6973890cb0c4dcd066e7ba25dd109e4a4fb2f96827da1ee78cfd0ef7e792"
     },
     "docs/interop/remora-capabilities-v1.schema.json": {
       "concepts": [],
@@ -18317,9 +18317,9 @@
       "concepts": [
         "PROV-18"
       ],
-      "git_blob": "7d23c7202cbbd2ee7fd998fd7e736f1c73da2d48",
+      "git_blob": "c1a8d6c2ac5a826ff834613623580c3e9407a649",
       "mode": "100644",
-      "sha256": "8302e584734210337c723485219d67e1146d915adaa664199227698907f9fa30"
+      "sha256": "933c7d9ad5ae7e0509cf4906ea979174827024c6d6466a74e346fc8882bcf76a"
     },
     "servers/execution_contracts.py": {
       "concepts": [],
@@ -25021,7 +25021,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "69088131d3e1c007a2767de95f5e68b86df488e88f9336662c9c972ed02c8a3e",
+  "register_sha256": "9306634e289a09be5bb73cf49c8eb0db4dad96b583610d753d9d5887a72562a9",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null
