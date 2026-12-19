@@ -3950,6 +3950,10 @@ def _flow_at_dispatch(tenant: str, tool_call: ToolCallRequest, expected: tuple[i
     return None, commit, resolved, release, approved
 
 
+# Set during application startup by the trusted deployment, never by a request.
+site_review_provider: Any = None
+
+
 def _dispatch_under_lease(
     *,
     tenant: str,
@@ -3992,6 +3996,32 @@ def _dispatch_under_lease(
         if stopped:
             return {"executed": False, "refusal_reason": "execution_stopped",
                     "proposal_id": proposal_id}
+    # Normalised as REMORA_ASYNC_DISPATCH is; any other value still refuses.
+    site_mode = (_os.getenv("REMORA_SITE_REVIEW") or "off").strip().lower()
+    if site_mode != "off":
+        site_refusal: str | None = "site_review_unavailable"
+        if site_mode == "required" and site_review_provider is not None:
+            try:
+                from remora.governance.site_review import ReviewSubject
+                from remora.governance.site_review import assess as review_site
+                from remora.policy.observation import canonical_tool_call_hash
+
+                call_hash = canonical_tool_call_hash(
+                    name=tool_call.tool_name, arguments=tool_call.arguments, tenant=tenant,
+                    target=tool_call.target_environment,
+                )
+                # The proposer, not whoever dispatches: on the review path the
+                # executing reviewer, in the worker the requester and on the
+                # lease route the lease actor would otherwise stand in, and a
+                # proposer's own vote would count toward the site quorum.
+                # _with_flow_principal sets the proposer on every path.
+                proposer = _FLOW_PRINCIPAL.get() or principal
+                subject = ReviewSubject(tenant, proposer, proposal_id, tool_call.tool_name, call_hash)
+                site_refusal = review_site(subject, now, site_review_provider)
+            except Exception:
+                site_refusal = "site_review_unavailable"
+        if site_refusal is not None:
+            return {"executed": False, "refusal_reason": site_refusal, "proposal_id": proposal_id}
     if presented_lease is None:
         # Q8.2, the fresh check of SDD §15: resolved again at the moment the
         # lease is minted, and signed into it.

@@ -4,6 +4,13 @@ This file lists externally relevant changes by release. Fine-grained development
 
 ## Unreleased
 
+### Optional site review at dispatch (2026-12-19, PR #1369)
+
+- `REMORA_SITE_REVIEW=required` with a trusted `servers.execution_api.site_review_provider` adds a veto at the shared lease dispatch boundary (`/execute`, `/execute-accepted`, the async worker, `/dispatch-leased`): deny-overrides rules, quorum, capped approval coverage and an optional site mandate (`remora/governance/site_review.py`). Off by default; an unknown mode, a missing provider or a provider error refuses as `site_review_unavailable`. The value is trimmed and lower-cased.
+- **Narrowing only:** it adds refusals after the grant is consumed, so a site refusal does not restore the grant (as for `execution_stopped`). It does not reserve a cap atomically or attest the provider.
+- The subject's principal is the proposer of the call on every route, so a proposer's own vote never satisfies the site quorum.
+- Tests: `tests/test_site_review_dispatch.py`. Guide: `docs/site-review.md`.
+
 ### A revoked principal keeps no pending authority (F-011, 2026-12-18)
 
 - **Behaviour change, narrowing only:** `/v1/execution/assess`, `/execute` and `/execute-accepted` refuse a revoked caller, or the proposer a named delegate acts for, with 409 `principal_revoked` before an approval or token is spent; 503 `revocation_store_unavailable` when the store cannot answer. The async worker settles such an intent REFUSED before the claim; when the store cannot answer the intent stays pending for the next run.
