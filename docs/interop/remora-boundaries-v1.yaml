@@ -1,7 +1,7 @@
 schema_version: remora-boundaries/v1
 
 provenance:
-  audited_revision: 89b0b79d738c44418d11cb9df7aeff7eb08a6c69
+  audited_revision: d572bfdb7f1342ed30f49e623836dad7081a19fe
   implementation_sources:
     - remora/policy/decision_engine.py
     - remora/enforcement/lease.py
@@ -16,7 +16,7 @@ provenance:
       sha256: a0e42e0a2a50f0121007925294b4a5c3c3022ca3569573c2a2d32150635826a2
       role: workflow capability declarations
     - path: docs/assurance/capability_register_v1.yaml
-      sha256: 49e6e8c307e81c102656d489074208c0f903822985b148b226f976f77daf313b
+      sha256: f46f26fefcdf2e923e4804eecfb6703fd29db378bf14efd64681d3aa5a3396a1
       role: implementation maturity and freshness source
     - path: artifacts/interop/index.json
       sha256: 17d821785c132bef88d2439ccc1d00682e309dbcc03fdea2815abe6865a6597d
