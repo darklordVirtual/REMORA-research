@@ -179,7 +179,7 @@ This is the field REMORA operates in, and the positioning boundaries matter.
 
 **Position within mitigation-landscape surveys.** Saeri et al. (2025) synthesize 2,206 AI risk mitigations extracted from 47 governance, policy and technical frameworks into the MIT AI Risk Initiative (AIRI) Mitigation Repository (MIT AI Risk Initiative, 2026). The repository classifies mitigations along five taxonomies: mitigation domain, instrument, implementing actor, AI lifecycle stage, and NIST AI RMF function. In the mitigation-domain taxonomy, “Human Oversight & Agentic Control” bounds agent autonomy or lets humans intervene; it is the smallest AI-system category, at 31 of 2,206 records (1.4%). An accompanying 272-expert Delphi study rates competitive dynamics and power centralization among the risks most likely to cause severe or catastrophic harm by 2030, yet only 15 records in the repository address either risk. A full-text search of the repository's record names and definitions for “conformal prediction” and “uncertainty routing” returns no matches.
 
-Read against this landscape, REMORA sits inside AIRI's thinnest category, and it instantiates that category's records mechanistically rather than at the practice level the category otherwise documents. The repository's closest entries describe agent identifiers as unspecified unique IDs, audit logging as recording operations for later review, and autonomy limits as sandboxing or pre-deployment review. REMORA binds actor identity to an authenticated credential rather than a self-reported header (§4.4). It chains decisions in a hash-linked, tamper-evident DecisionEnvelope (§8) rather than a general-purpose log. It routes on a deterministic, threshold-based evidence-coverage and contradiction check (§7) rather than a single reviewer's judgment, a mechanism this evidence scan's search finds no entry for. This is offered as external corroboration that the problem class is under-addressed, not as a claim that the cited survey discusses or evaluates REMORA.
+Read against this landscape, REMORA sits inside AIRI's thinnest AI-system category, and it addresses that category with concrete mechanisms rather than at the practice level the category otherwise documents. The repository's closest entries describe agent identifiers as unspecified unique IDs, audit logging as recording operations for later review, and autonomy limits as sandboxing or pre-deployment review. REMORA binds actor identity to an authenticated credential rather than a self-reported header (§4.4; `docs/assurance/assurance_case_v1.md`). It chains decisions in a hash-linked, tamper-evident DecisionEnvelope (§8.2, with the verifier caveat in §13.20) rather than a general-purpose log. On its research path it routes on a deterministic, threshold-based evidence-coverage and contradiction check, with a consensus-derived proxy signal (§7.5), rather than a single reviewer's judgment. The author's search of the repository (the terms above) found no entry for such a mechanism. This is offered as external corroboration that the problem class is under-addressed, not as a claim that the cited survey discusses or evaluates REMORA.
 
 ---
 
@@ -1426,11 +1426,11 @@ Where AI-assisted output informed implementation or prose, the final responsibil
 
 - Rebedea, T., et al. (2023). NeMo Guardrails: A toolkit for controllable and safe LLM applications with programmable rails. *EMNLP 2023 System Demonstrations*.
 
-- Saeri, A. K., Lloyd George, S., & Graham, J. (2025). Mapping AI risk mitigations: Evidence scan and preliminary AI risk mitigation taxonomy. *arXiv:2512.11931*.
-
 - Rhodes, J., & Kang, G. (2026). Proof of execution: Runtime verification for governed AI agent actions. arXiv:2607.05397v1.
 
 - Ruan, Y., et al. (2024). Identifying the risks of LM agents with an LM-emulated sandbox (ToolEmu). *ICLR 2024*.
+
+- Saeri, A. K., Lloyd George, S., & Graham, J. (2025). Mapping AI risk mitigations: Evidence scan and preliminary AI risk mitigation taxonomy. *arXiv:2512.11931*.
 
 - Schneier, B. & Kelsey, J. (1999). Secure audit logs to support computer forensics. *ACM Transactions on Information and System Security, 2*(2), 159–176. doi:10.1145/317087.317089.
 

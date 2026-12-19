@@ -778,18 +778,22 @@ names and definitions for ``conformal prediction'' and ``uncertainty
 routing'' returns no matches.
 
 Read against this landscape, REMORA sits inside AIRI's thinnest
-category, and it instantiates that category's records mechanistically
-rather than at the practice level the category otherwise documents.
+AI-system category, and it addresses that category with concrete
+mechanisms rather than at the practice level the category otherwise
+documents.
 The repository's closest entries describe agent identifiers as
 unspecified unique IDs, audit logging as recording operations for later
 review, and autonomy limits as sandboxing or pre-deployment review.
 REMORA binds actor identity to an authenticated credential rather than
-a self-reported header (\S\ref{sec:execution-chain}). It chains
-decisions in a hash-linked, tamper-evident DecisionEnvelope
-(\S\ref{sec:audit}) rather than a general-purpose log. It routes on a
-deterministic, threshold-based evidence-coverage and contradiction
-check (\S\ref{sec:evidence}) rather than a single reviewer's judgment,
-a mechanism this evidence scan's search finds no entry for. This is
+a self-reported header (\S\ref{sec:execution-chain}; the assurance
+case). It chains decisions in a hash-linked, tamper-evident
+DecisionEnvelope (\S\ref{sec:audit}, with the verifier caveat in
+\S\ref{sec:negative}) rather than a general-purpose log. On its
+research path it routes on a deterministic, threshold-based
+evidence-coverage and contradiction check, with a consensus-derived
+proxy signal (\S\ref{sec:evidence}), rather than a single reviewer's
+judgment. The author's search of the repository (the terms above) found
+no entry for such a mechanism. This is
 offered as external corroboration that the problem class is
 under-addressed, not as a claim that the cited survey discusses or
 evaluates REMORA.
