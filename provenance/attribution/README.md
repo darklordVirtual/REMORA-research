@@ -1,6 +1,18 @@
-# Attribution inventory v1.1: reproduction and publication
+# Attribution inventory: reproduction and publication
 
-This is a public producer-declared projection, not a NOSAI standard or an independent audit. The immutable prior draft is linked from the generated inventory. Original material remains under its applicable license; third-party licenses are separate.
+This is a public producer-declared projection, not a NOSAI standard or an independent audit. Version 1.2 is the current published review draft ([Zenodo DOI 10.5281/zenodo.25312764](https://doi.org/10.5281/zenodo.25312764); [archived Git revision `cbc32495`](https://github.com/darklordVirtual/REMORA-research/tree/cbc32495874c86334bb1bb8f9754021a8ee6d4b7)). Version 1.1 remains the historical published snapshot (commit `6c9ec726`, [Zenodo DOI 10.5281/zenodo.25253833](https://doi.org/10.5281/zenodo.25253833)). Neither archive is edited.
+
+## What changed in 1.2
+
+An external reviewer (XR-0001, `@eddyflores100-lang`, NOSAI Discussion #14) spot-checked two v1.1 records. One citation was supported. PA-SRC-003 could not be checked, because its source revision was null. The same gap held for 165 of 192 records. Version 1.2 answers the review in three files:
+
+- `external-reviews-v1.json` records each review as the reviewer scoped it, with per-record findings on three separate axes: signature validity, source correspondence and claim support, each one of supported, contradicted, insufficient_evidence or not_evaluated. The producer response sits beside the finding and does not change it. A finding applies to the version reviewed.
+- `source-resolution-v1.json` gives every record a revision or a typed `revision_status` with its basis. A revision for a source not recorded at use is marked as an upper or lower bound, never as an observation. Corrections name the exact value they replace; the native registers are unchanged.
+- The generator rejects a null revision without a status, a short commit, an unpinned branch or unversioned arXiv locator presented as fixed, a locator commit that disagrees with the record, claim support the producer asserted for itself, and a supported finding without its scope. Controls AT-017 to AT-026 exercise each rule.
+
+Every revision also states when it became known (`evidence_time`): recorded by REMORA in its own records, the inventory's own scope pin, or established later by a producer lookup with its date. A later lookup narrows a source but does not show which revision was consulted when it was used. The build searches REMORA's tree at the native pin and the v1.1 inputs, and rejects a later finding presented as recorded at use (controls AT-027 and AT-028).
+
+The archived v1.2 README was frozen before deposit and still describes publication and attestation as pending. Use the [archived manifest](https://github.com/darklordVirtual/REMORA-research/blob/cbc32495874c86334bb1bb8f9754021a8ee6d4b7/provenance/attribution/manifest-v1.json) for the deposited snapshot, not the manifest on this development branch. Publication and build provenance do not establish independent review of the inventory as a whole; individual findings retain their recorded scopes. Original material remains under its applicable license; third-party licenses are separate.
 
 ## Reproduction
 

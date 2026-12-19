@@ -741,6 +741,40 @@ def _acting_for(record: dict[str, Any] | None, executor: str) -> str:
     return ""
 
 
+#: A principal behind the call has been revoked (``/revoke-principal``).
+PRINCIPAL_REVOKED = "principal_revoked"
+#: The revocation store could not answer; refuse rather than assume.
+REVOCATION_STORE_UNAVAILABLE = "revocation_store_unavailable"
+
+
+def revoked_principal_refusal(transaction: Callable[[str], Any], tenant: str,
+                              principals: Sequence[str]) -> str | None:
+    """``principal_revoked`` when any of *principals* is revoked, else None.
+
+    F-011: revocation was read only for approvers (the review queue) and,
+    under opt-in atomic admission, inside the admission transaction. A
+    principal revoked after proposing kept every ACCEPT token and every
+    approved item it held, and redeemed them with its own credentials.
+    Callers pass the principal presenting the call and the proposer a named
+    delegate acts for: both exercise authority at this point. A proposer
+    whose call someone else executes on their own standing is not added
+    here; that stays the opt-in mandate dependency (X-22). Any failure to
+    answer refuses as ``revocation_store_unavailable``; it is never read as
+    "not revoked".
+    """
+    wanted = sorted({str(p).strip() for p in principals if p and str(p).strip()})
+    if not wanted:
+        return None
+    try:
+        with transaction(tenant) as q:
+            for name in wanted:
+                if q.is_revoked(name):
+                    return PRINCIPAL_REVOKED
+    except Exception:  # RevocationStoreUnavailable included
+        return REVOCATION_STORE_UNAVAILABLE
+    return None
+
+
 LIMITS_CHANGED = "limits_changed"
 
 
@@ -1734,6 +1768,20 @@ def dispatch_pending_intent(
     # proposal named is recorded with the proposer it acts for.
     acting_for = _acting_for(
         _assessed_payload(chain, tenant, str(proposal_id or "")), actor)
+    if refusal is None:
+        # F-011: a 202 is not a licence that outlives the requester's
+        # revocation, or that of the proposer a delegate acts for. Checked
+        # before the claim and before any grant.
+        refusal = revoked_principal_refusal(transaction, tenant, (actor, acting_for))
+        if refusal == REVOCATION_STORE_UNAVAILABLE:
+            # Not an answer: the row stays pending and the next worker run
+            # asks again, as when the re-gate's own revocation read raised.
+            # Settling it REFUSED would end an authorized dispatch for good
+            # on a transient outage.
+            from remora.governance.revocation_store import RevocationStoreUnavailable
+
+            raise RevocationStoreUnavailable(
+                "revocation store unavailable; the intent stays pending")
     if refusal is None:
         try:
             assert fresh_obs is not None and fresh_semantic is not None

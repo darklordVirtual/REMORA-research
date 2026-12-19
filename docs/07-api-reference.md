@@ -497,7 +497,7 @@ it does not, and `UNSIGNED` when no record carries a signature. `valid` covers
 only the checks that ran (RMR-CR-007). The control-plane
 `GET /v1/audit/chain/verify` follows record links only and says so with
 `verification_scope: linkage_only` and `signature_status: NOT_CHECKED`. RBAC: `assess`/`execute` capabilities gate assess/execute;
-`review` gates approve; `read` gates audit. `review` also gates `POST /revoke-principal`, which withdraws a principal's authority after the fact. An approval that principal granted is invalidated at the execution re-gate, not rewritten. The chain therefore shows both the approval and the revocation. With `REMORA_WS1_ADMISSION=atomic`, `review` also gates `POST /revoke-authority`. It revokes or reinstates a WS1 evidence source (`source:<id>`) by advancing its authority epoch under the admission lock, together with an `authority_revoked` or `authority_reinstated` audit event. Evidence read before the change no longer admits. Without the mode the route answers 409. In that mode an admitted call is checked again just before it is sent. A change committed after the admission refuses the send: `tool_execution.refusal_reason` is `permit_refused` and `permit_refusal` names the cause. `tool_execution.permit` records the check, and `at_effect: NOT_ESTABLISHED` marks that a revocation during the send is not seen.
+`review` gates approve; `read` gates audit. `review` also gates `POST /revoke-principal`, which withdraws a principal's authority after the fact. An approval that principal granted is invalidated at the execution re-gate, not rewritten. The chain therefore shows both the approval and the revocation. The principal's own authority ends too (F-011). `/assess`, `/execute` and `/execute-accepted` refuse a revoked caller, or the proposer a named delegate acts for, with 409 `principal_revoked`. Nothing is spent. When the store cannot answer the refusal is 503 `revocation_store_unavailable`. The async worker settles such an intent REFUSED, and leaves it pending when the store cannot answer. With `REMORA_WS1_ADMISSION=atomic`, `review` also gates `POST /revoke-authority`. It revokes or reinstates a WS1 evidence source (`source:<id>`) by advancing its authority epoch under the admission lock, together with an `authority_revoked` or `authority_reinstated` audit event. Evidence read before the change no longer admits. Without the mode the route answers 409. In that mode an admitted call is checked again just before it is sent. A change committed after the admission refuses the send: `tool_execution.refusal_reason` is `permit_refused` and `permit_refusal` names the cause. `tool_execution.permit` records the check, and `at_effect: NOT_ESTABLISHED` marks that a revocation during the send is not seen.
 
 `review` also gates `POST /v1/execution/stop` and `POST /v1/execution/resume`, the operator's stop switch (SDD unified capability execution v1.1, P0 item 7; gate G10). A stop writes one durable flag for the tenant: the authority-epoch subject `execution:stop`, in the store the lease nonce ledger uses (`REMORA_PG_DSN` or `REMORA_CHAIN_DB`). An `execution_stopped` event commits in the same transaction. While it is set the authority mints nothing (`execution_stopped`). Every governed dispatcher, in this process or in a separate execution domain reading the same store, refuses before anything is spent: no nonce, no limit reservation, no recorder intent. A lease refused this way runs after the resume if it has not expired. `/v1/execution/execute` and `/v1/execution/execute-accepted` read the flag before they touch the approval or the token and answer 409 `execution_stopped` (503 `execution_stop_unverifiable`), so a stopped approval or ACCEPT token also runs after the resume. A stop set between that read and the dispatch is refused by the dispatcher, with the approval spent. A call already past its nonce finishes, because effects cannot be undone; nothing executed is touched and no evidence is deleted. A store that cannot answer refuses as `execution_stop_unverifiable`. `GET /v1/execution/stop` (`read`) returns the flag and the epoch of the last change. A deployment on `REMORA_STATE_ENDPOINT` alone has no epoch store and therefore no stop; the routes answer 409 and the dispatcher binds no check.
 
@@ -1061,6 +1061,30 @@ assessment failed and gave the key back. A claim still in progress after
 expire is an open decision (work plan item M11); until it is made, this is the
 behaviour.
 
+`POST /v1/execution/execute-accepted` takes an optional `idempotency_key` in
+its own key space. A key used on `/assess` does not answer it. The execute
+permission and the task, capability and stop checks run first. The key is then
+reserved for the principal and the rest of the request (token and call) before
+the token is read. The same key with the same request returns the recorded
+answer and runs nothing. The same key with a different request is a 409
+(`idempotency_key request_mismatch`) and runs nothing. A redemption that is
+refused (409 `binding_refused`, a consumed token and so on) gives the key back.
+Without a key the route is unchanged: a second redemption of a token is a 409.
+Storage and retention are those of `/assess` above.
+
+**Refused attempts are recorded.** This covers the role check of
+`POST /v1/execution/assess` (`assess`), `/v1/execution/execute` and
+`/v1/execution/execute-accepted` (`execute`). When an authenticated principal's
+role lacks the capability, the answer is still 403 with the same detail. The
+tenant chain gets an `attempt_refused` event before anything else is read. The event names the
+principal, role, capability, route, `tool_name` and `reason: forbidden`. Its
+`proposal_id` and `correlation_id` are one fresh ID. The 403 returns it in the
+`X-Remora-Correlation-Id` header. If the chain cannot record it the answer is
+503 and the attempt is still refused. An unauthenticated or rate-limited
+request writes nothing, so the event rate is bounded by the tenant limiter.
+Other routes, and the refusals after the role check (task, delegation,
+capability set, stop), are not recorded this way.
+
 **Trust boundary (issue #34):** the execution request is a PROPOSAL only;
 `tool_name`, exact `arguments`, requested `target_environment` (+
 `idempotency_key`, and optionally `intent_ref` / `untrusted_context`, both
@@ -1288,6 +1312,19 @@ model sees refusals where it expects a narrowed grant.
   approval with the same tool and target and `amount <= cap`; reports the
   maximum number covered and one assignment. Amounts are `int` or `Decimal`.
   **Library only.**
+- `remora/governance/evidence_metrics.py` (2026-12-17): read-only diagnostics
+  over one trusted snapshot, on nonnegative integer ticks. `status_at` reads an
+  issuer log up to `through` and answers UNKNOWN when an entry after the
+  subject's latest decision is missing. `version_at` applies the one version
+  whose half-open interval `[start, end)` holds the instant and refuses an
+  overlap or a gap. `reading_bounds` trims `faulty` readings from each end of
+  the fresh ones (age `<= max_age`) and answers UNKNOWN with `2 * faulty` or
+  fewer. `completion` gives the strict and quality-weighted completion ratios
+  as exact fractions over the non-pending tasks in `[start, end)`.
+  `retention_summary` replays requests under a simulated retention and counts
+  EXECUTE, DUPLICATE and CONFLICT; it never expires a live key, so durable
+  idempotency stays permanent (M11). The caller authenticates the sources.
+  **Library only**: no route, queue or execution path calls these functions.
 - `remora/governance/activation_manifest.py`: the Capability Activation
   Manifest of SDD unified capability execution v1.1 §3 (ADR-UE-03), contract
   `capability-activation/v1` (`schemas/capability_activation_manifest_v1.yaml`).
