@@ -402,3 +402,20 @@ events:
       maintainer_overlap: false
     recorded_in: provenance/evidence/probity-effect-bridge-chronology-2026-12-15.json
     note: "Earliest bridge commit found in pinned path history: 2026-10-01T20:47:22Z; REMORA benchmark commit b25e735d36590154ff53768b4d245ad4c7996f64 at 2026-10-01T13:41:57Z. Recorded interval 25525 seconds. Original bridge commit is not GitHub-signature-verified. Git dates do not establish first public availability or license violation."
+
+  - id: EXT-0026
+    date: '2026-12-20'
+    project: Erlend Bårli-Olsen (erlendbarli)
+    event_type: external_record
+    concepts: []
+    source:
+      url: https://github.com/darklordVirtual/REMORA-research/blob/bcf7f2bd0df7117e6b703dc72ff7968c37083481/docs/assurance/review_outcome_2026-12-20.md
+      commit: bcf7f2bd0df7117e6b703dc72ff7968c37083481
+    attribution:
+      explicit: true
+      wording: "Credits Erlend's supplied formal-analysis and technical-review package; the linked report separates his contribution from the follow-up review and implementation."
+    relationship:
+      claimed_by_external_source: "The package presents an external technical review of REMORA at a5022ac2, with a standalone Lean model, Python reference checks, SMT2 examples, logs, findings and limitations; it is review input, not adoption of a REMORA concept."
+      maintainer_overlap: false
+    recorded_in: docs/assurance/review_outcome_2026-12-20.md
+    note: "Original source received from the user as REMORA-Bevispakke-for-Stian.zip, SHA-256 05078ceef9b635ae3c2e586a9b580451ecd066a29cd0b30f8a4eac980fc4ee36, and not vendored. All 14 internal file hashes passed. The pinned Python checks and 17 TLA+ expected verdicts were reproduced; Lean, Z3 and PostgreSQL were not rerun here. Empty concepts means no reviewed direct concept mapping. No independent certification, rights transfer or program equivalence is claimed."
