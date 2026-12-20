@@ -6756,9 +6756,9 @@
     },
     "docs/README.md": {
       "concepts": [],
-      "git_blob": "916e49653cedc9fdb3817972b7cb849654b63c9c",
+      "git_blob": "46706b386db37c3cc5341f7013f666698930b6a3",
       "mode": "100644",
-      "sha256": "83f63bb1fd09686841718965b13cccd7e31629303c9ee19e577ab76d828bae2c"
+      "sha256": "ee1b502f3f31e11012c439d790fde7aa71a6dd57d52a1a58b0308ca3a6a068ce"
     },
     "docs/architecture/ADR-UE-03-capability-manifest-hook-and-mode.md": {
       "concepts": [],
@@ -7427,9 +7427,9 @@
     },
     "docs/assurance/document_register_v1.yaml": {
       "concepts": [],
-      "git_blob": "cca03aba67c884d9fa46ff7b7622bc03cd1431e2",
+      "git_blob": "7492b5eaeb52a9b404320d5ce5888139efe7f12b",
       "mode": "100644",
-      "sha256": "c1d9f809ca0d87c316d474e383bcb4d64253c6d7489c70e78552133f1e012dd1"
+      "sha256": "b5ec6ac856ffb7502c0d97626276edd65b62407f3e0f099cfeda3566affe0ac4"
     },
     "docs/assurance/documentation_governance_v1.md": {
       "concepts": [],
@@ -7676,6 +7676,12 @@
       "git_blob": "b368c2eef52756f83390ecba971c138d26a3a3a5",
       "mode": "100644",
       "sha256": "744c073b2e27d036f634ed6b048165bd5fbf955d48b747aa7389ba0be64e15a6"
+    },
+    "docs/assurance/review_outcome_2026-12-20.md": {
+      "concepts": [],
+      "git_blob": "b5ca5547308b8cfdc097a9e2014891a5bcbb9a82",
+      "mode": "100644",
+      "sha256": "450ad45add939b14af976338871c59ccb68a92f3258a3d0a1d946f9447506a07"
     },
     "docs/assurance/reviews/2026-10-07-272b6c56/ASSURANCE_MATRIX.md": {
       "concepts": [],
@@ -25051,7 +25057,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "72c95ce7dc183b8f32636a47302739b9781572ed2452022e2215a01ad5a583fc",
+  "register_sha256": "fd794cea159085b55fbe26fa91a6bb5162f02b3325e978c502b818f0c854d748",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null

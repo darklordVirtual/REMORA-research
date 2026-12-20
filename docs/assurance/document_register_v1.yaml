@@ -1,5 +1,5 @@
 schema_version: '1'
-updated: '2026-11-03'
+updated: '2026-12-20'
 documents:
 - id: DOC-001
   code_synced: verified
@@ -3599,7 +3599,26 @@ documents:
   - evaluators
   last_audited: '2026-12-14'
   last_reviewed: '2026-12-14'
+- id: DOC-436
+  path: docs/assurance/review_outcome_2026-12-20.md
+  status: supporting
+  topic: docs_assurance_review_outcome_2026-12-20_md
+  code_synced: verified
+  verdict: current
+  owner: darklordVirtual
+  audience:
+  - maintainers
+  - evaluators
+  last_audited: '2026-12-20'
+  last_reviewed: '2026-12-20'
+  validates_against:
+  - remora/enforcement/outbox.py
+  - remora/execution/admission.py
+  - remora/execution/service.py
+  - tests/test_ws1_task_budget.py
+  claims: []
 topics:
+- docs_assurance_review_outcome_2026-12-20_md
 - docs_assurance_external_replication_yoriai_sap_v3_md
 - docs_assurance_key_register_v1_yaml
 - docs_security_vacuous-verification-review-2026-11-29_md
