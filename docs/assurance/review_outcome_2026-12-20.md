@@ -9,8 +9,13 @@ ikke en uavhengig sertifisering eller et bevis for hele REMORA-runtime.
 Reviewgrunnlaget er `origin/dev` ved
 `a5022ac2c0a9576cfdd34e1964d8c619708067e4`, samme revisjon som Erlend
 kontrollerte. Arbeidskopien ble fast-forwardet fra `c0edd8b5` før
-etterprøvingen. Kodeendringene er lokale commits `e57240a4` og `e153b01f`,
-to commits foran `origin/dev`, og er ikke pushet.
+etterprøvingen. Kodeendringene som vurderes er lokale commits `e57240a4` og
+`e153b01f`. Selve rapporten og valideringsartefaktet er separate
+dokumentcommits. Endringene er ikke pushet.
+
+Valideringstallene i denne rapporten er bundet til
+[`artifacts/review-outcome-2026-12-20/manifest.json`](../../artifacts/review-outcome-2026-12-20/manifest.json),
+som lenker til kommandoer, logger og SHA-256-summer.
 
 Den brukerleverte filen `REMORA-Bevispakke-for-Stian.zip` er ikke committed.
 
@@ -128,11 +133,11 @@ Ingen capability- eller claim-status ble oppgradert som følge av reviewen.
 
 | Kontroll | Resultat |
 |---|---|
-| Samlet berørt testsuite | 342 bestått, 50 PostgreSQL-hopp. JUnit- og pytest-regnskapet er konsistent. |
-| Tidligere utsatte JWT- og OpenTelemetry-tester | 19 bestått etter installasjon av deklarerte extras. |
+| Samlet berørt runtime- og kontraktsuite | 361 bestått, 50 PostgreSQL-hopp. Tidligere utsatte JWT- og OpenTelemetry-tester er inkludert etter installasjon av deklarerte extras. |
+| Dokumentasjonsgovernance | 35 bestått. |
 | Ruff | Bestått. |
 | Mypy | 516 kildefiler uten feil. |
-| Dokumentasjonslenker | 2 567 kontrollert, ingen brutte interne lenker. |
+| Dokumentasjonslenker | 2 579 kontrollert, ingen brutte interne lenker. |
 | Prose, claims, product truth, provenance, capability og boundary | Bestått. |
 | `remora doctor` med `review`-profil | Alle harde krav bestått. |
 | CLI-smoketest | En faktisk advisory `assess` returnerte `ACCEPT`. |

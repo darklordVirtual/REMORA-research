@@ -4731,6 +4731,66 @@
       "mode": "100644",
       "sha256": "f3f6e1d6f0b0e2346954a686470ea0c355aa1c6a74fb4d633f3c199c088f47b2"
     },
+    "artifacts/review-outcome-2026-12-20/atomic-admission.txt": {
+      "concepts": [],
+      "git_blob": "8504707df29eea52b15d02463399273ac6aee432",
+      "mode": "100644",
+      "sha256": "1c883f198e9eabc83bb5c5423d4d932b2ae9d33512b1f5c9da33cafcc7806fc0"
+    },
+    "artifacts/review-outcome-2026-12-20/contracts.txt": {
+      "concepts": [],
+      "git_blob": "06108ff70ecab4eec2963e62720ba5dff9d6749f",
+      "mode": "100644",
+      "sha256": "15a93e061be04a874fdb02ed6eff79785d9e8c72041280f47134d0cd748f12aa"
+    },
+    "artifacts/review-outcome-2026-12-20/document-governance.txt": {
+      "concepts": [],
+      "git_blob": "03a3ad8acc14b1253f8a26f779120f599222ad73",
+      "mode": "100644",
+      "sha256": "8fbab3b5a7d452fd914166d577e1e9237d36c8ff7a5fa23fea2f0d76cc601594"
+    },
+    "artifacts/review-outcome-2026-12-20/erlend-checks.json": {
+      "concepts": [],
+      "git_blob": "0f8768452753bd99402cab6b5f7447db18207f01",
+      "mode": "100644",
+      "sha256": "82a0d7eea5a15659bc3432f0fa4258e5e31c6f14df38737ad03874551299a970"
+    },
+    "artifacts/review-outcome-2026-12-20/manifest.json": {
+      "concepts": [],
+      "git_blob": "9ca733cb7774cabe6b13fc344bf88a6e662a1403",
+      "mode": "100644",
+      "sha256": "d776092b508f20966e5c7f514ff3e4212298c128bf335b705478904ca65a2503"
+    },
+    "artifacts/review-outcome-2026-12-20/static-and-assurance.txt": {
+      "concepts": [],
+      "git_blob": "2b077892b671dda68cf79fd69347aca7e6f1c4a1",
+      "mode": "100644",
+      "sha256": "921ad0054e4bc59cb77acf3e0112d3ff9d9dd1dcd7fd63a3d253aee827016449"
+    },
+    "artifacts/review-outcome-2026-12-20/task-budget.txt": {
+      "concepts": [],
+      "git_blob": "c7680bd9db4b6d3aa00f4aa365ded1e1956d25f5",
+      "mode": "100644",
+      "sha256": "7ad7a4fe903e971be23ccd5312ee37263526fc3770322aab6ee579990cf382e7"
+    },
+    "artifacts/review-outcome-2026-12-20/tla.txt": {
+      "concepts": [],
+      "git_blob": "cce8cec4c8e0bd9a1b873752f04c0e3b46c83945",
+      "mode": "100644",
+      "sha256": "278e1d3305c62228884d204a6e1ec233f011789ac88c7bdd351036121472180b"
+    },
+    "artifacts/review-outcome-2026-12-20/worker-outbox.txt": {
+      "concepts": [],
+      "git_blob": "1306ff053584811fef63969c8419b3853f1f1282",
+      "mode": "100644",
+      "sha256": "bb98cba8e8bd3fd17cbc13bb652f924e2e2517879f1c5baa54dc1bca8f0b903f"
+    },
+    "artifacts/review-outcome-2026-12-20/ws1-approval.txt": {
+      "concepts": [],
+      "git_blob": "2c80bf9e2e464834fa516d4d14896168c0c4fe96",
+      "mode": "100644",
+      "sha256": "872a427d2a3447edaa82f26042557a4433837144b188826080e30118d439b497"
+    },
     "artifacts/runtime_surface/negative_cases_v1.json": {
       "concepts": [],
       "git_blob": "b661e636fe9201172b9c1ae4d9f206a397cc430c",
@@ -7679,9 +7739,9 @@
     },
     "docs/assurance/review_outcome_2026-12-20.md": {
       "concepts": [],
-      "git_blob": "b5ca5547308b8cfdc097a9e2014891a5bcbb9a82",
+      "git_blob": "95417f7243e319c85b7e9a8ad3c95970770df151",
       "mode": "100644",
-      "sha256": "450ad45add939b14af976338871c59ccb68a92f3258a3d0a1d946f9447506a07"
+      "sha256": "ea6f897938d41bc719dd93b31cf743da0dea1a5fffaebb854ee4f464fd62181d"
     },
     "docs/assurance/reviews/2026-10-07-272b6c56/ASSURANCE_MATRIX.md": {
       "concepts": [],
@@ -25057,7 +25117,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "fd794cea159085b55fbe26fa91a6bb5162f02b3325e978c502b818f0c854d748",
+  "register_sha256": "c32a9a22a766236bc9174af7e2eb7f13f41539f400b9662526af7f0e1dc3f514",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null
