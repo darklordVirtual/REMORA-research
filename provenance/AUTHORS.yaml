@@ -19,7 +19,7 @@ contributors:
       - Writing - Review and Editing
     records:
       - id: CONTRIBUTION-ERLEND-2026-12-20
-        title: REMORA og formelle bevis - hvilke påstander tåler vi å gå videre med?
+        title: REMORA and formal proofs - which claims can we carry forward? (translated from Norwegian)
         kind: external technical review and formal-analysis package
         reviewed_revision: a5022ac2c0a9576cfdd34e1964d8c619708067e4
         archive_sha256: "05078ceef9b635ae3c2e586a9b580451ecd066a29cd0b30f8a4eac980fc4ee36"
