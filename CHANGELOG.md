@@ -4,6 +4,14 @@ This file lists externally relevant changes by release. Fine-grained development
 
 ## Unreleased
 
+### A2A delegation chains are bounded in depth (2026-12-20)
+
+- **Behaviour change, narrowing only:** `A2AGovernanceEnvelope.verify` refuses a chain of more than `MAX_CHAIN_DEPTH` links (four: the root grant and the three re-delegations `remora.capabilities.delegation` allows) as `delegation_chain_too_deep:<links>><bound>`, in every mode. Before this, a chain of signed, narrowing links verified at any length.
+- `verify` takes `max_chain_depth`, which lowers the bound and cannot raise it. A value that is not a positive integer raises.
+- Not changed: a link that outlives its parent, the 300 second skew on a link's `issued_at`, and a later link stating a looser condition than an earlier one. Each is described in NEGATIVE_RESULTS §108.
+- Tests: `tests/test_a2a_chain_depth.py` (11).
+- Motivation: a private MGAV run of 2026-12-20 against `master` 8b4fd71 (NEGATIVE_RESULTS §108). Whether the family now passes is measured there, not here.
+
 ### Execution API: refused attempts are recorded; execute-accepted takes an idempotency key (2026-12-19)
 
 - **Behaviour change, recording only:** a 403 from the role check on `POST /v1/execution/assess`, `/v1/execution/execute` and `/v1/execution/execute-accepted` now appends an `attempt_refused` event (principal, role, capability, route, tool name, reason `forbidden`) to the tenant chain and returns its ID in `X-Remora-Correlation-Id`. The 403 and its detail are unchanged. A chain that cannot record it turns the 403 into a 503; the attempt is refused either way. Unauthenticated and rate-limited requests write nothing.

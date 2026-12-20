@@ -24,7 +24,7 @@ backlog below disagrees with those markers.
 | `accepted` | Measured, published, and **not to be "fixed"** — a falsified hypothesis or a dataset that cannot answer the question asked of it | No. Tuning against these would be retrofitting |
 | `superseded` | The finding caused a change; a later section documents the result | No. Read it for the causal chain |
 
-Counts as of 2026-12-18: **43 `open`**, **33 `accepted`**, **31 `superseded`**.
+Counts as of 2026-12-20: **44 `open`**, **33 `accepted`**, **31 `superseded`**.
 
 ## The actual backlog
 
@@ -239,6 +239,13 @@ cites only `open` sections and that no `open` section is missing a theme.
    caller, and the proposer a named delegate acts for, before anything is
    spent. Open until a run outside the author's own tests confirms it and the
    async window between the 202 and the worker is measured.
+
+28. **An A2A chain could be re-delegated without end** (§108): `verify`
+   counted no links, so a chain of signed, narrowing links verified at any
+   length. A chain now has at most four links and a verifier may ask for
+   fewer. Three other differences from the measured rule are recorded and not
+   changed. Open until a run outside the author's own tests confirms the bound
+   and the three differences are decided by the owner.
 
 <!-- backlog-end -->
 
@@ -7383,3 +7390,77 @@ Limits:
   by atomic admission where it is configured. Without it the window is one
   request, as for the stop switch.
 - Every case is the author's, small N, one tenant, in-process stores.
+
+## §108 An A2A delegation chain verified at any depth (2026-12-20)
+<!-- finding-status: open -->
+
+**Status:** the depth gap is repaired with tests. Open: every case is the
+author's, and three differences from the measured rule (below) are recorded
+without a change.
+
+A private MGAV run on 2026-12-20 measured `master` 8b4fd71 through an adapter
+that drives `A2AGovernanceEnvelope.verify` in strict mode for the family
+`capability_chain`. On the 64 sealed cases it recorded 13 permits where the
+rule refuses: 2 `TOO_DEEP`, 6 `EXPIRY_WIDENED` and 5 `NOT_YET_VALID`. The same
+run recorded 3 such permits in `caveat_attenuation` and 3 in `budget_window`.
+The suite, its cases and the adapter are private; the counts are the only
+part of that run stated here, and nothing in this section is a measurement
+that this repository can reproduce.
+
+**Cause of `TOO_DEEP`.** `verify` checked every link's signature, parent
+binding, scope and expiry, and never how many links there were. The
+capability path caps re-delegation
+(`remora.capabilities.delegation.MAX_DELEGATION_DEPTH`, three hops); the A2A
+path had no counterpart, so a holder at the end of a chain could delegate
+again for as long as the root grant lived. An earlier MGAV round measured the
+family against `capabilities.delegation.delegate`, which has the cap, and did
+not reach this path.
+
+**Repair.** `A2AGovernanceEnvelope.MAX_CHAIN_DEPTH` is the root grant plus
+`MAX_DELEGATION_DEPTH` re-delegations, four links. A longer chain fails as
+`delegation_chain_too_deep:<links>><bound>` in every mode. `verify` takes
+`max_chain_depth`, which can lower the bound and cannot raise it; a value
+that is not a positive integer raises. Tests:
+`tests/test_a2a_chain_depth.py`; its module fails to import on `dev` 2eb92b6c,
+where the bound does not exist. With the adapter passing the case's own
+depth, the 2 sealed `TOO_DEEP` cases refuse.
+
+**Recorded, not changed.**
+
+- `EXPIRY_WIDENED` (6): a link that expires later than its parent is not
+  refused for that. Every link's expiry is checked against the verification
+  time, so the chain ends with its earliest link and the later expiry extends
+  nothing. The rule refuses the chain as declared; REMORA refuses the request
+  once any link has expired.
+- `NOT_YET_VALID` (5): a link carries `issued_at`, not a not-before time, and
+  `verify` tolerates 300 seconds of clock skew on it. The adapter maps the
+  rule's not-before to `issued_at`, so a link that starts seconds after the
+  request passes.
+- `caveat_attenuation` (3): a later link that states a looser amount or path
+  than an earlier one is not refused for that. The conditions of every link
+  hold together, so the request must satisfy the stricter one. The module
+  docstring states this.
+
+In all twelve cases the request lay inside every link's own bounds. Whether a
+chain that declares more than its parent should be refused outright, as a
+widened scope already is, is the owner's decision.
+
+**`budget_window` (3).** The three permits are the live reservation older than
+the window, repaired on `dev` in `ee52a655` before this run and absent from
+the measured `master`. With the adapter's reserve call given the expiry `dev`
+requires, the 3 sealed permits and the 11 stricter answers (a reservation
+expiring exactly now, `ed57447a`) come out as the rule has them on `dev`
+2eb92b6c. The 20 remaining differences were in the reported `used` only: the
+adapter read it in a transaction of its own after a refused preview, whose
+release of expired reservations rolls back with the refusal. Read after a
+committed release, all 34 agree. `LimitGuard` reads `used` only after the
+release, in one transaction.
+
+Limits:
+
+- The bound counts links. It does not let a delegator forbid re-delegation of
+  its own grant; a link has no such field.
+- A deployment that needs more than four links must change the class
+  constant; no argument raises it.
+- Every case is the author's. The sealed cases were re-run by hand through a
+  local copy of the adapter, not through the MGAV scoring path.

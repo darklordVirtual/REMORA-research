@@ -67,6 +67,9 @@ alongside any A2A request:
   ``parent``). Without it, a holder of two links from the same delegator
   could put the looser one in front of a link issued under the stricter one,
   and drop its conditions or task. Strict mode requires it.
+- **Bounded depth** — a chain has at most ``MAX_CHAIN_DEPTH`` links (the root
+  grant and the re-delegations ``remora.capabilities.delegation`` allows), and
+  a verifier may ask for fewer (``max_chain_depth``).
 - **Distinct keys** — a link's HMAC key is never the envelope key, nor a key
   HMAC treats as equal to it (zero padding, or a long key and its SHA-256).
 - **Origin-verifiable links** — a link may be signed with the delegator's
@@ -109,6 +112,7 @@ from dataclasses import replace as dataclass_replace
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
+from remora.capabilities.delegation import MAX_DELEGATION_DEPTH
 from remora.timebase import utc_now
 
 if TYPE_CHECKING:
@@ -391,6 +395,10 @@ class A2AGovernanceEnvelope:
 
     # Tolerated clock skew when rejecting envelopes issued "in the future".
     CLOCK_SKEW_SECONDS = 300
+    #: Most links a chain may have: the root grant and as many re-delegations
+    #: as the capability path allows. Without a cap a chain of valid,
+    #: narrowing links could be re-delegated without end.
+    MAX_CHAIN_DEPTH = 1 + MAX_DELEGATION_DEPTH
 
     def verify(
         self,
@@ -406,6 +414,7 @@ class A2AGovernanceEnvelope:
         actual_operation: tuple[str, str] | None = None,
         expected_roots: Collection[str] | None = None,
         actual_arguments: Mapping[str, Any] | None = None,
+        max_chain_depth: int | None = None,
     ) -> VerificationResult:
         """Verify integrity, accountability, and delegation attenuation.
 
@@ -469,6 +478,12 @@ class A2AGovernanceEnvelope:
             conditions must hold on them (``argument_outside_delegation``).
             A chain with conditions and no arguments to check them against
             fails (``link_conditions_unchecked``), in every mode.
+        max_chain_depth:
+            The most links the verifier accepts in the chain, the root grant
+            included. It can only tighten :attr:`MAX_CHAIN_DEPTH`, which holds
+            in every mode; a longer chain fails
+            (``delegation_chain_too_deep``) even when every link is signed and
+            narrowing. Anything but a positive integer raises.
 
         In ``strict`` mode a binding the envelope carries but the caller did
         not ask to check fails: a task bound in the envelope or a link without
@@ -481,6 +496,13 @@ class A2AGovernanceEnvelope:
         if isinstance(expected_roots, (str, bytes)):
             # A string would be read as a set of its characters.
             raise TypeError("expected_roots is a collection of principal names")
+        depth_limit = self.MAX_CHAIN_DEPTH
+        if max_chain_depth is not None:
+            if isinstance(max_chain_depth, bool) or not isinstance(max_chain_depth, int):
+                raise TypeError("max_chain_depth is a positive integer")
+            if max_chain_depth < 1:
+                raise ValueError("max_chain_depth is a positive integer")
+            depth_limit = min(depth_limit, max_chain_depth)
         failures: list[str] = []
 
         # 0. Strict mode: an omitted argument is a skipped check, and a
@@ -601,6 +623,9 @@ class A2AGovernanceEnvelope:
 
         # 8. Delegation chain attenuation (+ per-link signatures if registry given).
         failures.extend(self._verify_delegation_chain(link_keys, envelope_key=key))
+        if len(self.delegation_chain) > depth_limit:
+            failures.append(
+                f"delegation_chain_too_deep:{len(self.delegation_chain)}>{depth_limit}")
 
         # 8b. Anchored root: the chain starts at an authority the verifier names.
         if expected_roots is not None and self.delegation_chain:
