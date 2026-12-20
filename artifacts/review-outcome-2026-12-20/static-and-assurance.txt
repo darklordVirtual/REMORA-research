@@ -1,0 +1,53 @@
+ruff check .
+All checks passed!
+ruff check remora/policy remora/enforcement remora/governance remora/execution servers --select B,S
+All checks passed!
+Success: no issues found in 516 source files
+[PASS] code provenance: 4148 tracked files, register_sha256 38e305ac0d7be5a6ec8e1385eafde36ae7e68c4230801ca8fb941604cc58a6d1
+[OK  ] CAP-001   BOUND    unchanged since 359326468041
+[OK  ] CAP-002   BOUND    unchanged since af40a81f7953
+[OK  ] CAP-003   BOUND    unchanged since 5a0a35271ab0
+[OK  ] CAP-004   BOUND    unchanged since 5a0a35271ab0
+[OK  ] CAP-005   BOUND    unchanged since 5a0a35271ab0
+[OK  ] CAP-006   BOUND    unchanged since df702f222c78
+[OK  ] CAP-007   BOUND    unchanged since 5a0a35271ab0
+[OK  ] CAP-008   BOUND    unchanged since 31c736a64e4f
+[OK  ] CAP-009   BOUND    unchanged since 359326468041
+[OK  ] CAP-010   BOUND    unchanged since 79e2dce1da42
+[OK  ] CAP-011   BOUND    unchanged since a17b3d44fcf3
+[OK  ] CAP-012   BOUND    unchanged since d27468aea68f
+[OK  ] CAP-013   BOUND    unchanged since 5a0a35271ab0
+[OK  ] CAP-014   BOUND    unchanged since b76bf22f902e
+[OK  ] CAP-015   BOUND    unchanged since b76bf22f902e
+[OK  ] CAP-016   BOUND    unchanged since 76b338aa6964
+[OK  ] CAP-017   BOUND    unchanged since 359326468041
+[OK  ] CAP-018   BOUND    unchanged since e57240a465d9
+[OK  ] CAP-019   BOUND    unchanged since 5a0a35271ab0
+[OK  ] CAP-020   BOUND    unchanged since 5a0a35271ab0
+[OK  ] CAP-021   BOUND    unchanged since 5a0a35271ab0
+[OK  ] CAP-022   BOUND    unchanged since 31c736a64e4f
+[OK  ] CAP-023   BOUND    unchanged since e57240a465d9
+[OK  ] CAP-024   BOUND    unchanged since 5a0a35271ab0
+[OK  ] CAP-META  BOUND    no implementation sources cited; nothing to age
+[OK  ] CAP-025   BOUND    unchanged since 58ebc0b2fec2
+[OK  ] CAP-026   BOUND    unchanged since 65806e50ef90
+[OK  ] CAP-027   BOUND    unchanged since c22b2b9e8fd5
+[OK  ] CAP-028   BOUND    unchanged since 65806e50ef90
+[OK  ] CAP-029   BOUND    no implementation sources cited; nothing to age
+[OK  ] CAP-030   BOUND    unchanged since e57240a465d9
+[OK  ] CAP-031   BOUND    unchanged since e57240a465d9
+
+32 bound, 0 stale, 0 unbound (baseline 0), 0 unknown
+
+[PASS] every capability is bound to the code state it was verified against.
+REMORA boundary declaration is current and within its evidence ceiling.
+WARN: document-register: tracked file has no entry: docs/site-review.md
+WARN: document-register: 66 document(s) not yet audited against code (last_reviewed null) — advisory backlog, not a failure
+WARN: README.md is 200 lines (soft cap 160): consider moving detail into docs/ and linking it — advisory, not a failure
+documentation governance: 3 advisory warning(s)
+documentation governance: all hard checks passed
+Files scanned: README.md + docs/, artifacts/
+OK:      2579
+Skipped: 271 (external/anchor)
+
+No broken internal links.

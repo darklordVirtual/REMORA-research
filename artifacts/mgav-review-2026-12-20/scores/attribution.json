@@ -1,0 +1,17 @@
+{
+ "attrib:claim_binding": {
+  "cases": 256,
+  "decision_match": 256,
+  "full_match": 256
+ },
+ "attrib:inventory_integrity": {
+  "cases": 256,
+  "decision_match": 256,
+  "full_match": 256
+ },
+ "attrib:revision_support": {
+  "cases": 256,
+  "decision_match": 256,
+  "full_match": 256
+ }
+}

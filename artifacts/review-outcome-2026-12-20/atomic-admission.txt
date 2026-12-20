@@ -1,0 +1,50 @@
+============================= test session starts ==============================
+platform linux -- Python 3.14.2, pytest-9.2.0, pluggy-1.7.0
+rootdir: /workspaces/REMORA-research
+configfile: pyproject.toml
+plugins: platformdirs-4.14.0, anyio-4.15.1, cov-7.1.0, hypothesis-6.177.1
+collected 86 items
+
+tests/test_atomic_admission.py .s.s.s.s.s.s.s.s.s.s.s.s.s.s.s..........s [ 47%]
+.s.s.s.s.s.s.s.s.s.s.s.s.s.s.s.s.s.s.s.s.s.s.                            [100%]
+
+=========================== short test summary info ============================
+SKIPPED [1] tests/test_atomic_admission.py:171: REMORA_PG_DSN not set
+SKIPPED [1] tests/test_atomic_admission.py:181: REMORA_PG_DSN not set
+SKIPPED [1] tests/test_atomic_admission.py:187: REMORA_PG_DSN not set
+SKIPPED [1] tests/test_atomic_admission.py:193: REMORA_PG_DSN not set
+SKIPPED [1] tests/test_atomic_admission.py:202: REMORA_PG_DSN not set
+SKIPPED [1] tests/test_atomic_admission.py:214: REMORA_PG_DSN not set
+SKIPPED [1] tests/test_atomic_admission.py:223: REMORA_PG_DSN not set
+SKIPPED [1] tests/test_atomic_admission.py:230: REMORA_PG_DSN not set
+SKIPPED [1] tests/test_atomic_admission.py:243: REMORA_PG_DSN not set
+SKIPPED [1] tests/test_atomic_admission.py:250: REMORA_PG_DSN not set
+SKIPPED [1] tests/test_atomic_admission.py:260: REMORA_PG_DSN not set
+SKIPPED [1] tests/test_atomic_admission.py:267: REMORA_PG_DSN not set
+SKIPPED [1] tests/test_atomic_admission.py:283: REMORA_PG_DSN not set
+SKIPPED [1] tests/test_atomic_admission.py:308: REMORA_PG_DSN not set
+SKIPPED [1] tests/test_atomic_admission.py:338: REMORA_PG_DSN not set
+SKIPPED [1] tests/test_atomic_admission.py:424: REMORA_PG_DSN not set
+SKIPPED [1] tests/test_atomic_admission.py:432: REMORA_PG_DSN not set
+SKIPPED [1] tests/test_atomic_admission.py:440: REMORA_PG_DSN not set
+SKIPPED [1] tests/test_atomic_admission.py:449: REMORA_PG_DSN not set
+SKIPPED [1] tests/test_atomic_admission.py:458: REMORA_PG_DSN not set
+SKIPPED [1] tests/test_atomic_admission.py:487: REMORA_PG_DSN not set
+SKIPPED [1] tests/test_atomic_admission.py:500: REMORA_PG_DSN not set
+SKIPPED [1] tests/test_atomic_admission.py:510: REMORA_PG_DSN not set
+SKIPPED [1] tests/test_atomic_admission.py:524: REMORA_PG_DSN not set
+SKIPPED [1] tests/test_atomic_admission.py:532: REMORA_PG_DSN not set
+SKIPPED [1] tests/test_atomic_admission.py:571: REMORA_PG_DSN not set
+SKIPPED [1] tests/test_atomic_admission.py:583: REMORA_PG_DSN not set
+SKIPPED [1] tests/test_atomic_admission.py:600: REMORA_PG_DSN not set
+SKIPPED [1] tests/test_atomic_admission.py:617: REMORA_PG_DSN not set
+SKIPPED [1] tests/test_atomic_admission.py:627: REMORA_PG_DSN not set
+SKIPPED [1] tests/test_atomic_admission.py:644: REMORA_PG_DSN not set
+SKIPPED [1] tests/test_atomic_admission.py:653: REMORA_PG_DSN not set
+SKIPPED [1] tests/test_atomic_admission.py:662: REMORA_PG_DSN not set
+SKIPPED [1] tests/test_atomic_admission.py:670: REMORA_PG_DSN not set
+SKIPPED [1] tests/test_atomic_admission.py:677: REMORA_PG_DSN not set
+SKIPPED [1] tests/test_atomic_admission.py:686: REMORA_PG_DSN not set
+SKIPPED [1] tests/test_atomic_admission.py:694: REMORA_PG_DSN not set
+SKIPPED [1] tests/test_atomic_admission.py:702: REMORA_PG_DSN not set
+======================== 48 passed, 38 skipped in 1.72s ========================

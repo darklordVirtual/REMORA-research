@@ -60,6 +60,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from remora.enforcement.gate import EnforcementResult
+from remora.enforcement.outbox import OutboxClaimTerminal
 from remora.errors import RemoraError
 from remora.execution.ports import Ws1OutcomePort
 from remora.governance import audit_outbox
@@ -279,7 +280,10 @@ class AtomicAdmission:
                 now_iso = datetime.fromtimestamp(grant_now / 1000, UTC).isoformat()
                 claimed = None
                 if claim is not None:
-                    claimed = claim(conn)
+                    try:
+                        claimed = claim(conn)
+                    except OutboxClaimTerminal as exc:
+                        raise ClaimLost() from exc
                     if claimed is None:
                         raise ClaimLost()
                 gate_result = consume(conn, now_iso)

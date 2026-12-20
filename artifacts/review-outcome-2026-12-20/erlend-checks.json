@@ -1,0 +1,13 @@
+{
+  "counts": {
+    "duplicate": 288,
+    "exhausted": 650,
+    "histories": 324,
+    "mismatch_rejected": 3,
+    "pair_races": 40,
+    "receipt_allow": 14,
+    "receipt_refuse": 370,
+    "reserved": 358
+  },
+  "revision": "a5022ac2c0a9576cfdd34e1964d8c619708067e4"
+}

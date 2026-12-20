@@ -52,6 +52,16 @@ Documented contributions include:
   evaluation in December 2026, including record matching and interpretation
   of a recount as a sensitivity check. These are methodological contributions,
   not a claim of independent or blinded evaluation.
+- Formal analysis and assurance review, 20 December 2026: supplied
+  `REMORA-Bevispakke-for-Stian.zip`, a technical review of REMORA at `a5022ac2`
+  with a standalone Lean model, Python reference checks, SMT2 examples, logs,
+  findings and limitations. The package and its reproduction are recorded in
+  [the review outcome](assurance/review_outcome_2026-12-20.md) and provenance
+  record EXT-0026. Its ledger reference checks informed the committed
+  regression tests in `tests/test_ws1_task_budget.py`; that test implementation
+  is attributed to the follow-up commits, not presented as Erlend's code
+  authorship. No independent certification, runtime code equivalence or rights
+  transfer is asserted.
 
 **CRediT-aligned contribution roles:** Validation; Methodology;
 Writing – Review & Editing; Formal Analysis (AI-assisted); Investigation;
@@ -69,7 +79,7 @@ research and review input, distinct from authorship of the original model,
 core software implementation or OT testbed. This record is neither a formal
 authorship appointment nor an assertion of independent certification.
 
-*Contribution record updated 15 December 2026.*
+*Contribution record updated 20 December 2026.*
 
 ---
 

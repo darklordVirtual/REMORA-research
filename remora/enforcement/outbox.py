@@ -60,6 +60,7 @@ from remora.timebase import utc_now
 
 __all__ = [
     "ExecutionOutbox",
+    "OutboxClaimTerminal",
     "OutboxRow",
     "OutboxState",
     "PostgresExecutionOutbox",
@@ -217,9 +218,13 @@ def _in_window(
     )
 
 
+class OutboxClaimTerminal(ValueError):
+    """A claim arrived after the row reached an absorbing terminal state."""
+
+
 def _check_claimable(row: OutboxRow) -> None:
     if row.is_terminal:
-        raise ValueError(
+        raise OutboxClaimTerminal(
             f"outbox row {row.outbox_id} is terminal ({row.state.value}); "
             "a settled dispatch is never re-claimed"
         )
