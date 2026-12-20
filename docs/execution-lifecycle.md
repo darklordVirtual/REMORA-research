@@ -107,10 +107,17 @@ that have been stranded past `REMORA_OUTBOX_STALE_SECONDS` (default 900):
   such a row provably produced no side effect; calling it `UNKNOWN` would
   overstate the uncertainty.
 
-It runs as a lazy sweep on every execution-path interaction, the same
-discipline REM-032 uses for review-queue TTL. That is **not** a claim
-that a daemon runs: an idle tenant is never swept, so wall-clock
-reconciliation needs a scheduled call.
+The API also runs it as a lazy sweep on every execution-path interaction,
+the same discipline REM-032 uses for review-queue TTL. Request traffic alone
+leaves an idle tenant unswept. For traffic-independent reconciliation, run:
+
+```bash
+python scripts/run_outbox_reconciler.py --interval 300
+```
+
+The standalone reconciler requires durable state through `REMORA_PG_DSN` or
+`REMORA_CHAIN_DB`; it refuses an in-process outbox that another process
+cannot see.
 
 ## What is verified, and what is not
 
@@ -134,10 +141,6 @@ because that surface dispatches nothing.
 The governed REST dispatch path for direct-ACCEPT proposals (#36) closed on
 2026-08-05: `execute_accepted` is in the SDK snapshot and
 `/v1/execution/execute-accepted` is a live route.
-
-Still open (see
-[assurance/fasttrack_register_v1.yaml](assurance/fasttrack_register_v1.yaml)):
-a background reconciler daemon.
 
 ## Runnable example
 

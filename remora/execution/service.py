@@ -26,7 +26,7 @@ from remora.enforcement.cumulative_limits import (
     DUAL_CONTROL_REQUIRED,
 )
 from remora.enforcement.gate import EnforcementResult
-from remora.enforcement.outbox import OutboxState
+from remora.enforcement.outbox import OutboxClaimTerminal, OutboxState
 from remora.enforcement.token import AuthorizationContext, PolicyDecisionToken
 from remora.errors import RemoraError
 from remora.execution.admission import ClaimLost
@@ -139,7 +139,12 @@ def _claim_or_none(
     """
     if intent is None:
         return True
-    return outbox_factory().claim(intent.outbox_id, worker_id=worker_id) is not None
+    try:
+        return outbox_factory().claim(intent.outbox_id, worker_id=worker_id) is not None
+    except OutboxClaimTerminal:
+        # The pending-row scan and claim are separate operations. A winner may
+        # finish between them; that is a lost race, not a worker failure.
+        return False
 
 
 def _settle_reported(
@@ -1868,7 +1873,7 @@ def dispatch_pending_intent(
     # ``principal`` remains the worker binder's process identity and is not
     # an actor fallback.
     def _refuse(refusal: str, refusal_detail: dict[str, Any]) -> dict[str, Any] | None:
-        if outbox().claim(row.outbox_id, worker_id=worker_id) is None:
+        if not _claim_or_none(outbox, row, worker_id=worker_id):
             return None
         refusal_execution = {"executed": False, "dispatch_began": False,
                              "state_unknown": False,
@@ -1935,7 +1940,7 @@ def dispatch_pending_intent(
     # event for a dispatch that never happened — evidence claiming two
     # honourings where there was one. The loser now walks away having
     # consumed and asserted nothing.
-    if admission is None and outbox().claim(row.outbox_id, worker_id=worker_id) is None:
+    if admission is None and not _claim_or_none(outbox, row, worker_id=worker_id):
         return None
 
     now = utc_now()

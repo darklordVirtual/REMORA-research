@@ -25,6 +25,13 @@ This file lists externally relevant changes by release. Fine-grained development
 - Not covered: a revocation written between the route read and dispatch is caught only under atomic admission; `/dispatch-leased` does not re-read revocation, so the window there is the lease TTL.
 - Tests: `tests/test_revoked_principal_holds_no_pending_authority.py`; `tests/test_authority_dependencies_runtime.py` keeps the X-22 dependency path covered behind the route check.
 
+### Execution: terminal-claim races and lifecycle documentation (2026-12-20)
+
+- A worker could select a pending outbox row and then lose the claim to another worker that settled it first. That race is now handled as a lost claim without consuming a grant, instead of raising an unhandled `ValueError`. Direct claims on terminal rows still raise `OutboxClaimTerminal`, a `ValueError` subclass, and never reclaim the row.
+- Atomic admission handles the same race as `ClaimLost`. Regression coverage is in `tests/test_atomic_admission.py` and `tests/test_dispatch_worker.py`; the worker race test now fails on thread exceptions instead of leaving them as warnings.
+- `tests/test_ws1_task_budget.py` now checks all 324 four-step budget histories with a reopen, races duplicate and distinct reservation keys, and rejects binding, request and cost changes on an existing key. This commits the executable reference checks from the 2026-12-20 review without changing ledger behavior.
+- `docs/execution-lifecycle.md` now names the standalone outbox reconciler, and `docs/07-api-reference.md` describes the populated execution-envelope effect projection.
+
 ### Library: read-only evidence metrics (2026-12-17)
 
 - `remora/governance/evidence_metrics.py`: `status_at` (issuer log with gaps), `version_at` (half-open version intervals, overlap and gap refused), `reading_bounds` (fresh readings trimmed by a fault bound), `completion` (exact strict and quality-weighted ratios) and `retention_summary` (counterfactual replay under a simulated retention). Taken from PR #1369 without its site-review dispatch hook, which changes `servers/execution_api.py` and stays in that PR for review.
