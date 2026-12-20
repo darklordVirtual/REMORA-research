@@ -12188,9 +12188,9 @@
     },
     "provenance/manifests/provenance-manifest-v1.json": {
       "concepts": [],
-      "git_blob": "b56a789413cf0ac5a920fa0c14af9694ee4f20eb",
+      "git_blob": "0cf5204cd43902971b3f7a46582dcfa4e7844057",
       "mode": "100644",
-      "sha256": "49b966c754cce28779c26ab24c99af37e5d2123a778a92aaba65e0967060b731"
+      "sha256": "e2e773ee4d26ec35bd79d2f542e7333239dfe548fe68605e3066cef5c865703f"
     },
     "provenance/prior-art-review-2026-10-04.md": {
       "concepts": [],
@@ -25117,7 +25117,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "a3d6b67ed35574f4832e15ca3ad141623b052d2eff29ff063695e5a670564da9",
+  "register_sha256": "bf0ebb3316eface47719365baf66672248498fa600bb0c2b629d1dfd89afa615",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null
