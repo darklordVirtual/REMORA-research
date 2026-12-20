@@ -1,0 +1,17 @@
+{
+ "formal:exact_upper_bound [exact_upper_bound@binomial_bounds]": {
+  "cases": 256,
+  "decision_match": 256,
+  "full_match": 256
+ },
+ "formal:exact_upper_bound [exact_upper_bound@risk_control]": {
+  "cases": 256,
+  "decision_match": 256,
+  "full_match": 256
+ },
+ "formal:signature_strictness [signature_strictness@acta_e6]": {
+  "cases": 256,
+  "decision_match": 256,
+  "full_match": 256
+ }
+}

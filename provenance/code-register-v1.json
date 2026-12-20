@@ -3237,6 +3237,96 @@
       "mode": "100644",
       "sha256": "374a14e5aca7b38ebb9af6b300e6e7fc9e9ff61aaf101bb26207d1da5562ee7c"
     },
+    "artifacts/mgav-review-2026-12-20/cap-regression.json": {
+      "concepts": [],
+      "git_blob": "5b33749e844e75c2789e6d32c3233e7644425aac",
+      "mode": "100644",
+      "sha256": "a0a01c4e89b51616f6b91c9884843965104e98c19d63c08da0c7083848f03d7d"
+    },
+    "artifacts/mgav-review-2026-12-20/conformance-summary.json": {
+      "concepts": [],
+      "git_blob": "bbd76ac998d17447e9907a063947df70bf444811",
+      "mode": "100644",
+      "sha256": "1f993d2ece02bd21fd8e8a6140e534899a0b28b146b8f86068c9b68bfc769ead"
+    },
+    "artifacts/mgav-review-2026-12-20/evidence-metrics/result.json": {
+      "concepts": [],
+      "git_blob": "569618c1acd0378418a10794f48a363bea9c1cbd",
+      "mode": "100644",
+      "sha256": "350128be94b0cffbce11bd1121d49490e37bf25d0fcfac85ed15124af3ce40c3"
+    },
+    "artifacts/mgav-review-2026-12-20/governance-main/result.json": {
+      "concepts": [],
+      "git_blob": "cc4b5a19a69bcedd710d817331bb2ac18869b105",
+      "mode": "100644",
+      "sha256": "e78751fa94a011b70bdf7126d94f17d02ba07005ac7c46513efa0fcb95fe10c0"
+    },
+    "artifacts/mgav-review-2026-12-20/governance-multiseed/result.json": {
+      "concepts": [],
+      "git_blob": "bee576b16c637e3a0f3dad6019a6a7b2b187837f",
+      "mode": "100644",
+      "sha256": "98bd178cd9b27a1b2d99eb7ab3d0125daa18c59979d8331f5b9498d23b98e269"
+    },
+    "artifacts/mgav-review-2026-12-20/governance-profiles/result.json": {
+      "concepts": [],
+      "git_blob": "0b2c033212d8bde272f1e7ba3d346b9fb04e7043",
+      "mode": "100644",
+      "sha256": "796331a50aa99542a261895bb45ce876f4278dd0b34b7af3772904663aa85892"
+    },
+    "artifacts/mgav-review-2026-12-20/graph-site/result.json": {
+      "concepts": [],
+      "git_blob": "20182acebb756957dcea04ce9d1e39db7ba21297",
+      "mode": "100644",
+      "sha256": "95ae14e431eaff3d6c4a5824ac43f9fcc5c2b1ae48e062ad3bea43390d66a556"
+    },
+    "artifacts/mgav-review-2026-12-20/local-transfer/result.json": {
+      "concepts": [],
+      "git_blob": "90c354b598537f63af4b8575ed23a33aea73949d",
+      "mode": "100644",
+      "sha256": "cbf8952362931e5098938603879905366104e6f66b9d4c8dd908c15ffd72aa7f"
+    },
+    "artifacts/mgav-review-2026-12-20/manifest.json": {
+      "concepts": [],
+      "git_blob": "4e924f9386cc6f953f184f23da78c42811f159a0",
+      "mode": "100644",
+      "sha256": "40d85c76e9f2bf602e1049dcc80e1bbbda2fee8744401c55929289ed7c9599cd"
+    },
+    "artifacts/mgav-review-2026-12-20/scores/attribution.json": {
+      "concepts": [],
+      "git_blob": "ac7034016ff35f3d61ec4ba65358eab32f144df1",
+      "mode": "100644",
+      "sha256": "177100efc6fc7ad2fded6b1cf26a516542beeb1a6e92d98a2b332bb5c0536443"
+    },
+    "artifacts/mgav-review-2026-12-20/scores/audit-chain.json": {
+      "concepts": [],
+      "git_blob": "10267c7d5c45496cffb0448fefca726872f4461a",
+      "mode": "100644",
+      "sha256": "451c668f696a0fd5d2b196f2fc95b6d2626fc9deca6c43aa9ba81a9110e949f9"
+    },
+    "artifacts/mgav-review-2026-12-20/scores/formal-bounds-signatures.json": {
+      "concepts": [],
+      "git_blob": "1c1806558098552a8501905fcd4cd920be7c8a9b",
+      "mode": "100644",
+      "sha256": "ef8b3f58c259b9143c98c62e7f36bf2bb867b452f72488435f9e2c6ba208d03c"
+    },
+    "artifacts/mgav-review-2026-12-20/scores/formal-coverage.json": {
+      "concepts": [],
+      "git_blob": "0b646ea1956af203aa483e3db0f3bcc479533817",
+      "mode": "100644",
+      "sha256": "29f611aa451960234a7d6204e90d0ad85f7c4307080b80f028266a2fc30d017f"
+    },
+    "artifacts/mgav-review-2026-12-20/scores/nosai-coverage.json": {
+      "concepts": [],
+      "git_blob": "b8a5a5c87a6ea2e2b1ebfd39b631e31f3c18138a",
+      "mode": "100644",
+      "sha256": "31ec172e9aed3b9a3c37b9a62a8d5e6fbc2214d8214605994f31062bb7d3329d"
+    },
+    "artifacts/mgav-review-2026-12-20/scores/nosai-jcs-merkle.json": {
+      "concepts": [],
+      "git_blob": "8ea14bd627c5801a600ae5d1fb90f1691731a4c2",
+      "mode": "100644",
+      "sha256": "426276f09a22138812aa299f46aa97a7c5098abbab8c945ee56da7479feca31c"
+    },
     "artifacts/ot-pilot/aacp-a-g-2026-11-06/README.md": {
       "concepts": [],
       "git_blob": "c61c1cf0bd82006cf4da5bf08223e5e8cadda6b6",
@@ -6816,9 +6906,9 @@
     },
     "docs/README.md": {
       "concepts": [],
-      "git_blob": "46706b386db37c3cc5341f7013f666698930b6a3",
+      "git_blob": "2a340c867e380a3681cdfb1abbe4ca3712e675c8",
       "mode": "100644",
-      "sha256": "ee1b502f3f31e11012c439d790fde7aa71a6dd57d52a1a58b0308ca3a6a068ce"
+      "sha256": "ee63eb13fb1d2db357efabbe4edc321e009a2cad5f519ce93f97e6ac5dd3874d"
     },
     "docs/architecture/ADR-UE-03-capability-manifest-hook-and-mode.md": {
       "concepts": [],
@@ -7487,9 +7577,9 @@
     },
     "docs/assurance/document_register_v1.yaml": {
       "concepts": [],
-      "git_blob": "7492b5eaeb52a9b404320d5ce5888139efe7f12b",
+      "git_blob": "5ff8b3f5b28026633230b84ccb8190ff65cfb3e8",
       "mode": "100644",
-      "sha256": "b5ec6ac856ffb7502c0d97626276edd65b62407f3e0f099cfeda3566affe0ac4"
+      "sha256": "f3f73d9f8a82bcb67ddb789733ec5030567b2626986dd7c4fa5121cc1a29bccb"
     },
     "docs/assurance/documentation_governance_v1.md": {
       "concepts": [],
@@ -7592,6 +7682,12 @@
       "git_blob": "31d5fca8ec374485bd25cb0cb45b9cc659056e1c",
       "mode": "100644",
       "sha256": "2093f9d6bfe08a0ab5351d2c27e198f4f31b19a4df684eac944256f2b0b75ec2"
+    },
+    "docs/assurance/mgav_broad_review_2026-12-20.md": {
+      "concepts": [],
+      "git_blob": "4c680bdb98ce12ef98b5cdc89b1c87b3eacd2698",
+      "mode": "100644",
+      "sha256": "7915a1610631313e75f6d2389275fc0c1f615eb0f8c638817b0af9c2f5f9e89a"
     },
     "docs/assurance/mutation_baseline_evidence_sufficiency_ast_v1.txt": {
       "concepts": [],
@@ -8598,9 +8694,9 @@
     },
     "docs/methods/architecture_risk_register.md": {
       "concepts": [],
-      "git_blob": "6e66b14c11b27fd7706c819da1a88c4747723fe3",
+      "git_blob": "9a470fc0a3b6ebecc9155403233a0d3979c2bb27",
       "mode": "100644",
-      "sha256": "9844b0a5a8d3340cb41cdd4a4bba289f106492ba5d2dfbb7adc796d47ec07146"
+      "sha256": "146ae438462d15f9579206a0c873c34ba827e19d282209b333298966ced12562"
     },
     "docs/methods/nested_governance.md": {
       "concepts": [],
@@ -25117,7 +25213,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "bf0ebb3316eface47719365baf66672248498fa600bb0c2b629d1dfd89afa615",
+  "register_sha256": "1f64bc82a4370314663f1a636c0dd8719a69b33c1782ac101da68a69180fe22e",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null
