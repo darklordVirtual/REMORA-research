@@ -8694,9 +8694,9 @@
     },
     "docs/methods/architecture_risk_register.md": {
       "concepts": [],
-      "git_blob": "9a470fc0a3b6ebecc9155403233a0d3979c2bb27",
+      "git_blob": "6e66b14c11b27fd7706c819da1a88c4747723fe3",
       "mode": "100644",
-      "sha256": "146ae438462d15f9579206a0c873c34ba827e19d282209b333298966ced12562"
+      "sha256": "9844b0a5a8d3340cb41cdd4a4bba289f106492ba5d2dfbb7adc796d47ec07146"
     },
     "docs/methods/nested_governance.md": {
       "concepts": [],
@@ -25213,7 +25213,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "1f64bc82a4370314663f1a636c0dd8719a69b33c1782ac101da68a69180fe22e",
+  "register_sha256": "b646b75ad530cc6baf34d0558e788d59392a93147bf30945b314f2b28585854b",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null
