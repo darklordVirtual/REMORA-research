@@ -339,9 +339,9 @@
     },
     ".gitleaksignore": {
       "concepts": [],
-      "git_blob": "e1ccbcdd8c6397f48dff41add54697522defbeb2",
+      "git_blob": "43f589a29b9d5a09d33310c1d91d266168b4d859",
       "mode": "100644",
-      "sha256": "eb74fc0e63e29f0a1eda52748f6e64d146361c12ea466c2d3bd000d70bfbea77"
+      "sha256": "a868c388d61be44bc195e55f3f59a1e0e86263ecfd18883fd844e84c31327922"
     },
     ".nvmrc": {
       "concepts": [],
@@ -25225,7 +25225,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "ed7ac64bdaedf476b78cefe6a32b2729f30aa4dcaa0dd9fc7ae0e482aa999035",
+  "register_sha256": "ed09724a1311d42e1a4942ff615d25d904705202f0f599491e0ac4ed10aa0f65",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null

@@ -84,7 +84,12 @@ f2958f1d9fcef42b301bc2da9840b4608af8df89:artifacts/ot-pilot/grounded-reads-2026-
 19a4b1b5ad2716dfed84a9b79785f17cfe7786bb:tests/test_key_revocation_all_domains.py:generic-api-key:141
 #
 # docs/deployment/authority-custody-evidence.md at 9fe0095f, line 416: prose
-# naming two environment variables, 'Keys: `REMORA_PDP_SIGNING_KEY_ED25519_PRIVATE`,
-# `REMORA_PDP_VERIFY_KEYS_ED25519`'. The rule reads the second name as the
-# value of the first. No key material is on the line.
+# that names the PDP's Ed25519 signing and verification environment variables
+# one after the other. The rule reads the second name as the value of the
+# first. No key material is on the line.
 9fe0095f5f2606eb9d548772f72cb2de9d2f2b41:docs/deployment/authority-custody-evidence.md:generic-api-key:416
+#
+# .gitleaksignore at 61fbc57a, line 87: the comment above as first written,
+# which quoted the two variable names and so matched the rule itself. The
+# comment no longer quotes them.
+61fbc57af32493ac1cae8e8be86c84ced0ecaa4e:.gitleaksignore:generic-api-key:87
