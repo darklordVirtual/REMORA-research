@@ -4,6 +4,15 @@ This file lists externally relevant changes by release. Fine-grained development
 
 ## Unreleased
 
+### Execution API: a float literal read as a neighbouring value from 2^53 is refused (2026-12-21)
+
+- **Behaviour change, narrowing only.** On the guarded paths (`/v1/execution/`, `/v1/assess`) a number literal with a fraction or an exponent, of magnitude 2^53 or more, is refused with HTTP 400 and code `json_unsafe_number` unless the double read from it is the number as written. `9007199254740993.0`, `9007199254740993e0` and `12345678901234567890.5` are refused; `1e21`, `1.5e300` and `9007199254740992.0` are admitted as before.
+- Before this, `9007199254740993.0` was admitted and arrived as `9007199254740992.0`. The entry below refuses that change for the literal without `.0` and says no admitted body changes value; for this form that was not so. A test pinned the admission (`"f": 9007199254740993.0`), so this reverses a choice recorded the same day.
+- **Who must act:** a caller that sends such a literal must send the value as a string, or as a literal a double holds.
+- Not changed: below 2^53 a fraction with more digits than a double holds is still rounded, by less than one, and a literal too small for a double still arrives as zero.
+- Tests: 25 added in `tests/test_strict_json_ingress.py`.
+- Motivation: found by reading the repair of §109 and probing by hand, not by a measured run (NEGATIVE_RESULTS §109, addendum).
+
 ### Execution API: an integer beyond 2^53 - 1 is refused at the ingress (2026-12-21)
 
 - **Behaviour change, narrowing only.** On the guarded paths (`/v1/execution/`, `/v1/assess`) a JSON body with an integer literal beyond 2^53 - 1 in magnitude is now refused with HTTP 400 and code `json_unsafe_integer`. Before this it was admitted and bound exactly; the Worker edge already refused it.

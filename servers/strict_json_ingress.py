@@ -29,6 +29,10 @@ Refused, with a stable ``code``:
                             finite-looking literal overflowing to infinity
 ``json_unsafe_integer``     an integer literal beyond 2^53 - 1 in magnitude
                             (I-JSON, RFC 7493 section 2.2)
+``json_unsafe_number``      a literal with a fraction or an exponent, of
+                            magnitude 2^53 or more, that a double does not
+                            read back as written (``9007199254740993.0``
+                            is read as ``9007199254740992.0``)
 ``json_unpaired_surrogate`` a string containing a lone surrogate code point
 ``json_noncharacter``       a string containing a Unicode noncharacter
                             (I-JSON, RFC 7493 section 2.1)
@@ -36,8 +40,9 @@ Refused, with a stable ``code``:
 
 Not done here, deliberately: no Unicode normalisation, no re-serialisation,
 no number conversion (integers stay integers; the framework's own parser
-decides exactly as before), no refusal of a fraction or an exponent (a tool
-argument such as a setpoint is legitimately fractional), no change to ``remora/json-sorted-v1`` or to any
+decides exactly as before), no refusal of a fraction or an exponent as such (a tool
+argument such as a setpoint is legitimately fractional; below 2^53 a literal with
+more digits than a double holds is still rounded, by less than one), no change to ``remora/json-sorted-v1`` or to any
 stored signature. The guard is scoped by path prefix to the surfaces that
 compute a tool-call hash; everything else passes through untouched.
 """
@@ -47,6 +52,7 @@ import json
 import math
 import os
 from collections.abc import Iterable
+from decimal import Decimal, InvalidOperation
 from typing import Any
 
 STRICT_PATH_PREFIXES: tuple[str, ...] = ("/v1/execution/", "/v1/assess")
@@ -62,6 +68,7 @@ REFUSAL_CODES: tuple[str, ...] = (
     "json_duplicate_member",
     "json_non_finite_number",
     "json_unsafe_integer",
+    "json_unsafe_number",
     "json_unpaired_surrogate",
     "json_noncharacter",
     "json_malformed",
@@ -187,6 +194,22 @@ def _finite_float(literal: str) -> float:
             "json_non_finite_number",
             f"{literal} does not represent a finite JSON number",
         )
+    if abs(value) > MAX_SAFE_INTEGER:
+        # From 2^53 a double no longer holds every integer, so a literal can be
+        # read as a neighbouring whole number: 9007199254740993.0 arrives as
+        # 9007199254740992.0, the change _safe_int refuses for the literal
+        # without the ".0". Admit only a literal the double reads back as
+        # written (1e21, 1.5e300); the comparison is exact, in decimal.
+        try:
+            as_written = Decimal(literal) == Decimal(repr(value))
+        except InvalidOperation:  # pragma: no cover - the decoder's grammar is Decimal's
+            as_written = False
+        if not as_written:
+            raise StrictJsonRefusal(
+                "json_unsafe_number",
+                "number literal of magnitude 2^53 or more is not read back as "
+                "written; send it as a string",
+            )
     return value
 
 
