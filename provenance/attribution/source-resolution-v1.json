@@ -1,0 +1,2249 @@
+{
+  "schema_version": "remora-attribution-source-resolution-v1",
+  "as_of": "2026-12-16",
+  "recorded_by": "darklordVirtual",
+  "prompted_by": "XR-0001",
+  "status_vocabulary": {
+    "pinned_commit": "a full 40-character Git commit",
+    "pinned_version": "a versioned identifier (arXiv vN, Internet-Draft -NN, dated specification revision)",
+    "immutable_identifier": "an identifier whose content is fixed by its issuer (RFC, DOI, ACL Anthology ID, OASIS Standard edition)",
+    "bibliographic_citation": "a published, fixed work cited by author and year; reference_complete says whether venue and identifier are recorded",
+    "dated_retrieval": "an unversioned identifier; the version current on use_date is the one meant",
+    "not_recorded_at_use": "a mutable source whose revision at use was not recorded; a revision, where given, is a bound, not an observation",
+    "mutable_discussion": "an editable issue or comment thread, not content-hashed",
+    "not_applicable": "a person, organisation or reference with no source artifact",
+    "not_verifiable": "existence or content of the source was not confirmed by retrieval"
+  },
+  "sources": {
+    "EXT-0001": {
+      "basis": "commit recorded in the source and in the locator URL",
+      "revision": "05f7a087b6462400f4eb9ea9e4fb7d4aa023ccd3",
+      "revision_status": "pinned_commit",
+      "evidence_time": "recorded_by_remora"
+    },
+    "EXT-0002": {
+      "basis": "locator names branch main; interop/remora-edd8a4e/SOURCE.md has a single revision upstream, 6912fe44 (2026-08-31), which is the merge of REMORA's own PR #41 (OUT-0001)",
+      "note": "the record entered the corpus through REMORA's own submission; the external element is the corpus maintainer's acceptance and criticism, not an independent run",
+      "revision": "6912fe44d86c67da2d3f413c65f9f5d84fd8bcb9",
+      "revision_status": "pinned_commit",
+      "evidence_time": "recorded_by_remora"
+    },
+    "EXT-0003": {
+      "basis": "issue or comment thread; editable after observation and not content-hashed here",
+      "revision": null,
+      "revision_status": "mutable_discussion",
+      "use_date": "2026-10-02"
+    },
+    "EXT-0004": {
+      "basis": "commit recorded in the source and in the locator URL",
+      "revision": "750c9a1c780a996a21c5bff75cb197650a710b63",
+      "revision_status": "pinned_commit",
+      "evidence_time": "recorded_by_remora"
+    },
+    "EXT-0005": {
+      "basis": "issue or comment thread; editable after observation and not content-hashed here",
+      "revision": null,
+      "revision_status": "mutable_discussion",
+      "use_date": "2026-10-02"
+    },
+    "EXT-0006": {
+      "basis": "issue or comment thread; editable after observation and not content-hashed here",
+      "revision": null,
+      "revision_status": "mutable_discussion",
+      "use_date": "2026-09-09"
+    },
+    "EXT-0007": {
+      "basis": "commit recorded in the source and in the locator URL",
+      "revision": "24190cf7bef7677415989936c23d650b47d95fc0",
+      "revision_status": "pinned_commit",
+      "evidence_time": "recorded_by_remora"
+    },
+    "EXT-0008": {
+      "basis": "issue or comment thread; editable after observation and not content-hashed here",
+      "revision": null,
+      "revision_status": "mutable_discussion",
+      "use_date": "2026-09-11"
+    },
+    "EXT-0009": {
+      "basis": "commit recorded in the source and in the locator URL",
+      "revision": "e4b71a0ab9fbbedbd9bb68d6d4cee0517affd58b",
+      "revision_status": "pinned_commit",
+      "evidence_time": "recorded_by_remora"
+    },
+    "EXT-0010": {
+      "basis": "commit recorded in the source and in the locator URL",
+      "revision": "cb29e1bffc410e5342f85c3a0763d6abd86767a0",
+      "revision_status": "pinned_commit",
+      "evidence_time": "recorded_by_remora"
+    },
+    "EXT-APS-06": {
+      "revision_status": "pinned_version",
+      "revision": "draft-pidlisnyi-aps-06",
+      "basis": "versioned Internet-Draft; reviewed in XR-0001",
+      "evidence_time": "recorded_by_remora"
+    },
+    "GAP-01": {
+      "basis": "commit in the locator URL",
+      "revision": "59cfc3c5f6548baed291ab78531b8091d9f961a6",
+      "revision_status": "pinned_commit",
+      "evidence_time": "inventory_scope_pin"
+    },
+    "GAP-02": {
+      "basis": "commit in the locator URL",
+      "revision": "59cfc3c5f6548baed291ab78531b8091d9f961a6",
+      "revision_status": "pinned_commit",
+      "evidence_time": "inventory_scope_pin"
+    },
+    "GAP-03": {
+      "basis": "commit in the locator URL",
+      "revision": "59cfc3c5f6548baed291ab78531b8091d9f961a6",
+      "revision_status": "pinned_commit",
+      "evidence_time": "inventory_scope_pin"
+    },
+    "GAP-04": {
+      "basis": "commit in the locator URL",
+      "revision": "59cfc3c5f6548baed291ab78531b8091d9f961a6",
+      "revision_status": "pinned_commit",
+      "evidence_time": "inventory_scope_pin"
+    },
+    "GAP-05": {
+      "basis": "commit in the locator URL",
+      "revision": "59cfc3c5f6548baed291ab78531b8091d9f961a6",
+      "revision_status": "pinned_commit",
+      "evidence_time": "inventory_scope_pin"
+    },
+    "OUT-0001": {
+      "revision_status": "pinned_commit",
+      "revision": "6912fe44d86c67da2d3f413c65f9f5d84fd8bcb9",
+      "basis": "merge commit of the outbound pull request",
+      "evidence_time": "recorded_by_remora"
+    },
+    "OUT-0002": {
+      "revision_status": "pinned_commit",
+      "revision": "28ce126827fd30426d602a2c4ef30a77ca75c304",
+      "basis": "merge commit of the outbound pull request",
+      "evidence_time": "recorded_by_remora"
+    },
+    "OUT-0003": {
+      "revision_status": "pinned_commit",
+      "revision": "089c1cfcb75c0f318fe3e964027dada623e1aa86",
+      "basis": "merge commit of the outbound pull request",
+      "evidence_time": "recorded_by_remora"
+    },
+    "PA-SRC-001": {
+      "basis": "producer repository document read at the inventory's native source revision",
+      "paths": [
+        "docs/09-related-work.md"
+      ],
+      "revision": "59cfc3c5f6548baed291ab78531b8091d9f961a6",
+      "revision_status": "pinned_commit",
+      "evidence_time": "inventory_scope_pin"
+    },
+    "PA-SRC-002": {
+      "basis": "producer repository document read at the inventory's native source revision",
+      "paths": [
+        "docs/research/adjacent-systems-crosswalk-v2.md"
+      ],
+      "revision": "59cfc3c5f6548baed291ab78531b8091d9f961a6",
+      "revision_status": "pinned_commit",
+      "evidence_time": "inventory_scope_pin"
+    },
+    "PA-SRC-003": {
+      "basis": "The suite revision consulted by the 2026-10-04 prior-art review was not recorded. The given revision is an upper bound: the latest suite commit dated at or before that review (commit 4d41d907, 2026-10-02), not a revision observed at use. The newest suite revision REMORA itself held at the review is recorded beside it (held_in_tree_at_review).",
+      "bound": "upper",
+      "paths": [
+        "docs/",
+        "fixtures/",
+        "interop/remora-edd8a4e/"
+      ],
+      "pinned_runs": [
+        {
+          "evidence": "artifacts/interop/aps-ba8e540-profile-v0.1/SOURCE.md",
+          "record": "REUSE-APS-PROFILE",
+          "revision": "cd5cce183fa3a5c58c00723f61383b1e1ea6ac40"
+        },
+        {
+          "evidence": "artifacts/interop/aps-b64cc8df-action-result-binding/REPORT.md",
+          "record": "REUSE-APS-ARB",
+          "revision": "b64cc8dfa889b493bbf285fbb115a988ac54566b"
+        },
+        {
+          "evidence": "interop/remora-edd8a4e/ landed in the suite",
+          "record": "OUT-0001",
+          "revision": "6912fe44d86c67da2d3f413c65f9f5d84fd8bcb9"
+        }
+      ],
+      "revision": "4d41d907ba3b68c3a93393b13a85379c8f97926e",
+      "revision_status": "not_recorded_at_use",
+      "use_date": "2026-10-04",
+      "held_in_tree_at_review": {
+        "revision": "b64cc8dfa889b493bbf285fbb115a988ac54566b",
+        "date": "2026-09-21",
+        "evidence": "the newest of the six suite commits referenced anywhere in REMORA's docs/, artifacts/, provenance/ and conformance/ at the review commit 01979990b545614dcd480924761d3010a98bcb0d; vendored as tests/fixtures/aps-action-result-binding-b64cc8df/ (REUSE-13)",
+        "meaning": "the suite revision whose bytes REMORA held when the review ran; not proof of what the review read"
+      },
+      "evidence_time": "established_later",
+      "established_on": "2026-12-16"
+    },
+    "PA-SRC-004": {
+      "revision_status": "immutable_identifier",
+      "revision": "doi:10.1145/317087.317089",
+      "basis": "DOI of the published article, as recorded for SHELF-057",
+      "evidence_time": "recorded_by_remora"
+    },
+    "PA-SRC-005": {
+      "basis": "published RFCs are not revised in place",
+      "revision": "rfc6962",
+      "revision_status": "immutable_identifier",
+      "evidence_time": "recorded_by_remora"
+    },
+    "PA-SRC-006": {
+      "basis": "published, fixed work cited by author, year and venue; the locator, where given, is a landing or copy page, not a content pin; venue confirmed: 28th USENIX Security Symposium, pp. 1393-1410 (checked 2026-12-16)",
+      "reference_complete": true,
+      "revision": null,
+      "revision_status": "bibliographic_citation"
+    },
+    "PA-SRC-007": {
+      "basis": "OASIS Standard edition (os); errata are separate documents",
+      "revision": "xacml-3.0-core-spec-os",
+      "revision_status": "immutable_identifier",
+      "evidence_time": "recorded_by_remora"
+    },
+    "PA-SRC-008": {
+      "basis": "published RFCs are not revised in place",
+      "revision": "rfc7519",
+      "revision_status": "immutable_identifier",
+      "evidence_time": "recorded_by_remora"
+    },
+    "PA-SRC-009": {
+      "revision_status": "immutable_identifier",
+      "revision": "doi:10.14722/ndss.2014.23212",
+      "basis": "DOI of the NDSS 2014 paper, from the Chalmers record of the version of record",
+      "evidence_time": "established_later",
+      "established_on": "2026-12-16"
+    },
+    "PA-SRC-010": {
+      "basis": "published, fixed work cited by author, year and venue; the locator, where given, is a landing or copy page, not a content pin",
+      "reference_complete": true,
+      "revision": null,
+      "revision_status": "bibliographic_citation"
+    },
+    "PA-SRC-011": {
+      "basis": "DOI of the published article",
+      "revision": "doi:10.1109/PROC.1975.9939",
+      "revision_status": "immutable_identifier",
+      "evidence_time": "recorded_by_remora"
+    },
+    "PA-SRC-012": {
+      "basis": "published RFCs are not revised in place",
+      "revision": "rfc2693",
+      "revision_status": "immutable_identifier",
+      "evidence_time": "recorded_by_remora"
+    },
+    "PA-SRC-013": {
+      "revision_status": "immutable_identifier",
+      "revision": "doi:10.1145/54289.871709",
+      "basis": "DOI of the 1988 Operating Systems Review publication",
+      "evidence_time": "established_later",
+      "established_on": "2026-12-16"
+    },
+    "PA-SRC-014": {
+      "basis": "published RFCs are not revised in place",
+      "revision": "rfc8785",
+      "revision_status": "immutable_identifier",
+      "evidence_time": "recorded_by_remora"
+    },
+    "PA-SRC-015": {
+      "basis": "published RFCs are not revised in place",
+      "revision": "rfc4120",
+      "revision_status": "immutable_identifier",
+      "evidence_time": "recorded_by_remora"
+    },
+    "PA-SRC-016": {
+      "basis": "published, fixed work cited by author, year and venue; the locator, where given, is a landing or copy page, not a content pin; venue confirmed: 12th USENIX Security Symposium, pp. 231-242 (checked 2026-12-16)",
+      "reference_complete": true,
+      "revision": null,
+      "revision_status": "bibliographic_citation"
+    },
+    "PA-SRC-017": {
+      "basis": "published RFCs are not revised in place",
+      "revision": "rfc8707",
+      "revision_status": "immutable_identifier",
+      "evidence_time": "recorded_by_remora"
+    },
+    "PA-SRC-018": {
+      "basis": "published RFCs are not revised in place",
+      "revision": "rfc9449",
+      "revision_status": "immutable_identifier",
+      "evidence_time": "recorded_by_remora"
+    },
+    "PA-SRC-019": {
+      "basis": "published, fixed work cited by author, year and venue; the locator, where given, is a landing or copy page, not a content pin; confirmed as Technical Report SRL2003-02, Johns Hopkins University (checked 2026-12-16)",
+      "reference_complete": true,
+      "revision": null,
+      "revision_status": "bibliographic_citation"
+    },
+    "PA-SRC-020": {
+      "basis": "arXiv listed v1 as the only version in a copy retrieved 2026-10-07, after first use; no later version was in use",
+      "observed": "2026-10-07",
+      "revision": "arXiv:2607.21835v1",
+      "revision_status": "pinned_version",
+      "use_date": "2026-10-05",
+      "evidence_time": "established_later",
+      "established_on": "2026-12-16"
+    },
+    "PA-SRC-021": {
+      "basis": "arXiv listed v1 as the only version in a copy retrieved 2026-10-07, after first use; no later version was in use",
+      "observed": "2026-10-07",
+      "revision": "arXiv:2610.01349v1",
+      "revision_status": "pinned_version",
+      "use_date": "2026-10-05",
+      "evidence_time": "recorded_by_remora"
+    },
+    "PA-SRC-022": {
+      "basis": "published, fixed work cited by author, year and venue; the locator, where given, is a landing or copy page, not a content pin",
+      "reference_complete": true,
+      "revision": null,
+      "revision_status": "bibliographic_citation"
+    },
+    "PA-SRC-023": {
+      "basis": "published, fixed work cited by author, year and venue; the locator, where given, is a landing or copy page, not a content pin; venue confirmed: Computing Systems 9(2):131-152 (checked 2026-12-16)",
+      "reference_complete": true,
+      "revision": null,
+      "revision_status": "bibliographic_citation"
+    },
+    "PA-SRC-024": {
+      "basis": "published, fixed work cited by author, year and venue; the locator, where given, is a landing or copy page, not a content pin; the 2005 book chapter venue was not confirmed in the 2026-12-16 check",
+      "reference_complete": false,
+      "revision": null,
+      "revision_status": "bibliographic_citation"
+    },
+    "PA-SRC-025": {
+      "basis": "site root of a versioned specification; the specification revision consulted was not recorded. SHELF-052 records revision 2025-11-25.",
+      "revision": null,
+      "revision_status": "not_recorded_at_use",
+      "see": [
+        "SHELF-052"
+      ],
+      "use_date": "2026-10-04"
+    },
+    "PA-SRC-026": {
+      "basis": "versioned Internet-Draft locator",
+      "revision": "draft-wright-verdict-record-05",
+      "revision_status": "pinned_version",
+      "recorded_as": "draft-wright-verdict-record/05/",
+      "evidence_time": "recorded_by_remora"
+    },
+    "PA-SRC-027": {
+      "basis": "versioned Internet-Draft locator",
+      "revision": "draft-wright-agent-authority-record-00",
+      "revision_status": "pinned_version",
+      "recorded_as": "draft-wright-agent-authority-record/00/",
+      "evidence_time": "recorded_by_remora"
+    },
+    "PA-SRC-028": {
+      "basis": "commit in the locator URL",
+      "revision": "bfc9ffef482536815467b2c73e29672f30704878",
+      "revision_status": "pinned_commit",
+      "evidence_time": "recorded_by_remora"
+    },
+    "PA-SRC-029": {
+      "revision_status": "pinned_version",
+      "revision": "arXiv:2605.11039v1",
+      "basis": "version v1 (2026-05-11) recorded in the native register's covers text; arXiv listed v1 as the only version on 2026-10-07",
+      "use_date": "2026-12-14",
+      "evidence_time": "recorded_by_remora"
+    },
+    "PA-SRC-030": {
+      "revision_status": "pinned_version",
+      "revision": "arXiv:2605.26497v1",
+      "basis": "version v1 (2026-05-26) recorded in the native register's covers text; arXiv listed v1 as the only version on 2026-10-07",
+      "use_date": "2026-12-14",
+      "evidence_time": "recorded_by_remora"
+    },
+    "PA-SRC-031": {
+      "revision_status": "pinned_version",
+      "revision": "arXiv:2607.06000v1",
+      "basis": "version v1 (2026-07-07) recorded in the native register's covers text; arXiv listed v1 as the only version on 2026-10-07",
+      "use_date": "2026-12-14",
+      "evidence_time": "recorded_by_remora"
+    },
+    "PEOPLE-01": {
+      "basis": "identity locator for a person, not a source artifact",
+      "revision": null,
+      "revision_status": "not_applicable"
+    },
+    "PEOPLE-02": {
+      "basis": "identity locator for a person, not a source artifact",
+      "revision": null,
+      "revision_status": "not_applicable"
+    },
+    "PEOPLE-03": {
+      "basis": "commit in the locator URL",
+      "revision": "59cfc3c5f6548baed291ab78531b8091d9f961a6",
+      "revision_status": "pinned_commit",
+      "evidence_time": "inventory_scope_pin"
+    },
+    "PROV-01": {
+      "basis": "revision recorded in the source",
+      "revision": "131476910be1cd270f13ae34f6e4b932fcc1b3fe",
+      "revision_status": "pinned_commit",
+      "evidence_time": "recorded_by_remora"
+    },
+    "PROV-02": {
+      "basis": "revision recorded in the source",
+      "revision": "a85227059a0990c2af8916316f389f3a0bb8ec26",
+      "revision_status": "pinned_commit",
+      "evidence_time": "recorded_by_remora"
+    },
+    "PROV-03": {
+      "basis": "revision recorded in the source",
+      "revision": "3e5dc19c528231fd69d64de7ade6fa32660a7708",
+      "revision_status": "pinned_commit",
+      "evidence_time": "recorded_by_remora"
+    },
+    "PROV-04": {
+      "basis": "revision recorded in the source",
+      "revision": "5741508ba36068257cf66048db53af38db41f59b",
+      "revision_status": "pinned_commit",
+      "evidence_time": "recorded_by_remora"
+    },
+    "PROV-05": {
+      "basis": "revision recorded in the source",
+      "revision": "3ba703664a89cd399230547468ea5b7def0c25eb",
+      "revision_status": "pinned_commit",
+      "evidence_time": "recorded_by_remora"
+    },
+    "PROV-06": {
+      "basis": "revision recorded in the source",
+      "revision": "9109c878713f35e20bda942fd50215bc9e160f50",
+      "revision_status": "pinned_commit",
+      "evidence_time": "recorded_by_remora"
+    },
+    "PROV-07": {
+      "basis": "revision recorded in the source",
+      "revision": "26888d623422b94f45cb0e0a4b300cc510444d99",
+      "revision_status": "pinned_commit",
+      "evidence_time": "recorded_by_remora"
+    },
+    "PROV-08": {
+      "basis": "revision recorded in the source",
+      "revision": "ae78183bc81e728d3043be44a2b8aac5dee6afdf",
+      "revision_status": "pinned_commit",
+      "evidence_time": "recorded_by_remora"
+    },
+    "PROV-09": {
+      "basis": "revision recorded in the source",
+      "revision": "3e8462312f4dbc7129ed4d5ed974a72a80ea9a59",
+      "revision_status": "pinned_commit",
+      "evidence_time": "recorded_by_remora"
+    },
+    "PROV-10": {
+      "basis": "revision recorded in the source",
+      "revision": "d4b62c4fb31e6772d551d4a9ebf4fd35f675316d",
+      "revision_status": "pinned_commit",
+      "evidence_time": "recorded_by_remora"
+    },
+    "PROV-11": {
+      "basis": "revision recorded in the source",
+      "revision": "f10ca2a493755f64df9225a8ccb5636aa344a43a",
+      "revision_status": "pinned_commit",
+      "evidence_time": "recorded_by_remora"
+    },
+    "PROV-12": {
+      "basis": "revision recorded in the source",
+      "revision": "3e8462312f4dbc7129ed4d5ed974a72a80ea9a59",
+      "revision_status": "pinned_commit",
+      "evidence_time": "recorded_by_remora"
+    },
+    "PROV-13": {
+      "basis": "revision recorded in the source",
+      "revision": "ccf77613353d7a3bf3d9b54155ccc12269dc718c",
+      "revision_status": "pinned_commit",
+      "evidence_time": "recorded_by_remora"
+    },
+    "PROV-14": {
+      "basis": "revision recorded in the source",
+      "revision": "26888d623422b94f45cb0e0a4b300cc510444d99",
+      "revision_status": "pinned_commit",
+      "evidence_time": "recorded_by_remora"
+    },
+    "PROV-15": {
+      "basis": "revision recorded in the source",
+      "revision": "da47b8c67a70eea9492183b81be90e88a0f51cd2",
+      "revision_status": "pinned_commit",
+      "evidence_time": "recorded_by_remora"
+    },
+    "PROV-16": {
+      "basis": "revision recorded in the source",
+      "revision": "ad044fa890f818a591b706a8ca4dfb4d2f2a8af6",
+      "revision_status": "pinned_commit",
+      "evidence_time": "recorded_by_remora"
+    },
+    "PROV-17": {
+      "basis": "revision recorded in the source",
+      "revision": "26888d623422b94f45cb0e0a4b300cc510444d99",
+      "revision_status": "pinned_commit",
+      "evidence_time": "recorded_by_remora"
+    },
+    "PROV-18": {
+      "basis": "revision recorded in the source",
+      "revision": "d4039894c321db2b7540682a44414bff397bae14",
+      "revision_status": "pinned_commit",
+      "evidence_time": "recorded_by_remora"
+    },
+    "PROV-19": {
+      "basis": "revision recorded in the source",
+      "revision": "e6c56e11517f94dda13a825e240c85a57b438aed",
+      "revision_status": "pinned_commit",
+      "evidence_time": "recorded_by_remora"
+    },
+    "PROV-20": {
+      "basis": "revision recorded in the source",
+      "revision": "8686fc1e8fac3c16890959569d6ff8609454fe2a",
+      "revision_status": "pinned_commit",
+      "evidence_time": "recorded_by_remora"
+    },
+    "REUSE-01": {
+      "revision_status": "pinned_commit",
+      "revision": "e23b3fe60a0da9037314b88e5ee3a0c054970dad",
+      "basis": "the loader reads the upstream main branch without a revision; the latest upstream commit, observed 2026-12-16, predates REMORA's earliest dated record (2026-06-02) and repository start (2026-06-25), so every fetch REMORA made returned this revision, provided upstream history was not rewritten",
+      "upstream": "huggingface.co/datasets/ai-safety-institute/AgentHarm (2024-12-19)",
+      "loader": "scripts/run_agentharm_benchmark.py",
+      "paper_version": "arXiv:2410.09024v3",
+      "evidence_time": "established_later",
+      "established_on": "2026-12-16"
+    },
+    "REUSE-02": {
+      "basis": "short commit in legal/THIRD_PARTY_NOTICES.md expanded from the full commit recorded in data/routing_bench_v1/manifest.json at the native source revision",
+      "revision": "363133ada1936491fb5bcec33cd62c3518a99f65",
+      "revision_status": "pinned_commit",
+      "short_form": "363133a",
+      "evidence_time": "recorded_by_remora"
+    },
+    "REUSE-03": {
+      "basis": "short commit in legal/THIRD_PARTY_NOTICES.md expanded from the full commit recorded in data/routing_bench_v1/manifest.json at the native source revision",
+      "revision": "089ed468cf3ed0322acc66b0211f26d9d90dbf60",
+      "revision_status": "pinned_commit",
+      "short_form": "089ed46",
+      "evidence_time": "recorded_by_remora"
+    },
+    "REUSE-04": {
+      "additional_revisions": [
+        {
+          "evidence": "data/routing_bench_bfcl_v4/manifest.json",
+          "label": "v4",
+          "revision": "6ea57973c7a6097fd7c5915698c54c17c5b1b6c8"
+        }
+      ],
+      "basis": "short commit in legal/THIRD_PARTY_NOTICES.md expanded from the full commit recorded in data/routing_bench_bfcl/manifest.json at the native source revision",
+      "revision": "c15b2a151662cac9839c96d7dfb1493b5329c975",
+      "revision_status": "pinned_commit",
+      "short_form": "c15b2a1",
+      "evidence_time": "recorded_by_remora"
+    },
+    "REUSE-05": {
+      "basis": "no ToolSandbox material is committed; data/routing_bench_v1/manifest.json records branch main for local builds",
+      "revision": null,
+      "revision_status": "not_applicable"
+    },
+    "REUSE-06": {
+      "revision_status": "pinned_commit",
+      "revision": "da70db2af9d09693783c3320c4249840212ee221",
+      "basis": "the loader reads the upstream main branch without a revision; the latest upstream commit, observed 2026-12-16, predates REMORA's earliest dated record (2026-06-02) and repository start (2026-06-25), so every fetch REMORA made returned this revision, provided upstream history was not rewritten",
+      "upstream": "huggingface.co/datasets/nyu-mll/multi_nli (2024-01-04)",
+      "loader": "experiments/rag_critical_router_v1.py",
+      "evidence_time": "established_later",
+      "established_on": "2026-12-16"
+    },
+    "REUSE-07": {
+      "revision_status": "pinned_commit",
+      "revision": "35b264d03638db9f4ce671b711558bf7ff0f80d5",
+      "basis": "the loader reads the upstream main branch without a revision; the latest upstream commit, observed 2026-12-16, predates REMORA's earliest dated record (2026-06-02) and repository start (2026-06-25), so every fetch REMORA made returned this revision, provided upstream history was not rewritten",
+      "upstream": "huggingface.co/datasets/google/boolq (2024-01-22)",
+      "loader": "scripts/build_benchmark.py",
+      "evidence_time": "established_later",
+      "established_on": "2026-12-16"
+    },
+    "REUSE-08": {
+      "revision_status": "pinned_commit",
+      "revision": "f6be04e52bbcb41d4d20daee6358231d4a5015d2",
+      "basis": "the loader reads the upstream main branch without a revision; the latest upstream commit, observed 2026-12-16, predates REMORA's earliest dated record (2026-06-02) and repository start (2026-06-25), so every fetch REMORA made returned this revision, provided upstream history was not rewritten",
+      "upstream": "github.com/sylinrl/TruthfulQA, last change to TruthfulQA.csv (2025-01-14; HEAD d71c1108 2025-01-15)",
+      "loader": "scripts/build_benchmark.py",
+      "csv_sha256": "b8d8ef1e12f98b4f2a9f47abc9765da0640b182b6c5d9b92f0c1a1f2f1e02e5c",
+      "evidence_time": "established_later",
+      "established_on": "2026-12-16"
+    },
+    "REUSE-09": {
+      "revision_status": "pinned_commit",
+      "revision": "210d026faf9955653af8916fad021475a3f00453",
+      "basis": "the loader reads the upstream main branch without a revision; the latest upstream commit, observed 2026-10-12, predates REMORA's earliest dated record (2026-06-02) and repository start (2026-06-25), so every fetch REMORA made returned this revision, provided upstream history was not rewritten; MMLU-Pro is pinned separately below; its two latest commits change README.md and eval.yaml only, by their titles",
+      "upstream": "huggingface.co/datasets/allenai/ai2_arc (2023-12-21)",
+      "loader": "experiments/build_critical_phase_dataset_v2.py",
+      "additional_revisions": [
+        {
+          "revision": "b189ec765aa7ed75c8acfea42df31fdae71f97be",
+          "label": "TIGER-Lab/MMLU-Pro (2026-05-02)",
+          "observed": "2026-12-16"
+        }
+      ],
+      "evidence_time": "established_later",
+      "established_on": "2026-12-16"
+    },
+    "REUSE-10": {
+      "basis": "project reference; the CI binary pin is tracked by the workflow, not by this record",
+      "revision": null,
+      "revision_status": "not_applicable"
+    },
+    "REUSE-11": {
+      "basis": "short commit in legal/THIRD_PARTY_NOTICES.md expanded from the full commit recorded in integrations/agentrust-trace/upstream-lock.json at the native source revision",
+      "revision": "4c7d6eccc468c87f2d00e02118b29164a4a5479b",
+      "revision_status": "pinned_commit",
+      "short_form": "4c7d6ec",
+      "evidence_time": "recorded_by_remora"
+    },
+    "REUSE-12": {
+      "basis": "short commit in legal/THIRD_PARTY_NOTICES.md expanded from the full commit recorded in integrations/acta-e6/upstream-lock.json at the native source revision",
+      "revision": "8d8fc50ae2b4fdb498fcbb65b4f2268683a79a41",
+      "revision_status": "pinned_commit",
+      "short_form": "8d8fc50",
+      "evidence_time": "recorded_by_remora"
+    },
+    "REUSE-13": {
+      "basis": "short commit in legal/THIRD_PARTY_NOTICES.md expanded from the full commit recorded in artifacts/interop/aps-b64cc8df-action-result-binding/REPORT.md at the native source revision",
+      "revision": "b64cc8dfa889b493bbf285fbb115a988ac54566b",
+      "revision_status": "pinned_commit",
+      "short_form": "b64cc8d",
+      "evidence_time": "recorded_by_remora"
+    },
+    "REUSE-14": {
+      "basis": "short commit in legal/THIRD_PARTY_NOTICES.md expanded from the full commit recorded in provenance/attribution/review-input-v1.json (REUSE-COSAI-7-4) at the native source revision",
+      "revision": "84604125869469926968acdf433501f87d1d1665",
+      "revision_status": "pinned_commit",
+      "short_form": "8460412",
+      "evidence_time": "recorded_by_remora"
+    },
+    "REUSE-15": {
+      "basis": "commit in the locator URL",
+      "revision": "bf294ec7d01033cd967f45a0eb6b65c5b50ecc56",
+      "revision_status": "pinned_commit",
+      "evidence_time": "recorded_by_remora"
+    },
+    "REUSE-16": {
+      "basis": "licensor of the licence text, not a source artifact",
+      "revision": null,
+      "revision_status": "not_applicable"
+    },
+    "REUSE-17": {
+      "basis": "providers of hosted model outputs, not a source artifact",
+      "revision": null,
+      "revision_status": "not_applicable"
+    },
+    "REUSE-ADC": {
+      "basis": "locator names branch main; the grant-bound vector is byte-matched at this upstream commit (tag benchmark-v1.7) in observations-v1.json; the second vector's pin is not established",
+      "partial": true,
+      "revision": "3fa54117e23e91d2cd05d96bb6836a4e7c7195cc",
+      "revision_status": "pinned_commit",
+      "evidence_time": "recorded_by_remora"
+    },
+    "REUSE-APS-ARB": {
+      "basis": "revision recorded in the source",
+      "revision": "b64cc8dfa889b493bbf285fbb115a988ac54566b",
+      "revision_status": "pinned_commit",
+      "evidence_time": "recorded_by_remora"
+    },
+    "REUSE-APS-PROFILE": {
+      "basis": "revision recorded in the source",
+      "revision": "cd5cce183fa3a5c58c00723f61383b1e1ea6ac40",
+      "revision_status": "pinned_commit",
+      "evidence_time": "recorded_by_remora"
+    },
+    "REUSE-COSAI-7-4": {
+      "basis": "revision recorded in the source",
+      "revision": "84604125869469926968acdf433501f87d1d1665",
+      "revision_status": "pinned_commit",
+      "evidence_time": "recorded_by_remora"
+    },
+    "RW-001": {
+      "revision_status": "pinned_version",
+      "revision": "arXiv:2208.02814v4",
+      "use_date": "2026-06-25",
+      "basis": "cited since REMORA's first commit (2026-06-25, paper/ and docs/related_work.md); v4 (2025-06-13) was current then and still the latest on 2026-10-30; arXiv submission history checked by the producer on 2026-12-16",
+      "evidence_time": "established_later",
+      "established_on": "2026-12-16"
+    },
+    "RW-002": {
+      "basis": "DOI",
+      "revision": "doi:10.1214/20-AOS1991",
+      "revision_status": "immutable_identifier",
+      "evidence_time": "recorded_by_remora"
+    },
+    "RW-003": {
+      "revision_status": "immutable_identifier",
+      "revision": "doi:10.1214/23-STS894",
+      "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's",
+      "lookup_sources": [
+        "https://projecteuclid.org/journals/statistical-science/volume-38/issue-4/Game-Theoretic-Statistics-and-Safe-Anytime-Valid-Inference/10.1214/23-STS894.full"
+      ],
+      "evidence_time": "recorded_by_remora"
+    },
+    "RW-004": {
+      "revision_status": "pinned_version",
+      "revision": "arXiv:2608.06370v1",
+      "use_date": "2026-08-10",
+      "basis": "only v1 (2026-08-06) listed after use; arXiv submission history checked by the producer on 2026-12-16 (stored copies observed 2026-10-07)",
+      "evidence_time": "established_later",
+      "established_on": "2026-12-16"
+    },
+    "RW-005": {
+      "revision_status": "pinned_version",
+      "revision": "arXiv:2603.16586v1",
+      "use_date": "2026-08-26",
+      "basis": "only v1 (2026-03-17) listed after use; arXiv submission history checked by the producer on 2026-12-16 (stored copies observed 2026-10-07)",
+      "evidence_time": "established_later",
+      "established_on": "2026-12-16"
+    },
+    "RW-006": {
+      "revision_status": "pinned_version",
+      "revision": "arXiv:2606.26524v1",
+      "use_date": "2026-08-26",
+      "basis": "only v1 (2026-06-25) listed after use; arXiv submission history checked by the producer on 2026-12-16 (stored copies observed 2026-10-30)",
+      "evidence_time": "established_later",
+      "established_on": "2026-12-16"
+    },
+    "RW-007": {
+      "revision_status": "not_recorded_at_use",
+      "revision": null,
+      "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's; a blog post is editable and its content at use was not captured",
+      "lookup_sources": [
+        "https://opensource.microsoft.com/blog/2026/04/02/introducing-the-agent-governance-toolkit/"
+      ]
+    },
+    "RW-008": {
+      "basis": "personal or institutional page; content at use was not captured",
+      "revision": null,
+      "revision_status": "not_recorded_at_use"
+    },
+    "RW-009": {
+      "revision_status": "not_recorded_at_use",
+      "revision": null,
+      "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's; a blog post is editable and its content at use was not captured",
+      "lookup_sources": [
+        "https://research.google/blog/introducing-nested-learning-a-new-ml-paradigm-for-continual-learning/"
+      ]
+    },
+    "RW-010": {
+      "basis": "personal or institutional page; content at use was not captured",
+      "revision": null,
+      "revision_status": "not_recorded_at_use"
+    },
+    "RW-011": {
+      "revision_status": "immutable_identifier",
+      "revision": "isbn:9780521895606",
+      "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's",
+      "lookup_sources": [
+        "https://www.cambridge.org/9780521895606"
+      ],
+      "evidence_time": "established_later",
+      "established_on": "2026-12-16"
+    },
+    "RW-012": {
+      "revision_status": "immutable_identifier",
+      "revision": "doi:10.1145/3448016.3458455",
+      "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's",
+      "lookup_sources": [
+        "https://researchr.org/publication/GalhotraPS21/bibtex"
+      ],
+      "evidence_time": "established_later",
+      "established_on": "2026-12-16"
+    },
+    "RW-013": {
+      "basis": "versioned arXiv locator",
+      "revision": "arXiv:2608.20341v1",
+      "revision_status": "pinned_version",
+      "evidence_time": "recorded_by_remora"
+    },
+    "RW-014": {
+      "revision_status": "pinned_version",
+      "revision": "arXiv:2608.27443v1",
+      "basis": "v1 submitted 2026-08-28, v2 2026-11-02; first use 2026-09-02 falls under v1; arXiv abstract page retrieved by the producer on 2026-12-16 (stored copy)",
+      "use_date": "2026-09-02",
+      "evidence_time": "established_later",
+      "established_on": "2026-12-16"
+    },
+    "RW-015": {
+      "revision_status": "not_recorded_at_use",
+      "revision": "arXiv:2608.27141v3",
+      "bound": "upper",
+      "lower": "arXiv:2608.27141v2",
+      "use_date": "2026-09-02",
+      "basis": "v2 is dated 2026-08-28 and v3 2026-09-02, the same day the citation entered docs/09-related-work.md; without times the version read is v2 or v3 (checked 2026-12-16)",
+      "evidence_time": "established_later",
+      "established_on": "2026-12-16"
+    },
+    "RW-016": {
+      "revision_status": "pinned_version",
+      "revision": "arXiv:2609.25686v1",
+      "basis": "v1 2026-09-22 was the only version on 2026-10-07, after first use; arXiv abstract page retrieved by the producer on 2026-12-16 (stored copy)",
+      "use_date": "2026-09-28",
+      "evidence_time": "established_later",
+      "established_on": "2026-12-16"
+    },
+    "RW-017": {
+      "revision_status": "pinned_version",
+      "revision": "arXiv:2609.19425v1",
+      "basis": "v1 2026-09-16 was the only version on 2026-10-07, after first use; arXiv abstract page retrieved by the producer on 2026-12-16 (stored copy)",
+      "use_date": "2026-09-28",
+      "evidence_time": "established_later",
+      "established_on": "2026-12-16"
+    },
+    "RW-018": {
+      "basis": "identifier and version from the full citation in docs/research/research_control_matrix_v1.yaml@59cfc3c5f6548baed291ab78531b8091d9f961a6",
+      "revision": "arXiv:2609.03340v2",
+      "revision_status": "pinned_version",
+      "recorded_as": "arXiv:2609.03340 (v2, 2026-09-27",
+      "evidence_time": "recorded_by_remora"
+    },
+    "RW-019": {
+      "revision_status": "pinned_version",
+      "revision": "arXiv:2609.09458v1",
+      "basis": "v1 2026-09-08 was the only version on 2026-10-07, after first use; arXiv abstract page retrieved by the producer on 2026-12-16 (stored copy)",
+      "use_date": "2026-09-28",
+      "evidence_time": "established_later",
+      "established_on": "2026-12-16"
+    },
+    "RW-020": {
+      "revision_status": "pinned_version",
+      "revision": "arXiv:2609.18128v1",
+      "basis": "v1 2026-09-17, v2 2026-11-10; first use 2026-09-28 falls under v1; arXiv abstract page retrieved by the producer on 2026-12-16 (stored copy)",
+      "use_date": "2026-09-28",
+      "evidence_time": "established_later",
+      "established_on": "2026-12-16"
+    },
+    "RW-021": {
+      "revision_status": "pinned_version",
+      "revision": "arXiv:2609.20812v3",
+      "basis": "v1 2026-09-17, v2 2026-09-21, v3 2026-09-22; v3 was current at first use 2026-09-28 and still the latest on 2026-10-31; arXiv abstract page retrieved by the producer on 2026-12-16 (stored copy)",
+      "use_date": "2026-09-28",
+      "evidence_time": "established_later",
+      "established_on": "2026-12-16"
+    },
+    "RW-022": {
+      "basis": "identifier and version from the full citation in docs/research/research_control_matrix_v1.yaml@59cfc3c5f6548baed291ab78531b8091d9f961a6",
+      "revision": "arXiv:2503.18813v2",
+      "revision_status": "pinned_version",
+      "evidence_time": "recorded_by_remora"
+    },
+    "RW-023": {
+      "revision_status": "immutable_identifier",
+      "revision": "doi:10.1109/C-M.1978.218136",
+      "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's",
+      "lookup_sources": [
+        "https://researchr.org/publication/DeMilloLS78-0/bibtex"
+      ],
+      "evidence_time": "established_later",
+      "established_on": "2026-12-16"
+    },
+    "RW-024": {
+      "revision_status": "immutable_identifier",
+      "revision": "doi:10.1007/BF00625279",
+      "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's",
+      "lookup_sources": [
+        "https://api.crossref.org/works/10.1007%2FBF00625279"
+      ],
+      "evidence_time": "established_later",
+      "established_on": "2026-12-16"
+    },
+    "RW-025": {
+      "revision_status": "immutable_identifier",
+      "revision": "doi:10.1145/2635868.2635929",
+      "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's",
+      "lookup_sources": [
+        "https://homes.cs.washington.edu/~mernst/pubs/mutation-effectiveness-fse2014-abstract.html"
+      ],
+      "evidence_time": "established_later",
+      "established_on": "2026-12-16"
+    },
+    "RW-026": {
+      "revision_status": "immutable_identifier",
+      "revision": "doi:10.1145/3180155.3180183",
+      "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's",
+      "lookup_sources": [
+        "https://api.crossref.org/works/10.1145%2F3180155.3180183"
+      ],
+      "evidence_time": "established_later",
+      "established_on": "2026-12-16"
+    },
+    "RW-027": {
+      "revision_status": "immutable_identifier",
+      "revision": "doi:10.1145/1062455.1062530",
+      "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's",
+      "lookup_sources": [
+        "https://bibtex.github.io/ICSE-2005-AndrewsBL.html"
+      ],
+      "evidence_time": "established_later",
+      "established_on": "2026-12-16"
+    },
+    "RW-028": {
+      "revision_status": "pinned_version",
+      "revision": "arXiv:2002.12543v1",
+      "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's",
+      "lookup_sources": [
+        "https://arxiv.org/abs/2002.12543v1",
+        "https://cse.hkust.edu.hk/~scc/publ/CS98-01-metamorphictesting.pdf"
+      ],
+      "evidence_time": "established_later",
+      "established_on": "2026-12-16"
+    },
+    "RW-029": {
+      "revision_status": "immutable_identifier",
+      "revision": "doi:10.1109/TSE.2016.2532875",
+      "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's",
+      "lookup_sources": [
+        "https://researchr.org/publication/SeguraFSC16/bibtex"
+      ],
+      "evidence_time": "established_later",
+      "established_on": "2026-12-16"
+    },
+    "RW-030": {
+      "revision_status": "immutable_identifier",
+      "revision": "doi:10.1145/3143561",
+      "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's",
+      "lookup_sources": [
+        "https://nottingham-repository.worktribe.com/output/925152/metamorphic-testing-a-review-of-challenges-and-opportunities"
+      ],
+      "evidence_time": "established_later",
+      "established_on": "2026-12-16"
+    },
+    "RW-031": {
+      "revision_status": "immutable_identifier",
+      "revision": "doi:10.1109/TSE.2014.2372785",
+      "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's",
+      "lookup_sources": [
+        "https://discovery-pp.ucl.ac.uk/id/eprint/1471263"
+      ],
+      "evidence_time": "established_later",
+      "established_on": "2026-12-16"
+    },
+    "RW-032": {
+      "revision_status": "immutable_identifier",
+      "revision": "doi:10.1145/357766.351266",
+      "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's",
+      "lookup_sources": [
+        "https://research.chalmers.se/en/publication/?id=237427"
+      ],
+      "evidence_time": "established_later",
+      "established_on": "2026-12-16"
+    },
+    "RW-033": {
+      "revision_status": "immutable_identifier",
+      "revision": "doi:10.21105/joss.01891",
+      "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's",
+      "lookup_sources": [
+        "https://joss.theoj.org/papers/10.21105/joss.01891"
+      ],
+      "evidence_time": "established_later",
+      "established_on": "2026-12-16"
+    },
+    "RW-034": {
+      "revision_status": "bibliographic_citation",
+      "revision": null,
+      "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's",
+      "lookup_sources": [
+        "https://sciweavers.org/node/289830"
+      ],
+      "reference_complete": false
+    },
+    "RW-035": {
+      "revision_status": "immutable_identifier",
+      "revision": "doi:10.1016/j.infsof.2009.04.016",
+      "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's",
+      "lookup_sources": [
+        "https://www.academia.edu/2787510/Higher_order_mutation_testing"
+      ],
+      "evidence_time": "established_later",
+      "established_on": "2026-12-16"
+    },
+    "RW-036": {
+      "revision_status": "immutable_identifier",
+      "revision": "doi:10.1145/267580.267590",
+      "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's",
+      "lookup_sources": [
+        "https://researchr.org/publication/ZhuHM97/bibtex"
+      ],
+      "evidence_time": "established_later",
+      "established_on": "2026-12-16"
+    },
+    "RW-037": {
+      "revision_status": "immutable_identifier",
+      "revision": "doi:10.1145/2568225.2568271",
+      "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's",
+      "lookup_sources": [
+        "https://bibtex.github.io/ICSE-2014-InozemtsevaH.html"
+      ],
+      "evidence_time": "established_later",
+      "established_on": "2026-12-16"
+    },
+    "RW-038": {
+      "revision_status": "immutable_identifier",
+      "revision": "doi:10.1145/2950290.2950322",
+      "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's",
+      "lookup_sources": [
+        "https://bibtex.github.io/FSE-2016-KurtzAODKG.html"
+      ],
+      "evidence_time": "established_later",
+      "established_on": "2026-12-16"
+    },
+    "RW-039": {
+      "revision_status": "immutable_identifier",
+      "revision": "doi:10.1145/54289.871709",
+      "basis": "same work as PA-SRC-013; DOI from the Crossref-indexed record",
+      "evidence_time": "established_later",
+      "established_on": "2026-12-16"
+    },
+    "RW-040": {
+      "revision_status": "bibliographic_citation",
+      "revision": null,
+      "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's",
+      "lookup_sources": [
+        "https://researchr.org/publication/RobustComposition/bibtex"
+      ],
+      "reference_complete": true
+    },
+    "RW-041": {
+      "revision_status": "immutable_identifier",
+      "revision": "doi:10.1145/7239.7265",
+      "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's",
+      "lookup_sources": [
+        "https://scilit.com/publications/dfb9490ba5a1cc3b286f61aeab80adcd"
+      ],
+      "evidence_time": "recorded_by_remora"
+    },
+    "RW-042": {
+      "revision_status": "immutable_identifier",
+      "revision": "doi:10.1109/PROC.1975.9939",
+      "basis": "same work as PA-SRC-011, whose DOI is recorded in the native register",
+      "lookup_sources": [],
+      "evidence_time": "recorded_by_remora"
+    },
+    "RW-043": {
+      "revision_status": "immutable_identifier",
+      "revision": "doi:10.14722/ndss.2014.23212",
+      "basis": "same work as PA-SRC-009; authors and venue confirmed against the NDSS 2014 programme",
+      "evidence_time": "established_later",
+      "established_on": "2026-12-16"
+    },
+    "SHELF-001": {
+      "revision_status": "pinned_version",
+      "revision": "arXiv:2607.21835v1",
+      "use_date": "2026-08-03",
+      "basis": "only v1 (2026-07-23) listed after first use; arXiv submission history checked by the producer on 2026-12-16 (stored copies observed 2026-10-07)",
+      "evidence_time": "established_later",
+      "established_on": "2026-12-16"
+    },
+    "SHELF-002": {
+      "basis": "unversioned arXiv identifier; the version current on the recorded retrieval date is the one meant, and arXiv's submission history resolves it; the arXiv page retrieved 2026-12-16 showed no submission history, so the version is not resolved",
+      "revision": "arXiv:2506.02918",
+      "revision_status": "dated_retrieval",
+      "use_date": "2026-08-03",
+      "evidence_time": "recorded_by_remora"
+    },
+    "SHELF-003": {
+      "basis": "ACL Anthology identifier of a published paper",
+      "revision": "acl:2025.acl-long.1435",
+      "revision_status": "immutable_identifier",
+      "evidence_time": "recorded_by_remora"
+    },
+    "SHELF-004": {
+      "revision_status": "immutable_identifier",
+      "revision": "acl:2025.emnlp-main.53",
+      "basis": "ACL Anthology identifier; existence and authors confirmed by producer retrieval, not by the shelf",
+      "existence_check": {
+        "by": "darklordVirtual (producer)",
+        "date": "2026-12-16",
+        "basis": "retrieval of the publisher or arXiv page (stored copy)",
+        "seen": "title and authors as corrected"
+      },
+      "evidence_time": "recorded_by_remora"
+    },
+    "SHELF-005": {
+      "revision_status": "immutable_identifier",
+      "revision": "acl:2026.acl-long.443",
+      "basis": "ACL Anthology identifier; existence confirmed by producer retrieval, not by the shelf",
+      "existence_check": {
+        "by": "darklordVirtual (producer)",
+        "date": "2026-12-16",
+        "basis": "retrieval of the publisher or arXiv page (stored copy)",
+        "seen": "title as recorded; first author Junda Lin"
+      },
+      "evidence_time": "recorded_by_remora"
+    },
+    "SHELF-006": {
+      "revision_status": "pinned_version",
+      "revision": "arXiv:2605.03228v1",
+      "use_date": "2026-08-03",
+      "basis": "entered the shelf 2026-08-03 (commit dc05b396); v2 came 2026-09-23, after that; arXiv submission history checked by the producer on 2026-12-16",
+      "existence_check": {
+        "by": "darklordVirtual (producer)",
+        "date": "2026-12-16",
+        "basis": "retrieval of the publisher or arXiv page (stored copy)",
+        "seen": "current title lacks the 'MAGE:' prefix; authors Yuhui Wang, Tanqiu Jiang, Jiacheng Liang, Charles Fleming, Ting Wang"
+      },
+      "evidence_time": "established_later",
+      "established_on": "2026-12-16"
+    },
+    "SHELF-007": {
+      "revision_status": "not_recorded_at_use",
+      "revision": null,
+      "identifier": "arXiv:2505.23643",
+      "basis": "Microsoft Research page for the same work as SHELF-042 (arXiv:2505.23643v2); the page itself is mutable",
+      "existence_check": {
+        "by": "darklordVirtual (producer)",
+        "date": "2026-12-16",
+        "basis": "retrieval of the publisher or arXiv page (stored copy)",
+        "seen": "title as recorded; the page links arXiv:2505.23643"
+      },
+      "duplicate_of": "SHELF-042"
+    },
+    "SHELF-008": {
+      "revision_status": "pinned_version",
+      "revision": "arXiv:2503.18813v2",
+      "use_date": "2026-08-07",
+      "basis": "v2 (2025-06-24) current at use and still latest; arXiv submission history checked by the producer on 2026-12-16 (stored copies observed 2026-12-06)",
+      "evidence_time": "recorded_by_remora"
+    },
+    "SHELF-009": {
+      "revision_status": "pinned_version",
+      "revision": "arXiv:2504.11703v3",
+      "use_date": "2026-08-07",
+      "basis": "v3 (2026-05-14) current at use and still latest; arXiv submission history checked by the producer on 2026-12-16 (stored copies observed 2026-11-02)",
+      "evidence_time": "established_later",
+      "established_on": "2026-12-16"
+    },
+    "SHELF-010": {
+      "revision_status": "pinned_version",
+      "revision": "arXiv:2606.20023v2",
+      "use_date": "2026-08-03",
+      "basis": "entered the shelf 2026-08-03 (commit dc05b396); v2 (2026-07-07) was current then and still the latest on 2026-10-12; arXiv submission history checked by the producer on 2026-12-16",
+      "existence_check": {
+        "by": "darklordVirtual (producer)",
+        "date": "2026-12-16",
+        "basis": "retrieval of the publisher or arXiv page (stored copy)",
+        "seen": "title as recorded; first author Kaiyue Yang"
+      },
+      "evidence_time": "established_later",
+      "established_on": "2026-12-16"
+    },
+    "SHELF-011": {
+      "revision_status": "pinned_version",
+      "revision": "arXiv:2607.10059v1",
+      "use_date": "2026-08-03",
+      "basis": "v2 came 2026-11-19, after use; arXiv submission history checked by the producer on 2026-12-16 (stored copies observed 2026-12-01)",
+      "evidence_time": "established_later",
+      "established_on": "2026-12-16"
+    },
+    "SHELF-012": {
+      "revision_status": "pinned_version",
+      "revision": "arXiv:2512.23738v1",
+      "use_date": "2026-08-03",
+      "basis": "only v1 (2025-12-25) listed; arXiv submission history checked by the producer on 2026-12-16 (stored copies observed 2026-12-15)",
+      "evidence_time": "established_later",
+      "established_on": "2026-12-16"
+    },
+    "SHELF-013": {
+      "revision_status": "pinned_version",
+      "revision": "arXiv:2606.06284v1",
+      "use_date": "2026-08-03",
+      "basis": "only v1 (2026-06-04) listed after use; arXiv submission history checked by the producer on 2026-12-16 (stored copies observed 2026-10-07)",
+      "evidence_time": "established_later",
+      "established_on": "2026-12-16"
+    },
+    "SHELF-014": {
+      "revision_status": "pinned_version",
+      "revision": "arXiv:2405.20003v1",
+      "use_date": "2026-08-03",
+      "basis": "only v1 (2024-05-30) listed after use; arXiv submission history checked by the producer on 2026-12-16 (stored copies observed 2026-10-23)",
+      "evidence_time": "established_later",
+      "established_on": "2026-12-16"
+    },
+    "SHELF-015": {
+      "revision_status": "pinned_version",
+      "revision": "arXiv:2406.15927v1",
+      "use_date": "2026-08-03",
+      "basis": "only v1 (2024-06-22) listed after use; arXiv submission history checked by the producer on 2026-12-16 (stored copies observed 2026-10-07)",
+      "evidence_time": "established_later",
+      "established_on": "2026-12-16"
+    },
+    "SHELF-020": {
+      "basis": "internal finding; the record itself is the source, read at the native source revision",
+      "paths": [
+        "docs/research/research_shelf_v1.yaml"
+      ],
+      "revision": "59cfc3c5f6548baed291ab78531b8091d9f961a6",
+      "revision_status": "pinned_commit",
+      "evidence_time": "inventory_scope_pin"
+    },
+    "SHELF-021": {
+      "basis": "internal finding; the record itself is the source, read at the native source revision",
+      "paths": [
+        "docs/research/research_shelf_v1.yaml"
+      ],
+      "revision": "59cfc3c5f6548baed291ab78531b8091d9f961a6",
+      "revision_status": "pinned_commit",
+      "evidence_time": "inventory_scope_pin"
+    },
+    "SHELF-022": {
+      "basis": "internal finding; the record itself is the source, read at the native source revision",
+      "paths": [
+        "docs/research/research_shelf_v1.yaml"
+      ],
+      "revision": "59cfc3c5f6548baed291ab78531b8091d9f961a6",
+      "revision_status": "pinned_commit",
+      "evidence_time": "inventory_scope_pin"
+    },
+    "SHELF-023": {
+      "basis": "internal finding; the record itself is the source, read at the native source revision",
+      "paths": [
+        "docs/research/research_shelf_v1.yaml"
+      ],
+      "revision": "59cfc3c5f6548baed291ab78531b8091d9f961a6",
+      "revision_status": "pinned_commit",
+      "evidence_time": "inventory_scope_pin"
+    },
+    "SHELF-024": {
+      "revision_status": "pinned_version",
+      "revision": "arXiv:2608.06370v1",
+      "use_date": "2026-08-10",
+      "basis": "only v1 (2026-08-06) listed after use; same work as RW-004; arXiv submission history checked by the producer on 2026-12-16 (stored copies observed 2026-10-07)",
+      "evidence_time": "established_later",
+      "established_on": "2026-12-16"
+    },
+    "SHELF-025": {
+      "revision_status": "pinned_version",
+      "revision": "arXiv:2608.20341v1",
+      "use_date": "2026-08-24",
+      "basis": "only v1 listed after use; same work as RW-013, which cites v1 (the stored copy's submission date 2026-05-05 conflicts with the 2608 identifier and is not relied on); arXiv submission history checked by the producer on 2026-12-16 (stored copies observed 2026-10-07)",
+      "evidence_time": "recorded_by_remora"
+    },
+    "SHELF-026": {
+      "revision_status": "pinned_version",
+      "revision": "arXiv:2608.21363v1",
+      "use_date": "2026-08-25",
+      "basis": "v2 came 2026-09-16, after use; arXiv submission history checked by the producer on 2026-12-16 (stored copies observed 2026-10-07)",
+      "evidence_time": "established_later",
+      "established_on": "2026-12-16"
+    },
+    "SHELF-027": {
+      "revision_status": "pinned_version",
+      "revision": "arXiv:2608.21159v1",
+      "use_date": "2026-08-25",
+      "basis": "only v1 (2026-08-21) listed after use; arXiv submission history checked by the producer on 2026-12-16 (stored copies observed 2026-10-07)",
+      "evidence_time": "established_later",
+      "established_on": "2026-12-16"
+    },
+    "SHELF-028": {
+      "revision_status": "not_recorded_at_use",
+      "revision": null,
+      "identifier": "arXiv:2608.22512",
+      "basis": "the shelf cited the rolling cs.AI listing; the work is arXiv:2608.22512, located 2026-12-16 by title search. Authors and version not yet confirmed; the shelf's summary stays unattributed until the record is read",
+      "existence_check": {
+        "by": "darklordVirtual (producer)",
+        "date": "2026-12-16",
+        "basis": "retrieval of the publisher or arXiv page (stored copy)",
+        "seen": "title as corrected, from the arXiv PDF and a citing paper"
+      }
+    },
+    "SHELF-029": {
+      "revision_status": "pinned_version",
+      "revision": "arXiv:2609.25686v1",
+      "use_date": "2026-09-28",
+      "basis": "only v1 (2026-09-22) listed after use; arXiv submission history checked by the producer on 2026-12-16 (stored copies observed 2026-10-07)",
+      "evidence_time": "established_later",
+      "established_on": "2026-12-16"
+    },
+    "SHELF-030": {
+      "revision_status": "pinned_version",
+      "revision": "arXiv:2609.30266v1",
+      "use_date": "2026-09-28",
+      "basis": "only v1 (2026-09-24) listed after use; arXiv submission history checked by the producer on 2026-12-16 (stored copies observed 2026-10-07)",
+      "evidence_time": "established_later",
+      "established_on": "2026-12-16"
+    },
+    "SHELF-031": {
+      "revision_status": "pinned_version",
+      "revision": "arXiv:2608.27141v6",
+      "use_date": "2026-09-28",
+      "basis": "v6 (2026-09-22) was the latest listed after use; arXiv submission history checked by the producer on 2026-12-16 (stored copies observed 2026-10-07)",
+      "evidence_time": "established_later",
+      "established_on": "2026-12-16"
+    },
+    "SHELF-032": {
+      "revision_status": "pinned_version",
+      "revision": "arXiv:2609.03340v2",
+      "use_date": "2026-09-28",
+      "basis": "v2 (2026-09-27) current at use; arXiv submission history checked by the producer on 2026-12-16 (stored copies observed 2026-10-07)",
+      "evidence_time": "established_later",
+      "established_on": "2026-12-16"
+    },
+    "SHELF-033": {
+      "revision_status": "pinned_version",
+      "revision": "arXiv:2609.19425v1",
+      "use_date": "2026-09-28",
+      "basis": "only v1 (2026-09-16) listed after use; arXiv submission history checked by the producer on 2026-12-16 (stored copies observed 2026-10-07)",
+      "evidence_time": "established_later",
+      "established_on": "2026-12-16"
+    },
+    "SHELF-034": {
+      "revision_status": "not_recorded_at_use",
+      "revision": "arXiv:2609.22573v1",
+      "bound": "lower",
+      "use_date": "2026-09-28",
+      "basis": "v1 (2026-09-18) was the only version in a copy observed 2026-09-23, five days before use; a later version by 2026-09-28 is not excluded",
+      "evidence_time": "established_later",
+      "established_on": "2026-12-16"
+    },
+    "SHELF-035": {
+      "revision_status": "pinned_version",
+      "revision": "arXiv:2609.09458v1",
+      "use_date": "2026-09-28",
+      "basis": "only v1 (2026-09-08) listed after use; arXiv submission history checked by the producer on 2026-12-16 (stored copies observed 2026-10-07)",
+      "evidence_time": "established_later",
+      "established_on": "2026-12-16"
+    },
+    "SHELF-036": {
+      "revision_status": "pinned_version",
+      "revision": "arXiv:2609.18128v1",
+      "use_date": "2026-09-28",
+      "basis": "v2 came 2026-11-10, after use; arXiv submission history checked by the producer on 2026-12-16 (stored copies observed 2026-11-21)",
+      "evidence_time": "established_later",
+      "established_on": "2026-12-16"
+    },
+    "SHELF-037": {
+      "revision_status": "pinned_version",
+      "revision": "arXiv:2609.20812v3",
+      "use_date": "2026-09-28",
+      "basis": "v3 (2026-09-22) current at use and still latest; arXiv submission history checked by the producer on 2026-12-16 (stored copies observed 2026-10-31)",
+      "evidence_time": "established_later",
+      "established_on": "2026-12-16"
+    },
+    "SHELF-038": {
+      "revision_status": "pinned_version",
+      "revision": "arXiv:2609.20211v1",
+      "use_date": "2026-09-28",
+      "basis": "only v1 listed after use; arXiv submission history checked by the producer on 2026-12-16 (stored copies observed 2026-11-09)",
+      "evidence_time": "established_later",
+      "established_on": "2026-12-16"
+    },
+    "SHELF-039": {
+      "revision_status": "pinned_version",
+      "revision": "arXiv:2609.20625v1",
+      "use_date": "2026-09-28",
+      "basis": "only v1 (2026-09-17) listed after use; arXiv submission history checked by the producer on 2026-12-16 (stored copies observed 2026-10-07)",
+      "evidence_time": "established_later",
+      "established_on": "2026-12-16"
+    },
+    "SHELF-040": {
+      "revision_status": "pinned_version",
+      "revision": "arXiv:2609.26048v1",
+      "use_date": "2026-09-28",
+      "basis": "only v1 (2026-09-22) listed after use; arXiv submission history checked by the producer on 2026-12-16 (stored copies observed 2026-10-07)",
+      "evidence_time": "established_later",
+      "established_on": "2026-12-16"
+    },
+    "SHELF-041": {
+      "revision_status": "pinned_version",
+      "revision": "arXiv:2609.06124v1",
+      "use_date": "2026-09-28",
+      "basis": "only v1 (2026-09-05) listed after use; arXiv submission history checked by the producer on 2026-12-16 (stored copies observed 2026-10-08)",
+      "evidence_time": "established_later",
+      "established_on": "2026-12-16"
+    },
+    "SHELF-042": {
+      "basis": "versioned arXiv locator",
+      "revision": "arXiv:2505.23643v2",
+      "revision_status": "pinned_version",
+      "evidence_time": "recorded_by_remora"
+    },
+    "SHELF-043": {
+      "basis": "versioned arXiv locator",
+      "revision": "arXiv:2409.19091v2",
+      "revision_status": "pinned_version",
+      "evidence_time": "recorded_by_remora"
+    },
+    "SHELF-044": {
+      "basis": "versioned arXiv locator",
+      "revision": "arXiv:2403.04960v2",
+      "revision_status": "pinned_version",
+      "evidence_time": "recorded_by_remora"
+    },
+    "SHELF-045": {
+      "basis": "versioned arXiv locator",
+      "revision": "arXiv:2501.17070v3",
+      "revision_status": "pinned_version",
+      "evidence_time": "recorded_by_remora"
+    },
+    "SHELF-046": {
+      "basis": "versioned arXiv locator",
+      "revision": "arXiv:2502.05174v4",
+      "revision_status": "pinned_version",
+      "evidence_time": "recorded_by_remora"
+    },
+    "SHELF-047": {
+      "basis": "versioned arXiv locator",
+      "revision": "arXiv:2412.16682v1",
+      "revision_status": "pinned_version",
+      "evidence_time": "recorded_by_remora"
+    },
+    "SHELF-048": {
+      "basis": "versioned arXiv locator",
+      "revision": "arXiv:2403.14720v1",
+      "revision_status": "pinned_version",
+      "evidence_time": "recorded_by_remora"
+    },
+    "SHELF-049": {
+      "basis": "versioned arXiv locator",
+      "revision": "arXiv:2402.06363v2",
+      "revision_status": "pinned_version",
+      "evidence_time": "recorded_by_remora"
+    },
+    "SHELF-050": {
+      "basis": "versioned arXiv locator",
+      "revision": "arXiv:2410.05451v3",
+      "revision_status": "pinned_version",
+      "evidence_time": "recorded_by_remora"
+    },
+    "SHELF-051": {
+      "basis": "versioned arXiv locator",
+      "revision": "arXiv:2506.08837v3",
+      "revision_status": "pinned_version",
+      "evidence_time": "recorded_by_remora"
+    },
+    "SHELF-052": {
+      "basis": "dated specification revision in the locator",
+      "revision": "2025-11-25",
+      "revision_status": "pinned_version",
+      "evidence_time": "recorded_by_remora"
+    },
+    "SHELF-053": {
+      "basis": "project website; content at retrieval was not captured",
+      "revision": null,
+      "revision_status": "not_recorded_at_use",
+      "use_date": "2026-10-18"
+    },
+    "SHELF-054": {
+      "basis": "published RFCs are not revised in place",
+      "revision": "rfc9396",
+      "revision_status": "immutable_identifier",
+      "evidence_time": "recorded_by_remora"
+    },
+    "SHELF-055": {
+      "basis": "OASIS Standard edition (os)",
+      "revision": "xacml-3.0-core-spec-os",
+      "revision_status": "immutable_identifier",
+      "evidence_time": "recorded_by_remora"
+    },
+    "SHELF-056": {
+      "basis": "versioned arXiv locator",
+      "revision": "arXiv:2403.04651v2",
+      "revision_status": "pinned_version",
+      "evidence_time": "recorded_by_remora"
+    },
+    "SHELF-057": {
+      "basis": "DOI",
+      "revision": "doi:10.1145/317087.317089",
+      "revision_status": "immutable_identifier",
+      "evidence_time": "recorded_by_remora"
+    },
+    "SHELF-058": {
+      "basis": "published RFCs are not revised in place",
+      "revision": "rfc6962",
+      "revision_status": "immutable_identifier",
+      "evidence_time": "recorded_by_remora"
+    },
+    "SHELF-059": {
+      "basis": "published RFCs are not revised in place",
+      "revision": "rfc9162",
+      "revision_status": "immutable_identifier",
+      "evidence_time": "recorded_by_remora"
+    }
+  },
+  "corrections": [
+    {
+      "record": "PA-SRC-003",
+      "field": "claim",
+      "from": "Agent Passport System conformance vocabulary and fixtures; the A to G property model REMORA was assessed against",
+      "to": "Agent Passport System conformance vocabulary and fixtures, used as an external comparator in the 2026-10-04 prior-art review. The A to G property model is REMORA's own Agent Authority Conformance v0.1 (docs/benchmarks/agent-authority-conformance-v0.1.md), not part of this suite.",
+      "basis": "no A to G property model is defined in the suite at 4d41d907 (whole tree searched for the strings A to G, A–G, Receipt Integrity and Agent Authority Conformance v0); the model is defined in docs/benchmarks/agent-authority-conformance-v0.1.md, first committed 010eae2d on 2026-10-01",
+      "prompted_by": "XR-0001"
+    },
+    {
+      "record": "RW-021",
+      "field": "title",
+      "from": "Mantilla-Ramos, Tikeng Notsawo et al. (2026)",
+      "to": "Smyth, Mantilla-Ramos, Tikeng Notsawo et al. (2026), Quantifying Overclaiming Propensity in Frontier LLM Agents",
+      "basis": "first author dropped; full citation in docs/research/research_control_matrix_v1.yaml; docs/09-related-work.md names Smyth"
+    },
+    {
+      "record": "RW-024",
+      "field": "title",
+      "from": "Angluin (1982)",
+      "to": "Budd, T. A. & Angluin, D. (1982), Two Notions of Correctness and Their Relation to Testing, Acta Informatica 18:31-45",
+      "basis": "first author dropped; docs/09-related-work.md section 14 cites Budd and Angluin (1982); then completed: identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's; sources: https://api.crossref.org/works/10.1007%2FBF00625279"
+    },
+    {
+      "record": "RW-027",
+      "field": "title",
+      "from": "Labiche (2005)",
+      "to": "Andrews, J. H., Briand, L. C. & Labiche, Y. (2005), Is Mutation an Appropriate Tool for Testing Experiments?, ICSE 2005, pp. 402-411",
+      "basis": "first two authors dropped; docs/09-related-work.md section 14 cites Andrews, Briand and Labiche (2005); then completed: identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's; sources: https://bibtex.github.io/ICSE-2005-AndrewsBL.html"
+    },
+    {
+      "record": "RW-014",
+      "field": "title",
+      "from": "Yan (2026)",
+      "to": "Yan, T. (2026), Do User-Authored Permission Policies Improve Protection Against AI Agent Overreach?",
+      "basis": "author-year only; full citation in docs/research/research_control_matrix_v1.yaml at the native source revision"
+    },
+    {
+      "record": "RW-015",
+      "field": "title",
+      "from": "Wu et al. (2026)",
+      "to": "Wu, C. et al. (2026), Safety Does Not Compose: Non-Decaying Loop State for Autonomous LLM Agents",
+      "basis": "author-year only; full citation in docs/research/research_control_matrix_v1.yaml at the native source revision"
+    },
+    {
+      "record": "RW-016",
+      "field": "title",
+      "from": "Zhang, Kweon and Han (2026)",
+      "to": "Zhang, C., Kweon, W. & Han, J. (2026), How Strongly Should Task State Influence an LLM Agent?",
+      "basis": "author-year only; full citation in docs/research/research_control_matrix_v1.yaml at the native source revision"
+    },
+    {
+      "record": "RW-017",
+      "field": "title",
+      "from": "Iyer (2026)",
+      "to": "Iyer, L. G. (2026), Closed-World Resolution Against Tool Hallucination in LLM Agents",
+      "basis": "author-year only; full citation in docs/research/research_control_matrix_v1.yaml at the native source revision"
+    },
+    {
+      "record": "RW-018",
+      "field": "title",
+      "from": "Chen, Wang and Brinton (2026)",
+      "to": "Chen, E., Wang, S. & Brinton, C. G. (2026), Fresh Memory, Stale Plans: Derivation Currency for Distributed LLM-Agent Memory",
+      "basis": "author-year only; full citation in docs/research/research_control_matrix_v1.yaml at the native source revision"
+    },
+    {
+      "record": "RW-019",
+      "field": "title",
+      "from": "Singh, Kumar, Agarwal et al. (2026)",
+      "to": "Singh, P., Kumar, S., Agarwal, A. et al. (2026), ContractEval: Query-Conditioned Execution Matching for Procedural Instruction Conformance",
+      "basis": "author-year only; full citation in docs/research/research_control_matrix_v1.yaml at the native source revision"
+    },
+    {
+      "record": "RW-020",
+      "field": "title",
+      "from": "Xiao and Nuzzo (2026)",
+      "to": "Xiao, Y., Liu, J. & Nuzzo, P. (2026), Symbolic Temporal Supervision of LLM Agents Using Contracts",
+      "basis": "author-year only, and REMORA's own registers drop the middle author: the arXiv record of 2609.18128 lists Yifeng Xiao, Johnna Liu and Pierluigi Nuzzo (checked 2026-12-16); canonical documents corrected on dev"
+    },
+    {
+      "record": "RW-014",
+      "field": "url",
+      "from": null,
+      "to": "https://arxiv.org/abs/2608.27443",
+      "basis": "locator absent; identifier from docs/research/research_control_matrix_v1.yaml"
+    },
+    {
+      "record": "RW-015",
+      "field": "url",
+      "from": null,
+      "to": "https://arxiv.org/abs/2608.27141",
+      "basis": "locator absent; identifier from docs/research/research_control_matrix_v1.yaml"
+    },
+    {
+      "record": "RW-016",
+      "field": "url",
+      "from": null,
+      "to": "https://arxiv.org/abs/2609.25686",
+      "basis": "locator absent; identifier from docs/research/research_control_matrix_v1.yaml"
+    },
+    {
+      "record": "RW-017",
+      "field": "url",
+      "from": null,
+      "to": "https://arxiv.org/abs/2609.19425",
+      "basis": "locator absent; identifier from docs/research/research_control_matrix_v1.yaml"
+    },
+    {
+      "record": "RW-018",
+      "field": "url",
+      "from": null,
+      "to": "https://arxiv.org/abs/2609.03340v2",
+      "basis": "locator absent; identifier from docs/research/research_control_matrix_v1.yaml"
+    },
+    {
+      "record": "RW-019",
+      "field": "url",
+      "from": null,
+      "to": "https://arxiv.org/abs/2609.09458",
+      "basis": "locator absent; identifier from docs/research/research_control_matrix_v1.yaml"
+    },
+    {
+      "record": "RW-020",
+      "field": "url",
+      "from": null,
+      "to": "https://arxiv.org/abs/2609.18128",
+      "basis": "locator absent; identifier from docs/research/research_control_matrix_v1.yaml"
+    },
+    {
+      "record": "RW-021",
+      "field": "url",
+      "from": null,
+      "to": "https://arxiv.org/abs/2609.20812",
+      "basis": "locator absent; identifier from docs/research/research_control_matrix_v1.yaml"
+    },
+    {
+      "record": "RW-022",
+      "field": "url",
+      "from": null,
+      "to": "https://arxiv.org/abs/2503.18813v2",
+      "basis": "locator absent; identifier from docs/research/research_control_matrix_v1.yaml"
+    },
+    {
+      "record": "RW-023",
+      "field": "section",
+      "from": "see cited document",
+      "to": "14",
+      "basis": "section located in docs/09-related-work.md at the native source revision"
+    },
+    {
+      "record": "RW-024",
+      "field": "section",
+      "from": "see cited document",
+      "to": "14",
+      "basis": "section located in docs/09-related-work.md at the native source revision"
+    },
+    {
+      "record": "RW-025",
+      "field": "section",
+      "from": "see cited document",
+      "to": "14",
+      "basis": "section located in docs/09-related-work.md at the native source revision"
+    },
+    {
+      "record": "RW-026",
+      "field": "section",
+      "from": "see cited document",
+      "to": "14",
+      "basis": "section located in docs/09-related-work.md at the native source revision"
+    },
+    {
+      "record": "RW-027",
+      "field": "section",
+      "from": "see cited document",
+      "to": "14",
+      "basis": "section located in docs/09-related-work.md at the native source revision"
+    },
+    {
+      "record": "RW-028",
+      "field": "section",
+      "from": "see cited document",
+      "to": "14",
+      "basis": "section located in docs/09-related-work.md at the native source revision"
+    },
+    {
+      "record": "RW-029",
+      "field": "section",
+      "from": "see cited document",
+      "to": "14",
+      "basis": "section located in docs/09-related-work.md at the native source revision"
+    },
+    {
+      "record": "RW-030",
+      "field": "section",
+      "from": "see cited document",
+      "to": "14",
+      "basis": "section located in docs/09-related-work.md at the native source revision"
+    },
+    {
+      "record": "RW-031",
+      "field": "section",
+      "from": "see cited document",
+      "to": "14",
+      "basis": "section located in docs/09-related-work.md at the native source revision"
+    },
+    {
+      "record": "RW-032",
+      "field": "section",
+      "from": "see cited document",
+      "to": "14",
+      "basis": "section located in docs/09-related-work.md at the native source revision"
+    },
+    {
+      "record": "RW-033",
+      "field": "section",
+      "from": "see cited document",
+      "to": "14",
+      "basis": "section located in docs/09-related-work.md at the native source revision"
+    },
+    {
+      "record": "RW-034",
+      "field": "section",
+      "from": "see cited document",
+      "to": "14",
+      "basis": "section located in docs/09-related-work.md at the native source revision"
+    },
+    {
+      "record": "RW-035",
+      "field": "section",
+      "from": "see cited document",
+      "to": "14",
+      "basis": "section located in docs/09-related-work.md at the native source revision"
+    },
+    {
+      "record": "RW-036",
+      "field": "section",
+      "from": "see cited document",
+      "to": "14",
+      "basis": "section located in docs/09-related-work.md at the native source revision"
+    },
+    {
+      "record": "RW-037",
+      "field": "section",
+      "from": "see cited document",
+      "to": "14",
+      "basis": "section located in docs/09-related-work.md at the native source revision"
+    },
+    {
+      "record": "RW-038",
+      "field": "section",
+      "from": "see cited document",
+      "to": "14",
+      "basis": "section located in docs/09-related-work.md at the native source revision"
+    },
+    {
+      "record": "RW-039",
+      "field": "section",
+      "from": "see cited document",
+      "to": "16",
+      "basis": "section located in docs/09-related-work.md at the native source revision"
+    },
+    {
+      "record": "RW-040",
+      "field": "section",
+      "from": "see cited document",
+      "to": "16",
+      "basis": "section located in docs/09-related-work.md at the native source revision"
+    },
+    {
+      "record": "RW-041",
+      "field": "section",
+      "from": "see cited document",
+      "to": "17",
+      "basis": "section located in docs/09-related-work.md at the native source revision"
+    },
+    {
+      "record": "RW-042",
+      "field": "section",
+      "from": "see cited document",
+      "to": "18",
+      "basis": "section located in docs/09-related-work.md at the native source revision"
+    },
+    {
+      "record": "RW-043",
+      "field": "section",
+      "from": "see cited document",
+      "to": "19",
+      "basis": "section located in docs/09-related-work.md at the native source revision"
+    },
+    {
+      "record": "RW-016",
+      "field": "section",
+      "from": "see cited document",
+      "to": "12",
+      "basis": "section located in docs/09-related-work.md at the native source revision"
+    },
+    {
+      "record": "RW-017",
+      "field": "section",
+      "from": "see cited document",
+      "to": "12",
+      "basis": "section located in docs/09-related-work.md at the native source revision"
+    },
+    {
+      "record": "RW-018",
+      "field": "section",
+      "from": "see cited document",
+      "to": "12",
+      "basis": "section located in docs/09-related-work.md at the native source revision"
+    },
+    {
+      "record": "RW-019",
+      "field": "section",
+      "from": "see cited document",
+      "to": "12",
+      "basis": "section located in docs/09-related-work.md at the native source revision"
+    },
+    {
+      "record": "RW-020",
+      "field": "section",
+      "from": "see cited document",
+      "to": "12",
+      "basis": "section located in docs/09-related-work.md at the native source revision"
+    },
+    {
+      "record": "RW-021",
+      "field": "section",
+      "from": "see cited document",
+      "to": "12",
+      "basis": "section located in docs/09-related-work.md at the native source revision"
+    },
+    {
+      "record": "RW-014",
+      "field": "section",
+      "from": "see cited document",
+      "to": "11",
+      "basis": "section located in docs/09-related-work.md at the native source revision"
+    },
+    {
+      "record": "RW-015",
+      "field": "section",
+      "from": "see cited document",
+      "to": "11",
+      "basis": "section located in docs/09-related-work.md at the native source revision"
+    },
+    {
+      "record": "RW-022",
+      "field": "section",
+      "from": "see cited document",
+      "to": "13",
+      "basis": "section located in docs/09-related-work.md at the native source revision"
+    },
+    {
+      "record": "REUSE-APS-PROFILE",
+      "field": "license_or_terms_as_recorded",
+      "from": null,
+      "to": "Apache-2.0 (LICENSE at the pinned suite revision); not relicensed",
+      "basis": "licence missing from the record; LICENSE at aps-conformance-suite cd5cce18 is the Apache License 2.0, as recorded for REUSE-13 and REUSE-APS-ARB"
+    },
+    {
+      "record": "SHELF-004",
+      "field": "source.authors",
+      "from": "Not yet confirmed against the publisher page",
+      "to": "Hengyu An, Jinghuai Zhang, Tianyu Du, Chunyi Zhou, Qingming Li, Tao Lin, Shouling Ji",
+      "basis": "ACL Anthology page 2025.emnlp-main.53, retrieved 2026-12-16"
+    },
+    {
+      "record": "SHELF-006",
+      "field": "title",
+      "from": "MAGE: Safeguarding LLM Agents against Long-Horizon Threats via Shadow Memory",
+      "to": "Safeguarding LLM Agents against Long-Horizon Threats via Shadow Memory",
+      "basis": "current arXiv title of 2605.03228 (v2) has no 'MAGE:' prefix; whether v1 had it was not checked"
+    },
+    {
+      "record": "SHELF-028",
+      "field": "title",
+      "from": "HANSARD: Forensic Readiness and Runtime Witnessing for Multi-Agent AI",
+      "to": "HANSARD: A Reference Architecture for Forensic Readiness, Runtime Witnessing, and Graded Attribution in Autonomous Multi-Agent AI Systems",
+      "basis": "title of arXiv:2608.22512, located 2026-12-16; canonical shelf corrected on dev"
+    },
+    {
+      "record": "SHELF-028",
+      "field": "url",
+      "from": "https://arxiv.org/list/cs.AI/new",
+      "to": "https://arxiv.org/abs/2608.22512",
+      "basis": "the listing page is a rolling list, not a record"
+    },
+    {
+      "record": "SHELF-006",
+      "field": "source.title",
+      "from": "MAGE: Safeguarding LLM Agents against Long-Horizon Threats via Shadow Memory",
+      "to": "Safeguarding LLM Agents against Long-Horizon Threats via Shadow Memory",
+      "basis": "as for the record title"
+    },
+    {
+      "record": "SHELF-028",
+      "field": "source.title",
+      "from": "HANSARD: Forensic Readiness and Runtime Witnessing for Multi-Agent AI",
+      "to": "HANSARD: A Reference Architecture for Forensic Readiness, Runtime Witnessing, and Graded Attribution in Autonomous Multi-Agent AI Systems",
+      "basis": "as for the record title"
+    },
+    {
+      "record": "SHELF-036",
+      "field": "source.authors",
+      "from": "Yifeng Xiao, Pierluigi Nuzzo",
+      "to": "Yifeng Xiao, Johnna Liu, Pierluigi Nuzzo",
+      "basis": "arXiv 2609.18128v1 lists three authors (checked 2026-12-16); the middle author was dropped although the shelf marks the source VERIFIED_RETRIEVED; canonical shelf corrected on dev"
+    },
+    {
+      "record": "RW-003",
+      "field": "title",
+      "from": "Ramdas et al. (2023), anytime-valid sequential inference",
+      "to": "Ramdas, A., Grünwald, P., Vovk, V. & Shafer, G. (2023), Game-Theoretic Statistics and Safe Anytime-Valid Inference, Statistical Science 38(4):576-601",
+      "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's; sources: https://projecteuclid.org/journals/statistical-science/volume-38/issue-4/Game-Theoretic-Statistics-and-Safe-Anytime-Valid-Inference/10.1214/23-STS894.full"
+    },
+    {
+      "record": "RW-003",
+      "field": "url",
+      "from": null,
+      "to": "https://doi.org/10.1214/23-STS894",
+      "basis": "locator absent; identifier from the lookup above"
+    },
+    {
+      "record": "RW-007",
+      "field": "title",
+      "from": "Microsoft (2026), Agent Governance Toolkit",
+      "to": "Microsoft (2026), Introducing the Agent Governance Toolkit: Open-source runtime security for AI agents (Microsoft Open Source Blog, 2026-04-02)",
+      "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's; sources: https://opensource.microsoft.com/blog/2026/04/02/introducing-the-agent-governance-toolkit/"
+    },
+    {
+      "record": "RW-007",
+      "field": "url",
+      "from": null,
+      "to": "https://opensource.microsoft.com/blog/2026/04/02/introducing-the-agent-governance-toolkit-open-source-runtime-security-for-ai-agents/",
+      "basis": "locator absent; identifier from the lookup above"
+    },
+    {
+      "record": "RW-009",
+      "field": "title",
+      "from": "Google Research (2025-11-07), Introducing Nested Learning",
+      "to": "Behrouz, A. & Mirrokni, V. (2025-11-07), Introducing Nested Learning: A new ML paradigm for continual learning (Google Research blog)",
+      "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's; sources: https://research.google/blog/introducing-nested-learning-a-new-ml-paradigm-for-continual-learning/"
+    },
+    {
+      "record": "RW-009",
+      "field": "url",
+      "from": null,
+      "to": "https://research.google/blog/introducing-nested-learning-a-new-ml-paradigm-for-continual-learning/",
+      "basis": "locator absent; identifier from the lookup above"
+    },
+    {
+      "record": "RW-011",
+      "field": "title",
+      "from": "Pearl (2009), Causality, chapter 9",
+      "to": "Pearl, J. (2009), Causality: Models, Reasoning, and Inference, 2nd ed., Cambridge University Press, chapter 9 (Probability of Causation: Interpretation and Identification)",
+      "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's; sources: https://www.cambridge.org/9780521895606"
+    },
+    {
+      "record": "RW-012",
+      "field": "title",
+      "from": "Galhotra, Pradhan & Salimi (SIGMOD 2021)",
+      "to": "Galhotra, S., Pradhan, R. & Salimi, B. (2021), Explaining Black-Box Algorithms Using Probabilistic Contrastive Counterfactuals, SIGMOD 2021, pp. 577-590",
+      "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's; sources: https://researchr.org/publication/GalhotraPS21/bibtex"
+    },
+    {
+      "record": "RW-012",
+      "field": "url",
+      "from": null,
+      "to": "https://doi.org/10.1145/3448016.3458455",
+      "basis": "locator absent; identifier from the lookup above"
+    },
+    {
+      "record": "RW-023",
+      "field": "title",
+      "from": "DeMillo, Lipton and Sayward (1978)",
+      "to": "DeMillo, R. A., Lipton, R. J. & Sayward, F. G. (1978), Hints on Test Data Selection: Help for the Practicing Programmer, IEEE Computer 11(4):34-41",
+      "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's; sources: https://researchr.org/publication/DeMilloLS78-0/bibtex"
+    },
+    {
+      "record": "RW-023",
+      "field": "url",
+      "from": null,
+      "to": "https://doi.org/10.1109/C-M.1978.218136",
+      "basis": "locator absent; identifier from the lookup above"
+    },
+    {
+      "record": "RW-024",
+      "field": "url",
+      "from": null,
+      "to": "https://doi.org/10.1007/BF00625279",
+      "basis": "locator absent; identifier from the lookup above"
+    },
+    {
+      "record": "RW-025",
+      "field": "title",
+      "from": "Just et al. (2014)",
+      "to": "Just, R., Jalali, D., Inozemtseva, L., Ernst, M. D., Holmes, R. & Fraser, G. (2014), Are Mutants a Valid Substitute for Real Faults in Software Testing?, FSE 2014, pp. 654-665",
+      "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's; sources: https://homes.cs.washington.edu/~mernst/pubs/mutation-effectiveness-fse2014-abstract.html"
+    },
+    {
+      "record": "RW-025",
+      "field": "url",
+      "from": null,
+      "to": "https://doi.org/10.1145/2635868.2635929",
+      "basis": "locator absent; identifier from the lookup above"
+    },
+    {
+      "record": "RW-026",
+      "field": "title",
+      "from": "Papadakis et al. (2018)",
+      "to": "Papadakis, M., Shin, D., Yoo, S. & Bae, D.-H. (2018), Are Mutation Scores Correlated with Real Fault Detection?, ICSE 2018, pp. 537-548",
+      "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's; sources: https://api.crossref.org/works/10.1145%2F3180155.3180183"
+    },
+    {
+      "record": "RW-026",
+      "field": "url",
+      "from": null,
+      "to": "https://doi.org/10.1145/3180155.3180183",
+      "basis": "locator absent; identifier from the lookup above"
+    },
+    {
+      "record": "RW-027",
+      "field": "url",
+      "from": null,
+      "to": "https://doi.org/10.1145/1062455.1062530",
+      "basis": "locator absent; identifier from the lookup above"
+    },
+    {
+      "record": "RW-028",
+      "field": "title",
+      "from": "Chen, Cheung and Yiu (1998)",
+      "to": "Chen, T. Y., Cheung, S. C. & Yiu, S. M. (1998), Metamorphic Testing: A New Approach for Generating Next Test Cases, Technical Report HKUST-CS98-01, Hong Kong University of Science and Technology (arXiv:2002.12543)",
+      "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's; sources: https://arxiv.org/abs/2002.12543v1, https://cse.hkust.edu.hk/~scc/publ/CS98-01-metamorphictesting.pdf"
+    },
+    {
+      "record": "RW-028",
+      "field": "url",
+      "from": null,
+      "to": "https://arxiv.org/abs/2002.12543v1",
+      "basis": "locator absent; identifier from the lookup above"
+    },
+    {
+      "record": "RW-029",
+      "field": "title",
+      "from": "Segura et al. (2016)",
+      "to": "Segura, S., Fraser, G., Sanchez, A. B. & Ruiz-Cortés, A. (2016), A Survey on Metamorphic Testing, IEEE TSE 42(9):805-824",
+      "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's; sources: https://researchr.org/publication/SeguraFSC16/bibtex"
+    },
+    {
+      "record": "RW-029",
+      "field": "url",
+      "from": null,
+      "to": "https://doi.org/10.1109/TSE.2016.2532875",
+      "basis": "locator absent; identifier from the lookup above"
+    },
+    {
+      "record": "RW-030",
+      "field": "title",
+      "from": "Chen et al. (2018)",
+      "to": "Chen, T. Y., Kuo, F.-C., Liu, H., Poon, P.-L., Towey, D., Tse, T. H. & Zhou, Z. Q. (2018), Metamorphic Testing: A Review of Challenges and Opportunities, ACM Computing Surveys 51(1):4",
+      "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's; sources: https://nottingham-repository.worktribe.com/output/925152/metamorphic-testing-a-review-of-challenges-and-opportunities"
+    },
+    {
+      "record": "RW-030",
+      "field": "url",
+      "from": null,
+      "to": "https://doi.org/10.1145/3143561",
+      "basis": "locator absent; identifier from the lookup above"
+    },
+    {
+      "record": "RW-031",
+      "field": "title",
+      "from": "Barr et al. (2015)",
+      "to": "Barr, E. T., Harman, M., McMinn, P., Shahbaz, M. & Yoo, S. (2015), The Oracle Problem in Software Testing: A Survey, IEEE TSE 41(5):507-525",
+      "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's; sources: https://discovery-pp.ucl.ac.uk/id/eprint/1471263"
+    },
+    {
+      "record": "RW-031",
+      "field": "url",
+      "from": null,
+      "to": "https://doi.org/10.1109/TSE.2014.2372785",
+      "basis": "locator absent; identifier from the lookup above"
+    },
+    {
+      "record": "RW-032",
+      "field": "title",
+      "from": "Claessen and Hughes (2000)",
+      "to": "Claessen, K. & Hughes, J. (2000), QuickCheck: A Lightweight Tool for Random Testing of Haskell Programs, ICFP 2000 (ACM SIGPLAN Notices 35(9):268-279)",
+      "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's; sources: https://research.chalmers.se/en/publication/?id=237427"
+    },
+    {
+      "record": "RW-032",
+      "field": "url",
+      "from": null,
+      "to": "https://doi.org/10.1145/357766.351266",
+      "basis": "locator absent; identifier from the lookup above"
+    },
+    {
+      "record": "RW-033",
+      "field": "title",
+      "from": "MacIver et al. (2019)",
+      "to": "MacIver, D. R., Hatfield-Dodds, Z. et al. (2019), Hypothesis: A new approach to property-based testing, Journal of Open Source Software 4(43):1891",
+      "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's; sources: https://joss.theoj.org/papers/10.21105/joss.01891"
+    },
+    {
+      "record": "RW-033",
+      "field": "url",
+      "from": null,
+      "to": "https://doi.org/10.21105/joss.01891",
+      "basis": "locator absent; identifier from the lookup above"
+    },
+    {
+      "record": "RW-034",
+      "field": "title",
+      "from": "McKeeman (1998)",
+      "to": "McKeeman, W. M. (1998), Differential Testing for Software, Digital Technical Journal (volume and pages not confirmed)",
+      "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's; sources: https://sciweavers.org/node/289830"
+    },
+    {
+      "record": "RW-035",
+      "field": "title",
+      "from": "Jia and Harman (2009)",
+      "to": "Jia, Y. & Harman, M. (2009), Higher Order Mutation Testing, Information and Software Technology 51(10):1379-1393",
+      "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's; sources: https://www.academia.edu/2787510/Higher_order_mutation_testing"
+    },
+    {
+      "record": "RW-035",
+      "field": "url",
+      "from": null,
+      "to": "https://doi.org/10.1016/j.infsof.2009.04.016",
+      "basis": "locator absent; identifier from the lookup above"
+    },
+    {
+      "record": "RW-036",
+      "field": "title",
+      "from": "Zhu, Hall and May (1997)",
+      "to": "Zhu, H., Hall, P. A. V. & May, J. H. R. (1997), Software Unit Test Coverage and Adequacy, ACM Computing Surveys 29(4):366-427",
+      "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's; sources: https://researchr.org/publication/ZhuHM97/bibtex"
+    },
+    {
+      "record": "RW-036",
+      "field": "url",
+      "from": null,
+      "to": "https://doi.org/10.1145/267580.267590",
+      "basis": "locator absent; identifier from the lookup above"
+    },
+    {
+      "record": "RW-037",
+      "field": "title",
+      "from": "Inozemtseva and Holmes (2014)",
+      "to": "Inozemtseva, L. & Holmes, R. (2014), Coverage is Not Strongly Correlated with Test Suite Effectiveness, ICSE 2014, pp. 435-445",
+      "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's; sources: https://bibtex.github.io/ICSE-2014-InozemtsevaH.html"
+    },
+    {
+      "record": "RW-037",
+      "field": "url",
+      "from": null,
+      "to": "https://doi.org/10.1145/2568225.2568271",
+      "basis": "locator absent; identifier from the lookup above"
+    },
+    {
+      "record": "RW-038",
+      "field": "title",
+      "from": "Kurtz et al. (2016)",
+      "to": "Kurtz, B., Ammann, P., Offutt, J., Delamaro, M. E., Kurtz, M. & Gökçe, N. (2016), Analyzing the Validity of Selective Mutation with Dominator Mutants, FSE 2016, pp. 571-582",
+      "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's; sources: https://bibtex.github.io/FSE-2016-KurtzAODKG.html"
+    },
+    {
+      "record": "RW-038",
+      "field": "url",
+      "from": null,
+      "to": "https://doi.org/10.1145/2950290.2950322",
+      "basis": "locator absent; identifier from the lookup above"
+    },
+    {
+      "record": "RW-039",
+      "field": "title",
+      "from": "Hardy (1988)",
+      "to": "Hardy, N. (1988), The Confused Deputy (or why capabilities might have been invented), ACM SIGOPS Operating Systems Review 22(4):36-38",
+      "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's"
+    },
+    {
+      "record": "RW-039",
+      "field": "url",
+      "from": null,
+      "to": "http://cap-lore.com/CapTheory/ConfusedDeputy.html",
+      "basis": "locator absent; identifier from the lookup above"
+    },
+    {
+      "record": "RW-040",
+      "field": "title",
+      "from": "Miller (2006)",
+      "to": "Miller, M. S. (2006), Robust Composition: Towards a Unified Approach to Access Control and Concurrency Control, PhD thesis, Johns Hopkins University",
+      "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's; sources: https://researchr.org/publication/RobustComposition/bibtex"
+    },
+    {
+      "record": "RW-040",
+      "field": "url",
+      "from": null,
+      "to": "http://www.erights.org/talks/thesis/index.html",
+      "basis": "locator absent; identifier from the lookup above"
+    },
+    {
+      "record": "RW-041",
+      "field": "title",
+      "from": "O’Neil (1986)",
+      "to": "O'Neil, P. E. (1986), The Escrow Transactional Method, ACM Transactions on Database Systems 11(4):405-430",
+      "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's; sources: https://scilit.com/publications/dfb9490ba5a1cc3b286f61aeab80adcd"
+    },
+    {
+      "record": "RW-041",
+      "field": "url",
+      "from": null,
+      "to": "https://doi.org/10.1145/7239.7265",
+      "basis": "locator absent; identifier from the lookup above"
+    },
+    {
+      "record": "RW-042",
+      "field": "title",
+      "from": "Saltzer and Schroeder (1975)",
+      "to": "Saltzer, J. H. & Schroeder, M. D. (1975), The Protection of Information in Computer Systems, Proc. IEEE 63(9)",
+      "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's"
+    },
+    {
+      "record": "RW-042",
+      "field": "url",
+      "from": null,
+      "to": "https://doi.org/10.1109/PROC.1975.9939",
+      "basis": "locator absent; identifier from the lookup above"
+    },
+    {
+      "record": "RW-043",
+      "field": "title",
+      "from": "Birgisson et al. (2014)",
+      "to": "Birgisson, A., Politz, J. G., Erlingsson, Ú., Taly, A., Vrable, M. & Lentczner, M. (2014), Macaroons: Cookies with Contextual Caveats for Decentralized Authorization in the Cloud, NDSS 2014",
+      "basis": "identified by producer web search on 2026-12-16, matching authors, year and the topic named in docs/09-related-work.md; the identification is the producer's; authors and venue confirmed against the NDSS 2014 programme (checked 2026-12-16)"
+    },
+    {
+      "record": "RW-008",
+      "field": "title",
+      "from": "Behrouz, Razaviyayn, Zhong & Mirrokni, Nested Learning: The Illusion of Deep Learning Architecture",
+      "to": "Behrouz, Razaviyayn, Zhong & Mirrokni (2025), Nested Learning: The Illusion of Deep Learning Architectures, NeurIPS 2025",
+      "basis": "the Google Research blog of 2025-11-07 names the paper 'Nested Learning: The Illusion of Deep Learning Architectures' (plural) and says it was published at NeurIPS 2025"
+    },
+    {
+      "record": "PA-SRC-004",
+      "field": "source.locator",
+      "from": "Schneier & Kelsey (1999), Secure Audit Logs to Withstand Computer Break-ins, ACM TISSEC 2(2); https://www.schneier.com/academic/paperfiles/paper-auditlogs.pdf",
+      "to": "Schneier & Kelsey (1999), Secure Audit Logs to Support Computer Forensics, ACM TISSEC 2(2):159-176 (per Crossref; the author's page says 1(3)); doi:10.1145/317087.317089; https://www.schneier.com/academic/paperfiles/paper-auditlogs.pdf",
+      "basis": "wrong title: the work is 'Secure Audit Logs to Support Computer Forensics' (author's page and SHELF-057, VERIFIED_RETRIEVED 2026-10-18); volume kept as recorded, which follows Crossref; canonical register corrected on dev"
+    },
+    {
+      "record": "PA-SRC-009",
+      "field": "source.locator",
+      "from": "Birgisson et al. (2014), Macaroons: Cookies with Contextual Caveats, USENIX Security; https://research.google/pubs/macaroons-cookies-with-contextual-caveats/",
+      "to": "Birgisson et al. (2014), Macaroons: Cookies with Contextual Caveats for Decentralized Authorization in the Cloud, NDSS 2014; doi:10.14722/ndss.2014.23212; https://research.google/pubs/macaroons-cookies-with-contextual-caveats/",
+      "basis": "wrong venue: the NDSS 2014 programme and the Chalmers record list the paper at NDSS 2014, not USENIX Security (checked 2026-12-16); canonical register corrected on dev"
+    },
+    {
+      "record": "PA-SRC-013",
+      "field": "source.locator",
+      "from": "Hardy (1988), The Confused Deputy; http://cap-lore.com/CapTheory/ConfusedDeputy.html",
+      "to": "Hardy (1988), The Confused Deputy (or why capabilities might have been invented), ACM SIGOPS Operating Systems Review 22(4):36-38; doi:10.1145/54289.871709; http://cap-lore.com/CapTheory/ConfusedDeputy.html",
+      "basis": "venue and DOI added from the Crossref-indexed record (checked 2026-12-16)"
+    },
+    {
+      "record": "RW-043",
+      "field": "url",
+      "from": null,
+      "to": "https://doi.org/10.14722/ndss.2014.23212",
+      "basis": "locator absent"
+    }
+  ],
+  "evidence_time_vocabulary": {
+    "recorded_by_remora": "the revision appears in REMORA's own records: its tree at the native source revision, or the v1.1 attribution inputs; checked by the build",
+    "inventory_scope_pin": "REMORA's own document, read at the inventory's native source revision",
+    "established_later": "found by the producer after the fact (established_on); it narrows the source but does not show which revision was consulted when the source was used"
+  }
+}

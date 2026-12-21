@@ -68,6 +68,12 @@ SEAL_END = "<!-- END GENERATED: agentic-datacenter seal -->"
 ROW_MARK = "<!-- GENERATED: agentic-datacenter row (scripts/sync_agentic_datacenter_results.py) -->"
 INDEX = f"{ADC_URL}/blob/main/docs/bench/results/index.md"
 SNAPSHOT_LINK = "artifacts/external/agentic_datacenter/remora_results.json"
+# The register entry these figures are bound to; check_readme_findings_registered.py
+# fails a findings row that shows a number without one.
+CLAIM_ID = "CLAIM-023"
+# A seal whose evidence run sits in REMORA's own CI was run by REMORA's maintainer;
+# the row says so, so a green seal never reads as a run by someone else.
+OWN_RUNS = "https://github.com/darklordVirtual/REMORA-research/actions/runs/"
 
 Get = Callable[[str], bytes]
 
@@ -283,7 +289,8 @@ def render_row(snapshot: Mapping[str, Any]) -> str:
     )
     seal = snapshot.get("seal")
     seal_text = (
-        f"Weekly seal {seal['week']}: {seal['status']}, {seal['passed']} of {seal['runs']} runs passed."
+        f"Weekly seal {seal['week']}: {seal['status']}, {seal['passed']} of {seal['runs']} runs passed"
+        f"{' (author-run: in REMORA' + chr(39) + 's own CI)' if str(seal.get('run', '')).startswith(OWN_RUNS) else ''}."
         if seal
         else "Weekly seal: none issued yet."
     )
@@ -300,7 +307,7 @@ def render_row(snapshot: Mapping[str, Any]) -> str:
     )
     more = (
         f"{links} · [all systems]({INDEX}) · [snapshot]({SNAPSHOT_LINK}) "
-        f"(ADC `{snapshot['source']['commit'][:12]}`)"
+        f"(ADC `{snapshot['source']['commit'][:12]}`) · {CLAIM_ID}"
     )
     return f"| Operational benchmark evidence: [Agentic Datacenter]({ADC_URL}) | {short} | {more} | {ROW_MARK}"
 

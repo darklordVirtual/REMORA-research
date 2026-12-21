@@ -1,0 +1,7 @@
+{
+ "formal:audit_chain [audit_chain@control_plane]": {
+  "cases": 256,
+  "decision_match": 256,
+  "full_match": 256
+ }
+}

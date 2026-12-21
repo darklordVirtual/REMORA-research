@@ -27,6 +27,8 @@ Refused, with a stable ``code``:
                             same name)
 ``json_non_finite_number``  ``NaN``, ``Infinity``, ``-Infinity`` or a
                             finite-looking literal overflowing to infinity
+``json_unsafe_integer``     an integer literal beyond 2^53 - 1 in magnitude
+                            (I-JSON, RFC 7493 section 2.2)
 ``json_unpaired_surrogate`` a string containing a lone surrogate code point
 ``json_noncharacter``       a string containing a Unicode noncharacter
                             (I-JSON, RFC 7493 section 2.1)
@@ -34,7 +36,8 @@ Refused, with a stable ``code``:
 
 Not done here, deliberately: no Unicode normalisation, no re-serialisation,
 no number conversion (integers stay integers; the framework's own parser
-decides exactly as before), no change to ``remora/json-sorted-v1`` or to any
+decides exactly as before), no refusal of a fraction or an exponent (a tool
+argument such as a setpoint is legitimately fractional), no change to ``remora/json-sorted-v1`` or to any
 stored signature. The guard is scoped by path prefix to the surfaces that
 compute a tool-call hash; everything else passes through untouched.
 """
@@ -58,6 +61,7 @@ REFUSAL_CODES: tuple[str, ...] = (
     "json_too_deep",
     "json_duplicate_member",
     "json_non_finite_number",
+    "json_unsafe_integer",
     "json_unpaired_surrogate",
     "json_noncharacter",
     "json_malformed",
@@ -186,6 +190,30 @@ def _finite_float(literal: str) -> float:
     return value
 
 
+#: The largest magnitude every IEEE 754 double reader holds exactly
+#: (JavaScript's ``Number.MAX_SAFE_INTEGER``). The Worker edge refuses the
+#: same literals (``workers/*/src/json_numbers.ts``, ``unsafe_integer``).
+MAX_SAFE_INTEGER = 2 ** 53 - 1
+
+
+def _safe_int(literal: str) -> int:
+    # Python holds the integer exactly, so nothing diverges inside REMORA. A
+    # reader that parses numbers as doubles (a proxy, a reviewer's tool, a
+    # downstream executor) holds a neighbouring value over the same bytes.
+    try:
+        value = int(literal)
+    except ValueError as exc:  # beyond the interpreter's digit limit
+        raise StrictJsonRefusal(
+            "json_unsafe_integer", "integer literal is too long to read"
+        ) from exc
+    if abs(value) > MAX_SAFE_INTEGER:
+        raise StrictJsonRefusal(
+            "json_unsafe_integer",
+            "integer literal is beyond 2^53 - 1 in magnitude; send it as a string",
+        )
+    return value
+
+
 # ── the admission function ─────────────────────────────────────────────────
 
 def admit_strict_json(
@@ -215,7 +243,8 @@ def admit_strict_json(
     try:
         value = json.loads(
             text, object_pairs_hook=_unique_members,
-            parse_constant=_refuse_constant, parse_float=_finite_float
+            parse_constant=_refuse_constant, parse_float=_finite_float,
+            parse_int=_safe_int,
         )
     except StrictJsonRefusal:
         raise

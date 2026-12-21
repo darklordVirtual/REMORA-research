@@ -1,0 +1,23 @@
+============================= test session starts ==============================
+platform linux -- Python 3.14.2, pytest-9.2.0, pluggy-1.7.0
+rootdir: /workspaces/REMORA-research
+configfile: pyproject.toml
+plugins: platformdirs-4.14.0, anyio-4.15.1, cov-7.1.0, hypothesis-6.177.1
+collected 87 items
+
+tests/test_ws1_atomic_admission_route.py ............................... [ 35%]
+.                                                                        [ 36%]
+tests/test_ws1_m4_fault_matrix.py .................                      [ 56%]
+tests/test_review_admission_grant_withheld.py .s.s.s.s.s                 [ 67%]
+tests/test_execute_accepted_service_extraction.py ...                    [ 71%]
+tests/test_execute_service_extraction.py ...                             [ 74%]
+tests/test_revoked_principal_holds_no_pending_authority.py .........     [ 85%]
+tests/test_attempt_refused_and_execute_idempotency.py .............      [100%]
+
+=========================== short test summary info ============================
+SKIPPED [1] tests/test_review_admission_grant_withheld.py:150: REMORA_PG_DSN not set
+SKIPPED [1] tests/test_review_admission_grant_withheld.py:165: REMORA_PG_DSN not set
+SKIPPED [1] tests/test_review_admission_grant_withheld.py:183: REMORA_PG_DSN not set
+SKIPPED [1] tests/test_review_admission_grant_withheld.py:211: REMORA_PG_DSN not set
+SKIPPED [1] tests/test_review_admission_grant_withheld.py:243: REMORA_PG_DSN not set
+======================== 82 passed, 5 skipped in 4.65s =========================

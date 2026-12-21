@@ -329,6 +329,41 @@ Each check was removed alone (truncation, mismatch, absence, signature,
 monotonic file, backwards record, SQLite write, SQLite check, JSONL check,
 missing key) and every removal failed the tests.
 
+### 8.5 Asymmetric checkpoint (S09)
+
+Added 2026-12-14. The HMAC entries and the HMAC anchor in §8.1 are
+unchanged. `remora/governance/audit_checkpoint.py` adds an Ed25519
+checkpoint in the domain `REMORA/AUDIT-CHECKPOINT/v1`
+(`remora/crypto/domain_signing.py`). A checkpoint signs the RFC 8785
+canonical form of `format`, `log_id`, `sequence` (index of the attested
+entry), `head_hash`, `previous_checkpoint_digest` (null for the first),
+`issued_at` and `kid`. The next checkpoint links to SHA-256 of those bytes.
+A verifier needs only the public key.
+
+`verify_checkpoint` and `verify_checkpoint_chain` refuse a malformed field, a
+signature in another domain, an unknown or revoked `kid`, a modified field,
+and a signed `kid` that is not the signing key. Against the predecessor they
+refuse a different `log_id`, a sequence that goes backwards, a second head at
+the same sequence, a previous digest that does not match and an earlier
+`issued_at`. A skipped, replaced or forked predecessor fails the digest. When the chain is
+supplied, the head must be the chain's `entry_hash` at that sequence. `issue_checkpoint` refuses
+to sign anything its verifier would refuse against the predecessor.
+
+Vectors: `vectors/v2/audit_checkpoint.json`, two linked checkpoints over the
+entries of `vectors/v2/audit_chain.json`, produced by
+`scripts/generate_signature_vectors.py`. Tests:
+`tests/security/test_audit_checkpoint.py`.
+
+Non-claim. A checkpoint shows that the holder of the key for `kid` attested
+this head for this log, at an `issued_at` the signer chose. It does not show
+that every event was recorded in the chain, and it carries no external time:
+there is no RFC 3161 timestamp and no transparency log. Nothing in the
+runtime issues checkpoints; a deployment that wants them runs
+`issue_checkpoint` from its own job, and the default behaviour is unchanged.
+A verifier that keeps only the newest checkpoint cannot detect a signer who
+issues two diverging checkpoint chains; that needs the checkpoints to be
+published somewhere the signer cannot rewrite.
+
 ## 9. Findings of the catalog v1.3.0 run (CY-11, F-01 on ACCEPT)
 
 AACP binding `remora-428b823` (catalog v1.3.0, dev `428b8236`) observed two

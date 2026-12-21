@@ -546,6 +546,10 @@ _BUILTIN_ROLE_PERMISSIONS: dict[str, set[str]] = {
     "legal_counsel": {"review", "read"},
     "viewer": {"read"},
     "effect_verifier": {"verify_effect", "read"},
+    # X-23 (opt-in evidence resolution): resolving an unresolved safety signal is a different act
+    # from approving a call. Held by this role alone; admin enumerates _ALL_CAPABILITIES, which
+    # does not list it, so admin does not inherit it.
+    "evidence_verifier": {"evidence_resolve", "read"},
     # The authority -> executor hop credential (REMORA_EXECUTION_TOKEN on the
     # authority side). It can present leases and nothing else.
     "dispatch_hop": {"dispatch"},
@@ -1879,11 +1883,23 @@ def _resolve_tenant_policy_profile(tenant_id: str, risk_tier: str | None) -> tup
     return str(base_name), merged
 
 
+def _approval_roles(value: Any) -> str | None:
+    """A profile's ``approval_role`` as one canonical string.
+
+    One role, or a list of roles each of which may approve; written lowercase,
+    sorted and comma-separated, so the same set always gives the same
+    requirement and the same requirement hash.
+    """
+    names = value if isinstance(value, list | tuple) else str(value or "").split(",")
+    roles = sorted({str(n).strip().lower() for n in names if str(n).strip()})
+    return ",".join(roles) or None
+
+
 def _extract_review_requirements(profile: dict[str, Any]) -> dict[str, Any]:
     action = profile.get("action", {}) if isinstance(profile, dict) else {}
     return {
         "require_human_approval": bool(action.get("require_human_approval", False)),
-        "approval_role": action.get("approval_role"),
+        "approval_role": _approval_roles(action.get("approval_role")),
         "enforce_human_in_the_loop": bool(action.get("enforce_human_in_the_loop", False)),
     }
 
@@ -1899,6 +1915,47 @@ def _role_permissions_map() -> dict[str, set[str]]:
         if isinstance(role, str) and isinstance(caps, list):
             out[role.strip().lower()] = {str(c).strip().lower() for c in caps}
     return out or _BUILTIN_ROLE_PERMISSIONS
+
+
+#: Standing among holders of the ``review`` capability, highest first. Until
+#: 2026-12-21 every holder was equal: a ``reviewer`` could revoke an ``admin``
+#: and lift a stop an ``admin`` had set. A role that holds ``review`` and is
+#: not named here stands at 1; a role without ``review`` stands at 0, so a
+#: reviewer can still withdraw an agent's or an operator's authority.
+#: Equal standing is enough to act: two admins must be able to revoke each
+#: other, or a compromised admin could not be removed.
+_REVIEW_STANDING: dict[str, int] = {"admin": 3, "senior_authority": 2}
+_MAX_REVIEW_STANDING = max(_REVIEW_STANDING.values())
+
+
+def _review_standing(role: str) -> int:
+    """Standing of ``role`` among review holders; 0 when it cannot review."""
+    key = (role or "").strip().lower()
+    if "review" not in _role_permissions_map().get(key, set()):
+        return 0
+    return _REVIEW_STANDING.get(key, 1)
+
+
+def _principal_review_standing(tenant_id: str, principal: str) -> int:
+    """Highest review standing any credential of ``principal`` holds in the tenant.
+
+    Read from the token table, the only place a principal is bound to a role.
+    A principal the table does not name (an agent, a delegate, anyone in
+    single-token development mode, where the role is asserted per request)
+    stands at 0: nothing here can show it outranks the caller.
+    """
+    import hashlib as _hashlib
+
+    wanted = (principal or "").strip()
+    best = 0
+    for token, (tenant, role) in _TOKEN_TABLE.items():
+        if tenant != tenant_id:
+            continue
+        name = _TOKEN_ACTOR_IDS.get(token) or (
+            "cred-" + _hashlib.sha256(token.encode("utf-8")).hexdigest()[:12])
+        if name == wanted:
+            best = max(best, _review_standing(role))
+    return best
 
 
 def _validate_service_only_capabilities() -> None:
@@ -1987,11 +2044,14 @@ def _enforce_review_approval_role(
     if reviewer_role_set and role not in reviewer_role_set:
         raise HTTPException(status_code=403, detail="role is not allowed to approve reviews for this tenant")
 
-    required_role_raw = review_requirements.get("approval_role")
-    if not required_role_raw:
+    # Exact membership in the roles the profile names. No role stands in for
+    # another: ``admin`` approves only where the profile names it.
+    required_role = _approval_roles(review_requirements.get("approval_role"))
+    if not required_role:
         return
-    required_role = str(required_role_raw).strip().lower()
-    if role not in {required_role, "admin"}:
+    from remora.governance.review_queue import role_authorized
+
+    if not role_authorized(role, required_role):
         raise HTTPException(
             status_code=403,
             detail=f"approval requires role {required_role}",

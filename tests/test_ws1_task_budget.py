@@ -200,6 +200,67 @@ def test_a_duplicate_reservation_does_not_run_twice(tmp_path):
         ledger.ensure("t", "other", 5)
 
 
+def test_every_short_history_matches_the_reference_budget_rule(tmp_path):
+    """Exhaust the four-step histories, reopening the ledger halfway through."""
+    from itertools import product
+
+    path = tmp_path / "ledger.db"
+    ledger = TaskCallLedger(path)
+    for cap in range(4):
+        for history, operations in enumerate(product((("a", 1), ("b", 2), ("c", 1)), repeat=4)):
+            task = f"cap-{cap}-history-{history}"
+            ledger.create(task, "binding", cap)
+            spent = 0
+            reserved_operations = set()
+            for index, (operation, cost) in enumerate(operations):
+                if index == 2:
+                    ledger = TaskCallLedger(path)
+                result = ledger.reserve_status(
+                    task, "binding", operation, f"request-{operation}", cost)
+                expected = ("duplicate" if operation in reserved_operations
+                            else "reserved" if spent + cost <= cap else "exhausted")
+                assert result == expected, (cap, operations, index)
+                if result == "reserved":
+                    spent += cost
+                    reserved_operations.add(operation)
+                assert ledger.spent(task) == spent <= cap
+
+
+@pytest.mark.parametrize("second_operation,expected_loser", [
+    ("a", "duplicate"),
+    ("b", "exhausted"),
+])
+def test_two_racing_reservations_have_exactly_one_winner(
+        tmp_path, second_operation, expected_loser):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+
+    ledger = TaskCallLedger(tmp_path / "ledger.db")
+    ledger.create("task", "binding", 1)
+    barrier = Barrier(2)
+
+    def contend(operation):
+        barrier.wait(timeout=10)
+        return ledger.reserve_status("task", "binding", operation, f"request-{operation}")
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        outcomes = sorted(pool.map(contend, ("a", second_operation)))
+    assert outcomes == sorted(("reserved", expected_loser))
+    assert ledger.spent("task") == 1
+
+
+def test_a_reservation_key_cannot_change_its_binding_request_or_cost(tmp_path):
+    ledger = TaskCallLedger(tmp_path / "ledger.db")
+    ledger.create("task", "binding", 2)
+    assert ledger.reserve("task", "binding", "operation", "request")
+    for arguments in (("other", "operation", "request", 1),
+                      ("binding", "operation", "other", 1),
+                      ("binding", "operation", "request", 2)):
+        with pytest.raises(ValueError):
+            ledger.reserve_status("task", *arguments)
+        assert ledger.spent("task") == 1
+
+
 def test_monitor_calls_are_reserved_on_the_same_budget(tmp_path):
     """A required monitor is charged to the task too; with nothing left it is
     not called, and the call refuses as a monitor outage."""

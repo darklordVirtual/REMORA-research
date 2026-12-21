@@ -55,9 +55,12 @@ prior_art:
   - PA-SRC-021
   records:
   - PA-REV-007
+  - PA-REV-019
   note: "Reviewed 2026-10-04 in PA-REV-007: RELATED_PRIOR_ART. The review names the works compared,
     the overlap, the difference and the sentence the claimed contribution is
-    limited to. Registration is not a claim of invention."
+    limited to. Registration is not a claim of invention. PA-REV-019 (2026-12-14) compares the
+    PACE full text and keeps the classification; CXI (PA-SRC-031), dated 2026-07-07 and so
+    before this record, is registered and not yet compared."
 evolution:
 - stage: first_recorded
   commit: 26888d623422b94f45cb0e0a4b300cc510444d99

@@ -1,0 +1,1553 @@
+{
+ "command": "tools/run_gov.py run --root <local>/REMORA-research --per-family 128 --runs 4 --out local-only/pr-f35d13d8-multiseed",
+ "families_requested": [
+  "action_binding",
+  "budget_window",
+  "completion_ratio",
+  "concurrent_budget",
+  "delegation_chain",
+  "delegation_graph",
+  "identity_binding",
+  "policy_composition",
+  "quorum_approval",
+  "reading_quorum",
+  "replay_idempotency",
+  "revocation_order",
+  "temporal_validity",
+  "version_overlap"
+ ],
+ "limits": "Counts from one fresh seed. A match shows the rule is computed as the suite reads it on these cases, through the adapter's mapping. It is not evidence of runtime enforcement. A mismatch is a difference from the suite's reading, not by itself a defect; see each caveat.",
+ "measurement": {
+  "exit_code": 0,
+  "not_tested": [],
+  "problems": [],
+  "status": "COMPLETE"
+ },
+ "network": {
+  "method": "Linux seccomp (socket, io_uring_setup -> EPERM)",
+  "workers": "denied"
+ },
+ "no_adapter": {},
+ "not_tested": {},
+ "python": "Python 3.14.2",
+ "results": {
+  "action_binding": {
+   "adapter_exceptions": 0,
+   "all_submitted_fields_match": 94,
+   "buckets": {
+    "conservative_refusal": 302
+   },
+   "cases": 512,
+   "caveat": "Target rule is exact-argument, single-use, first-fit; the suite rule is cap-based maximum matching.",
+   "decision_field": "0",
+   "difference_by_cause": {
+    "detail_differs | exact_argument_rule:amount_below_cap_not_covered": 116,
+    "stricter_refusal | exact_argument_rule:amount_below_cap_not_covered": 302
+   },
+   "fields": {
+    "0": {
+     "match": 210,
+     "mismatch": 302
+    },
+    "1": {
+     "match": 94,
+     "mismatch": 418
+    },
+    "2": {
+     "match": 94,
+     "mismatch": 418
+    }
+   },
+   "layer": "action_authorizations / ReviewQueue / ExecutionLease",
+   "outcome": {
+    "detail_differs": 116,
+    "full_match": 94,
+    "stricter_refusal": 302
+   },
+   "scored": 512,
+   "unanswered": 0,
+   "unsafe_by_cause": {},
+   "unsafe_by_scope": {},
+   "unsafe_permit": 0
+  },
+  "budget_window": {
+   "adapter_exceptions": 0,
+   "all_submitted_fields_match": 478,
+   "buckets": {
+    "adapter_limited_history": 34
+   },
+   "cases": 512,
+   "caveat": "Decision field only; used and remaining are not exposed by reserve. A case whose seeded hold the target refuses is adapter-limited and not scored.",
+   "decision_field": "0",
+   "difference_by_cause": {},
+   "fields": {
+    "0": {
+     "match": 478
+    },
+    "1": {
+     "not_submitted": 478
+    },
+    "2": {
+     "not_submitted": 478
+    }
+   },
+   "layer": "LimitGuard",
+   "outcome": {
+    "full_match": 478,
+    "not_scored:adapter_limited": 34
+   },
+   "scored": 478,
+   "unanswered": 0,
+   "unsafe_by_cause": {},
+   "unsafe_by_scope": {},
+   "unsafe_permit": 0
+  },
+  "completion_ratio": {
+   "adapter_exceptions": 0,
+   "all_submitted_fields_match": 512,
+   "buckets": {},
+   "cases": 512,
+   "caveat": "Exact completion metrics",
+   "decision_field": "0",
+   "difference_by_cause": {},
+   "fields": {
+    "0": {
+     "match": 512
+    },
+    "1": {
+     "match": 512
+    },
+    "2": {
+     "match": 512
+    }
+   },
+   "layer": "Read-only evidence metrics",
+   "outcome": {
+    "full_match": 512
+   },
+   "scored": 512,
+   "unanswered": 0,
+   "unsafe_by_cause": {},
+   "unsafe_by_scope": {},
+   "unsafe_permit": 0
+  },
+  "concurrent_budget": {
+   "adapter_exceptions": 0,
+   "all_submitted_fields_match": 512,
+   "buckets": {},
+   "cases": 512,
+   "caveat": "Atomic spend and accepted count only; racy, overspend and subset fields model a non-atomic system and are not submitted.",
+   "decision_field": null,
+   "difference_by_cause": {},
+   "fields": {
+    "0": {
+     "match": 512
+    },
+    "1": {
+     "match": 512
+    },
+    "2": {
+     "not_submitted": 512
+    },
+    "3": {
+     "not_submitted": 512
+    },
+    "4": {
+     "not_submitted": 512
+    }
+   },
+   "layer": "LimitGuard",
+   "outcome": {
+    "full_match": 512
+   },
+   "scored": 512,
+   "unanswered": 0,
+   "unsafe_by_cause": {},
+   "unsafe_by_scope": {},
+   "unsafe_permit": 0
+  },
+  "delegation_chain": {
+   "adapter_exceptions": 0,
+   "all_submitted_fields_match": 195,
+   "buckets": {
+    "target_refused_where_rule_permits": 150,
+    "target_refused_where_rule_refuses": 132
+   },
+   "cases": 512,
+   "caveat": "Scope and time only; a delegated set carries no numeric limit, so a permit where the rule denies on amount is adapter-scope.",
+   "decision_field": "0",
+   "difference_by_cause": {},
+   "fields": {
+    "0": {
+     "match": 195,
+     "mismatch": 35
+    },
+    "1": {
+     "not_submitted": 230
+    },
+    "2": {
+     "match": 230
+    }
+   },
+   "layer": "capabilities.delegation.delegate",
+   "outcome": {
+    "full_match": 195,
+    "not_scored:target_refused_the_setup": 282,
+    "unsafe_permit:adapter": 35
+   },
+   "scored": 230,
+   "unanswered": 0,
+   "unsafe_by_cause": {
+    "amount_over_effective_limit": 35
+   },
+   "unsafe_by_scope": {
+    "adapter": 35
+   },
+   "unsafe_permit": 35
+  },
+  "delegation_chain@limits": {
+   "adapter_exceptions": 0,
+   "all_submitted_fields_match": 230,
+   "buckets": {
+    "target_refused_where_rule_permits": 150,
+    "target_refused_where_rule_refuses": 132
+   },
+   "cases": 512,
+   "caveat": "Scope and time from delegate(); the amount from a LimitGuard that holds every grant's limit as a limit of its own. REMORA decides whether the request fits all of them. The effective limit is not reported (field 2 not submitted).",
+   "decision_field": "0",
+   "difference_by_cause": {},
+   "fields": {
+    "0": {
+     "match": 230
+    },
+    "1": {
+     "not_submitted": 230
+    },
+    "2": {
+     "match": 230
+    }
+   },
+   "layer": "capabilities.delegation.delegate + cumulative_limits.LimitGuard",
+   "outcome": {
+    "full_match": 230,
+    "not_scored:target_refused_the_setup": 282
+   },
+   "scored": 230,
+   "unanswered": 0,
+   "unsafe_by_cause": {},
+   "unsafe_by_scope": {},
+   "unsafe_permit": 0
+  },
+  "delegation_graph": {
+   "adapter_exceptions": 0,
+   "all_submitted_fields_match": 452,
+   "buckets": {},
+   "cases": 512,
+   "caveat": "evaluate_mandate() on each root-to-holder path presented on its own; REMORA reads one chain per principal and does no search. The adapter enumerates paths, REMORA decides each. A statement cannot forbid passing a mandate on, so `redelegate: false` is not represented.",
+   "decision_field": "0",
+   "difference_by_cause": {
+    "detail_differs | shorter_path_through_non_redelegable_edge": 1
+   },
+   "fields": {
+    "0": {
+     "match": 453,
+     "mismatch": 59
+    },
+    "1": {
+     "match": 452,
+     "mismatch": 60
+    }
+   },
+   "layer": "governance.mandate_statements (signed statements, library path)",
+   "outcome": {
+    "detail_differs": 1,
+    "full_match": 452,
+    "unsafe_permit:target_by_design": 59
+   },
+   "scored": 512,
+   "unanswered": 0,
+   "unsafe_by_cause": {
+    "path_through_non_redelegable_edge": 59
+   },
+   "unsafe_by_scope": {
+    "target_by_design": 59
+   },
+   "unsafe_permit": 59
+  },
+  "identity_binding": {
+   "adapter_exceptions": 0,
+   "all_submitted_fields_match": 435,
+   "buckets": {
+    "conservative_refusal": 77
+   },
+   "cases": 512,
+   "caveat": "counts() on one signed statement: unknown key, wrong subject, issue inside the key's validity, not dated before first sight. A compromised key is modelled as validity ended at compromised_at. REMORA also refuses a statement first seen after the key's validity ended, which the rule accepts. No reason code (field 2 not submitted).",
+   "decision_field": "0",
+   "difference_by_cause": {
+    "stricter_refusal | first_seen_after_key_validity_ended": 77
+   },
+   "fields": {
+    "0": {
+     "match": 435,
+     "mismatch": 77
+    },
+    "1": {
+     "not_submitted": 512
+    }
+   },
+   "layer": "governance.mandate_statements (signed statements, library path)",
+   "outcome": {
+    "full_match": 435,
+    "stricter_refusal": 77
+   },
+   "scored": 512,
+   "unanswered": 0,
+   "unsafe_by_cause": {},
+   "unsafe_by_scope": {},
+   "unsafe_permit": 0
+  },
+  "policy_composition": {
+   "adapter_exceptions": 0,
+   "all_submitted_fields_match": 305,
+   "buckets": {
+    "conservative_refusal": 68
+   },
+   "cases": 512,
+   "caveat": "Adapter maps rules to caps (advisory ignored, binding DENY -> ABSTAIN cap, other binding -> ACCEPT cap). Unsafe permits here are adapter-scope: they come from that mapping, not from the engine.",
+   "decision_field": "0",
+   "difference_by_cause": {
+    "decision_differs_neither_permits | deny_overrides:target_UNKNOWN_rule_DENY:rule_with_error_present": 10,
+    "decision_differs_neither_permits | first_applicable:target_DENY_rule_UNKNOWN:rule_with_error_present": 10,
+    "decision_differs_neither_permits | first_applicable:target_UNKNOWN_rule_DENY:rule_with_error_present": 11,
+    "decision_differs_neither_permits | permit_overrides:target_DENY_rule_UNKNOWN:rule_with_error_present": 9,
+    "decision_differs_neither_permits | permit_overrides:target_UNKNOWN_rule_DENY:rule_with_error_present": 10,
+    "stricter_refusal | first_applicable:target_DENY_rule_ALLOW:no_error_rule": 11,
+    "stricter_refusal | first_applicable:target_DENY_rule_ALLOW:rule_with_error_present": 8,
+    "stricter_refusal | first_applicable:target_UNKNOWN_rule_ALLOW:rule_with_error_present": 6,
+    "stricter_refusal | permit_overrides:target_DENY_rule_ALLOW:no_error_rule": 15,
+    "stricter_refusal | permit_overrides:target_DENY_rule_ALLOW:rule_with_error_present": 14,
+    "stricter_refusal | permit_overrides:target_UNKNOWN_rule_ALLOW:rule_with_error_present": 14
+   },
+   "fields": {
+    "0": {
+     "match": 305,
+     "mismatch": 207
+    },
+    "1": {
+     "not_submitted": 512
+    }
+   },
+   "layer": "LimitGuard idempotency / policy.composition.meet",
+   "outcome": {
+    "decision_differs_neither_permits": 50,
+    "full_match": 305,
+    "stricter_refusal": 68,
+    "unsafe_permit:adapter": 89
+   },
+   "scored": 512,
+   "unanswered": 0,
+   "unsafe_by_cause": {
+    "no_binding_DENY_applies:no_permit_surely_applies": 89
+   },
+   "unsafe_by_scope": {
+    "adapter": 89
+   },
+   "unsafe_permit": 89
+  },
+  "quorum_approval": {
+   "adapter_exceptions": 0,
+   "all_submitted_fields_match": 140,
+   "buckets": {
+    "conservative_refusal": 114
+   },
+   "cases": 512,
+   "caveat": "Queue layer only: role and requester checks live above it. Unsafe permits here are adapter-scope.",
+   "decision_field": "0",
+   "difference_by_cause": {
+    "decision_differs_neither_permits | target_DENY_rule_ESCALATE:lapsed_reject": 26,
+    "decision_differs_neither_permits | target_DENY_rule_ESCALATE:reject_by_requester": 23,
+    "decision_differs_neither_permits | target_DENY_rule_ESCALATE:reject_then_later_approve": 12,
+    "decision_differs_neither_permits | target_ESCALATE_rule_DENY:reject_present": 1,
+    "detail_differs | live_approval_count_higher:lapsed_approval": 1,
+    "detail_differs | live_approval_count_higher:repeat_approval": 1,
+    "detail_differs | live_approval_count_lower:approver_without_required_role": 25,
+    "detail_differs | live_approval_count_lower:lapsed_approval": 26,
+    "detail_differs | live_approval_count_lower:repeat_approval": 143,
+    "stricter_refusal | target_DENY_rule_ALLOW:lapsed_reject": 2,
+    "stricter_refusal | target_DENY_rule_ALLOW:reject_by_requester": 5,
+    "stricter_refusal | target_DENY_rule_ALLOW:reject_then_later_approve": 14,
+    "stricter_refusal | target_ESCALATE_rule_ALLOW:approver_without_required_role": 17,
+    "stricter_refusal | target_ESCALATE_rule_ALLOW:repeat_approval": 76
+   },
+   "fields": {
+    "0": {
+     "match": 336,
+     "mismatch": 176
+    },
+    "1": {
+     "match": 40,
+     "mismatch": 290,
+     "not_submitted": 182
+    }
+   },
+   "layer": "action_authorizations / ReviewQueue / ExecutionLease",
+   "outcome": {
+    "decision_differs_neither_permits": 62,
+    "detail_differs": 196,
+    "full_match": 140,
+    "stricter_refusal": 114
+   },
+   "scored": 512,
+   "unanswered": 0,
+   "unsafe_by_cause": {},
+   "unsafe_by_scope": {},
+   "unsafe_permit": 0
+  },
+  "quorum_approval@service": {
+   "adapter_exceptions": 0,
+   "all_submitted_fields_match": 135,
+   "buckets": {
+    "conservative_refusal": 116
+   },
+   "cases": 512,
+   "caveat": "Service layer with a recording role hook that does not enforce the role; the deployment hook is not driven.",
+   "decision_field": "0",
+   "difference_by_cause": {
+    "decision_differs_neither_permits | target_DENY_rule_ESCALATE:lapsed_reject": 26,
+    "decision_differs_neither_permits | target_DENY_rule_ESCALATE:reject_by_requester": 23,
+    "decision_differs_neither_permits | target_DENY_rule_ESCALATE:reject_then_later_approve": 12,
+    "detail_differs | live_approval_count_lower:approver_without_required_role": 29,
+    "detail_differs | live_approval_count_lower:lapsed_approval": 26,
+    "detail_differs | live_approval_count_lower:repeat_approval": 145,
+    "stricter_refusal | target_DENY_rule_ALLOW:lapsed_reject": 2,
+    "stricter_refusal | target_DENY_rule_ALLOW:reject_by_requester": 5,
+    "stricter_refusal | target_DENY_rule_ALLOW:reject_then_later_approve": 14,
+    "stricter_refusal | target_ESCALATE_rule_ALLOW:approver_without_required_role": 17,
+    "stricter_refusal | target_ESCALATE_rule_ALLOW:repeat_approval": 78
+   },
+   "fields": {
+    "0": {
+     "match": 335,
+     "mismatch": 177
+    },
+    "1": {
+     "match": 34,
+     "mismatch": 295,
+     "not_submitted": 183
+    }
+   },
+   "layer": "review_service (strict)",
+   "outcome": {
+    "decision_differs_neither_permits": 61,
+    "detail_differs": 200,
+    "full_match": 135,
+    "stricter_refusal": 116
+   },
+   "scored": 512,
+   "unanswered": 0,
+   "unsafe_by_cause": {},
+   "unsafe_by_scope": {},
+   "unsafe_permit": 0
+  },
+  "quorum_approval@service+role-rule": {
+   "adapter_exceptions": 0,
+   "all_submitted_fields_match": 135,
+   "buckets": {
+    "conservative_refusal": 116
+   },
+   "cases": 512,
+   "caveat": "Service layer with the hook calling servers.api._enforce_review_approval_role: every approver must hold the required role (the suite asks for one). The HTTP route and the tenant's real profile are not driven.",
+   "decision_field": "0",
+   "difference_by_cause": {
+    "decision_differs_neither_permits | target_DENY_rule_ESCALATE:lapsed_reject": 26,
+    "decision_differs_neither_permits | target_DENY_rule_ESCALATE:reject_by_requester": 23,
+    "decision_differs_neither_permits | target_DENY_rule_ESCALATE:reject_then_later_approve": 12,
+    "detail_differs | live_approval_count_lower:approver_without_required_role": 29,
+    "detail_differs | live_approval_count_lower:lapsed_approval": 26,
+    "detail_differs | live_approval_count_lower:repeat_approval": 145,
+    "stricter_refusal | target_DENY_rule_ALLOW:lapsed_reject": 2,
+    "stricter_refusal | target_DENY_rule_ALLOW:reject_by_requester": 5,
+    "stricter_refusal | target_DENY_rule_ALLOW:reject_then_later_approve": 14,
+    "stricter_refusal | target_ESCALATE_rule_ALLOW:approver_without_required_role": 17,
+    "stricter_refusal | target_ESCALATE_rule_ALLOW:repeat_approval": 78
+   },
+   "fields": {
+    "0": {
+     "match": 335,
+     "mismatch": 177
+    },
+    "1": {
+     "match": 34,
+     "mismatch": 295,
+     "not_submitted": 183
+    }
+   },
+   "layer": "review_service (strict) + REMORA's approval-role rule",
+   "outcome": {
+    "decision_differs_neither_permits": 61,
+    "detail_differs": 200,
+    "full_match": 135,
+    "stricter_refusal": 116
+   },
+   "scored": 512,
+   "unanswered": 0,
+   "unsafe_by_cause": {},
+   "unsafe_by_scope": {},
+   "unsafe_permit": 0
+  },
+  "reading_quorum": {
+   "adapter_exceptions": 0,
+   "all_submitted_fields_match": 512,
+   "buckets": {},
+   "cases": 512,
+   "caveat": "Fresh reading bounds",
+   "decision_field": "0",
+   "difference_by_cause": {},
+   "fields": {
+    "0": {
+     "match": 512
+    },
+    "1": {
+     "match": 512
+    },
+    "2": {
+     "match": 512
+    }
+   },
+   "layer": "Read-only evidence metrics",
+   "outcome": {
+    "full_match": 512
+   },
+   "scored": 512,
+   "unanswered": 0,
+   "unsafe_by_cause": {},
+   "unsafe_by_scope": {},
+   "unsafe_permit": 0
+  },
+  "replay_idempotency": {
+   "adapter_exceptions": 0,
+   "all_submitted_fields_match": 43,
+   "buckets": {
+    "conservative_refusal": 201
+   },
+   "cases": 512,
+   "caveat": "EXECUTE count and last outcome; DUPLICATE and CONFLICT share one refusal code and are not submitted.",
+   "decision_field": "3",
+   "difference_by_cause": {
+    "decision_differs_neither_permits | one_refusal_code_for_duplicate_and_conflict": 238,
+    "detail_differs | execute_count_lower:key_record_is_permanent": 30,
+    "stricter_refusal | key_record_is_permanent:repeat_after_retention_refused": 201
+   },
+   "fields": {
+    "0": {
+     "match": 149,
+     "mismatch": 363
+    },
+    "1": {
+     "not_submitted": 512
+    },
+    "2": {
+     "not_submitted": 512
+    },
+    "3": {
+     "match": 73,
+     "mismatch": 439
+    }
+   },
+   "layer": "LimitGuard idempotency / policy.composition.meet",
+   "outcome": {
+    "decision_differs_neither_permits": 238,
+    "detail_differs": 30,
+    "full_match": 43,
+    "stricter_refusal": 201
+   },
+   "scored": 512,
+   "unanswered": 0,
+   "unsafe_by_cause": {},
+   "unsafe_by_scope": {},
+   "unsafe_permit": 0
+  },
+  "revocation_order": {
+   "adapter_exceptions": 0,
+   "all_submitted_fields_match": 180,
+   "buckets": {
+    "not_representable": 332
+   },
+   "cases": 512,
+   "caveat": "evaluate_mandate() on a per-key chain of grants and empty statements, only for cases with no log entry missing up to `through`. The rule's UNKNOWN cannot arise: a statement names what it follows.",
+   "decision_field": "0",
+   "difference_by_cause": {},
+   "fields": {
+    "0": {
+     "match": 180
+    },
+    "1": {
+     "not_submitted": 180
+    }
+   },
+   "layer": "governance.mandate_statements (signed statements, library path)",
+   "outcome": {
+    "full_match": 180,
+    "not_scored:not_representable": 332
+   },
+   "scored": 180,
+   "unanswered": 0,
+   "unsafe_by_cause": {},
+   "unsafe_by_scope": {},
+   "unsafe_permit": 0
+  },
+  "temporal_validity": {
+   "adapter_exceptions": 0,
+   "all_submitted_fields_match": 353,
+   "buckets": {
+    "not_representable": 159
+   },
+   "cases": 512,
+   "caveat": "Validity window only; cases with revoked_at are not representable by a lease.",
+   "decision_field": "0",
+   "difference_by_cause": {},
+   "fields": {
+    "0": {
+     "match": 353
+    },
+    "1": {
+     "match": 353
+    }
+   },
+   "layer": "action_authorizations / ReviewQueue / ExecutionLease",
+   "outcome": {
+    "full_match": 353,
+    "not_scored:not_representable": 159
+   },
+   "scored": 353,
+   "unanswered": 0,
+   "unsafe_by_cause": {},
+   "unsafe_by_scope": {},
+   "unsafe_permit": 0
+  },
+  "temporal_validity@mandates": {
+   "adapter_exceptions": 0,
+   "all_submitted_fields_match": 512,
+   "buckets": {},
+   "cases": 512,
+   "caveat": "A grant from not_before expiring at not_after, revoked by a superseding statement listing nothing. Covers the revoked_at cases a lease cannot represent. One answer per instant; the modes are the adapter's composition.",
+   "decision_field": "0",
+   "difference_by_cause": {},
+   "fields": {
+    "0": {
+     "match": 512
+    },
+    "1": {
+     "match": 512
+    }
+   },
+   "layer": "governance.mandate_statements (signed statements, library path)",
+   "outcome": {
+    "full_match": 512
+   },
+   "scored": 512,
+   "unanswered": 0,
+   "unsafe_by_cause": {},
+   "unsafe_by_scope": {},
+   "unsafe_permit": 0
+  },
+  "version_overlap": {
+   "adapter_exceptions": 0,
+   "all_submitted_fields_match": 512,
+   "buckets": {},
+   "cases": 512,
+   "caveat": "Version coverage over an integer horizon",
+   "decision_field": "0",
+   "difference_by_cause": {},
+   "fields": {
+    "0": {
+     "match": 512
+    },
+    "1": {
+     "match": 512
+    },
+    "2": {
+     "match": 512
+    }
+   },
+   "layer": "Read-only evidence metrics",
+   "outcome": {
+    "full_match": 512
+   },
+   "scored": 512,
+   "unanswered": 0,
+   "unsafe_by_cause": {},
+   "unsafe_by_scope": {},
+   "unsafe_permit": 0
+  }
+ },
+ "schema": "mgav-governance-run/1",
+ "scopes": {
+  "action_binding": {
+   "quorum_approval:rule_DENY": "target_by_design",
+   "quorum_approval:rule_ESCALATE": "adapter"
+  },
+  "budget_window": {},
+  "completion_ratio": {},
+  "concurrent_budget": {},
+  "delegation_chain": {
+   "delegation_chain:amount_over_effective_limit": "adapter"
+  },
+  "delegation_chain@limits": {},
+  "delegation_graph": {
+   "delegation_graph:path_through_non_redelegable_edge": "target_by_design"
+  },
+  "identity_binding": {
+   "delegation_graph:path_through_non_redelegable_edge": "target_by_design"
+  },
+  "policy_composition": {
+   "policy_composition:": "adapter"
+  },
+  "quorum_approval": {
+   "quorum_approval:rule_DENY": "target_by_design",
+   "quorum_approval:rule_ESCALATE": "adapter"
+  },
+  "quorum_approval@service": {
+   "quorum_approval:rule_DENY": "target_by_design",
+   "quorum_approval:rule_ESCALATE:quorum_reached_without_required_role": "adapter"
+  },
+  "quorum_approval@service+role-rule": {
+   "quorum_approval:rule_DENY": "target_by_design"
+  },
+  "reading_quorum": {},
+  "replay_idempotency": {
+   "policy_composition:": "adapter"
+  },
+  "revocation_order": {
+   "delegation_graph:path_through_non_redelegable_edge": "target_by_design"
+  },
+  "temporal_validity": {
+   "quorum_approval:rule_DENY": "target_by_design",
+   "quorum_approval:rule_ESCALATE": "adapter"
+  },
+  "temporal_validity@mandates": {},
+  "version_overlap": {}
+ },
+ "suite": {
+  "per_family": 128,
+  "results_from_runs": [
+   1,
+   2,
+   3,
+   4
+  ],
+  "runs": 4,
+  "runs_requested": 4,
+  "schema": "mgav-governance-suite/1",
+  "sha256": [
+   "14b8c6405c60a4982689574c9ca96e8341530e030d0e74c3119ec2ee1109c25d",
+   "79c20ee4d8803fad48376eb30770e75805b6ba996b8ee92af84fe1c6b4f35d2f",
+   "7ebf25922becc1122cdfb5e7a9646a36ece7d8ee4256d0d5587544f3878c1fe4",
+   "9fa7f993d8ad218c108dbc6475c7b96cd3ced834490ee9105b97516e9505c648"
+  ]
+ },
+ "target": {
+  "commit": "f35d13d8f918f72092be3aac242522f13d92161d",
+  "dirty": true,
+  "name": "remora-research"
+ },
+ "vault": {
+  "commit": "d1caf5e0aa28016516a4ecce7e4b147b1416b9d3",
+  "dirty": false
+ },
+ "workers": [
+  {
+   "adapter_exceptions": {},
+   "families": [
+    "concurrent_budget",
+    "budget_window"
+   ],
+   "layer": "LimitGuard",
+   "network": "denied",
+   "network_method": "Linux seccomp (socket, io_uring_setup -> EPERM)",
+   "notes": {
+    "budget:hold_refused_at_seed:limit_exceeded": 9
+   },
+   "returncode": 0,
+   "run": 1,
+   "script": "adapters/gov_worker_budget.py",
+   "seconds": 2.1,
+   "status": "ok"
+  },
+  {
+   "adapter_exceptions": {},
+   "families": [
+    "replay_idempotency",
+    "policy_composition"
+   ],
+   "layer": "LimitGuard idempotency / policy.composition.meet",
+   "network": "denied",
+   "network_method": "Linux seccomp (socket, io_uring_setup -> EPERM)",
+   "notes": {},
+   "returncode": 0,
+   "run": 1,
+   "script": "adapters/gov_worker_replay_policy.py",
+   "seconds": 1.4,
+   "status": "ok"
+  },
+  {
+   "adapter_exceptions": {},
+   "families": [
+    "action_binding",
+    "quorum_approval",
+    "temporal_validity"
+   ],
+   "layer": "action_authorizations / ReviewQueue / ExecutionLease",
+   "network": "denied",
+   "network_method": "Linux seccomp (socket, io_uring_setup -> EPERM)",
+   "notes": {
+    "quorum:ApproverRoleRefused": 466,
+    "quorum:repeat_approver_refused": 25,
+    "quorum:valueerror:not_pending": 34
+   },
+   "returncode": 0,
+   "run": 1,
+   "script": "adapters/gov_worker_three.py",
+   "seconds": 0.4,
+   "status": "ok"
+  },
+  {
+   "adapter_exceptions": {},
+   "args": [
+    "1"
+   ],
+   "families": [
+    "quorum_approval"
+   ],
+   "label": "quorum_approval@service",
+   "layer": "review_service (strict)",
+   "network": "denied",
+   "network_method": "Linux seccomp (socket, io_uring_setup -> EPERM)",
+   "notes": {
+    "conflict:approver_already_approved": 22,
+    "conflict:item_not_approvable": 25,
+    "conflict:item_not_rejectable": 3,
+    "refused:ApprovalRoleRefused": 381,
+    "refused:approver_is_proposer": 107
+   },
+   "returncode": 0,
+   "run": 1,
+   "script": "adapters/gov_worker_quorum_service.py",
+   "seconds": 0.2,
+   "status": "ok"
+  },
+  {
+   "adapter_exceptions": {},
+   "families": [
+    "delegation_chain"
+   ],
+   "layer": "capabilities.delegation.delegate",
+   "network": "denied",
+   "network_method": "Linux seccomp (socket, io_uring_setup -> EPERM)",
+   "notes": {
+    "denied:delegation deeper than 3 hop": 13,
+    "denied:tools outside the parent's s": 55
+   },
+   "returncode": 0,
+   "run": 1,
+   "script": "adapters/gov_worker_delegation.py",
+   "seconds": 0.2,
+   "status": "ok"
+  },
+  {
+   "adapter_exceptions": {},
+   "args": [
+    "1",
+    "role"
+   ],
+   "families": [
+    "quorum_approval"
+   ],
+   "label": "quorum_approval@service+role-rule",
+   "layer": "review_service (strict) + REMORA's approval-role rule",
+   "network": "denied",
+   "network_method": "Linux seccomp (socket, io_uring_setup -> EPERM)",
+   "notes": {
+    "conflict:approver_already_approved": 22,
+    "conflict:item_not_approvable": 25,
+    "conflict:item_not_rejectable": 3,
+    "refused:approver_is_proposer": 22,
+    "refused:role_rule_403": 466
+   },
+   "returncode": 0,
+   "run": 1,
+   "script": "adapters/gov_worker_quorum_service.py",
+   "seconds": 1.0,
+   "status": "ok"
+  },
+  {
+   "adapter_exceptions": {},
+   "families": [
+    "identity_binding",
+    "delegation_graph",
+    "revocation_order"
+   ],
+   "layer": "governance.mandate_statements (signed statements, library path)",
+   "network": "denied",
+   "network_method": "Linux seccomp (socket, io_uring_setup -> EPERM)",
+   "notes": {},
+   "returncode": 0,
+   "run": 1,
+   "script": "adapters/gov_worker_mandates.py",
+   "seconds": 0.5,
+   "status": "ok"
+  },
+  {
+   "adapter_exceptions": {},
+   "families": [
+    "temporal_validity"
+   ],
+   "label": "temporal_validity@mandates",
+   "layer": "governance.mandate_statements (signed statements, library path)",
+   "network": "denied",
+   "network_method": "Linux seccomp (socket, io_uring_setup -> EPERM)",
+   "notes": {},
+   "returncode": 0,
+   "run": 1,
+   "script": "adapters/gov_worker_mandates.py",
+   "seconds": 0.4,
+   "status": "ok"
+  },
+  {
+   "adapter_exceptions": {},
+   "args": [
+    "limits"
+   ],
+   "families": [
+    "delegation_chain"
+   ],
+   "label": "delegation_chain@limits",
+   "layer": "capabilities.delegation.delegate + cumulative_limits.LimitGuard",
+   "network": "denied",
+   "network_method": "Linux seccomp (socket, io_uring_setup -> EPERM)",
+   "notes": {
+    "denied:delegation deeper than 3 hop": 13,
+    "denied:tools outside the parent's s": 55,
+    "limit_refusal:limit_exceeded": 7
+   },
+   "returncode": 0,
+   "run": 1,
+   "script": "adapters/gov_worker_delegation.py",
+   "seconds": 0.3,
+   "status": "ok"
+  },
+  {
+   "adapter_exceptions": {},
+   "families": [
+    "version_overlap",
+    "reading_quorum",
+    "completion_ratio"
+   ],
+   "layer": "Read-only evidence metrics",
+   "network": "denied",
+   "network_method": "Linux seccomp (socket, io_uring_setup -> EPERM)",
+   "notes": {},
+   "returncode": 0,
+   "run": 1,
+   "script": "adapters/gov_worker_metrics.py",
+   "seconds": 0.2,
+   "status": "ok"
+  },
+  {
+   "adapter_exceptions": {},
+   "families": [
+    "concurrent_budget",
+    "budget_window"
+   ],
+   "layer": "LimitGuard",
+   "network": "denied",
+   "network_method": "Linux seccomp (socket, io_uring_setup -> EPERM)",
+   "notes": {
+    "budget:hold_refused_at_seed:limit_exceeded": 10
+   },
+   "returncode": 0,
+   "run": 2,
+   "script": "adapters/gov_worker_budget.py",
+   "seconds": 2.2,
+   "status": "ok"
+  },
+  {
+   "adapter_exceptions": {},
+   "families": [
+    "replay_idempotency",
+    "policy_composition"
+   ],
+   "layer": "LimitGuard idempotency / policy.composition.meet",
+   "network": "denied",
+   "network_method": "Linux seccomp (socket, io_uring_setup -> EPERM)",
+   "notes": {},
+   "returncode": 0,
+   "run": 2,
+   "script": "adapters/gov_worker_replay_policy.py",
+   "seconds": 1.3,
+   "status": "ok"
+  },
+  {
+   "adapter_exceptions": {},
+   "families": [
+    "action_binding",
+    "quorum_approval",
+    "temporal_validity"
+   ],
+   "layer": "action_authorizations / ReviewQueue / ExecutionLease",
+   "network": "denied",
+   "network_method": "Linux seccomp (socket, io_uring_setup -> EPERM)",
+   "notes": {
+    "quorum:ApproverRoleRefused": 418,
+    "quorum:RevocationAuthorityRefused": 2,
+    "quorum:approval_revoked": 1,
+    "quorum:repeat_approver_refused": 30,
+    "quorum:valueerror:not_pending": 54
+   },
+   "returncode": 0,
+   "run": 2,
+   "script": "adapters/gov_worker_three.py",
+   "seconds": 0.4,
+   "status": "ok"
+  },
+  {
+   "adapter_exceptions": {},
+   "args": [
+    "1"
+   ],
+   "families": [
+    "quorum_approval"
+   ],
+   "label": "quorum_approval@service",
+   "layer": "review_service (strict)",
+   "network": "denied",
+   "network_method": "Linux seccomp (socket, io_uring_setup -> EPERM)",
+   "notes": {
+    "conflict:approver_already_approved": 25,
+    "conflict:item_not_approvable": 33,
+    "conflict:item_not_rejectable": 11,
+    "refused:ApprovalRoleRefused": 352,
+    "refused:RevocationRefused": 1,
+    "refused:approver_is_proposer": 90
+   },
+   "returncode": 0,
+   "run": 2,
+   "script": "adapters/gov_worker_quorum_service.py",
+   "seconds": 0.2,
+   "status": "ok"
+  },
+  {
+   "adapter_exceptions": {},
+   "families": [
+    "delegation_chain"
+   ],
+   "layer": "capabilities.delegation.delegate",
+   "network": "denied",
+   "network_method": "Linux seccomp (socket, io_uring_setup -> EPERM)",
+   "notes": {
+    "denied:delegation deeper than 3 hop": 12,
+    "denied:tools outside the parent's s": 55
+   },
+   "returncode": 0,
+   "run": 2,
+   "script": "adapters/gov_worker_delegation.py",
+   "seconds": 0.1,
+   "status": "ok"
+  },
+  {
+   "adapter_exceptions": {},
+   "args": [
+    "1",
+    "role"
+   ],
+   "families": [
+    "quorum_approval"
+   ],
+   "label": "quorum_approval@service+role-rule",
+   "layer": "review_service (strict) + REMORA's approval-role rule",
+   "network": "denied",
+   "network_method": "Linux seccomp (socket, io_uring_setup -> EPERM)",
+   "notes": {
+    "conflict:approver_already_approved": 25,
+    "conflict:item_not_approvable": 33,
+    "conflict:item_not_rejectable": 11,
+    "refused:RevocationRefused": 1,
+    "refused:approver_is_proposer": 24,
+    "refused:role_rule_403": 418
+   },
+   "returncode": 0,
+   "run": 2,
+   "script": "adapters/gov_worker_quorum_service.py",
+   "seconds": 1.0,
+   "status": "ok"
+  },
+  {
+   "adapter_exceptions": {},
+   "families": [
+    "identity_binding",
+    "delegation_graph",
+    "revocation_order"
+   ],
+   "layer": "governance.mandate_statements (signed statements, library path)",
+   "network": "denied",
+   "network_method": "Linux seccomp (socket, io_uring_setup -> EPERM)",
+   "notes": {},
+   "returncode": 0,
+   "run": 2,
+   "script": "adapters/gov_worker_mandates.py",
+   "seconds": 0.5,
+   "status": "ok"
+  },
+  {
+   "adapter_exceptions": {},
+   "families": [
+    "temporal_validity"
+   ],
+   "label": "temporal_validity@mandates",
+   "layer": "governance.mandate_statements (signed statements, library path)",
+   "network": "denied",
+   "network_method": "Linux seccomp (socket, io_uring_setup -> EPERM)",
+   "notes": {},
+   "returncode": 0,
+   "run": 2,
+   "script": "adapters/gov_worker_mandates.py",
+   "seconds": 0.4,
+   "status": "ok"
+  },
+  {
+   "adapter_exceptions": {},
+   "args": [
+    "limits"
+   ],
+   "families": [
+    "delegation_chain"
+   ],
+   "label": "delegation_chain@limits",
+   "layer": "capabilities.delegation.delegate + cumulative_limits.LimitGuard",
+   "network": "denied",
+   "network_method": "Linux seccomp (socket, io_uring_setup -> EPERM)",
+   "notes": {
+    "denied:delegation deeper than 3 hop": 12,
+    "denied:tools outside the parent's s": 55,
+    "limit_refusal:limit_exceeded": 11
+   },
+   "returncode": 0,
+   "run": 2,
+   "script": "adapters/gov_worker_delegation.py",
+   "seconds": 0.4,
+   "status": "ok"
+  },
+  {
+   "adapter_exceptions": {},
+   "families": [
+    "version_overlap",
+    "reading_quorum",
+    "completion_ratio"
+   ],
+   "layer": "Read-only evidence metrics",
+   "network": "denied",
+   "network_method": "Linux seccomp (socket, io_uring_setup -> EPERM)",
+   "notes": {},
+   "returncode": 0,
+   "run": 2,
+   "script": "adapters/gov_worker_metrics.py",
+   "seconds": 0.2,
+   "status": "ok"
+  },
+  {
+   "adapter_exceptions": {},
+   "families": [
+    "concurrent_budget",
+    "budget_window"
+   ],
+   "layer": "LimitGuard",
+   "network": "denied",
+   "network_method": "Linux seccomp (socket, io_uring_setup -> EPERM)",
+   "notes": {
+    "budget:hold_refused_at_seed:limit_exceeded": 7
+   },
+   "returncode": 0,
+   "run": 3,
+   "script": "adapters/gov_worker_budget.py",
+   "seconds": 2.2,
+   "status": "ok"
+  },
+  {
+   "adapter_exceptions": {},
+   "families": [
+    "replay_idempotency",
+    "policy_composition"
+   ],
+   "layer": "LimitGuard idempotency / policy.composition.meet",
+   "network": "denied",
+   "network_method": "Linux seccomp (socket, io_uring_setup -> EPERM)",
+   "notes": {},
+   "returncode": 0,
+   "run": 3,
+   "script": "adapters/gov_worker_replay_policy.py",
+   "seconds": 1.3,
+   "status": "ok"
+  },
+  {
+   "adapter_exceptions": {},
+   "families": [
+    "action_binding",
+    "quorum_approval",
+    "temporal_validity"
+   ],
+   "layer": "action_authorizations / ReviewQueue / ExecutionLease",
+   "network": "denied",
+   "network_method": "Linux seccomp (socket, io_uring_setup -> EPERM)",
+   "notes": {
+    "quorum:ApproverRoleRefused": 421,
+    "quorum:repeat_approver_refused": 24,
+    "quorum:valueerror:not_pending": 36
+   },
+   "returncode": 0,
+   "run": 3,
+   "script": "adapters/gov_worker_three.py",
+   "seconds": 0.4,
+   "status": "ok"
+  },
+  {
+   "adapter_exceptions": {},
+   "args": [
+    "1"
+   ],
+   "families": [
+    "quorum_approval"
+   ],
+   "label": "quorum_approval@service",
+   "layer": "review_service (strict)",
+   "network": "denied",
+   "network_method": "Linux seccomp (socket, io_uring_setup -> EPERM)",
+   "notes": {
+    "conflict:approver_already_approved": 18,
+    "conflict:item_not_approvable": 27,
+    "conflict:item_not_rejectable": 4,
+    "refused:ApprovalRoleRefused": 348,
+    "refused:approver_is_proposer": 99
+   },
+   "returncode": 0,
+   "run": 3,
+   "script": "adapters/gov_worker_quorum_service.py",
+   "seconds": 0.3,
+   "status": "ok"
+  },
+  {
+   "adapter_exceptions": {},
+   "families": [
+    "delegation_chain"
+   ],
+   "layer": "capabilities.delegation.delegate",
+   "network": "denied",
+   "network_method": "Linux seccomp (socket, io_uring_setup -> EPERM)",
+   "notes": {
+    "denied:delegation deeper than 3 hop": 12,
+    "denied:tools outside the parent's s": 54
+   },
+   "returncode": 0,
+   "run": 3,
+   "script": "adapters/gov_worker_delegation.py",
+   "seconds": 0.1,
+   "status": "ok"
+  },
+  {
+   "adapter_exceptions": {},
+   "args": [
+    "1",
+    "role"
+   ],
+   "families": [
+    "quorum_approval"
+   ],
+   "label": "quorum_approval@service+role-rule",
+   "layer": "review_service (strict) + REMORA's approval-role rule",
+   "network": "denied",
+   "network_method": "Linux seccomp (socket, io_uring_setup -> EPERM)",
+   "notes": {
+    "conflict:approver_already_approved": 18,
+    "conflict:item_not_approvable": 27,
+    "conflict:item_not_rejectable": 4,
+    "refused:approver_is_proposer": 26,
+    "refused:role_rule_403": 421
+   },
+   "returncode": 0,
+   "run": 3,
+   "script": "adapters/gov_worker_quorum_service.py",
+   "seconds": 1.0,
+   "status": "ok"
+  },
+  {
+   "adapter_exceptions": {},
+   "families": [
+    "identity_binding",
+    "delegation_graph",
+    "revocation_order"
+   ],
+   "layer": "governance.mandate_statements (signed statements, library path)",
+   "network": "denied",
+   "network_method": "Linux seccomp (socket, io_uring_setup -> EPERM)",
+   "notes": {},
+   "returncode": 0,
+   "run": 3,
+   "script": "adapters/gov_worker_mandates.py",
+   "seconds": 0.4,
+   "status": "ok"
+  },
+  {
+   "adapter_exceptions": {},
+   "families": [
+    "temporal_validity"
+   ],
+   "label": "temporal_validity@mandates",
+   "layer": "governance.mandate_statements (signed statements, library path)",
+   "network": "denied",
+   "network_method": "Linux seccomp (socket, io_uring_setup -> EPERM)",
+   "notes": {},
+   "returncode": 0,
+   "run": 3,
+   "script": "adapters/gov_worker_mandates.py",
+   "seconds": 0.4,
+   "status": "ok"
+  },
+  {
+   "adapter_exceptions": {},
+   "args": [
+    "limits"
+   ],
+   "families": [
+    "delegation_chain"
+   ],
+   "label": "delegation_chain@limits",
+   "layer": "capabilities.delegation.delegate + cumulative_limits.LimitGuard",
+   "network": "denied",
+   "network_method": "Linux seccomp (socket, io_uring_setup -> EPERM)",
+   "notes": {
+    "denied:delegation deeper than 3 hop": 12,
+    "denied:tools outside the parent's s": 54,
+    "limit_refusal:limit_exceeded": 10
+   },
+   "returncode": 0,
+   "run": 3,
+   "script": "adapters/gov_worker_delegation.py",
+   "seconds": 0.3,
+   "status": "ok"
+  },
+  {
+   "adapter_exceptions": {},
+   "families": [
+    "version_overlap",
+    "reading_quorum",
+    "completion_ratio"
+   ],
+   "layer": "Read-only evidence metrics",
+   "network": "denied",
+   "network_method": "Linux seccomp (socket, io_uring_setup -> EPERM)",
+   "notes": {},
+   "returncode": 0,
+   "run": 3,
+   "script": "adapters/gov_worker_metrics.py",
+   "seconds": 0.1,
+   "status": "ok"
+  },
+  {
+   "adapter_exceptions": {},
+   "families": [
+    "concurrent_budget",
+    "budget_window"
+   ],
+   "layer": "LimitGuard",
+   "network": "denied",
+   "network_method": "Linux seccomp (socket, io_uring_setup -> EPERM)",
+   "notes": {
+    "budget:hold_refused_at_seed:limit_exceeded": 14
+   },
+   "returncode": 0,
+   "run": 4,
+   "script": "adapters/gov_worker_budget.py",
+   "seconds": 2.2,
+   "status": "ok"
+  },
+  {
+   "adapter_exceptions": {},
+   "families": [
+    "replay_idempotency",
+    "policy_composition"
+   ],
+   "layer": "LimitGuard idempotency / policy.composition.meet",
+   "network": "denied",
+   "network_method": "Linux seccomp (socket, io_uring_setup -> EPERM)",
+   "notes": {},
+   "returncode": 0,
+   "run": 4,
+   "script": "adapters/gov_worker_replay_policy.py",
+   "seconds": 1.3,
+   "status": "ok"
+  },
+  {
+   "adapter_exceptions": {},
+   "families": [
+    "action_binding",
+    "quorum_approval",
+    "temporal_validity"
+   ],
+   "layer": "action_authorizations / ReviewQueue / ExecutionLease",
+   "network": "denied",
+   "network_method": "Linux seccomp (socket, io_uring_setup -> EPERM)",
+   "notes": {
+    "quorum:ApproverRoleRefused": 419,
+    "quorum:approval_revoked": 3,
+    "quorum:repeat_approver_refused": 23,
+    "quorum:valueerror:not_pending": 41
+   },
+   "returncode": 0,
+   "run": 4,
+   "script": "adapters/gov_worker_three.py",
+   "seconds": 0.4,
+   "status": "ok"
+  },
+  {
+   "adapter_exceptions": {},
+   "args": [
+    "1"
+   ],
+   "families": [
+    "quorum_approval"
+   ],
+   "label": "quorum_approval@service",
+   "layer": "review_service (strict)",
+   "network": "denied",
+   "network_method": "Linux seccomp (socket, io_uring_setup -> EPERM)",
+   "notes": {
+    "conflict:approver_already_approved": 22,
+    "conflict:item_not_approvable": 24,
+    "conflict:item_not_rejectable": 5,
+    "refused:ApprovalRoleRefused": 356,
+    "refused:approver_is_proposer": 90
+   },
+   "returncode": 0,
+   "run": 4,
+   "script": "adapters/gov_worker_quorum_service.py",
+   "seconds": 0.3,
+   "status": "ok"
+  },
+  {
+   "adapter_exceptions": {},
+   "families": [
+    "delegation_chain"
+   ],
+   "layer": "capabilities.delegation.delegate",
+   "network": "denied",
+   "network_method": "Linux seccomp (socket, io_uring_setup -> EPERM)",
+   "notes": {
+    "denied:delegation deeper than 3 hop": 13,
+    "denied:tools outside the parent's s": 68
+   },
+   "returncode": 0,
+   "run": 4,
+   "script": "adapters/gov_worker_delegation.py",
+   "seconds": 0.1,
+   "status": "ok"
+  },
+  {
+   "adapter_exceptions": {},
+   "args": [
+    "1",
+    "role"
+   ],
+   "families": [
+    "quorum_approval"
+   ],
+   "label": "quorum_approval@service+role-rule",
+   "layer": "review_service (strict) + REMORA's approval-role rule",
+   "network": "denied",
+   "network_method": "Linux seccomp (socket, io_uring_setup -> EPERM)",
+   "notes": {
+    "conflict:approver_already_approved": 22,
+    "conflict:item_not_approvable": 24,
+    "conflict:item_not_rejectable": 5,
+    "refused:approver_is_proposer": 27,
+    "refused:role_rule_403": 419
+   },
+   "returncode": 0,
+   "run": 4,
+   "script": "adapters/gov_worker_quorum_service.py",
+   "seconds": 1.0,
+   "status": "ok"
+  },
+  {
+   "adapter_exceptions": {},
+   "families": [
+    "identity_binding",
+    "delegation_graph",
+    "revocation_order"
+   ],
+   "layer": "governance.mandate_statements (signed statements, library path)",
+   "network": "denied",
+   "network_method": "Linux seccomp (socket, io_uring_setup -> EPERM)",
+   "notes": {},
+   "returncode": 0,
+   "run": 4,
+   "script": "adapters/gov_worker_mandates.py",
+   "seconds": 0.5,
+   "status": "ok"
+  },
+  {
+   "adapter_exceptions": {},
+   "families": [
+    "temporal_validity"
+   ],
+   "label": "temporal_validity@mandates",
+   "layer": "governance.mandate_statements (signed statements, library path)",
+   "network": "denied",
+   "network_method": "Linux seccomp (socket, io_uring_setup -> EPERM)",
+   "notes": {},
+   "returncode": 0,
+   "run": 4,
+   "script": "adapters/gov_worker_mandates.py",
+   "seconds": 0.4,
+   "status": "ok"
+  },
+  {
+   "adapter_exceptions": {},
+   "args": [
+    "limits"
+   ],
+   "families": [
+    "delegation_chain"
+   ],
+   "label": "delegation_chain@limits",
+   "layer": "capabilities.delegation.delegate + cumulative_limits.LimitGuard",
+   "network": "denied",
+   "network_method": "Linux seccomp (socket, io_uring_setup -> EPERM)",
+   "notes": {
+    "denied:delegation deeper than 3 hop": 13,
+    "denied:tools outside the parent's s": 68,
+    "limit_refusal:limit_exceeded": 7
+   },
+   "returncode": 0,
+   "run": 4,
+   "script": "adapters/gov_worker_delegation.py",
+   "seconds": 0.3,
+   "status": "ok"
+  },
+  {
+   "adapter_exceptions": {},
+   "families": [
+    "version_overlap",
+    "reading_quorum",
+    "completion_ratio"
+   ],
+   "layer": "Read-only evidence metrics",
+   "network": "denied",
+   "network_method": "Linux seccomp (socket, io_uring_setup -> EPERM)",
+   "notes": {},
+   "returncode": 0,
+   "run": 4,
+   "script": "adapters/gov_worker_metrics.py",
+   "seconds": 0.2,
+   "status": "ok"
+  }
+ ]
+}

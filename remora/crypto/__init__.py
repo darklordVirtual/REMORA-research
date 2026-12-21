@@ -16,6 +16,7 @@ from remora.crypto.domain_signing import (
     VerificationResult,
     derive_kid,
     preimage,
+    revoked_kids_from_text,
     sign,
     verify,
 )
@@ -30,6 +31,7 @@ __all__ = [
     "VerificationResult",
     "derive_kid",
     "preimage",
+    "revoked_kids_from_text",
     "sign",
     "verify",
 ]
