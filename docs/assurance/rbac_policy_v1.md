@@ -48,6 +48,30 @@ Defined in `servers/api.py:_BUILTIN_ROLE_PERMISSIONS`.
 
 (`assess` also gates `POST /v1/execution/assess`; `review` gates `POST /v1/execution/approve`.)
 
+**Standing among review holders** (`servers/api.py:_REVIEW_STANDING`, tests in
+`tests/test_review_standing.py`). Holders of `review` are ranked on the
+execution surface:
+
+| Standing | Roles |
+|---|---|
+| 3 | admin |
+| 2 | senior_authority |
+| 1 | every other role that holds `review` |
+| 0 | roles without `review` |
+
+- `POST /v1/execution/revoke-principal` refuses a target whose standing is above
+  the caller's (403 `revocation_outranked`). Equals may revoke each other, so a
+  compromised admin can be removed by another admin. The target's standing is
+  the highest any of its credentials holds in the tenant's token table.
+- `POST /v1/execution/stop` is open to every review holder. `POST
+  /v1/execution/resume` refuses a caller below the standing the stop is held at
+  (403 `stop_outranked`). The hold lives in the authority-epoch store with the
+  flag and is cleared by the lift.
+- Limits: approve, reject, `revoke-authority`, `limits/resolve` and
+  `loop-safety/reset` are not ranked. No route reinstates a revoked principal.
+  In single-token development mode the role is asserted per request, so
+  standing there is only as good as the header.
+
 **Role enforcement:** the authenticated role comes from `servers/api.py:_authenticate()`
 and is checked by `servers/api.py:_require_tenant_capability()`. An empty or
 missing role grants zero permissions. Where the role comes from depends on the

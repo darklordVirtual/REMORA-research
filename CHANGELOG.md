@@ -4,11 +4,20 @@ This file lists externally relevant changes by release. Fine-grained development
 
 ## Unreleased
 
+### Execution API: standing among review holders (2026-12-21)
+
+- `servers/api.py`, `servers/execution_api.py`: every role that held `review` was equal on the execution surface. One `reviewer` credential revoked both admins and the operator of a tenant and lifted a stop an admin had set. Review holders now have a standing: `admin` above `senior_authority` above every other role that holds `review`; a role without `review` has none.
+- `POST /v1/execution/revoke-principal` refuses a target that outranks the caller with 403 `revocation_outranked`. Equals may revoke each other. The target's standing is read from the token table, taking the highest of its credentials in the tenant.
+- `POST /v1/execution/stop` stays open to every review holder. `POST /v1/execution/resume` refuses a caller below the standing the stop is held at with 403 `stop_outranked`. The hold is written to the authority-epoch store in the transaction that moves the flag, so it survives a restart, and a lower stop on top does not lower it. A stop written before holds existed carries none and is lifted as before.
+- The `execution_stopped` and `execution_resumed` chain events add `role`, `standing` and `held_at_standing`; the route responses add `held_at_standing`.
+- Not ranked: approve, reject, `revoke-authority`, `limits/resolve` and `loop-safety/reset`. No route reinstates a revoked principal. In single-token development mode the role is asserted per request, so standing there is only as good as the header.
+- `tests/test_review_standing.py`; `docs/assurance/rbac_policy_v1.md` section 2; `schemas/openapi.json` regenerated.
+
 ### Execution API: a revoked principal keeps no review power (2026-12-21)
 
 - `servers/execution_api.py`: revocation was read at `/assess`, `/execute` and `/execute-accepted` only (F-011). A revoked reviewer could still approve and reject items, revoke other principals including whoever revoked them, set and lift the execution stop, revoke authority epochs, resolve limits and read or reset loop-safety state. Every route that asks for the `review` capability now reads revocation first: 409 `principal_revoked`, or 503 `revocation_store_unavailable` when the store cannot answer. Execution of an item approved by a revoked reviewer was already refused (`approval_invalidated`), so what was open was the kill switch, terminal rejection of valid work and revocation of other principals, not unauthorised execution.
 - The stop switch is refused in both directions for a revoked principal.
-- Not changed: there is still no hierarchy among `review` holders (a reviewer in good standing can lift an admin's stop or revoke an admin), and no route reinstates a revoked principal.
+- Not changed by this entry: a reviewer in good standing could still lift an admin's stop or revoke an admin (closed by the standing entry above), and no route reinstates a revoked principal.
 - `tests/test_revoked_principal_holds_no_pending_authority.py`: each review route refused for a revoked caller, refused with 503 on an unanswerable store, and not refused for a reviewer in good standing; the item, the other principal and the stop state are shown unchanged after a refusal. A test counts the `review` capability checks against the revocation reads, so a new review route cannot be added without one.
 
 ### ToolSpec: a bundle that fails to load is refused on every request, not only the first (2026-12-21)

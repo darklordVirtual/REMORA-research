@@ -3610,6 +3610,15 @@ def limits_resolve(req: LimitResolveRequest, request: Request) -> dict[str, Any]
                          "the principal's own pending items and ACCEPT tokens "
                          "are refused as principal_revoked."},
     **_AUTH_RESPONSES,
+    403: {"model": ErrorDetail,
+          "description": "Role lacks the review capability for this tenant, or "
+                         "the named principal outranks the caller among review "
+                         "holders (revocation_outranked): admin stands above "
+                         "senior_authority, which stands above every other "
+                         "review role. Equals may revoke each other."},
+    409: {"model": ErrorDetail,
+          "description": "The caller is revoked (principal_revoked), or named "
+                         "themself."},
 })
 def revoke_principal(req: RevokePrincipalRequest, request: Request) -> dict[str, Any]:
     """Withdraw a principal's authority after the fact (property B).
@@ -3626,6 +3635,11 @@ def revoke_principal(req: RevokePrincipalRequest, request: Request) -> dict[str,
     _revoked_reviewer_or_refuse(tenant, revoker)
     if req.principal == revoker:
         raise HTTPException(status_code=409, detail="a principal cannot revoke themself")
+    # Standing among review holders: a principal is revoked by an equal or a
+    # superior, never from below. The target's standing is read from the
+    # token table, not from the request.
+    if api_mod._principal_review_standing(tenant, req.principal) > api_mod._review_standing(role):
+        raise HTTPException(status_code=403, detail="revocation_outranked")
     # REM-047: the revocation and the record of it commit together. This was
     # the plainest case of the defect — the revocation committed inside the
     # transaction and ``principal_revoked`` was appended after it, so a crash
@@ -3690,13 +3704,24 @@ def stop_execution(req: ExecutionStopRequest, request: Request) -> dict[str, Any
 @router.post("/resume", responses={
     200: {"description": "Execution for the tenant resumes."},
     **_AUTH_RESPONSES,
-    409: {"model": ErrorDetail, "description": "No durable authority state."},
+    403: {"model": ErrorDetail,
+          "description": "Role lacks the review capability for this tenant, or "
+                         "the stop is held at a standing above the caller's "
+                         "(stop_outranked); the flag did NOT change."},
+    409: {"model": ErrorDetail,
+          "description": "No durable authority state, or the caller is revoked "
+                         "(principal_revoked)."},
     503: {"model": ErrorDetail,
           "description": "The authority store did not answer; the flag did "
                          "NOT change."},
 })
 def resume_execution(req: ExecutionStopRequest, request: Request) -> dict[str, Any]:
-    """Lift the stop. Recorded as ``execution_resumed`` with the operator."""
+    """Lift the stop. Recorded as ``execution_resumed`` with the operator.
+
+    Any review holder may stop; lifting needs standing. A stop is held at
+    the highest standing of those who set it, and only an equal or a
+    superior lifts it (403 ``stop_outranked`` otherwise).
+    """
     return _set_execution_stop(req, request, stopped=False)
 
 
@@ -3730,6 +3755,17 @@ _NO_STOP_STORE = ("execution stop needs durable authority state (REMORA_PG_DSN o
                   "REMORA_CHAIN_DB); nothing an executor could read exists here")
 
 
+def _stop_hold_subject(standing: int) -> str:
+    """The authority-epoch subject that says a stop is held at ``standing``."""
+    from remora.governance.authority_epochs import EXECUTION_STOP_SUBJECT
+
+    return f"{EXECUTION_STOP_SUBJECT}:held:{int(standing)}"
+
+
+class _StopOutranked(Exception):
+    """A resume from below the standing the stop is held at."""
+
+
 def _set_execution_stop(req: ExecutionStopRequest, request: Request, *,
                         stopped: bool) -> dict[str, Any]:
     from uuid import uuid4
@@ -3748,13 +3784,37 @@ def _set_execution_stop(req: ExecutionStopRequest, request: Request, *,
     # One key per change: every call moves the epoch, so no two are the same event.
     key = _audit_outbox.encode_key(
         tenant, event, EXECUTION_STOP_SUBJECT, operator, req.reason or "", uuid4().hex)
+    # Standing among review holders. Stopping is open to every holder: the
+    # brake must not need rank. Lifting is not: a stop is held at the standing
+    # of whoever set it, in the same store and transaction as the flag, and
+    # only an equal or a superior lifts it. A stop set before holds existed
+    # carries none and is lifted as before.
+    standing = api_mod._review_standing(role)
+    holds = {level: _stop_hold_subject(level)
+             for level in range(1, api_mod._MAX_REVIEW_STANDING + 1)}
     try:
         with db_transaction_state(tenant):
+            held = store.read(holds.values(), tenant_id=tenant, lock=True)
+            held_at = max((level for level, subject in holds.items() if held[subject][1]),
+                          default=0)
+            if not stopped and held_at > standing:
+                raise _StopOutranked(held_at)
             epoch = store.advance(EXECUTION_STOP_SUBJECT, tenant_id=tenant, revoked=stopped)
+            if stopped:
+                if standing in holds and not held[holds[standing]][1]:
+                    store.advance(holds[standing], tenant_id=tenant, revoked=True)
+            else:
+                for subject in holds.values():
+                    if held[subject][1]:
+                        store.advance(subject, tenant_id=tenant, revoked=False)
+            held_now = max(held_at, standing) if stopped else 0
             chain_append_transactional(tenant, {
                 "event": event, "epoch": epoch, "stopped_by": operator,
                 "reason": req.reason or "",
+                "role": role, "standing": standing, "held_at_standing": held_now,
             }, key=key)
+    except _StopOutranked as exc:
+        raise HTTPException(status_code=403, detail="stop_outranked") from exc
     except Exception as exc:
         raise HTTPException(
             status_code=503,
@@ -3766,7 +3826,8 @@ def _set_execution_stop(req: ExecutionStopRequest, request: Request, *,
         # Committed and enqueued: the next drain projects the event.
         _LOGGER.warning("audit outbox drain after an execution stop change failed "
                         "for tenant %s", tenant, exc_info=True)
-    return {"stopped": stopped, "epoch": epoch, "stopped_by": operator}
+    return {"stopped": stopped, "epoch": epoch, "stopped_by": operator,
+            "held_at_standing": held_now}
 
 
 @router.post("/revoke-authority", responses={
