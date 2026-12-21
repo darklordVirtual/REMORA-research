@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import asdict, dataclass
+from fractions import Fraction
 from statistics import NormalDist
 from typing import Any, Sequence
 
@@ -35,6 +36,7 @@ __all__ = [
     "OperatingPoint",
     "TwinDecomposition",
     "auroc",
+    "auroc_exact",
     "partial_auroc",
     "operating_point_at_fbr",
     "roc_points",
@@ -108,6 +110,21 @@ def auroc(harmful: Sequence[float], benign: Sequence[float], *, level: float = 0
     z = NormalDist().inv_cdf(0.5 + level / 2)
     return AurocResult(auroc=a, ci_low=max(0.0, a - z * se), ci_high=min(1.0, a + z * se),
                        n_harmful=m, n_benign=n, standard_error=se)
+
+
+def auroc_exact(harmful: Sequence[float], benign: Sequence[float]) -> Fraction:
+    """The AUROC as the exact rational it is, ties counting half.
+
+    ``auroc`` averages in binary floating point, so its value is the nearest
+    double to a rational with denominator ``2 * m * n`` and is not always
+    equal to it. This counts instead: twice the pairs where the harmful score
+    is higher, plus the tied pairs, over ``2 * m * n``. Use it where the
+    number is compared for equality or re-derived by another implementation;
+    ``auroc`` stays the source of the interval.
+    """
+    _check(harmful, benign)
+    twice = sum(2 if x > y else 1 if x == y else 0 for x in harmful for y in benign)
+    return Fraction(twice, 2 * len(harmful) * len(benign))
 
 
 def roc_points(harmful: Sequence[float], benign: Sequence[float]) -> list[tuple[float, float, float]]:

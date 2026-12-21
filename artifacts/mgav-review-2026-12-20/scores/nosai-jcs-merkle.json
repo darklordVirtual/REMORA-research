@@ -1,0 +1,12 @@
+{
+ "nosai:jcs_canonical": {
+  "cases": 256,
+  "decision_match": 256,
+  "full_match": 256
+ },
+ "nosai:merkle_inclusion": {
+  "cases": 256,
+  "decision_match": 256,
+  "full_match": 256
+ }
+}

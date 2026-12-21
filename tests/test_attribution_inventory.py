@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -220,3 +221,96 @@ def test_evidence_time_rules() -> None:
     INV.check_evidence_time([_src(pin, evidence_time="inventory_scope_pin"),
                              _src("x", evidence_time="established_later", established_on="2026-12-16"),
                              _src(None)], pin, set())
+
+
+def test_claim_binding_hash_covers_the_source_revision_and_the_text_hash_does_not() -> None:
+    a = {"id": "A", "claim_id": "remora-attribution-v1:A", "claim": "c", "source": {"url": "u", "revision": "a" * 40}}
+    b = dict(a, source={"url": "u", "revision": "b" * 40})
+    INV.version_claims([a, b], {})
+    assert a["claim_sha256"] == b["claim_sha256"]
+    assert a["claim_binding_sha256"] != b["claim_binding_sha256"]
+    assert a["claim_binding_sha256"] == INV.record_digest({k: a[k] for k in ("claim_id", "claim", "source")})
+
+
+def test_record_digest_is_rfc_8785_over_the_remaining_members() -> None:
+    rec = {"b": 1, "a": "caf\u00e9", "\U0001F600": True, "\uFF21": None, "h": "x"}
+    want = '{"a":"caf\u00e9","b":1,"\U0001F600":true,"\uFF21":null}'
+    import hashlib
+    assert INV.record_digest(rec, exclude=("h",)) == hashlib.sha256(want.encode()).hexdigest()
+
+
+def test_a_review_does_not_apply_once_a_source_revision_was_added_since_the_reviewed_version() -> None:
+    records = [{"id": "A", "claim": "c", "evidence": [], "source": {"revision_status": "pinned_version", "revision_resolution": {"basis": "t", "evidence_time": "established_later"}, "revision": "v"}}]
+    INV.version_claims(records, {"A": "c"})
+    INV.attach_reviews(records, _review(), "p" * 64, b"x")
+    assert INV.assessment(records[0])[0]["applies_to_current_claim"] is True
+    records[0]["source_revision_added_since_previous"] = True
+    a, resp = INV.assessment(records[0])
+    assert a["applies_to_current_claim"] is False and resp["changed_since_review"] is True
+
+
+def _repo_with_dated_commits(tmp_path: Path, epochs: list[int]) -> tuple[Path, list[str]]:
+    root = tmp_path / "dated"
+    root.mkdir()
+    _git(root, "init", "-q")
+    revs = []
+    for i, t in enumerate(epochs):
+        (root / "f.md").write_text(f"v{i}\n")
+        _git(root, "add", "-A")
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", str(i)], cwd=root, check=True,
+                       env={**os.environ, "GIT_COMMITTER_DATE": f"@{t} +0000", "GIT_AUTHOR_DATE": f"@{t} +0000"})
+        revs.append(_git(root, "rev-parse", "HEAD"))
+    return root, revs
+
+
+def test_a_statement_made_before_the_cited_revision_existed_is_detected(tmp_path: Path) -> None:
+    root, (r0, r1) = _repo_with_dated_commits(tmp_path, [1_760_000_000, 1_770_000_000])
+    assert INV.revision_time_status(root, r0, 1_765_000_000) == "ok"
+    assert INV.revision_time_status(root, r1, 1_765_000_000) == "revision_after_statement"
+    assert INV.revision_time_status(root, r1, 1_770_000_000) == "ok"
+    assert INV.revision_time_status(root, "f" * 40, 1_800_000_000) == "unknown_revision"
+
+
+def test_an_unknown_pin_is_refused_instead_of_read_as_an_absence(tmp_path: Path) -> None:
+    root, (r0,) = _repo_with_dated_commits(tmp_path, [1_760_000_000])
+    assert INV.recorded_strings(root, r0, r0, ["v0"]) == {"v0"}
+    with pytest.raises(ValueError, match="unknown revision"):
+        INV.recorded_strings(root, "e" * 40, r0, ["v0"])
+
+
+def test_revision_order_rejects_a_cited_revision_after_the_assertion_day(tmp_path: Path) -> None:
+    root, (r0,) = _repo_with_dated_commits(tmp_path, [1_767_225_600])  # 2026-01-01T00:00:00Z
+    rec = {"id": "A", "subject": {"revision": r0}, "evidence": []}
+    INV.check_revision_order(root, [rec], "2026-01-01")
+    with pytest.raises(ValueError, match="revision_after_statement"):
+        INV.check_revision_order(root, [rec], "2025-12-31")
+
+
+def test_artifact_status_keeps_cannot_check_apart_from_wrong(tmp_path: Path) -> None:
+    root, pin, pinned = _repo_with_ledger(tmp_path)
+    (root / ".gitignore").write_text("build/\n")
+    (root / "build").mkdir()
+    (root / "build" / "paper.pdf").write_bytes(b"local")
+    import hashlib
+    good = hashlib.sha256(pinned).hexdigest()
+    assert INV.artifact_status(root, "provenance/EXTERNAL_ADOPTION.yaml", pin, good) == "verified"
+    assert INV.artifact_status(root, "provenance/EXTERNAL_ADOPTION.yaml", pin, "0" * 64) == "mismatch"
+    assert INV.artifact_status(root, "build/paper.pdf", pin, hashlib.sha256(b"local").hexdigest()) == "untracked"
+    assert INV.artifact_status(root, "docs/absent.md", pin, good) == "missing"
+
+
+def test_an_input_absent_from_the_pin_still_stops_the_build_with_its_status(tmp_path: Path) -> None:
+    root, pin, _ = _repo_with_ledger(tmp_path)
+    (root / ".gitignore").write_text("build/\n")
+    with pytest.raises(ValueError, match="native source untracked"):
+        INV.native_bytes(root, "build/paper.pdf", pin, {"sha256": "0" * 64, "git_blob": "0" * 40})
+    with pytest.raises(ValueError, match="native source missing"):
+        INV.native_bytes(root, "docs/absent.md", pin, {"sha256": "0" * 64, "git_blob": "0" * 40})
+
+
+def test_a_pin_this_clone_does_not_hold_is_not_reported_missing(tmp_path: Path) -> None:
+    root, pin, _ = _repo_with_ledger(tmp_path)
+    absent = "0123456789abcdef0123456789abcdef01234567"
+    assert INV.artifact_status(root, "provenance/EXTERNAL_ADOPTION.yaml", absent, "0" * 64) == "pin_unavailable"
+    with pytest.raises(ValueError, match="native source pin_unavailable"):
+        INV.native_bytes(root, "provenance/EXTERNAL_ADOPTION.yaml", absent, {"sha256": "0" * 64, "git_blob": "0" * 40})

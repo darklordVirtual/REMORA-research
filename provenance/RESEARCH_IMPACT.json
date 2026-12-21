@@ -1,0 +1,629 @@
+{
+  "schema_version": "research-impact-v1",
+  "subject": {
+    "name": "Stian Skogbrott",
+    "github": "darklordVirtual"
+  },
+  "review_date": "2026-12-16",
+  "baseline": "1a5fcb42d99ef548b1ed366da14949a537c0d872",
+  "records": [
+    {
+      "id": "RI-0001",
+      "date": "2026-08-31",
+      "date_basis": "source event or merge date",
+      "portfolio": [
+        "REMORA"
+      ],
+      "project": "Agent-Authority-Conformance/aps-conformance-suite",
+      "category": "merged_contribution",
+      "status": "confirmed",
+      "title": "Canonical-byte interoperability record",
+      "finding": "darklordVirtual submitted an adapter, pinned inputs and an author-run APS comparison; the external project's maintainer merged it.",
+      "limitation": "Author-run, not independent validation; unsupported and unrun families remain.",
+      "evidence": [
+        {
+          "label": "Merged PR and diff",
+          "url": "https://github.com/Agent-Authority-Conformance/aps-conformance-suite/pull/41/files"
+        },
+        {
+          "label": "Merge commit",
+          "url": "https://github.com/Agent-Authority-Conformance/aps-conformance-suite/commit/6912fe44d86c67da2d3f413c65f9f5d84fd8bcb9"
+        }
+      ],
+      "related_ids": [
+        "EXT-0002",
+        "OUT-0001"
+      ],
+      "revision": "6912fe44d86c67da2d3f413c65f9f5d84fd8bcb9",
+      "credited_by": "darklordVirtual",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "id": "RI-0002",
+      "date": "2026-09-09",
+      "date_basis": "source event date",
+      "portfolio": [
+        "REMORA",
+        "Personal contribution"
+      ],
+      "project": "cosai-oasis/ws4-secure-design-agentic-systems",
+      "category": "explicit_credit",
+      "status": "confirmed",
+      "title": "Decision-to-effect boundaries",
+      "finding": "The RFC editor identifies darklordVirtual's seam and accepts the non-transitive framing: authorization, exact call, execution enforcement and effect evidence are separate claims; aeoess supplies conformance work.",
+      "limitation": "Discussion acceptance, not an approved CoSAI specification or sole invention. The issue was later closed as not planned.",
+      "evidence": [
+        {
+          "label": "Original formulation",
+          "url": "https://github.com/cosai-oasis/ws4-secure-design-agentic-systems/issues/149#issuecomment-5443926273"
+        },
+        {
+          "label": "Editor's response",
+          "url": "https://github.com/cosai-oasis/ws4-secure-design-agentic-systems/issues/149#issuecomment-5595582544"
+        },
+        {
+          "label": "Levaj2000's earlier review",
+          "url": "https://github.com/cosai-oasis/ws4-secure-design-agentic-systems/issues/149#issuecomment-5401889558"
+        }
+      ],
+      "related_ids": [
+        "EXT-0006",
+        "EXT-0007",
+        "EXT-0011"
+      ],
+      "revision": null,
+      "credited_by": "imran-siddique; Levaj2000",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "id": "RI-0003",
+      "date": "2026-09-07",
+      "date_basis": "source event date",
+      "portfolio": [
+        "Personal contribution",
+        "REMORA"
+      ],
+      "project": "Agent-Authority-Conformance/aps-conformance-suite; stacklok/toolhive",
+      "category": "explicit_credit",
+      "status": "confirmed",
+      "title": "Token exchange attenuation",
+      "finding": "aeoess explicitly credits darklordVirtual's framing for twelve engine-neutral cases testing that exchanged tokens cannot restore authority not allowed by their own scope, audience and actor constraints.",
+      "limitation": "Cases written by the external maintainer; reported runs author-produced. No ToolHive runtime adoption asserted.",
+      "evidence": [
+        {
+          "label": "Original ToolHive comment",
+          "url": "https://github.com/stacklok/toolhive/issues/6424#issuecomment-5401328084"
+        },
+        {
+          "label": "External attribution",
+          "url": "https://github.com/stacklok/toolhive/issues/6511#issuecomment-5574453148"
+        },
+        {
+          "label": "Candidate vector corpus",
+          "url": "https://github.com/Agent-Authority-Conformance/aps-conformance-suite/tree/main/fixtures/cross-stack/token-exchange-attenuation-v0"
+        }
+      ],
+      "related_ids": [
+        "EXT-0012"
+      ],
+      "revision": null,
+      "credited_by": "aeoess",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "id": "RI-0004",
+      "date": "2026-09-24",
+      "date_basis": "source event or merge date",
+      "portfolio": [
+        "REMORA"
+      ],
+      "project": "Agent-Authority-Conformance/aps-conformance-suite",
+      "category": "credited_change",
+      "status": "confirmed",
+      "title": "Four re-expressed decision-to-effect cases",
+      "finding": "External maintainer merged a candidate corpus with four of eleven cases documented as re-expressions of V-02, V-13 and V-14, with pinned REMORA provenance.",
+      "limitation": "Not copied fixture or code, remaining cases not attributed to REMORA; candidate, not approved conformance standard.",
+      "evidence": [
+        {
+          "label": "Merged PR and diff",
+          "url": "https://github.com/Agent-Authority-Conformance/aps-conformance-suite/pull/120/files"
+        },
+        {
+          "label": "Merge commit",
+          "url": "https://github.com/Agent-Authority-Conformance/aps-conformance-suite/commit/a3f60116726ca81edf6021d51206818746d52cce"
+        },
+        {
+          "label": "Pinned source provenance",
+          "url": "https://github.com/Agent-Authority-Conformance/aps-conformance-suite/blob/24190cf7bef7677415989936c23d650b47d95fc0/interop/cosai-ws4-149-decision-to-effect/PROVENANCE.md"
+        }
+      ],
+      "related_ids": [
+        "EXT-0007",
+        "RI-0002"
+      ],
+      "revision": "a3f60116726ca81edf6021d51206818746d52cce",
+      "credited_by": "aeoess",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "id": "RI-0005",
+      "date": "2026-09-11",
+      "date_basis": "source event date",
+      "portfolio": [
+        "REMORA",
+        "Personal contribution"
+      ],
+      "project": "cosai-oasis/ws4-secure-design-agentic-systems",
+      "category": "explicit_credit",
+      "status": "confirmed",
+      "title": "Keep expectations out of the checker",
+      "finding": "aeoess accepted the structural separation of checker input from authored expectations after darklordVirtual's review; Levaj2000 explicitly agreed.",
+      "limitation": "Candidate fixture refinement with multiple contributors; no community standard approval.",
+      "evidence": [
+        {
+          "label": "Peer attribution",
+          "url": "https://github.com/cosai-oasis/ws4-secure-design-agentic-systems/issues/189#issuecomment-5636327861"
+        },
+        {
+          "label": "Revised freeze candidate",
+          "url": "https://github.com/cosai-oasis/ws4-secure-design-agentic-systems/issues/189#issuecomment-5638613689"
+        }
+      ],
+      "related_ids": [
+        "EXT-0008",
+        "EXT-0009"
+      ],
+      "revision": null,
+      "credited_by": "aeoess; Levaj2000",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "id": "RI-0006",
+      "date": "2026-10-08",
+      "date_basis": "source event or merge date",
+      "portfolio": [
+        "REMORA"
+      ],
+      "project": "aeoess/federation-port",
+      "category": "merged_contribution",
+      "status": "confirmed",
+      "title": "Preserve unknown effects across retries",
+      "finding": "darklordVirtual's contract probes led to a runtime correction: a later attempt failure cannot erase an unresolved earlier effect; expiry prevents further dispatch while unresolved operations retain reconciliation state. PR includes runtime tests and spec changes.",
+      "limitation": "Bounded runtime correction; not proof of deployed provider behavior or current federation-wide conformance.",
+      "evidence": [
+        {
+          "label": "Merged PR and diff",
+          "url": "https://github.com/aeoess/federation-port/pull/1/files"
+        },
+        {
+          "label": "Merge commit",
+          "url": "https://github.com/aeoess/federation-port/commit/3a2f6ce405d1c4f86ac8f2591e136deb5dfbb333"
+        }
+      ],
+      "related_ids": [],
+      "revision": "3a2f6ce405d1c4f86ac8f2591e136deb5dfbb333",
+      "credited_by": "darklordVirtual",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "id": "RI-0007",
+      "date": "2026-10-14",
+      "date_basis": "source event or merge date",
+      "portfolio": [
+        "REMORA"
+      ],
+      "project": "aeoess/federation-port",
+      "category": "merged_contribution",
+      "status": "confirmed",
+      "title": "Read-only reconciliation of unknown operations",
+      "finding": "darklordVirtual supplied a separate v1 candidate with model, tests and reconciliation cases, including late settlement after an absent lookup.",
+      "limitation": "Candidate directory only, v0 core src untouched. Not the merged usable contract required for a federation bridge status upgrade.",
+      "evidence": [
+        {
+          "label": "Merged PR and diff",
+          "url": "https://github.com/aeoess/federation-port/pull/9/files"
+        },
+        {
+          "label": "Merge commit",
+          "url": "https://github.com/aeoess/federation-port/commit/9e85e96a9a0265295cd9f974e2487599e3e8bdb8"
+        }
+      ],
+      "related_ids": [
+        "RI-0006"
+      ],
+      "revision": "9e85e96a9a0265295cd9f974e2487599e3e8bdb8",
+      "credited_by": "darklordVirtual",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "id": "RI-0008",
+      "date": "2026-10-07",
+      "date_basis": "source event or merge date",
+      "portfolio": [
+        "REMORA"
+      ],
+      "project": "NOSAI-Federation/agent-governance-vocabulary",
+      "category": "external_validation",
+      "status": "confirmed",
+      "title": "Independent execution of REMORA adapter tests",
+      "finding": "aeoess reports rerunning the REMORA adapter at 322541c7 against unchanged federation-port core 92d5078: 17/17 tests passed.",
+      "limitation": "External execution of author adapter tests only; separate report-selection suite not covered, no broad integration verdict.",
+      "evidence": [
+        {
+          "label": "Maintainer's rerun report",
+          "url": "https://github.com/NOSAI-Federation/agent-governance-vocabulary/issues/177#issuecomment-6047999127"
+        }
+      ],
+      "related_ids": [
+        "RI-0006"
+      ],
+      "revision": null,
+      "credited_by": "aeoess",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "id": "RI-0010",
+      "date": "2026-11-08",
+      "date_basis": "source event or merge date",
+      "portfolio": [
+        "REMORA"
+      ],
+      "project": "NOSAI-Federation/agent-governance-vocabulary",
+      "category": "merged_contribution",
+      "status": "confirmed",
+      "title": "REMORA governance vocabulary crosswalk",
+      "finding": "darklordVirtual's single-file mapping was merged, documenting two partial evidence-emission mappings with pinned sources.",
+      "limitation": "Community project, crosswalk is self-declared, not certification or independent validation.",
+      "evidence": [
+        {
+          "label": "Merged PR and diff",
+          "url": "https://github.com/NOSAI-Federation/agent-governance-vocabulary/pull/232/files"
+        },
+        {
+          "label": "Merge commit",
+          "url": "https://github.com/NOSAI-Federation/agent-governance-vocabulary/commit/089c1cfcb75c0f318fe3e964027dada623e1aa86"
+        }
+      ],
+      "related_ids": [
+        "OUT-0003"
+      ],
+      "revision": "089c1cfcb75c0f318fe3e964027dada623e1aa86",
+      "credited_by": "darklordVirtual",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "id": "RI-0011",
+      "date": "2026-11-13",
+      "date_basis": "source event or merge date",
+      "portfolio": [
+        "REMORA"
+      ],
+      "project": "NOSAI-Federation/agent-governance-vocabulary",
+      "category": "merged_contribution",
+      "status": "confirmed",
+      "title": "Crosswalk contributor listing",
+      "finding": "Merged one-line README addition listing REMORA's committed crosswalk.",
+      "limitation": "Documentation acknowledgement of RI-0010, not a second technical integration.",
+      "evidence": [
+        {
+          "label": "Merged PR and diff",
+          "url": "https://github.com/NOSAI-Federation/agent-governance-vocabulary/pull/251/files"
+        },
+        {
+          "label": "Merge commit",
+          "url": "https://github.com/NOSAI-Federation/agent-governance-vocabulary/commit/7e83059d780be9038e5f7a833ed746afe9ddadd5"
+        }
+      ],
+      "related_ids": [
+        "RI-0010"
+      ],
+      "revision": "7e83059d780be9038e5f7a833ed746afe9ddadd5",
+      "credited_by": "darklordVirtual",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "id": "RI-0012",
+      "date": "2026-11-13",
+      "date_basis": "source event or merge date",
+      "portfolio": [
+        "Personal contribution",
+        "REMORA"
+      ],
+      "project": "agent-passport-system/payment-lifecycle-attack-harness",
+      "category": "merged_contribution",
+      "status": "confirmed",
+      "title": "Shared-budget stress test across six processes",
+      "finding": "darklordVirtual contributed scenario 11: concurrent random gateway actions against one shared budget/database, with idempotent retries.",
+      "limitation": "Single-host test scope and randomized scenarios, not a production payment system audit.",
+      "evidence": [
+        {
+          "label": "Merged PR and diff",
+          "url": "https://github.com/agent-passport-system/payment-lifecycle-attack-harness/pull/2/files"
+        },
+        {
+          "label": "Merge commit",
+          "url": "https://github.com/agent-passport-system/payment-lifecycle-attack-harness/commit/292da37e989c30850f75a8a603dda9dbbd1f5724"
+        }
+      ],
+      "related_ids": [],
+      "revision": "292da37e989c30850f75a8a603dda9dbbd1f5724",
+      "credited_by": "darklordVirtual",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "id": "RI-0013",
+      "date": "2026-11-10",
+      "date_basis": "source event date",
+      "portfolio": [
+        "AACP",
+        "REMORA"
+      ],
+      "project": "abisheakp197/nti-spec",
+      "category": "explicit_credit",
+      "status": "confirmed",
+      "title": "Security assessment cited in lab proposal",
+      "finding": "NTI's maintainer explicitly names Stian Skogbrott and REMORA/AACP in a merged public proposal, reporting findings documented and remediation in progress.",
+      "limitation": "Only the public attribution is registered. Assessment contents remain private; not a commissioned audit, formal independent validation or LFDT approval.",
+      "evidence": [
+        {
+          "label": "Merged PR and diff",
+          "url": "https://github.com/abisheakp197/nti-spec/pull/43/files"
+        },
+        {
+          "label": "Merge commit",
+          "url": "https://github.com/abisheakp197/nti-spec/commit/d6902eef983fff0ea5b59b9ae2500c25d0b43264"
+        }
+      ],
+      "related_ids": [],
+      "revision": "d6902eef983fff0ea5b59b9ae2500c25d0b43264",
+      "credited_by": "abisheakp197",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "id": "RI-0019",
+      "date": "2026-12-07",
+      "date_basis": "source event or merge date",
+      "portfolio": [
+        "REMORA"
+      ],
+      "project": "NOSAI-Federation/agent-governance-vocabulary",
+      "category": "merged_contribution",
+      "status": "confirmed",
+      "title": "Crosswalk refresh with evidence boundaries",
+      "finding": "darklordVirtual repinned and expanded mappings, with contribution scope and partial statuses documented.",
+      "limitation": "Self-declared mappings only; not independent validation or governance standard certification.",
+      "evidence": [
+        {
+          "label": "Merged PR and diff",
+          "url": "https://github.com/NOSAI-Federation/agent-governance-vocabulary/pull/313/files"
+        },
+        {
+          "label": "Merge commit",
+          "url": "https://github.com/NOSAI-Federation/agent-governance-vocabulary/commit/4b28f1f7a02f92d2b3de93b029d8d3d058a978ff"
+        }
+      ],
+      "related_ids": [
+        "RI-0010"
+      ],
+      "revision": "4b28f1f7a02f92d2b3de93b029d8d3d058a978ff",
+      "credited_by": "darklordVirtual",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "id": "RI-0020",
+      "date": "2026-12-07",
+      "date_basis": "source event or merge date",
+      "portfolio": [
+        "Personal contribution",
+        "REMORA"
+      ],
+      "project": "NOSAI-Federation/agent-governance-vocabulary",
+      "category": "community_role",
+      "status": "confirmed",
+      "title": "Scoped maintainer role",
+      "finding": "Community merged MAINTAINERS.md recording scoped maintain access for darklordVirtual and Poke-nushi.",
+      "limitation": "Scoped repository role only, not ownership of NOSAI, authority over other projects or employment.",
+      "evidence": [
+        {
+          "label": "Merged PR and diff",
+          "url": "https://github.com/NOSAI-Federation/agent-governance-vocabulary/pull/281/files"
+        },
+        {
+          "label": "Merge commit",
+          "url": "https://github.com/NOSAI-Federation/agent-governance-vocabulary/commit/4c0987fabb6ae7c88301c7843a5de97cdd9a6b75"
+        },
+        {
+          "label": "Role record",
+          "url": "https://github.com/NOSAI-Federation/agent-governance-vocabulary/blob/4c0987fabb6ae7c88301c7843a5de97cdd9a6b75/MAINTAINERS.md"
+        }
+      ],
+      "related_ids": [],
+      "revision": "4c0987fabb6ae7c88301c7843a5de97cdd9a6b75",
+      "credited_by": "aeoess",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "id": "RI-0021",
+      "date": "2026-12-05",
+      "date_basis": "source event date",
+      "portfolio": [
+        "Personal contribution",
+        "REMORA"
+      ],
+      "project": "NOSAI-Federation/agent-governance-vocabulary",
+      "category": "explicit_credit",
+      "status": "confirmed",
+      "title": "Replay evidence criteria follow-up",
+      "finding": "Maintainer's issue explicitly follows darklordVirtual's suggestion in PR 267; subsequent discussion agrees on evaluation input commitment and revision scope.",
+      "limitation": "Proposal and discussion, not merged replay-criteria implementation or proof of effective evaluation.",
+      "evidence": [
+        {
+          "label": "Original proposal",
+          "url": "https://github.com/NOSAI-Federation/agent-governance-vocabulary/pull/267"
+        },
+        {
+          "label": "Follow-up issue",
+          "url": "https://github.com/NOSAI-Federation/agent-governance-vocabulary/issues/309"
+        },
+        {
+          "label": "Maintainer response",
+          "url": "https://github.com/NOSAI-Federation/agent-governance-vocabulary/issues/309#issuecomment-7452651170"
+        }
+      ],
+      "related_ids": [],
+      "revision": null,
+      "credited_by": "aeoess",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "id": "RI-0022",
+      "date": "2026-12-09",
+      "date_basis": "source event or merge date",
+      "portfolio": [
+        "REMORA"
+      ],
+      "project": "ogasurfproject-jpg/yoriai",
+      "category": "external_validation",
+      "status": "confirmed",
+      "title": "Joint replication: independent measurement of historical SAP v3 data",
+      "finding": "YORIAI published its SAP v3 reanalysis of original REMORA data and reran from main; maintains distinct original/corrected source revisions and addenda.",
+      "limitation": "Reanalysis of existing 1,231 items, not independent new data collection; methodology limitations and corrections remain. The reciprocal recount was reported by the collaborator; its executable evidence is not verified (docs/assurance/external_replication_yoriai_sap_v3.md).",
+      "evidence": [
+        {
+          "label": "Public replication",
+          "url": "https://github.com/ogasurfproject-jpg/yoriai/blob/main/replications/remora-sap-v3/README.md"
+        },
+        {
+          "label": "Main merge and rerun",
+          "url": "https://github.com/ogasurfproject-jpg/yoriai/issues/5#issuecomment-7540822663"
+        },
+        {
+          "label": "Pre-run addendum",
+          "url": "https://github.com/ogasurfproject-jpg/yoriai/issues/5#issuecomment-7481267465"
+        }
+      ],
+      "related_ids": [
+        "EXT-0010"
+      ],
+      "revision": null,
+      "credited_by": "ogasurfproject-jpg",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "id": "RI-0032",
+      "date": "2026-12-11",
+      "date_basis": "source event date",
+      "portfolio": [
+        "REMORA",
+        "Personal contribution"
+      ],
+      "project": "Agent-Authority-Conformance/aps-conformance-suite",
+      "category": "pending_attribution",
+      "status": "pending",
+      "title": "Attribution clarification for decision-to-effect corpus",
+      "finding": "aeoess proposes a dated correction distinguishing darklordVirtual's August formulation, imran-siddique's subsequent articulation and scope, and executable cases authored by the corpus maintainer.",
+      "limitation": "External public proposed clarification; not merged at inspection. Limited to chronology in the CoSAI discussion, not global priority.",
+      "evidence": [
+        {
+          "label": "Open clarification PR and diff",
+          "url": "https://github.com/Agent-Authority-Conformance/aps-conformance-suite/pull/285/files"
+        }
+      ],
+      "related_ids": [
+        "RI-0002",
+        "RI-0004",
+        "EXT-0011"
+      ],
+      "revision": null,
+      "credited_by": "aeoess",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "id": "RI-0034",
+      "date": "2026-12-15",
+      "date_basis": "source event date",
+      "portfolio": [
+        "REMORA",
+        "Personal contribution"
+      ],
+      "project": "NOSAI-Federation/community",
+      "category": "pending_attribution",
+      "status": "pending",
+      "title": "Named attribution proposals from community discussion",
+      "finding": "Public PR collects named authors' proposals and comment references on research attribution, evidence and negative controls.",
+      "limitation": "Not merged or agreed; no claims of implementation, ownership or standards approval.",
+      "evidence": [
+        {
+          "label": "Open proposal",
+          "url": "https://github.com/NOSAI-Federation/community/pull/15/files"
+        },
+        {
+          "label": "Community discussion",
+          "url": "https://github.com/NOSAI-Federation/community/discussions/14"
+        }
+      ],
+      "related_ids": [],
+      "revision": null,
+      "credited_by": "aeoess",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "id": "RI-0036",
+      "date": "2026-12-11",
+      "date_basis": "published draft date",
+      "portfolio": [
+        "REMORA",
+        "Personal contribution"
+      ],
+      "project": "Agent Passport System (APS); IETF Datatracker",
+      "category": "explicit_credit",
+      "status": "confirmed",
+      "title": "Named acknowledgement in APS Internet-Draft -06",
+      "finding": "The individual draft names Stian Skogbrott for decision-to-effect relations and associated tests, acknowledges the token-exchange attenuation invariant, and cites REMORA at its pinned September revision. The draft describes four re-expressed candidate cases.",
+      "limitation": "Individual Internet-Draft, not an RFC, IETF adoption, co-authorship, endorsement or new experimental validation. Same contribution chain as the APS case corpus and ToolHive discussion.",
+      "evidence": [
+        {
+          "label": "Official draft acknowledgements",
+          "url": "https://datatracker.ietf.org/doc/html/draft-pidlisnyi-aps-06#name-acknowledgments"
+        },
+        {
+          "label": "Archived version -06",
+          "url": "https://www.ietf.org/archive/id/draft-pidlisnyi-aps-06.txt"
+        },
+        {
+          "label": "Pinned REMORA reference",
+          "url": "https://github.com/darklordVirtual/REMORA-research/commit/b0e0cbee7a2d4b557b64fbe785ebfbfcfc73d4cf"
+        }
+      ],
+      "related_ids": [
+        "EXT-0011",
+        "EXT-0012",
+        "RI-0002",
+        "RI-0003",
+        "RI-0004"
+      ],
+      "revision": null,
+      "credited_by": "Tymofii Pidlisnyi",
+      "checked_on": "2026-12-16"
+    }
+  ],
+  "scope": {
+    "method": "Public GitHub issue and PR searches (author, commenter, personal name, account and project names), targeted repository and source reads, existing public native adoption/outbound ledgers and official IETF draft. Contribution records use observed merge dates; a comment date is not a merge date. Merge commits pin the observed change. No external code was executed for this register.",
+    "reviewed_public_portfolio": [
+      "https://github.com/darklordVirtual/REMORA-research",
+      "https://github.com/agentic-datacenter/agentic-datacenter",
+      "https://github.com/darklordVirtual/agent-authority-conformance",
+      "https://github.com/darklordVirtual/autonomous-ot-control"
+    ],
+    "additional_searches": [
+      "vericlaim",
+      "assured-agent-execution",
+      "agentic-bank-system",
+      "agentic-assurance-explorer",
+      "rrsi",
+      "vardelock-ot"
+    ],
+    "limitations": "The additional project-name searches surfaced no qualifying external attribution; not proof of absence. No verified standalone public MGAV documentation surfaced from the repository-name search. Private reports, correspondence, unreleased cases, unpublished results, private repositories and private vectors are excluded. Search indexing, result caps, inaccessible or renamed repos and unindexed document references prevent a global exhaustive claim. Community projects (NOSAI, CoSAI, APS) are external, not owned by the subject. Group related records as one contribution chain, not independent adoptions. Only records with a REMORA link are kept here; contributions to other projects (AACP, Agentic-Datacenter, personal contributions elsewhere) belong in those projects' own records.",
+    "native_ledger": "The 25 previously recorded events are kept in EXTERNAL_ADOPTION.yaml; the rendered appendix projects them and does not re-verify every native source. Scoped file/licence observations are kept in OUTBOUND_CONTRIBUTIONS.yaml."
+  }
+}

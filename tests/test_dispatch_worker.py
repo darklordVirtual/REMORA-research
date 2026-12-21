@@ -175,14 +175,20 @@ def test_racing_workers_consume_exactly_one_grant(client, monkeypatch) -> None:
     monkeypatch.setattr(outbox, "claim", racing_claim)
 
     results: dict[str, object] = {}
+    errors: dict[str, Exception] = {}
 
     def run(wid: str) -> None:
-        results[wid] = exec_mod.dispatch_pending_intents("acme", worker_id=wid)
+        try:
+            results[wid] = exec_mod.dispatch_pending_intents("acme", worker_id=wid)
+        except Exception as exc:
+            errors[wid] = exc
 
     t1 = threading.Thread(target=run, args=("w-1",))
     t2 = threading.Thread(target=run, args=("w-2",))
     t1.start(); t2.start(); t1.join(); t2.join()
 
+    assert not errors
+    assert len(results) == 2
     dispatched = [r for r in results.values() if r]
     assert len(dispatched) == 1, "exactly one worker dispatches"
 

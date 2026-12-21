@@ -4,6 +4,56 @@ This file lists externally relevant changes by release. Fine-grained development
 
 ## Unreleased
 
+### Execution API: an integer beyond 2^53 - 1 is refused at the ingress (2026-12-21)
+
+- **Behaviour change, narrowing only.** On the guarded paths (`/v1/execution/`, `/v1/assess`) a JSON body with an integer literal beyond 2^53 - 1 in magnitude is now refused with HTTP 400 and code `json_unsafe_integer`. Before this it was admitted and bound exactly; the Worker edge already refused it.
+- **Who must act:** a caller that sends a larger integer as a JSON number (a 64-bit identifier, a nanosecond timestamp) must send it as a string.
+- Not changed: a fraction or an exponent is admitted as before, and no admitted body changes value or hash.
+- New, additive: `remora.selective.discrimination.auroc_exact` returns the AUROC as an exact `Fraction`. `auroc` is unchanged.
+- Tests: 13 added in `tests/test_strict_json_ingress.py`, 4 in `tests/test_selective_discrimination.py`.
+- Motivation: a private MGAV run of 2026-12-21 against `dev` 7bec9c7 (NEGATIVE_RESULTS §109), which also records four differences from the measured rules that are kept.
+
+### A2A delegation chains: bounded depth, no link states more than its parents (2026-12-20)
+
+- **Behaviour change, narrowing only.** `A2AGovernanceEnvelope.verify` now refuses, in every mode:
+  - a chain of more than `MAX_CHAIN_DEPTH` links (four: the root grant and the three re-delegations `remora.capabilities.delegation` allows), as `delegation_chain_too_deep:<links>><bound>`;
+  - a link that names a later expiry than the earliest one before it, as `expiry_widened_at_link:<i>`;
+  - a link whose condition is looser than an earlier link's on the same argument with the same operator, as `condition_widened_at_link:<i>:<argument>`.
+- Before this, such chains verified. The request was still checked against every link's expiry and conditions, so no link's own bound was exceeded.
+- **Who must act:** an issuer whose chain has more than four links, or a later link with a later expiry or a looser condition, must re-sign it.
+- New, optional: `verify(max_chain_depth=...)` lowers the depth bound and cannot raise it. A `DelegationLink` may carry `not_before`, signed only when set and checked without clock skew (`delegation_link_not_yet_valid:<i>`); a link without it signs the bytes it signed before.
+- Not changed: a link that leaves out a condition or an expiry inherits the earlier one, and `issued_at` keeps its 300 second skew.
+- Tests: `tests/test_a2a_chain_depth.py` (11), `tests/test_a2a_chain_attenuation.py` (28).
+- Motivation: a private MGAV run of 2026-12-20 against `master` 8b4fd71 (NEGATIVE_RESULTS §108). Whether the families now pass is measured there, not here.
+
+### Execution API: refused attempts are recorded; execute-accepted takes an idempotency key (2026-12-19)
+
+- **Behaviour change, recording only:** a 403 from the role check on `POST /v1/execution/assess`, `/v1/execution/execute` and `/v1/execution/execute-accepted` now appends an `attempt_refused` event (principal, role, capability, route, tool name, reason `forbidden`) to the tenant chain and returns its ID in `X-Remora-Correlation-Id`. The 403 and its detail are unchanged. A chain that cannot record it turns the 403 into a 503; the attempt is refused either way. Unauthenticated and rate-limited requests write nothing.
+- `POST /v1/execution/execute-accepted` takes an optional `idempotency_key`, scoped to the principal and bound to the token and call. Same key and request: the recorded answer, nothing runs. Same key, different request: 409 `idempotency_key request_mismatch`, nothing runs. A refused redemption releases the key. Without a key nothing changes. The key space is separate from `/assess`.
+- Not covered: other routes, and refusals after the role check (task, delegation, capability set, stop), still leave no `attempt_refused` record.
+- Tests: `tests/test_attempt_refused_and_execute_idempotency.py` (13); six of them fail on `dev` 9b4c350.
+- Motivation: the MGAV portable conformance scenarios AUD-EARLY-001 and EXEC-CONFLICT-001 (private Vault, `remora/CONFORMANCE.md`) reported both as unsupported against `dev` 9b4c350. Whether they now pass is measured in the Vault, not here; nothing in this entry is a measurement.
+### Optional site review at dispatch (2026-12-19, PR #1369)
+
+- `REMORA_SITE_REVIEW=required` with a trusted `servers.execution_api.site_review_provider` adds a veto at the shared lease dispatch boundary (`/execute`, `/execute-accepted`, the async worker, `/dispatch-leased`): deny-overrides rules, quorum, capped approval coverage and an optional site mandate (`remora/governance/site_review.py`). Off by default; an unknown mode, a missing provider or a provider error refuses as `site_review_unavailable`. The value is trimmed and lower-cased.
+- **Narrowing only:** it adds refusals after the grant is consumed, so a site refusal does not restore the grant (as for `execution_stopped`). It does not reserve a cap atomically or attest the provider.
+- The subject's principal is the proposer of the call on every route, so a proposer's own vote never satisfies the site quorum.
+- Tests: `tests/test_site_review_dispatch.py`. Guide: `docs/site-review.md`.
+
+### A revoked principal keeps no pending authority (F-011, 2026-12-18)
+
+- **Behaviour change, narrowing only:** `/v1/execution/assess`, `/execute` and `/execute-accepted` refuse a revoked caller, or the proposer a named delegate acts for, with 409 `principal_revoked` before an approval or token is spent; 503 `revocation_store_unavailable` when the store cannot answer. The async worker settles such an intent REFUSED before the claim; when the store cannot answer the intent stays pending for the next run.
+- Before this, `/revoke-principal` only voided approvals the principal had granted: a revoked proposer still redeemed its ACCEPT tokens and executed its approved items.
+- Not covered: a revocation written between the route read and dispatch is caught only under atomic admission; `/dispatch-leased` does not re-read revocation, so the window there is the lease TTL.
+- Tests: `tests/test_revoked_principal_holds_no_pending_authority.py`; `tests/test_authority_dependencies_runtime.py` keeps the X-22 dependency path covered behind the route check.
+
+### Execution: terminal-claim races and lifecycle documentation (2026-12-20)
+
+- A worker could select a pending outbox row and then lose the claim to another worker that settled it first. That race is now handled as a lost claim without consuming a grant, instead of raising an unhandled `ValueError`. Direct claims on terminal rows still raise `OutboxClaimTerminal`, a `ValueError` subclass, and never reclaim the row.
+- Atomic admission handles the same race as `ClaimLost`. Regression coverage is in `tests/test_atomic_admission.py` and `tests/test_dispatch_worker.py`; the worker race test now fails on thread exceptions instead of leaving them as warnings.
+- `tests/test_ws1_task_budget.py` now checks all 324 four-step budget histories with a reopen, races duplicate and distinct reservation keys, and rejects binding, request and cost changes on an existing key. This commits the executable reference checks from the 2026-12-20 review without changing ledger behavior.
+- `docs/execution-lifecycle.md` now names the standalone outbox reconciler, and `docs/07-api-reference.md` describes the populated execution-envelope effect projection.
+
 ### Library: read-only evidence metrics (2026-12-17)
 
 - `remora/governance/evidence_metrics.py`: `status_at` (issuer log with gaps), `version_at` (half-open version intervals, overlap and gap refused), `reading_bounds` (fresh readings trimmed by a fault bound), `completion` (exact strict and quality-weighted ratios) and `retention_summary` (counterfactual replay under a simulated retention). Taken from PR #1369 without its site-review dispatch hook, which changes `servers/execution_api.py` and stays in that PR for review.

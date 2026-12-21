@@ -1,0 +1,11 @@
+============================= test session starts ==============================
+platform linux -- Python 3.14.2, pytest-9.2.0, pluggy-1.7.0
+rootdir: /workspaces/REMORA-research
+configfile: pyproject.toml
+plugins: platformdirs-4.14.0, anyio-4.15.1, cov-7.1.0, hypothesis-6.177.1
+collected 35 items
+
+tests/meta/test_docs_governance.py ....                                  [ 11%]
+tests/test_document_governance.py ...............................        [100%]
+
+============================= 35 passed in 13.22s ==============================

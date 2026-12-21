@@ -180,6 +180,8 @@ Several topics have more than one document. This table says which to open.
 | [evidence/decision_envelope_audit.md](evidence/decision_envelope_audit.md) | DecisionEnvelope audit evidence |
 | [evidence/causal_policy_explanations.md](evidence/causal_policy_explanations.md) | Causal explanation evidence |
 | [evidence/authorship_evidence_report.md](evidence/authorship_evidence_report.md) | Authorship evidence |
+| [assurance/review_outcome_2026-12-20.md](assurance/review_outcome_2026-12-20.md) | Erlend's evidence package, re-checks, review findings and changes made |
+| [assurance/mgav_broad_review_2026-12-20.md](assurance/mgav_broad_review_2026-12-20.md) | Broad MGAV run, PoC triage and adapter findings with no new REMORA defects |
 | [benchmarks/README.md](benchmarks/README.md) | Benchmark overview |
 | [benchmarks/stat_tests.md](benchmarks/stat_tests.md) | Statistical test methodology |
 | [benchmarks/toolcall_consensus_benchmark_v2.md](benchmarks/toolcall_consensus_benchmark_v2.md) | Tool-call benchmark v2 |

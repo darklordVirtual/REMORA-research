@@ -70,7 +70,7 @@
 # is documented, not invisible.
 
 schema_version: "1"
-updated: "2026-12-15"
+updated: "2026-12-21"
 
 maturity_levels:
   - implemented_and_tested
@@ -1917,8 +1917,8 @@ bibliography:
     - {id: lakshminarayanan-2017-simple, surname: "Lakshminarayanan", year: "2017", role: positioning_only, note: "Deep ensembles."}
     - {id: mohri-2024-language, surname: "Mohri", year: "2024", role: positioning_only, note: "Conformal factuality; pre-empts the general LLM-abstention move."}
     - {id: michael-2026-permission, surname: "Michael", year: "2026", arxiv: "2607.13718", role: positioning_only, note: "Agent-permissions survey; names the open low-burden/formal/deterministic triad REMORA is positioned against. Survey size verified against the arXiv abstract 2026-08-26: '21 proposals for agent permissions systems' - the paper's count."}
-    - {id: mit-2026-airi, surname: "MIT", year: "2026", role: positioning_only, note: "MIT AIRI Mitigation Repository (snapshot 2026-10-08, 2,206 records); locates REMORA in the Human Oversight & Agentic Control category."}
-    - {id: saeri-2025-mitigations, surname: "Saeri", year: "2025", arxiv: "2512.11931", role: positioning_only, note: "Evidence scan and mitigation taxonomy behind the AIRI repository; external corroboration that the problem class is under-addressed, not an evaluation of REMORA."}
+    - {id: mit-2026-airi, surname: "MIT", year: "2026", role: positioning_only, note: "MIT AIRI Mitigation Repository and its 2026 report (version 2026-10-08, 2,206 records from 47 documents); locates REMORA in the Human Oversight & Agentic Control domain (31 records). Counts checked against the report PDF 2026-12-21."}
+    - {id: saeri-2025-mitigations, surname: "Saeri", year: "2025", arxiv: "2512.11931", role: positioning_only, note: "Preliminary mitigation taxonomy (831 mitigations from 13 frameworks, per the arXiv abstract checked 2026-12-21) that the AIRI repository extends; the 2,206 and 47 figures belong to the repository, not to this preprint. Not an evaluation of REMORA."}
     - {id: mu-2024-rule, surname: "Mu", year: "2024", role: positioning_only, note: "Rule-based rewards - safety rules in training, not enforcement."}
     - {id: raji-2022-outsider, surname: "Raji", year: "2022", arxiv: "2206.04737", doi: "10.48550/arXiv.2206.04737", role: positioning_only, note: "Audit-ecosystem design; motivates the replay/transparency framing."}
     - {id: qin-2026-airguard, surname: "Qin", year: "2026", arxiv: "2605.28914", role: positioning_only, note: "AIRGuard - authority confusion and action-time authorization; explicit non-claim: predates/parallels REMORA on pre-action checks."}
