@@ -250,7 +250,8 @@ cites only `open` sections and that no `open` section is missing a theme.
 29. **The API ingress admitted integers the Worker edge refuses** (§109): an
    integer beyond 2^53 - 1 passed `admit_strict_json` and is now refused. A
    fraction or an exponent is still admitted, which the measured rule
-   refuses. Open until a run outside the author's own tests confirms the
+   refuses. From 2^53 one that a double reads as a neighbouring value is
+   refused too (addendum of 2026-12-21). Open until a run outside the author's own tests confirms the
    repair.
 
 <!-- backlog-end -->
@@ -7575,3 +7576,32 @@ Limits:
   paths is now refused and must send a string.
 - Whether `json_strict_intake` and `rank_auc` now pass is measured in MGAV,
   not here; the family still fails on fractions by the choice above.
+
+**Addendum, 2026-12-21: the repair above left the same change open for a
+literal with a fraction or an exponent.** `_safe_int` is called for an integer
+literal only. `9007199254740993.0` and `9007199254740993e0` are not integer
+literals, so they were admitted and arrived as `9007199254740992.0`: the
+neighbouring value this section names as the harm, from the same digits.
+`tests/test_strict_json_ingress.py` pinned that admission ("floats are not
+integers"). The sentence in the changelog entry of this section, that no
+admitted body changes value, did not hold for this form.
+
+This was found by reading the repair and probing `admit_strict_json` by hand
+on `dev` d990b1e. It is not a measured result. A private MGAV map of the same
+commit reports 6 of 64 `json_strict_intake` cases admitted where the rule
+refuses, against 11 before the repair. Its cases are private. Whether any of
+the 6 has this form is not known here.
+
+From 2^53 a double does not hold every integer. A literal with a fraction or
+an exponent whose double is that large is now admitted only if the double
+reads back as the number written. The comparison is exact, in decimal.
+Any other such literal is refused as `json_unsafe_number`, HTTP 400. `1e21`, `1.5e300` and
+`9007199254740992.0` are admitted. `9007199254740993.0`,
+`9007199254740992.5` and `12345678901234567890.5` are refused. Tests: 24
+added in `tests/test_strict_json_ingress.py`.
+
+Still kept, and still a difference from the measured rule: a fraction or an
+exponent below 2^53 is admitted. There a literal with more digits than a
+double holds is rounded by less than one, and a non-zero literal too small
+for a double (`1e-400`) arrives as zero. Neither is refused. Every case is
+the author's.

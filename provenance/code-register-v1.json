@@ -367,9 +367,9 @@
     },
     "CHANGELOG.md": {
       "concepts": [],
-      "git_blob": "a92f5d9c4080fa0db49ecfc754f1c3e58ab07820",
+      "git_blob": "b9cae9dd2465626b0b405a3682569a9103093aaf",
       "mode": "100644",
-      "sha256": "76ca59316b188b09777417f04b13911172ca06a14c6ef976b447d525a8d60a49"
+      "sha256": "2c19328bb2673a10746ff0afc1ec5d066b020f2084fcabb61c43442d273094ca"
     },
     "CITATION.cff": {
       "concepts": [],
@@ -423,9 +423,9 @@
     },
     "NEGATIVE_RESULTS.md": {
       "concepts": [],
-      "git_blob": "866a3b3d795b04e32ab6f852fe1071e3f65666f1",
+      "git_blob": "1ee81cca3069f387b0c198c4ee0203c89f9d582e",
       "mode": "100644",
-      "sha256": "c67318567c6786820a51b9bd50c80cc6c73d811ea470a634f92cd44edde053cb"
+      "sha256": "7b25b7f83aa7e12018eb457cae153a367e5dadfe6a7814e3a1c36213f4a481f6"
     },
     "NOTICE": {
       "concepts": [],
@@ -18533,9 +18533,9 @@
     },
     "servers/strict_json_ingress.py": {
       "concepts": [],
-      "git_blob": "d6dc73a085101cc4889635570a3788f3a8a13b15",
+      "git_blob": "412d0a6edb0e1f8624b3590917f4b4706c694b61",
       "mode": "100644",
-      "sha256": "8ca761a8d3cfcbdf68411a44be4303229bac6cce7743cdf22e02da7fbf14c378"
+      "sha256": "4c69dbfa54e078f4f6a9c149926d6657e191cd4bad3c9ef6a7607afe0e82209b"
     },
     "servers/tool_registry_research.py": {
       "concepts": [],
@@ -23938,9 +23938,9 @@
     },
     "tests/test_strict_json_ingress.py": {
       "concepts": [],
-      "git_blob": "a2aec5a39eb2cbc1da7cbf4b3b4d29bc369d4e58",
+      "git_blob": "178fdf726aa64654167a268aacbd376087f40314",
       "mode": "100644",
-      "sha256": "7917a182dba65ad4054d7e2c8288673df640d326a42bbbcb47126e1ab806b225"
+      "sha256": "a01b7668800345b8bffccaf8037c0be6b431770b14bae4149ddb6a82f668bccd"
     },
     "tests/test_strict_v2_three_domain_e2e.py": {
       "concepts": [],
@@ -25225,7 +25225,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "eaaf62c615ba95ad096b2cee000cee507b223021b1a02b3060043e40d1a820dd",
+  "register_sha256": "65a96d54bef5028f1743a797c87a0cdb2f6f486433be52929986bc7f668c3465",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null

@@ -134,7 +134,7 @@ def test_malformed_json_is_refused_as_malformed() -> None:
         b'{"s": "\\ud83d\\ude00"}',  # valid surrogate pair escape, U+1F600
         '{"s": "\U0001F600"}'.encode("utf-8"),  # the same astral scalar, raw
         b'{"n": 9007199254740991, "m": -9007199254740991, "f": 1.5e300, "neg": -0.0}',
-        b'{"f": 9007199254740993.0, "g": 1e21, "h": 1.5}',  # floats are not integers
+        b'{"g": 1e21, "h": 1.5, "i": 9007199254740992.0, "j": -1.8446744073709552e19}',
         b'  {\n  "a" : [ 1 , 2 ] ,\n "b" : {}  }\n',
         b'[1, "two", {"three": 3}]',
         b'"a bare string"',
@@ -170,6 +170,39 @@ def test_integer_at_the_edge_of_the_safe_range_is_admitted(literal: bytes) -> No
 
 def test_an_integer_too_long_for_the_interpreter_is_refused_not_malformed() -> None:
     assert _refused(b'{"n": ' + b"9" * 5000 + b"}") == "json_unsafe_integer"
+
+
+# A literal with a fraction or an exponent is not an integer literal, so the
+# refusal above did not reach it: 9007199254740993.0 was admitted and arrived
+# as 9007199254740992.0, the neighbouring-value change that refusal names. From
+# 2^53 a literal is admitted only if the double reads back as written
+# (NEGATIVE_RESULTS §109, addendum of 2026-12-21).
+@pytest.mark.parametrize("literal", [
+    b"9007199254740993.0", b"-9007199254740993.0", b"9007199254740993e0",
+    b"9.007199254740993E15", b"9007199254740992.5", b"9007199254740991.5",
+    b"12345678901234567890.5", b"900719925474099.3e1", b"1.00000000000000000001e300",
+])
+def test_a_float_literal_read_as_a_neighbouring_value_from_2_53_is_refused(literal: bytes) -> None:
+    assert float(literal) != 0 and abs(float(literal)) >= 2 ** 53
+    assert _refused(b'{"n": ' + literal + b"}") == "json_unsafe_number"
+    assert _refused(b'[{}, ' + literal + b"]") == "json_unsafe_number"
+
+
+@pytest.mark.parametrize("literal", [
+    b"9007199254740992.0", b"9007199254740994.0", b"1e16", b"1E+21", b"1.5e300",
+    b"-1.8446744073709552e19", b"1.7976931348623157e308", b"90071992547409920e-1",
+    # Below 2^53 nothing is refused: the rounding is by less than one.
+    b"9007199254740990.6", b"0.1000000000000000055511151231257827", b"3.14159265358979323846",
+    b"1.5", b"-0.0", b"1e-400",
+])
+def test_a_float_literal_read_back_as_written_or_below_2_53_is_admitted(literal: bytes) -> None:
+    raw = b'{"n": ' + literal + b"}"
+    assert admit_strict_json(raw) == json.loads(raw)
+
+
+def test_the_unsafe_number_refusal_is_a_registered_code() -> None:
+    from servers.strict_json_ingress import REFUSAL_CODES
+    assert "json_unsafe_number" in REFUSAL_CODES
 
 
 def test_a_large_integer_inside_a_string_is_admitted() -> None:
