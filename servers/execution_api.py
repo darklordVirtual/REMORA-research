@@ -714,7 +714,46 @@ def drain_audit_outbox(tenant: str | None = None) -> int:
     except Exception:
         # Recovery that raises would turn a durable, recoverable gap into a
         # failed request. The row stays pending and the next sweep retries.
+        # Said out loud, because a row that never projects holds back every
+        # later one; /audit/verify reports it too.
+        _LOGGER.exception("audit outbox drain failed; committed audit events "
+                          "are not on the chain yet")
         return 0
+
+
+def _pending_audit_keys(tenant: str) -> frozenset[str]:
+    """Keys of this tenant's committed events that are not on the chain."""
+    dsn = _os.environ.get("REMORA_PG_DSN", "").strip()
+    db_path = _os.environ.get("REMORA_CHAIN_DB", "").strip()
+    if dsn:
+        import psycopg  # type: ignore
+
+        with psycopg.connect(dsn) as conn:
+            return frozenset(row[0] for row in _audit_outbox.pending(conn, tenant=tenant))
+    if db_path:
+        import sqlite3
+        from contextlib import closing
+
+        with closing(sqlite3.connect(db_path)) as conn:
+            return frozenset(row[0] for row in _audit_outbox.pending(conn, tenant=tenant))
+    return frozenset()
+
+
+def _stuck_audit_events(tenant: str) -> int | None:
+    """Committed events a drain did not project, or None when unreadable.
+
+    Only a key pending both before and after the drain counts, so an event
+    another request commits meanwhile is not reported as stuck.
+    """
+    try:
+        before = _pending_audit_keys(tenant)
+        if not before:
+            return 0
+        drain_audit_outbox(tenant)
+        return len(before & _pending_audit_keys(tenant))
+    except Exception:
+        _LOGGER.exception("audit outbox could not be read")
+        return None
 
 
 def reconcile_stale_dispatches(
@@ -1713,10 +1752,10 @@ def _with_flow(obs: PolicyObservation, req: ToolCallRequest, tenant: str) -> Pol
 
 
 def _with_bounded_write_facts(obs: PolicyObservation, req: ToolCallRequest) -> PolicyObservation:
-    """Add the two facts the bounded-write path needs (issue #1233).
+    """Add the three facts the bounded-write path needs (issue #1233).
 
-    The only writer of ``toolspec_enforced`` and ``cumulative_limit_metered``;
-    no request field can set either. With the path off the observation is
+    The only writer of ``toolspec_enforced``, ``cumulative_limit_metered`` and
+    ``target_environment_declared``; no request field can set any of them. With the path off the observation is
     returned unchanged, so nothing else sees a difference.
 
     ``toolspec_enforced`` is True only when a signed bundle is configured, it
@@ -1725,20 +1764,28 @@ def _with_bounded_write_facts(obs: PolicyObservation, req: ToolCallRequest) -> P
     make it bounded (the startup cross-check refuses that file too).
     ``cumulative_limit_metered`` is True only when the limit policy in force
     names a meter for this tool, so the reservation at dispatch charges it.
+    ``target_environment_declared`` is True only when the deployment says where
+    the tool operates: in the tool's metadata, or by a signed spec that allows
+    no production target. Otherwise the environment is the caller's word.
     """
     if not getattr(_ENGINE, "bounded_write_accept", False):
         return obs
     enforced = False
+    entry, _classified = resolve_tool_metadata(req.tool_name)
+    declared = bool(str(entry.get("target_environment") or "").strip())
     bundle = _toolspec_bundle()
     if bundle is not None and req.tool_name in bundle:
         spec = bundle.get(req.tool_name)
         enforced = (
             spec.action_type.strip().lower() == (obs.action_type or "").strip().lower()
             and spec.risk_tier.strip().lower() == (obs.risk_tier or "").strip().lower())
+        targets = {str(t).strip().lower() for t in spec.allowed_targets}
+        declared = declared or bool(targets and not targets & _PRODUCTION_ENVIRONMENTS)
     guard = _limit_guard()
     metered = guard is not None and req.tool_name in guard.policy.meters
     return dataclasses.replace(obs, toolspec_enforced=enforced,
-                               cumulative_limit_metered=metered)
+                               cumulative_limit_metered=metered,
+                               target_environment_declared=declared)
 
 
 def _flow_spec(tool_name: str) -> Any:
@@ -2827,9 +2874,30 @@ def _effective_target_environment(
     """
     declared_norm = (declared or "").strip().lower()
     requested_norm = (requested or "").strip().lower()
-    if requested_norm in _PRODUCTION_ENVIRONMENTS:
+    if (requested_norm in _PRODUCTION_ENVIRONMENTS
+            and declared_norm not in _PRODUCTION_ENVIRONMENTS):
         return requested_norm
     return declared_norm or requested_norm
+
+
+def _bind_target_environment(tool_call: Any) -> Any:
+    """``tool_call`` carrying the environment the decision is made on.
+
+    The decision and the call hash used the effective environment while the
+    capability check, the ToolSpec target, the lease and the ``assessed``
+    event used the caller's word. A caller refused under the declared
+    environment could therefore name another one and pass the capability
+    check. Every route binds once, before its first check, so all of them
+    judge, sign and record the same value.
+    """
+    entry, _classified = resolve_tool_metadata(tool_call.tool_name)
+    effective = _effective_target_environment(
+        entry.get("target_environment"), tool_call.target_environment)
+    if effective == tool_call.target_environment:
+        return tool_call
+    if isinstance(tool_call, SimpleNamespace):  # the worker's untyped rebuild
+        return SimpleNamespace(**{**vars(tool_call), "target_environment": effective})
+    return tool_call.model_copy(update={"target_environment": effective})
 
 
 def _downgrade_only_bool(registry_value: bool | None, request_value: bool | None) -> bool | None:
@@ -2878,10 +2946,12 @@ def assess(req: ToolCallRequest, request: Request) -> dict[str, Any]:
     _revoked_or_refuse(tenant, (principal,))
     _task_or_refuse(req)
     _delegation_or_refuse(req, tenant, principal)
+    # The idempotency key stays bound to the request as sent.
+    sent, req = req, _bind_target_environment(req)
     dual_control = _limits_or_refuse(req, tenant, principal) or ()
     claim = None
     if req.idempotency_key:
-        claim = _idempotency_claim(tenant, principal, req.idempotency_key, req)
+        claim = _idempotency_claim(tenant, principal, req.idempotency_key, sent)
         if claim.response is not None:
             return claim.response
     try:
@@ -4130,6 +4200,9 @@ def _dispatch_under_lease(
     so a trace joins the audit chain on the same key everything else uses.
     """
     if presented_lease is None:
+        # Already bound by the routes; a queued intent written before they
+        # did reaches the worker with the caller's word.
+        tool_call = _bind_target_environment(tool_call)
         # P0 item 7: the authority mints nothing while the operator has
         # stopped execution; a presented lease is judged by the dispatcher.
         try:
@@ -4360,7 +4433,8 @@ def execute(req: ExecuteRequest, request: Request) -> dict[str, Any] | JSONRespo
     _require_tenant_capability_audited(role, tenant, "execute", route="/v1/execution/execute",
                                        tool_name=req.tool_call.tool_name)
     _task_or_refuse(req.tool_call)
-    _capability_or_refuse(req.tool_call, principal, tenant)
+    tool_call = _bind_target_environment(req.tool_call)
+    _capability_or_refuse(tool_call, principal, tenant)
     _stop_or_refuse(tenant)
     _revoked_or_refuse(tenant, (principal, _acting_for_item(tenant, req.item_id, principal)))
     reconcile_stale_dispatches(tenant)  # FT-02 lazy sweep (see assess)
@@ -4374,7 +4448,7 @@ def execute(req: ExecuteRequest, request: Request) -> dict[str, Any] | JSONRespo
     try:
         response = _with_flow_principal(_proposer_of_item(tenant, req.item_id), lambda: _execute_approved_item(
             tenant=tenant, principal=principal, item_id=req.item_id,
-            tool_call=req.tool_call,
+            tool_call=tool_call,
             transaction=db_transaction_state, item_tenant=_ITEM_TENANT,
             chain=_CHAIN, gate=_GATE, outbox=_outbox,
             worker_id=f"api:{_os.getpid()}",
@@ -4472,7 +4546,8 @@ def execute_accepted(req: ExecuteAcceptedRequest, request: Request) -> dict[str,
                                        route="/v1/execution/execute-accepted",
                                        tool_name=req.tool_call.tool_name)
     _task_or_refuse(req.tool_call)
-    _capability_or_refuse(req.tool_call, principal, tenant)
+    tool_call = _bind_target_environment(req.tool_call)
+    _capability_or_refuse(tool_call, principal, tenant)
     _stop_or_refuse(tenant)
     reconcile_stale_dispatches(tenant)
 
@@ -4511,7 +4586,7 @@ def execute_accepted(req: ExecuteAcceptedRequest, request: Request) -> dict[str,
         try:
             response = _with_flow_principal(flow_principal, lambda: _redeem_accept_token(
                 tenant=tenant, principal=principal, token=token,
-                tool_call=req.tool_call,
+                tool_call=tool_call,
                 chain=_CHAIN, gate=_GATE, outbox=_outbox,
                 worker_id=f"api:{_os.getpid()}",
                 build_observation=_observation_with_context,
@@ -5913,13 +5988,19 @@ def audit_verify(request: Request) -> dict[str, Any]:
     DecisionEnvelope chain in the control-plane store: this chain records
     the execution lifecycle (assessed → approved → execution_authorized →
     execution_result). Reports how many records were checked; an empty
-    chain is trivially valid and is flagged as such.
+    chain is trivially valid and is flagged as such. An event that is
+    committed but cannot be projected makes the answer invalid: the chain is
+    intact, and it is not the whole history.
     """
     tenant, role, _principal = _auth(request)
     from servers import api as api_mod
 
     api_mod._require_tenant_capability(role, tenant, "read")
+    unprojected = _stuck_audit_events(tenant)
     ok, problems = _CHAIN.verify(tenant)
+    projection_problems = (
+        ["audit_projection_unverifiable"] if unprojected is None
+        else [f"audit_projection_pending:{unprojected}"] if unprojected else [])
     entries = _CHAIN.entries(tenant)
     records_checked = len(entries)
     from remora.governance.tenant_chain import (
@@ -5931,8 +6012,9 @@ def audit_verify(request: Request) -> dict[str, Any]:
     anchored = getattr(_CHAIN, "_anchor", None) is not None
     return {
         "tenant": tenant,
-        "valid": ok,
-        "problems": problems,
+        "valid": ok and not projection_problems,
+        "problems": [*problems, *projection_problems],
+        "unprojected_events": unprojected,
         # An empty chain is trivially valid; auditors and the evidence bundle
         # must be able to tell "verified history" from "nothing to verify".
         "records_checked": records_checked,

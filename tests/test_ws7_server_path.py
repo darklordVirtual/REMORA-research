@@ -88,6 +88,9 @@ def _token(call: dict[str, Any]) -> dict[str, Any]:
     from remora.execution.service import authorization_context, plan_hash_of
 
     exec_mod = _mod()
+    # As /assess mints it: the token binds the effective environment.
+    call = exec_mod._bind_target_environment(
+        exec_mod.ToolCallRequest(**call)).model_dump(exclude_unset=True)
     obs, semantic = exec_mod._observation_with_context(exec_mod.ToolCallRequest(**call), "acme")
     now = datetime.now(UTC)
     return PolicyDecisionToken.issue(

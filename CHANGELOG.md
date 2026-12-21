@@ -4,6 +4,18 @@ This file lists externally relevant changes by release. Fine-grained development
 
 ## Unreleased
 
+### Execution API: one target environment per call; audit projection and anchor repairs (2026-12-21)
+
+- **Behaviour change, `/v1/execution/*`.** The target environment is resolved once, from the deployment's declaration and the request, before the first check. The capability check, the ToolSpec target, the lease, the dispatched call and the `assessed` event now use that value; before this they used the caller's word while the decision used the declared one. A principal granted a tool only in `staging` could therefore run it by naming `staging` although the deployment declares the tool `prod` (a person still approved the call).
+- **Behaviour change, narrowing only.** `bounded_write_accept` (opt-in, off by default) needs an environment the deployment names: `target_environment` in the tool metadata, or a signed ToolSpec that allows no production target. New server-only observation fact `target_environment_declared`; `None` never satisfies it, and SDK what-if callers must set it.
+- **Behaviour change, narrowing only.** On the guarded paths a JSON string or member name containing U+0000 is refused with HTTP 400, `json_nul_character`. Postgres JSONB cannot store it, so an audit event that carried one was never projected and held back every later approval and revocation event of the tenant. A row already in the outbox is now projected with the character written as the visible text `\u0000`.
+- `GET /v1/execution/audit/verify` projects pending audit events first. When committed events still cannot be projected, or the outbox cannot be read, `valid` is false and `problems` says so; new field `unprojected_events`. A failed drain is logged.
+- The chain anchor file is read, checked and written under one `flock`. Several processes on one host could before this move the file back, after which it was refused as rolled back. Writers on different hosts must still not share one anchor file, and a file corrupted earlier is not repaired.
+- **Who must act:** a deployment whose capability policy or ToolSpec names environments the tool metadata contradicts, or spells them in upper case (the bound value is lower case); one that uses `REMORA_BOUNDED_WRITE_ACCEPT` without declaring where its tools run.
+- Not changed: the opt-in grounded-read path still accepts an environment only the caller named.
+- Tests: `tests/test_target_environment_binding.py`, `tests/test_audit_projection_not_silent.py`, `tests/security/test_audit_chain_anchor_processes.py`; the Postgres case needs `REMORA_TEST_PG_DSN`.
+- Motivation: an AI-assisted security review of `dev` d990b1e1.
+
 ### Execution API: standing among review holders (2026-12-21)
 
 - `servers/api.py`, `servers/execution_api.py`: every role that held `review` was equal on the execution surface. One `reviewer` credential revoked both admins and the operator of a tenant and lifted a stop an admin had set. Review holders now have a standing: `admin` above `senior_authority` above every other role that holds `review`; a role without `review` has none.
@@ -26,6 +38,7 @@ This file lists externally relevant changes by release. Fine-grained development
 - Scope of what was lost while the defect was live: the argument-schema, target-allowlist, callable-digest and spec-hash bindings. Unclassified tools stayed at critical risk, so human review was not bypassed.
 - A missing or unparseable bundle file still surfaces as an unmapped error (HTTP 500) on each request, not as a 409 with a reason code. That is closed, and unchanged here.
 - `tests/test_toolspec_ed25519_trust.py`, `tests/test_toolspec_execution_wiring.py`: eleven tests that fail on the old loader, at the loader and through the HTTP surface (repeated assess; execute of an item approved before the bundle stopped verifying).
+
 ### Execution API: an integer beyond 2^53 - 1 is refused at the ingress (2026-12-21)
 
 - **Behaviour change, narrowing only.** On the guarded paths (`/v1/execution/`, `/v1/assess`) a JSON body with an integer literal beyond 2^53 - 1 in magnitude is now refused with HTTP 400 and code `json_unsafe_integer`. Before this it was admitted and bound exactly; the Worker edge already refused it.

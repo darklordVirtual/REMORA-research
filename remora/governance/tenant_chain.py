@@ -503,9 +503,14 @@ class _Anchored:
     def _anchor_after_commit(self, entry: ChainEntry | None) -> None:
         if self._anchor is None or entry is None:
             return
+        from remora.governance.chain_anchor import ChainAnchorSuperseded
         try:
             self._anchor.record(self._anchor_chain_id, entry.tenant_id,
                                 entry.sequence_no, entry.entry_hash)
+        except ChainAnchorSuperseded:
+            # A concurrent writer anchored a later entry, whose hash covers this one.
+            _LOG.debug("anchor for tenant %r is already past %d",
+                       entry.tenant_id, entry.sequence_no)
         except Exception:  # the entry is committed; the anchor only lags
             _LOG.exception("chain anchor write failed for tenant %r at %d; the entry is "
                            "committed and protected only locally until the next anchor",

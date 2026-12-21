@@ -37,7 +37,8 @@ def _bounded_write(**overrides: object) -> PolicyObservation:
         rollback_available=True,
         session_id="dcsim",
     )
-    obs = dataclasses.replace(obs, toolspec_enforced=True, cumulative_limit_metered=True)
+    obs = dataclasses.replace(obs, toolspec_enforced=True, cumulative_limit_metered=True,
+                              target_environment_declared=True)
     return dataclasses.replace(obs, **overrides) if overrides else obs
 
 
