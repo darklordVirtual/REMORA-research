@@ -38,6 +38,7 @@ This file lists externally relevant changes by release. Fine-grained development
 - Scope of what was lost while the defect was live: the argument-schema, target-allowlist, callable-digest and spec-hash bindings. Unclassified tools stayed at critical risk, so human review was not bypassed.
 - A missing or unparseable bundle file still surfaces as an unmapped error (HTTP 500) on each request, not as a 409 with a reason code. That is closed, and unchanged here.
 - `tests/test_toolspec_ed25519_trust.py`, `tests/test_toolspec_execution_wiring.py`: eleven tests that fail on the old loader, at the loader and through the HTTP surface (repeated assess; execute of an item approved before the bundle stopped verifying).
+
 ### Execution API: an integer beyond 2^53 - 1 is refused at the ingress (2026-12-21)
 
 - **Behaviour change, narrowing only.** On the guarded paths (`/v1/execution/`, `/v1/assess`) a JSON body with an integer literal beyond 2^53 - 1 in magnitude is now refused with HTTP 400 and code `json_unsafe_integer`. Before this it was admitted and bound exactly; the Worker edge already refused it.
