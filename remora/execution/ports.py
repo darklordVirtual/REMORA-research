@@ -323,6 +323,10 @@ class ReviewQueuePort(Protocol):
         self, item_id: str, reviewer: str, reason: str
     ) -> PendingReview: ...
 
+    def revoke_approval(
+        self, item_id: str, revoker: str, reason: str, *, revoker_role: str | None = None
+    ) -> PendingReview: ...
+
     def execute(
         self,
         item_id: str,

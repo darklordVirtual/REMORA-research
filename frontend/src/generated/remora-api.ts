@@ -840,15 +840,45 @@ export interface paths {
         put?: never;
         /**
          * Reject
-         * @description Refuse a pending review item, terminally.
+         * @description Refuse a review item, terminally: a pending one, or an approved one before it runs.
          *
          *     The counterpart to :func:`approve`, and subject to the same identity
          *     rule: the recorded reviewer is the authenticated principal, never a
          *     value from the body. A rejected item can never be approved or executed
          *     afterwards — the queue refuses any later transition, so a refusal
          *     cannot be worked around by calling approve again.
+         *
+         *     An item already approved and not yet authorized for dispatch is revoked:
+         *     only by one of its approvers, or by a caller whose role the approval's
+         *     requirement names (403 otherwise). Running the action afterwards needs a
+         *     new proposal and a new approval.
          */
         post: operations["reject_v1_execution_reject_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/execution/resolve-evidence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Resolve Evidence
+         * @description Resolve the unresolved safety signals of a pending item (X-23, opt-in).
+         *
+         *     Requires the separate ``evidence_resolve`` capability. The verifier is the authenticated
+         *     principal; it cannot be the proposer. The record is bound to the item's observation, the
+         *     signals that fired and the policy bundle in force, expires, and leaves the observation
+         *     untouched. It does not approve the call and never lifts a non-waivable invariant.
+         */
+        post: operations["resolve_evidence_v1_execution_resolve_evidence_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1571,6 +1601,8 @@ export interface components {
             execution_token: {
                 [key: string]: unknown;
             };
+            /** Idempotency Key */
+            idempotency_key?: string | null;
             tool_call: components["schemas"]["ToolCallRequest"];
         };
         /**
@@ -1597,10 +1629,24 @@ export interface components {
             approvals_required?: number | null;
             audit: components["schemas"]["AuditRef"];
             /**
+             * Authority Requirement
+             * @description Opt-in (REMORA_AUTHORITY_DEPENDENCIES=required): the authority dependencies derived server-side for this approval, with their digest. Re-derived and compared before the effect.
+             */
+            authority_requirement?: {
+                [key: string]: unknown;
+            } | null;
+            /**
              * Delegated Executor
              * @description The delegate the proposal named at assess time, approved with the call; absent when it named none.
              */
             delegated_executor?: string | null;
+            /**
+             * Evidence Resolution
+             * @description Opt-in (REMORA_EVIDENCE_RESOLUTION=required): the evidence resolution this approval rests on, by record id and digest.
+             */
+            evidence_resolution?: {
+                [key: string]: string;
+            } | null;
             /** Expires At */
             expires_at: string;
             /** Item Id */
@@ -1971,6 +2017,29 @@ export interface components {
         RerunRequest: {
             /** Request Id */
             request_id: string;
+        };
+        /**
+         * ResolveEvidenceRequest
+         * @description Resolve the unresolved safety signals of a pending item (X-23, opt-in).
+         *
+         *     The verifier is the authenticated principal, never a body field. The record is bound
+         *     server-side to the item's observation, the signals that fired and the policy bundle in
+         *     force; the client supplies only the evidence it relies on and its reason.
+         */
+        ResolveEvidenceRequest: {
+            /** Evidence Digest */
+            evidence_digest: string;
+            /** Evidence Ref */
+            evidence_ref: string;
+            /** Item Id */
+            item_id: string;
+            /** Reason */
+            reason: string;
+            /**
+             * Ttl Seconds
+             * @default 900
+             */
+            ttl_seconds: number;
         };
         /** ReviewRequest */
         ReviewRequest: {
@@ -2605,6 +2674,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorDetail"];
                 };
             };
+            /** @description The caller, or the proposer a named delegate acts for, has been revoked (principal_revoked); nothing was assessed. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDetail"];
+                };
+            };
             /** @description Validation Error */
             422: {
                 headers: {
@@ -2612,6 +2690,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description The revocation store could not answer (revocation_store_unavailable); nothing was assessed. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDetail"];
                 };
             };
         };
@@ -2959,7 +3046,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorDetail"];
                 };
             };
-            /** @description Item not in an executable state, or execution is stopped (execution_stopped); a stopped item stays approved. */
+            /** @description Item not in an executable state, execution is stopped (execution_stopped), or the caller or the proposer it acts for is revoked (principal_revoked); the item stays approved. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -2977,7 +3064,7 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
-            /** @description The stop flag could not be read (execution_stop_unverifiable); nothing was spent. */
+            /** @description The stop flag or the revocation store could not be read (execution_stop_unverifiable, revocation_store_unavailable); nothing was spent. */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -3028,7 +3115,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorDetail"];
                 };
             };
-            /** @description Token refused: replayed/consumed, payload binding mismatch, expired, wrong audience, or not an ACCEPT; or execution is stopped (execution_stopped), with the token unspent. */
+            /** @description Token refused: replayed/consumed, payload binding mismatch, expired, wrong audience, or not an ACCEPT; or execution is stopped (execution_stopped), or the caller or the proposer it acts for is revoked (principal_revoked), with the token unspent. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -3046,7 +3133,7 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
-            /** @description The stop flag could not be read (execution_stop_unverifiable); the token is unspent. */
+            /** @description The stop flag or the revocation store could not be read (execution_stop_unverifiable, revocation_store_unavailable); the token is unspent. */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -3916,6 +4003,77 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorDetail"];
                 };
             };
+            /** @description Role lacks the required capability for this tenant, or the caller may not revoke this item's approval. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDetail"];
+                };
+            };
+            /** @description Review item not found for this tenant. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDetail"];
+                };
+            };
+            /** @description Item is neither pending nor approved and unexecuted. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resolve_evidence_v1_execution_resolve_evidence_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResolveEvidenceRequest"];
+            };
+        };
+        responses: {
+            /** @description The unresolved safety signals of the item are resolved, within the record's validity. The record is appended to the evidence register. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Missing or invalid bearer token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDetail"];
+                };
+            };
             /** @description Role lacks the required capability for this tenant. */
             403: {
                 headers: {
@@ -3934,7 +4092,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorDetail"];
                 };
             };
-            /** @description Item is not pending. */
+            /** @description Feature off, item not pending, nothing to resolve, a non-waivable invariant holds, or the record is invalid. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -4100,7 +4258,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Revocation recorded; pending executions approved by this principal will be refused at the re-gate. */
+            /** @description Revocation recorded; pending executions approved by this principal will be refused at the re-gate, and the principal's own pending items and ACCEPT tokens are refused as principal_revoked. */
             200: {
                 headers: {
                     [name: string]: unknown;

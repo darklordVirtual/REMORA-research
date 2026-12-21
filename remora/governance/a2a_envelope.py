@@ -67,6 +67,17 @@ alongside any A2A request:
   ``parent``). Without it, a holder of two links from the same delegator
   could put the looser one in front of a link issued under the stricter one,
   and drop its conditions or task. Strict mode requires it.
+- **No link states more than the links before it** — a widened scope is
+  refused, and so is a later expiry (``expiry_widened_at_link``) and a looser
+  condition on the same argument with the same operator
+  (``condition_widened_at_link``). A link that names no expiry or no
+  condition inherits the earlier ones; it does not have to repeat them.
+- **Not before** — a link may name ``not_before``, signed only when set and
+  checked without clock skew (``delegation_link_not_yet_valid``).
+  ``issued_at`` keeps its 300 second tolerance.
+- **Bounded depth** — a chain has at most ``MAX_CHAIN_DEPTH`` links (the root
+  grant and the re-delegations ``remora.capabilities.delegation`` allows), and
+  a verifier may ask for fewer (``max_chain_depth``).
 - **Distinct keys** — a link's HMAC key is never the envelope key, nor a key
   HMAC treats as equal to it (zero padding, or a long key and its SHA-256).
 - **Origin-verifiable links** — a link may be signed with the delegator's
@@ -109,6 +120,7 @@ from dataclasses import replace as dataclass_replace
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
+from remora.capabilities.delegation import MAX_DELEGATION_DEPTH
 from remora.timebase import utc_now
 
 if TYPE_CHECKING:
@@ -175,6 +187,10 @@ class DelegationLink:
     #: :func:`link_digest` of the link before this one, so the delegator's
     #: signature fixes which parent it delegated under.
     parent_digest: str | None = None
+    #: The link grants nothing before this time. Checked without clock skew:
+    #: a delegator that names a start means it. ``issued_at`` says when the
+    #: link was written and keeps its skew tolerance.
+    not_before: str | None = None
 
     def _canonical(self, *, with_signature: bool) -> bytes:
         data = asdict(self)
@@ -184,13 +200,35 @@ class DelegationLink:
         # signed before they existed.
         if not data.get("conditions"):
             data.pop("conditions", None)
-        for key in ("context_id", "task_id", "parent_digest"):
+        for key in ("context_id", "task_id", "parent_digest", "not_before"):
             if data.get(key) is None:
                 data.pop(key, None)
         return json.dumps(data, sort_keys=True, separators=(",", ":"), default=str).encode()
 
     def signable_payload(self) -> bytes:
         return self._canonical(with_signature=False)
+
+
+def _condition_looser(later: Any, earlier: Any) -> bool:
+    """Whether ``later`` admits a value ``earlier`` (same operator) refuses."""
+    operator, new, old = later.operator, later.operand, earlier.operand
+    if operator in ("lt", "lte"):
+        return bool(new > old)
+    if operator in ("gt", "gte"):
+        return bool(new < old)
+    if operator == "eq":
+        return bool(new != old)
+    if operator == "in":
+        return any(value not in old for value in new)
+    if operator == "not_in":
+        return any(value not in new for value in old)
+    if operator == "within":
+        def covered(pattern: str) -> bool:
+            return any(pattern == parent
+                       or (parent.endswith("/*") and pattern.startswith(parent[:-1]))
+                       for parent in old)
+        return not all(covered(pattern) for pattern in new)
+    return False  # ``ne``: another excluded value excludes no less
 
 
 def link_digest(link: DelegationLink) -> str:
@@ -391,6 +429,10 @@ class A2AGovernanceEnvelope:
 
     # Tolerated clock skew when rejecting envelopes issued "in the future".
     CLOCK_SKEW_SECONDS = 300
+    #: Most links a chain may have: the root grant and as many re-delegations
+    #: as the capability path allows. Without a cap a chain of valid,
+    #: narrowing links could be re-delegated without end.
+    MAX_CHAIN_DEPTH = 1 + MAX_DELEGATION_DEPTH
 
     def verify(
         self,
@@ -406,6 +448,7 @@ class A2AGovernanceEnvelope:
         actual_operation: tuple[str, str] | None = None,
         expected_roots: Collection[str] | None = None,
         actual_arguments: Mapping[str, Any] | None = None,
+        max_chain_depth: int | None = None,
     ) -> VerificationResult:
         """Verify integrity, accountability, and delegation attenuation.
 
@@ -469,6 +512,12 @@ class A2AGovernanceEnvelope:
             conditions must hold on them (``argument_outside_delegation``).
             A chain with conditions and no arguments to check them against
             fails (``link_conditions_unchecked``), in every mode.
+        max_chain_depth:
+            The most links the verifier accepts in the chain, the root grant
+            included. It can only tighten :attr:`MAX_CHAIN_DEPTH`, which holds
+            in every mode; a longer chain fails
+            (``delegation_chain_too_deep``) even when every link is signed and
+            narrowing. Anything but a positive integer raises.
 
         In ``strict`` mode a binding the envelope carries but the caller did
         not ask to check fails: a task bound in the envelope or a link without
@@ -481,6 +530,13 @@ class A2AGovernanceEnvelope:
         if isinstance(expected_roots, (str, bytes)):
             # A string would be read as a set of its characters.
             raise TypeError("expected_roots is a collection of principal names")
+        depth_limit = self.MAX_CHAIN_DEPTH
+        if max_chain_depth is not None:
+            if isinstance(max_chain_depth, bool) or not isinstance(max_chain_depth, int):
+                raise TypeError("max_chain_depth is a positive integer")
+            if max_chain_depth < 1:
+                raise ValueError("max_chain_depth is a positive integer")
+            depth_limit = min(depth_limit, max_chain_depth)
         failures: list[str] = []
 
         # 0. Strict mode: an omitted argument is a skipped check, and a
@@ -601,6 +657,9 @@ class A2AGovernanceEnvelope:
 
         # 8. Delegation chain attenuation (+ per-link signatures if registry given).
         failures.extend(self._verify_delegation_chain(link_keys, envelope_key=key))
+        if len(self.delegation_chain) > depth_limit:
+            failures.append(
+                f"delegation_chain_too_deep:{len(self.delegation_chain)}>{depth_limit}")
 
         # 8b. Anchored root: the chain starts at an authority the verifier names.
         if expected_roots is not None and self.delegation_chain:
@@ -648,6 +707,12 @@ class A2AGovernanceEnvelope:
                     failures.append(f"malformed_timestamp:delegation_link:{i}")
                 elif link_expires <= now_dt:
                     failures.append(f"delegation_link_expired:{i}")
+            if link.not_before is not None:
+                link_starts = _parse_iso_or_none(link.not_before)
+                if link_starts is None:
+                    failures.append(f"malformed_timestamp:delegation_link_not_before:{i}")
+                elif now_dt < link_starts:
+                    failures.append(f"delegation_link_not_yet_valid:{i}")
 
         # 10b. Replay guard — the ONLY stateful check, run last and only when
         # every stateless check passed, so invalid envelopes cannot consume a
@@ -669,6 +734,7 @@ class A2AGovernanceEnvelope:
             return failures
         previous_scope: set[str] | None = None
         previous_delegatee: str | None = None
+        earliest_expiry: datetime | None = None
         shared = _shared_hmac_kids(link_keys) if link_keys is not None else set()
         envelope_hmac = _hmac_equivalent(envelope_key) if envelope_key else None
         for i, link in enumerate(self.delegation_chain):
@@ -719,6 +785,14 @@ class A2AGovernanceEnvelope:
                     )
                 if previous_delegatee is not None and link.delegator != previous_delegatee:
                     failures.append(f"broken_chain_at_link:{i}")
+            # A link that names no expiry ends with the links before it. One
+            # that names a later expiry declares more than it was given.
+            link_expiry = _parse_iso_or_none(link.expires_at) if link.expires_at else None
+            if link_expiry is not None:
+                if earliest_expiry is not None and link_expiry > earliest_expiry:
+                    failures.append(f"expiry_widened_at_link:{i}")
+                else:
+                    earliest_expiry = link_expiry
             previous_scope = set(link.scope)
             previous_delegatee = link.delegatee
         final = self.delegation_chain[-1]
@@ -775,8 +849,20 @@ class A2AGovernanceEnvelope:
                 parsed.append((i, condition))
         if not parsed or failures:
             return failures
+        # A later link may add a condition or tighten one. One that states a
+        # looser condition than an earlier link, on the same argument with the
+        # same operator, declares more than it was given.
+        widened: set[tuple[int, str]] = set()
+        for position, (i, condition) in enumerate(parsed):
+            for j, earlier in parsed[:position]:
+                if j < i and earlier.argument == condition.argument \
+                        and earlier.operator == condition.operator \
+                        and _condition_looser(condition, earlier):
+                    widened.add((i, str(condition.argument)))
+        failures.extend(f"condition_widened_at_link:{i}:{argument}"
+                        for i, argument in sorted(widened))
         if arguments is None:
-            return ["link_conditions_unchecked"]
+            return [*failures, "link_conditions_unchecked"]
         for i, condition in parsed:
             if evaluate_constraint(ToolConstraint(conditions=(condition,)), arguments) is not None:
                 failures.append(f"argument_outside_delegation:{i}:{condition.argument}")
@@ -845,7 +931,8 @@ class A2AGovernanceEnvelope:
                 for key in ("delegator", "delegatee", "issued_at"):
                     if not isinstance(link.get(key), str):
                         raise TypeError(f"link.{key} must be a string")
-                for key in ("expires_at", "kid", "context_id", "task_id", "parent_digest"):
+                for key in ("expires_at", "kid", "context_id", "task_id", "parent_digest",
+                            "not_before"):
                     if key in link and link[key] is not None and not isinstance(link[key], str):
                         raise TypeError(f"link.{key} must be a string or null")
                 conditions = link.get("conditions", [])

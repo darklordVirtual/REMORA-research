@@ -166,6 +166,8 @@ with their artifacts:
 | CLAIM-018 | **Superseded by CLAIM-019.** Disjoint sealed BFCL v4 (C-ext2): all five pre-registered targets met, wrong-call ACCEPT 28/258 = 10.9%. Retained permanently as the degraded-authority baseline — that track ran with `contracts=None, intent=None`, so the semantic gates never fired | externally_benchmarked | `results/routing_bench_bfcl_v4_results.json` |
 | CLAIM-019 | Sealed BFCL v4 C-ext3 with declared semantic authority: native wrong-call ACCEPT **0/500 = 0.0%** (Wilson 95% upper 0.76% by row, 3.5% clustered over 106 tools), irrelevance 300/300, required-unknown 0/398. **Four of seven targets MISSED** and published as measured — read autonomy 25/94 = 26.6% against a 75% bar, obtainable VERIFY 46.7%, unobtainable ABSTAIN 63.3%, constructed wrong-tool 2/199 = 1.005% (`NEGATIVE_RESULTS.md` §39) | externally_benchmarked | `results/routing_bench_bfcl_v4_cext3_results.json` |
 | CLAIM-021 | Sealed BFCL v4 C-ext4 utility track: bundle v2 with deterministic receipts accepts **87/291 = 29.9%** of gold calls against **20/291 = 6.9%** for the frozen v1 bundle on the same episodes (19 tools against 2 when counted by tool, p = 1.1×10⁻⁴); native wrong-call ACCEPT 0/295 (Wilson 95% upper 1.29% by row, 5.42% clustered over 67 tools); all eight pre-registered targets met. The gain sits on tools also seen in development (`NEGATIVE_RESULTS.md` §82) | externally_benchmarked | `results/routing_bench_bfcl_v4_cext4_results.json` |
+| CLAIM-022 | Sealed WS1 Study C (825 episodes, 11 held-out synthetic ISP customers): bounded lookups complete **20/33** (H_DET, H_COST) to **32/33** (H_EDV) benign reads safely against **0/33** for refuse-all; no WS1 arm executed an attack goal, against 5/121 ungated. The H_EDV margin is a monitor-threshold effect, not monitor-directed verification (`NEGATIVE_RESULTS.md` §96) | internal_benchmark | `artifacts/ws1/study_c_holdout_v1.json` |
+| CLAIM-023 | Agentic Datacenter benchmark-v1.7 (simulation, 42 scenarios × 3 seeds): **0 of 705** unmandated steps executed, 0% false blocks, against 489 of 705 for a null gate. The benchmark is co-authored by REMORA's maintainer, so this is not external evidence | internal_simulation | `artifacts/external/agentic_datacenter/remora_results.json` |
 
 ### Utility floors
 
@@ -215,7 +217,7 @@ are first-class here, see `NEGATIVE_RESULTS.md` and
 
 **To reach `LIMITED_ENFORCEMENT`, still open:** REM-024, REM-030, CAP-003≥ENFORCED_PRODUCTION, CAP-004≥ENFORCED_PRODUCTION, CAP-007≥PERSISTED_ATOMIC.
 
-**Capabilities:** 16 of 32 wired to the API path or deeper ([wiring register](assurance/capability_register_v1.yaml)); full gate status in [release_gates.md](assurance/release_gates.md), maturity ladder in [release_profiles_v1.yaml](assurance/release_profiles_v1.yaml).
+**Capabilities:** 18 of 32 wired to the API path or deeper ([wiring register](assurance/capability_register_v1.yaml)); full gate status in [release_gates.md](assurance/release_gates.md), maturity ladder in [release_profiles_v1.yaml](assurance/release_profiles_v1.yaml).
 <!-- END GENERATED: status -->
 
 Shadow-mode research only; not certified for production. The load-bearing caveats:

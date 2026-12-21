@@ -94,7 +94,7 @@ import json
 import math
 import re
 import sqlite3
-from collections.abc import Callable, Iterator, Mapping
+from collections.abc import Callable, Iterable, Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass
 from dataclasses import field as dataclass_field
@@ -131,6 +131,8 @@ DUPLICATE = "limit_duplicate_operation"
 OUTCOME_UNKNOWN = "limit_outcome_unknown"
 IDEMPOTENCY_KEY_INVALID = "limit_idempotency_key_invalid"
 RESERVATION_RELEASED = "limit_reservation_released"
+EXPIRY_MISSING = "limit_expiry_missing"
+EXPIRY_PASSED = "limit_expiry_passed"
 NOT_FOUND = "limit_operation_not_found"
 NOT_UNKNOWN = "limit_operation_not_unknown"
 RESOLVER_IS_PRINCIPAL = "limit_resolver_is_principal"
@@ -183,10 +185,13 @@ def sign_policy(policy: Mapping[str, Any], key: Any, signed_at: str) -> dict[str
             "signature": signature.to_dict()}
 
 
-def verify_signed_policy(document: Any, keys: Any) -> tuple[dict[str, Any], str]:
+def verify_signed_policy(document: Any, keys: Any, *,
+                         revoked: Iterable[str] = ()) -> tuple[dict[str, Any], str]:
     """The policy and the signer's key id, or ``LimitPolicyError`` with the reason.
 
     ``keys`` are ``remora.crypto.VerificationKey`` objects for the domain.
+    ``revoked`` lists derived key ids that are refused (``key_revoked``)
+    even while they are still in ``keys``.
     ``signed_at`` is not verified and not returned (see :func:`sign_policy`).
     """
     from remora.crypto import Signature, SignatureDomain, verify
@@ -199,7 +204,7 @@ def verify_signed_policy(document: Any, keys: Any) -> tuple[dict[str, Any], str]
     # A malformed block reads as empty fields, and verify refuses those.
     signature = Signature.from_dict(raw_signature)
     result = verify(SignatureDomain.LIMIT_POLICY, canonical_policy_bytes(policy), signature,
-                    list(keys))
+                    list(keys), revoked=revoked)
     if not result.ok:
         raise LimitPolicyError(f"limit policy signature refused: {result.reason}")
     return dict(policy), result.kid
@@ -757,6 +762,13 @@ class LimitLedger:
     @staticmethod
     def used(conn: Any, key: str, binding: str,
              window_seconds: int | None, now: float) -> int:
+        """What counts against the limit at ``now``.
+
+        Reservations made inside the window, and every older one whose call
+        can still run: its operation has started, or it is reserved and its
+        expiry has not been reached (expiry is exclusive, as for the lease). A reservation written before an expiry was
+        required has none; it counts until it is released or settled.
+        """
         row = conn.execute("SELECT binding FROM limit_counter WHERE counter_key=?",
                            (key,)).fetchone()
         if row is not None and row[0] != binding:
@@ -764,7 +776,10 @@ class LimitLedger:
         since = -math.inf if window_seconds is None else now - window_seconds
         total = conn.execute(
             "SELECT COALESCE(SUM(amount),0) FROM limit_reservation "
-            "WHERE counter_key=? AND at>?", (key, since)).fetchone()[0]
+            "WHERE counter_key=? AND (at>? OR operation_id IN ("
+            "SELECT operation_id FROM limit_operation WHERE state='started' "
+            "OR (state='reserved' AND (expires_at IS NULL OR expires_at>?))))",
+            (key, since, now)).fetchone()[0]
         return int(total)
 
     @staticmethod
@@ -827,19 +842,36 @@ class LimitLedger:
                                 "WHERE operation_id=?", (operation_id,)).fetchall()
         return [(str(k), int(a)) for k, a in rows]
 
-    def release(self, operation_id: str) -> None:
-        """Return an operation's reservations. Only for a call that provably did not run."""
-        with self._connect() as conn:
-            self.release_in(conn, operation_id)
+    def release(self, operation_id: str) -> bool:
+        """Return an operation's reservations. Only for a call that provably did not run.
+
+        True when something was released; False for an operation that is
+        already settled or released (see ``release_in``). Runs in a
+        serialized ``transaction``, so the state it reads cannot change
+        before it writes (a settle on another executor waits for it).
+        """
+        with self.transaction() as conn:
+            return self.release_in(conn, operation_id)
 
     @staticmethod
-    def release_in(conn: Any, operation_id: str) -> None:
+    def release_in(conn: Any, operation_id: str) -> bool:
         """``release`` inside an open transaction.
 
         A change meter's value row is put back to the value the reservation
         was measured from and settled, whatever status it holds: nothing was
         written, so nothing is unknown.
+
+        An operation that is already ``settled`` (it ran and is charged) or
+        ``released`` is left as it is and False is returned: a release must
+        never give back a charge for a call that ran (MGAV finding G-005,
+        REMORA-vault MGAV-FINDINGS.json). Reserved, started and unknown
+        operations, and charges from before the ledger kept operations, are
+        released as before.
         """
+        state = conn.execute("SELECT state FROM limit_operation WHERE operation_id=?",
+                             (operation_id,)).fetchone()
+        if state is not None and state[0] in ("settled", "released"):
+            return False
         for key, observed in conn.execute(
                 "SELECT value_key,observed FROM limit_observation WHERE operation_id=?",
                 (operation_id,)).fetchall():
@@ -850,6 +882,7 @@ class LimitLedger:
         conn.execute("DELETE FROM limit_observation WHERE operation_id=?", (operation_id,))
         conn.execute("UPDATE limit_operation SET state='released' WHERE operation_id=?",
                      (operation_id,))
+        return True
 
     @staticmethod
     def operation(conn: Any, operation_id: str) -> dict[str, Any] | None:
@@ -1185,13 +1218,15 @@ class LimitGuard:
     def _release_expired(conn: Any, now: float) -> None:
         """Release reservations whose lease expired before the tool was started.
 
+        Expired means ``expires_at <= now``, the lease's own rule.
+
         Such a lease can no longer be dispatched, and ``begin`` refuses one
         released here, so its reservation would otherwise hold the limit for
         nothing. A started operation is never released by time.
         """
         for (operation_id,) in conn.execute(
                 "SELECT operation_id FROM limit_operation WHERE state='reserved' AND "
-                "expires_at IS NOT NULL AND expires_at<?", (now,)).fetchall():
+                "expires_at IS NOT NULL AND expires_at<=?", (now,)).fetchall():
             LimitLedger.release_in(conn, operation_id)
 
     def _run(self, *, tenant: str, principal: str, tool_name: str, arguments: Any,
@@ -1226,6 +1261,17 @@ class LimitGuard:
                                if self._exempt_now(tenant, reading.meter.quantity,
                                                    reading.resource or ""))
             at = _epoch(now)
+            if write:
+                # A reservation holds an amount for a call that has not run.
+                # Without an expiry nothing ends that hold but the call
+                # itself, so one is required, and one already past is refused.
+                # Expiry is exclusive, as for the lease it stands for
+                # (lease.verify refuses at ``now >= expires_at``): a hold
+                # whose expiry is now has already ended.
+                if expires_at is None:
+                    return EXPIRY_MISSING
+                if _epoch(expires_at) <= at:
+                    return EXPIRY_PASSED
             op_key = self.operation_key(tenant, tool_name, arguments)
             with self.ledger.transaction() as conn:
                 self._release_expired(conn, at)
@@ -1313,7 +1359,11 @@ class LimitGuard:
         ``operation_id`` names the lease, so a retry of one lease (a crash
         between this reservation and the nonce consumption) finds its own
         reservation and is not charged twice. ``expires_at`` is the lease's
-        expiry: a reservation whose lease expired before ``begin`` is released.
+        expiry and is required: a reservation whose lease expired before
+        ``begin`` is released, and one that named no expiry would be held by
+        nothing but the call itself. Without it the call refuses as
+        ``limit_expiry_missing``; with one already past, as
+        ``limit_expiry_passed``; nothing is charged either way.
         ``approvers`` is how many distinct approvers authorised the call, as
         the signed lease states it. Below two, a call that would take a total
         past ``dual_control_above`` refuses (``limit_dual_control_unmet``); the
@@ -1365,8 +1415,7 @@ class LimitGuard:
         by claiming nothing happened.
         """
         if source in self.policy.non_execution.get(tool_name, frozenset()):
-            self.ledger.release(operation_id)
-            return True
+            return self.ledger.release(operation_id)
         self.settle(operation_id, ok=False)
         return False
 
@@ -1529,7 +1578,7 @@ class LimitGuard:
                 return STATE_CHANGED
         return None
 
-    def release(self, operation_id: str) -> None:
+    def release(self, operation_id: str) -> bool:
         """Give back what a call reserved when the write provably did not happen.
 
         The dispatcher calls this after the fence refused, when the tool was
@@ -1538,8 +1587,12 @@ class LimitGuard:
         the lease cannot run later under the same reservation. Every other
         refusal after a reservation keeps it: the same lease may be retried
         until it expires.
+
+        A settled or already released operation is not touched and False is
+        returned, so a late or repeated release cannot return a charge for a
+        call that ran (G-005).
         """
-        self.ledger.release(operation_id)
+        return self.ledger.release(operation_id)
 
     def _account(self, operation_id: str, result: Any, records: list[dict[str, Any]],
                  now: float) -> None:

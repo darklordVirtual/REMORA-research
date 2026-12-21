@@ -208,3 +208,46 @@ def test_recorded_signature_status_matches_the_commit_objects() -> None:
 @pytest.mark.slow
 def test_register_reproduces_from_git_history() -> None:
     assert PR.render(PR.build()) == (ROOT / "docs" / "assurance" / "provenance_register_v1.json").read_text(encoding="utf-8")
+
+
+def test_snapshot_and_out_flags_must_come_together(tmp_path: Path) -> None:
+    with pytest.raises(SystemExit) as no_out:
+        PR.main(["--write", "--snapshot", "HEAD"])
+    assert no_out.value.code == 2
+    with pytest.raises(SystemExit) as no_snapshot:
+        PR.main(["--out", str(tmp_path / "register.json")])
+    assert no_snapshot.value.code == 2
+    with pytest.raises(SystemExit) as onto_register:
+        PR.main(["--write", "--snapshot", "HEAD", "--out", str(PR.REGISTER)])
+    assert onto_register.value.code == 2
+
+
+def test_compare_rejects_a_missing_directory_and_out_of_range_thresholds(tmp_path: Path) -> None:
+    with pytest.raises(SystemExit):
+        PR.main(["--compare", str(tmp_path / "absent")])
+    with pytest.raises(SystemExit):
+        PR.main(["--compare", str(tmp_path), "--min-share", "1.5"])
+
+
+def test_json_compare_report_names_its_register_and_flags_a_copy(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    snapshot = REGISTER["snapshot"]
+    lease = subprocess.run(["git", "show", f"{snapshot}:remora/enforcement/lease.py"], cwd=ROOT,
+                           capture_output=True, text=True, encoding="utf-8", check=True).stdout
+    (tmp_path / "permits.py").write_text(_rename_everything(lease), encoding="utf-8")
+    code = PR.main(["--compare", str(tmp_path), "--json"])
+    report = json.loads(capsys.readouterr().out)
+    assert code == 1
+    assert report["snapshot"] == REGISTER["snapshot"]
+    assert report["register_sha256"] == REGISTER["register_sha256"]
+    assert (report["min_share"], report["min_cover"]) == (0.25, 0.50)
+
+
+def test_symlinked_files_are_not_followed_when_fingerprinting(tmp_path: Path) -> None:
+    outside = tmp_path / "outside.py"
+    outside.write_text((ROOT / "remora" / "cli.py").read_text(encoding="utf-8"), encoding="utf-8")
+    tree = tmp_path / "tree"
+    tree.mkdir()
+    (tree / "link.py").symlink_to(outside)
+    assert PR.python_fingerprints(tree) == {}

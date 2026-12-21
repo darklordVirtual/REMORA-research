@@ -257,10 +257,45 @@ def audit_v2() -> dict[str, Any]:
             "keys": {"hmac_key": HMAC_KEY}, "cases": cases}
 
 
+def audit_checkpoint_v2() -> dict[str, Any]:
+    """Two Ed25519 checkpoints over the audit_v2 chain (work plan S09).
+
+    Listed under v2 because it is a domain-separated format; its own format
+    is ``remora-audit-checkpoint-v1`` in domain ``REMORA/AUDIT-CHECKPOINT/v1``.
+    """
+    from remora.crypto import SignatureDomain, SigningKey, preimage
+    from remora.governance.audit_checkpoint import CHECKPOINT_FORMAT, issue_checkpoint
+
+    key = SigningKey.from_text(ED25519_SEED, [SignatureDomain.AUDIT_CHECKPOINT])
+    heads = [case["entry_hash"] for case in audit_v2()["cases"]]
+    cases = []
+    previous = None
+    for n, sequence in enumerate((1, 2)):
+        signed = issue_checkpoint("tenant-a", sequence, heads[sequence], key,
+                                  previous=previous,
+                                  issued_at=f"2026-10-07T12:01:0{n}+00:00")
+        payload = signed.checkpoint.payload()
+        cases.append({"name": f"audit-checkpoint-{n}", "signed_fields": signed.checkpoint.to_dict(),
+                      "payload": payload.decode(),
+                      "preimage_b64": base64.b64encode(
+                          preimage(SignatureDomain.AUDIT_CHECKPOINT, payload)).decode(),
+                      "checkpoint_digest": signed.digest(),
+                      "signature": signed.signature.value})
+        previous = signed
+    return {"artifact": "Audit checkpoint", "format": CHECKPOINT_FORMAT,
+            "domain": SignatureDomain.AUDIT_CHECKPOINT.value,
+            "preimage": "domain tag || 0x00 || RFC 8785 canonical JSON of the seven "
+                        "checkpoint fields; Ed25519, signature base64; checkpoint_digest = "
+                        "sha256(canonical JSON) hex; head_hash values are the entry_hash "
+                        "values of v2/audit_chain.json",
+            "keys": {"ed25519_seed_hex": ED25519_SEED, "ed25519_public_hex": _ed25519_public()},
+            "cases": cases}
+
+
 V1 = {"execution_lease.json": lease_v1, "policy_grant.json": policy_grant_v1,
       "audit_chain.json": audit_v1}
 V2 = {"execution_lease.json": lease_v2, "policy_grant.json": policy_grant_v2,
-      "audit_chain.json": audit_v2}
+      "audit_chain.json": audit_v2, "audit_checkpoint.json": audit_checkpoint_v2}
 #: v3 is the token's asymmetric format only; the lease and the audit chain stay on v2.
 V3 = {"policy_grant.json": policy_grant_v3}
 BUILDERS = {"v1": V1, "v2": V2, "v3": V3}

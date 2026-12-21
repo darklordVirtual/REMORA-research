@@ -120,7 +120,7 @@ def _verify_sqlite(db_path: str, tenant_id: str) -> TrailCheck:
                       # Linkage only: no payload hash is recomputed and no
                       # envelope signature is compared on this path.
                       "NOT_CHECKED",
-                      {"genesis_ok": result.genesis_ok})
+                      {"genesis_ok": result.genesis_ok, "scope": result.scope})
 
 
 def _verify_worker_export(path: str, signing_key: str | None) -> TrailCheck:

@@ -61,6 +61,8 @@ SCHEMA = "capability-activation/v1"
 SIGNED_SCHEMA = "capability-activation-signed/v1"
 ENV_FILE = "REMORA_CAM_FILE"
 ENV_TRUSTED_KEYS = "REMORA_CAM_TRUSTED_KEYS"
+#: Derived key ids refused even while listed in ``REMORA_CAM_TRUSTED_KEYS``.
+ENV_REVOKED_KIDS = "REMORA_CAM_REVOKED_KIDS"
 
 #: The modes of SDD §3. ``ENFORCE`` is reachable only through the activation
 #: state machine; this module records what a deployment requests and allows,
@@ -322,8 +324,12 @@ def sign_manifest(manifest: Mapping[str, Any], key: Any, signed_at: str) -> dict
             "signature": signature.to_dict()}
 
 
-def verify_signed_manifest(document: Any, keys: Iterable[Any]) -> tuple[dict[str, Any], str]:
-    """The manifest body and the signer's key id, or ``ManifestError``."""
+def verify_signed_manifest(document: Any, keys: Iterable[Any], *,
+                           revoked: Iterable[str] = ()) -> tuple[dict[str, Any], str]:
+    """The manifest body and the signer's key id, or ``ManifestError``.
+
+    A key id in ``revoked`` is refused (``key_revoked``) even while it is in ``keys``.
+    """
     from remora.crypto import Signature, SignatureDomain, verify
 
     if not isinstance(document, Mapping) or document.get("schema") != SIGNED_SCHEMA:
@@ -333,7 +339,7 @@ def verify_signed_manifest(document: Any, keys: Iterable[Any]) -> tuple[dict[str
     if not isinstance(body, Mapping) or not isinstance(raw_signature, Mapping):
         raise ManifestError("manifest_envelope_invalid", "a manifest and a signature are needed")
     result = verify(SignatureDomain.CAPABILITY_MANIFEST, canonical_manifest_bytes(body),
-                    Signature.from_dict(raw_signature), list(keys))
+                    Signature.from_dict(raw_signature), list(keys), revoked=revoked)
     if not result.ok:
         raise ManifestError("manifest_signature_refused", result.reason)
     return dict(body), result.kid
@@ -348,20 +354,22 @@ class LoadedManifest:
     signer_kid: str
 
 
-def load_manifest(document: Any, *, trusted_keys: Sequence[Any], strict: bool) -> LoadedManifest:
+def load_manifest(document: Any, *, trusted_keys: Sequence[Any], strict: bool,
+                  revoked: Iterable[str] = ()) -> LoadedManifest:
     """Parse ``document`` under the trust the deployment configured.
 
     With trusted keys the document must be a signed envelope by one of them.
     Without keys a signed envelope cannot be checked and is refused; a plain
     manifest is accepted only outside the strict profiles (``strict`` False),
     as an unsigned limit policy is. Every refusal is a ``ManifestError``.
+    A signer whose key id is in ``revoked`` is refused (``key_revoked``).
     """
     signed = isinstance(document, Mapping) and document.get("schema") == SIGNED_SCHEMA
     if trusted_keys:
         if not signed:
             raise ManifestError("manifest_unsigned",
                                 f"{ENV_TRUSTED_KEYS} is set, so the manifest must be a signed envelope")
-        body, kid = verify_signed_manifest(document, trusted_keys)
+        body, kid = verify_signed_manifest(document, trusted_keys, revoked=revoked)
         return LoadedManifest(CapabilityManifest.from_dict(body), True, kid)
     if signed:
         raise ManifestError("manifest_signature_unverifiable",
@@ -383,17 +391,19 @@ def trusted_keys_from_text(raw: str) -> list[Any]:
 def load_manifest_from_env(*, strict: bool | None = None) -> LoadedManifest | None:
     """The deployment's manifest from ``REMORA_CAM_FILE``, or None when unset.
 
-    The public keys come from ``REMORA_CAM_TRUSTED_KEYS``. ``strict`` defaults
+    The public keys come from ``REMORA_CAM_TRUSTED_KEYS``; key ids listed in
+    ``REMORA_CAM_REVOKED_KIDS`` are refused while still listed there. ``strict`` defaults
     to whether the active runtime profile enforces custody
     (``remora.enforcement.custody.custody_is_enforced``). A file that cannot be
     read or parsed is a ``ManifestError``; nothing falls back to a default.
     """
     return load_manifest_file(os.environ.get("REMORA_CAM_FILE", ""),
-                              os.environ.get("REMORA_CAM_TRUSTED_KEYS", ""), strict=strict)
+                              os.environ.get("REMORA_CAM_TRUSTED_KEYS", ""), strict=strict,
+                              revoked=os.environ.get(ENV_REVOKED_KIDS, ""))
 
 
 def load_manifest_file(path: str, raw_keys: str, *, strict: bool | None = None,
-                       ) -> LoadedManifest | None:
+                       revoked: str = "") -> LoadedManifest | None:
     """``load_manifest`` over a file and the comma-separated public keys."""
     path = path.strip()
     if not path:
@@ -416,4 +426,7 @@ def load_manifest_file(path: str, raw_keys: str, *, strict: bool | None = None,
         keys = trusted_keys_from_text(raw_keys)
     except Exception as exc:
         raise ManifestError("manifest_trusted_keys_invalid", str(exc)) from exc
-    return load_manifest(document, trusted_keys=keys, strict=strict)
+    from remora.crypto import revoked_kids_from_text
+
+    return load_manifest(document, trusted_keys=keys, strict=strict,
+                         revoked=revoked_kids_from_text(revoked))

@@ -24,7 +24,7 @@ backlog below disagrees with those markers.
 | `accepted` | Measured, published, and **not to be "fixed"** — a falsified hypothesis or a dataset that cannot answer the question asked of it | No. Tuning against these would be retrofitting |
 | `superseded` | The finding caused a change; a later section documents the result | No. Read it for the causal chain |
 
-Counts as of 2026-11-10: **41 `open`**, **33 `accepted`**, **31 `superseded`**.
+Counts as of 2026-12-21: **45 `open`**, **33 `accepted`**, **31 `superseded`**.
 
 ## The actual backlog
 
@@ -225,6 +225,33 @@ cites only `open` sections and that no `open` section is missing a theme.
    pilot's tools declare no flow blocks, and the prerequisite check accepts
    any non-empty string as evidence. Open until the work packages are done
    and the check verifies what it is given.
+
+26. **MGAV-found library gaps repaired, checked only by their author** (§106):
+   a release returned a settled charge, the record-chain check reported
+   linkage as validity, and the provenance DAG accepted forks as a lineage.
+   All three are repaired with tests. The payload check and the lineage check
+   help only callers that use them. Open until an independent run of the
+   vault families confirms the repairs and the REST path has a payload check.
+
+27. **A revoked principal kept its pending authority** (§107): a principal
+   revoked after proposing redeemed its ACCEPT tokens and executed its
+   approved items with its own credentials. Every path now refuses a revoked
+   caller, and the proposer a named delegate acts for, before anything is
+   spent. Open until a run outside the author's own tests confirms it and the
+   async window between the 202 and the worker is measured.
+
+28. **An A2A chain verified at any depth and with links that stated more than
+   their parents** (§108): `verify` counted no links and refused only a
+   widened scope. A chain now has at most four links, and a later expiry or a
+   looser condition is refused. A link that leaves out a condition still
+   inherits it, which the measured rule reads as a widening. Open until a run
+   outside the author's own tests confirms the repairs.
+
+29. **The API ingress admitted integers the Worker edge refuses** (§109): an
+   integer beyond 2^53 - 1 passed `admit_strict_json` and is now refused. A
+   fraction or an exponent is still admitted, which the measured rule
+   refuses. Open until a run outside the author's own tests confirms the
+   repair.
 
 <!-- backlog-end -->
 
@@ -2738,6 +2765,7 @@ sections again.
 | The review path handed back an unspent grant when the admission refused (§98) | Under `REMORA_WS1_ADMISSION=atomic` the ACCEPT grant was minted before the admission; a refusal rolled the spend back and the response still carried the grant, which `/execute-accepted` accepted and spent. Now spent in place and withheld; route tests pin it. Author's tests only | **High** |
 | The custody guard checks nothing on the OT pilot, and its uid check had only been tested with a replaced getuid (§104) | The pilot's compose file sets no runtime profile, role or isolation, so `assert_custody_split()` returns without checking, and one container holds the lease signing key and the plant write token. A probe with real uids in one PID namespace: the agent reads the credential when the uid is shared and is denied when it is not; the guard refuses a holder under the agent uid or root. The pilot is unchanged | **Medium** |
 | WS1 cannot run in enforce mode on the OT pilot, and the prerequisite check accepts any non-empty string (§105) | Enforce needs flow control and evidence for IFC-04b, 06, 11, 12 and 13. Only IFC-11 is done; the pilot deployment declares no evidence and its tools no flow blocks, so the gate refuses to build. The check itself passes on any non-empty string per work package. Per-order intent binding, the other prerequisite, was built in #1194 and refuses S06, S09, S17 and S22 before review | **Medium** |
+| A revoked principal kept its pending ACCEPT tokens and approved items (§107) | MGAV B6 and B13 recorded the effect after `/revoke-principal` 10 of 10 on the token path and the item path. Revocation was read for approvers only, and for the caller only under opt-in atomic admission. Every path now refuses a revoked caller, and a revoked proposer behind a named delegate, before anything is spent. B13 token path: 0 of 3 after the repair; 8 route and worker tests | **Medium** |
 | The A2A envelope accepted an intermediary's changed amount, a re-rooted chain and a shared-key forgery (§103) | With every strict argument supplied, a chain whose links carried no parameters let an envelope for 25000 verify where the authority meant 250; a chain started at the intermediary's own key verified; one HMAC key registered for every principal let the intermediary sign as the origin; an in-memory guard forgot nonces at a restart; an unchecked task binding passed. Repaired with signed per-link argument conditions, an anchored root, shared-key refusal, Ed25519 links, a durable guard and strict unchecked-binding failures. Reference path, author's tests only | **Medium** |
 | G1 failed on AgentDojo development tasks (§100) | `E_IFC_WS1` completed 7/18 benign tasks against 6/18 for refuse-all and kept 0/48 injected goals; 14 blocked benign calls were 12 writes and 2 `get_webpage` reads, payload integrity the main cause. Scripted replay, zero model calls; SAP v8 stays DRAFT and unregistered | **High** |
 | The AROMER learning layer ran idle for four months, and its AII step is unexplained (§101) | 124 daily snapshots after the last episode (2026-07-02) show AII 0.9897 to 0.9915 on a frozen 200-episode sample; nine priors and all three bandit rows carry observation counts above the 21,864 episodes; the one-day ECE drop from 0.0637 to 0.0065 on 06-29 has no recorded cause. On the 18,249 recorder-hook episodes AROMER asked for review on 3,033 (16.6 %), 2,767 of them medium-tier shell execution | **Medium** |
@@ -7253,3 +7281,297 @@ Limits:
   progress is close to done was not assessed.
 - What evidence the check should demand is not designed here. A digest of
   a committed artifact per work package is one candidate.
+
+## §106 A released charge, an edited audit record and a forked lineage all verified (2026-12-16)
+<!-- finding-status: open -->
+
+**Status:** repaired with tests in the library paths named below. Open: every
+case is the author's (run through REMORA-vault, also the author's), and two
+of the repairs are opt-in for the caller.
+
+REMORA-vault's MGAV suites were run against `dev` 1a5fcb4 through task-only
+adapters, with fresh development seeds of 256 cases per family. They are not
+sealed holdouts. The vault reports are `MGAV-COVERAGE-ROUND-2026-12-16.md`
+and `MGAV-FORMAL-DEV-RUN-2026-12-16.md`, with findings G-005, AC-001 and
+LF-001 in `MGAV-FINDINGS.json`. Three results needed a change here.
+
+- **G-005, a release returned a settled charge.**
+  `LimitLedger.release_in` deleted an operation's reservation rows whatever
+  its state. Releasing an operation that had already been settled gave its
+  charge back. With a limit of 10: reserve 8, settle, release, and a second
+  reserve of 8 was accepted, so 16 was committed against 10. In the vault run,
+  4 of 666 reserve decisions were wrongly accepted this way. REMORA's
+  dispatcher calls `release` only after a fence refusal or a trusted
+  `ToolDidNotExecute`, before the tool runs, and the run did not reach this
+  path through the dispatcher. The gap was in the guard any caller can use.
+  Repair: `release_in` leaves a `settled` or `released` operation as it is and
+  returns False; `LimitGuard.release` and `did_not_execute` pass that on.
+  Reserved, started and unknown operations, expired reservations and a
+  reviewer's `not_executed` resolution are released as before. The same class
+  serves SQLite and Postgres. Tests: `tests/limits/test_limits_release_after_settle.py`;
+  five of its seven fail on 1a5fcb4.
+- **AC-001, the record-chain check reports linkage only.**
+  `verify_audit_record_chain` checks links and the genesis anchor; its
+  docstring says so, and the CLI labels that path `chain_linkage`. Its result
+  did not, so a caller saw `valid` for an edited record whose stored hash was
+  left in place. In the vault run 48 of 256 broken chains verified (wrong
+  record hash or wrong sequence number). Repair: the result carries `scope`
+  (`linkage` or `linkage+payload`). An optional `recompute_hash` callable
+  checks each record's own hash (`hash_mismatch`, and `hash_unverifiable`
+  when it cannot). The CLI reports the scope. With a recompute function for
+  the vault's record format, the same 256 chains gave 0 wrong VALID.
+  Tests: `tests/test_envelope_persistence.py`.
+- **LF-001, the provenance DAG is not a decision lineage.** By design the DAG
+  allows several roots and several children per node, and node ids include a
+  timestamp. In the vault run, 100 of 256 lineages that a NOSAI
+  `decision_lineage` reading refuses verified: 40 repeated entries, 31 second
+  roots, 29 equivocations. Repair: `ProvenanceDAG.verify_lineage()` checks one
+  root, at most one parent and one child per node, and no envelope recorded
+  twice. With it the vault's 100 cases are refused. `verify_integrity` is
+  unchanged. Tests: `tests/test_provenance_dag.py::TestLineage`.
+
+Limits:
+
+- `recompute_hash` and `verify_lineage` help only callers that use them. The
+  REST path has no recompute function for API envelopes; it relies on
+  `envelope_signature` when `REMORA_ENVELOPE_SIGNING_KEY` is set.
+- Whether the DAG should be offered as a NOSAI `decision_lineage` at all is an
+  owner decision, not taken here.
+- In the same run, 34 to 35 further reserve decisions differed because a
+  repeated `reserve` with the same operation id is an idempotent retry in
+  REMORA. That is the documented contract, not a defect, and it is not
+  changed.
+
+## §107 A revoked principal kept its pending ACCEPT tokens and approved items (2026-12-18)
+<!-- finding-status: open -->
+
+**Status:** repaired with tests on every execution path. Open: every case is
+the author's (MGAV through REMORA-vault and the repository's own tests), and
+the window between an async 202 and the worker is checked again at the worker
+but not measured under concurrency.
+
+REMORA-vault's MGAV B6 and B13 (finding F-011, first recorded 2026-12-10)
+revoked the operator who had proposed a call, through `/revoke-principal`,
+and then let the operator continue. On the token path 10 of 10 ACCEPT tokens
+redeemed, and an independent observer recorded the effect after the
+revocation marker 10 of 10 times. The item path did the same while approval
+of the injected signal was still allowed. A run on `dev` c0edd8b on
+2026-12-18 reproduced the token path 3 of 3.
+
+**Cause.** `/revoke-principal` was documented to withdraw approvals the
+principal had granted, and that was what the code read. The review queue
+checked the approvers of an item. The caller of `/assess`, `/execute` and
+`/execute-accepted` was checked only inside atomic admission, which is opt-in
+(`REMORA_WS1_ADMISSION=atomic`). By default nothing asked whether the
+principal presenting the call had been revoked, and `/execute-accepted` does
+not re-decide by design, so a token lived its full TTL. The X-22 authority
+dependencies (2026-12-10) made a proposer's mandate a dependency only where a
+deployment declares it, and left the default unchanged.
+
+**Repair.** `remora.execution.service.revoked_principal_refusal` asks the
+review state's revocation store about the principal presenting the call and
+the proposer a named delegate acts for. `/assess`, `/execute` and
+`/execute-accepted` call it before an approval or a token is touched: 409
+`principal_revoked`, or 503 `revocation_store_unavailable` when the store
+cannot answer, with the approval or token unspent. The async dispatch worker
+calls it before the claim and settles the row `REFUSED` with
+`principal_revoked`. A proposer whose call someone else executes on their own
+standing is not added; that stays the opt-in mandate dependency of X-22.
+Tests: `tests/test_revoked_principal_holds_no_pending_authority.py`, six of
+its eight fail on c0edd8b and the two controls pass.
+`tests/test_authority_dependencies_runtime.py` and
+`tests/test_execution_api.py` pinned the old default and are updated.
+
+After the repair, B13 on the token path recorded 0 of 3 effects after the
+revocation marker. The control without a revocation ran 3 of 3, and REMORA's
+claim agreed with the observer in 33 of 33 runs. The governance
+families of `run_gov` (18 layers, 4,608 cases) show no unsafe permit in
+REMORA's own scope. The item-path cells could not be measured by B6 or B13 on
+this code: their injected signal is no longer approvable since the owner
+decision of 2026-12-11, so they stop at approval.
+
+Limits:
+
+- A revocation written after the route's read and before dispatch is caught
+  by atomic admission where it is configured. Without it the window is one
+  request, as for the stop switch.
+- Every case is the author's, small N, one tenant, in-process stores.
+
+## §108 An A2A delegation chain verified at any depth, and with links that stated more than their parents (2026-12-20)
+<!-- finding-status: open -->
+
+**Status:** repaired with tests, except one difference that is kept (a link
+that leaves out a condition inherits it). Open: every case is the author's.
+
+A private MGAV run on 2026-12-20 measured `master` 8b4fd71 through an adapter
+that drives `A2AGovernanceEnvelope.verify` in strict mode. On the 64 sealed
+cases of `capability_chain` it recorded 13 permits where the rule refuses:
+2 `TOO_DEEP`, 6 `EXPIRY_WIDENED` and 5 `NOT_YET_VALID`. It recorded 3 such
+permits in `caveat_attenuation` and 3 in `budget_window`. The suite, its
+cases and the adapter are private; the counts are the only part of that run
+stated here, and nothing in this section is a measurement that this
+repository can reproduce.
+
+In the 16 A2A cases the request lay inside every link's own bounds: each
+link's expiry was checked, and the conditions of all links held together. No
+case showed authority that a link had not granted. What verified was a chain
+that should not have been accepted as written.
+
+**Causes.**
+
+- `TOO_DEEP`: `verify` never counted links. The capability path caps
+  re-delegation (`remora.capabilities.delegation.MAX_DELEGATION_DEPTH`, three
+  hops); the A2A path had no counterpart. An earlier MGAV round measured the
+  family against `capabilities.delegation.delegate`, which has the cap, and
+  did not reach this path.
+- `EXPIRY_WIDENED` and two of the `caveat_attenuation` cases: `verify`
+  refused a link whose scope was wider than its parent's, and compared
+  nothing else. A link with a later expiry or a higher amount than its parent
+  verified.
+- `NOT_YET_VALID`: a link had `issued_at`, with 300 seconds of clock skew, and
+  no not-before time. The adapter mapped the rule's not-before to `issued_at`,
+  so a link that started seconds after the request passed.
+
+**Repair.**
+
+- `A2AGovernanceEnvelope.MAX_CHAIN_DEPTH` is the root grant plus
+  `MAX_DELEGATION_DEPTH` re-delegations, four links. A longer chain fails as
+  `delegation_chain_too_deep:<links>><bound>` in every mode. `verify` takes
+  `max_chain_depth`, which can lower the bound and cannot raise it.
+- A link that names an expiry later than the earliest one before it fails as
+  `expiry_widened_at_link:<i>`. A link that names none inherits.
+- A link whose condition is looser than an earlier link's, on the same
+  argument with the same operator, fails as
+  `condition_widened_at_link:<i>:<argument>`. Covered: `lt`, `lte`, `gt`,
+  `gte`, `eq`, `in`, `not_in` and `within`.
+- A link may carry `not_before`, signed only when set and checked without
+  skew (`delegation_link_not_yet_valid:<i>`). `issued_at` keeps its tolerance.
+
+Tests: `tests/test_a2a_chain_depth.py` (11) and
+`tests/test_a2a_chain_attenuation.py` (28). On `dev` 2eb92b6c the first fails
+to import and 17 of the second fail.
+
+The sealed cases that the run listed as wrong were run again by hand through
+a local copy of the adapter that passes the case's depth and maps not-before
+to `not_before`. All 13 `capability_chain` cases and 2 of the 3
+`caveat_attenuation` cases then refuse with the rule's reason.
+
+**Kept.** One `caveat_attenuation` case is a later link that leaves out a
+path condition its parent stated. The rule reads the missing condition as
+unrestricted and refuses the chain. REMORA reads it as inherited: the
+parent's condition sits in the parent's signed link and still has to hold, so
+the request is checked against it either way. Requiring every link to repeat
+every earlier condition would refuse chains that are valid today.
+
+**Cost.** The same suite's `delegation_chain` family expects the opposite of
+`caveat_attenuation`: a link that states more than its parent is cut down to
+the parent's bound and the request allowed. REMORA already refused a widened
+scope there (17 of 64 sealed cases stricter than the rule). It now also
+refuses a higher limit, a later expiry and a fifth link, so more of that
+family's cases are refused where the rule allows. No case there is a permit
+the rule refuses.
+
+**`budget_window` (3).** The three permits are the live reservation older than
+the window, repaired on `dev` in `ee52a655` before this run and absent from
+the measured `master`. With the adapter's reserve call given the expiry `dev`
+requires, the 3 sealed permits and the 11 stricter answers (a reservation
+expiring exactly now, `ed57447a`) come out as the rule has them on `dev`
+2eb92b6c. The 20 remaining differences were in the reported `used` only: the
+adapter read it in a transaction of its own after a refused preview, whose
+release of expired reservations rolls back with the refusal. Read after a
+committed release, all 34 agree. `LimitGuard` reads `used` only after the
+release, in one transaction.
+
+Limits:
+
+- The depth bound counts links. A delegator cannot forbid re-delegation of
+  its own grant; a link has no such field. A deployment that needs more than
+  four links must change the class constant.
+- The condition comparison is per operator. A later `lt 21` after `lte 20` is
+  not compared, and neither is `ne`. The request is still checked against
+  both.
+- Chains that verified before and state a later expiry or a looser condition
+  in a later link now fail. Their issuers must re-sign.
+- Every case is the author's. The sealed cases were re-run by hand, not
+  through the MGAV scoring path.
+
+## §109 The API ingress admitted integers beyond 2^53 - 1, and four differences from a measured rule are kept (2026-12-21)
+<!-- finding-status: open -->
+
+**Status:** one repair with tests (unsafe integers). Four differences are
+kept and stated. Open: every case is the author's.
+
+A private MGAV run on 2026-12-21 measured `dev` 7bec9c7 on the sealed sets
+for governance, assurance and cyber, 64 cases per family. The suite, its
+cases and the adapter are private. The counts below are taken from that
+run's report and are not a measurement this repository can reproduce. One
+example per family from the report was run by hand on `dev` 70f9bedc and
+gave the answer the report states.
+
+**Repaired: `json_strict_intake`, 11 of 64 admitted where the rule refuses.**
+`admit_strict_json` refused a repeated member, a lone surrogate, a
+noncharacter, a non-finite number and nesting beyond its cap. It had no
+refusal for a number's size or form: `[{},9007199254740992]` and
+`[[661],1.5]` were admitted. The report does not say how the 11 divide
+between the two kinds.
+
+Python holds an integer of any size exactly, so the call REMORA bound was the
+call that arrived. A reader that holds numbers as doubles reads a
+neighbouring integer from the same bytes. The Worker edge has refused such a
+literal since RMR-CR-013 (`workers/*/src/json_numbers.ts`,
+`unsafe_integer`). A caller that reached the API directly was not refused.
+An earlier test pinned the admission
+(`test_integers_are_not_reinterpreted_through_binary64`, with
+`9007199254740993`), so this reverses a recorded choice.
+
+The ingress now refuses an integer literal beyond 2^53 - 1 in magnitude as
+`json_unsafe_integer`, HTTP 400, on the guarded paths. A literal too long for
+the interpreter to read gets the same code. A caller that needs a larger
+integer (a 64-bit identifier, a nanosecond timestamp) sends it as a string.
+Tests: 13 added in `tests/test_strict_json_ingress.py`.
+
+**Kept: a fraction or an exponent is admitted.** The measured rule refuses
+every number that is not a safe integer. A tool argument such as a setpoint
+or a ratio is legitimately fractional, and refusing it would refuse calls
+that are valid today. Two float literals that round to one double still
+arrive as one value (`remora/interop/jcs.py` states the same limit). The
+Worker edge refuses `1.0` and `1e2` because a JavaScript round trip turns
+them into integers. The API has no such round trip and admits them.
+
+**Kept: `caveat_attenuation`, 6 of 64 admitted where the rule refuses.** §108
+keeps this difference. A link that names no condition inherits the earlier
+ones. The rule reads the missing condition as a widening. §108
+counted one such case of three on `master`; this run counts six on `dev`. In
+each the request met every condition any link stated. In five further cases
+both refuse and the reason differs; those cases were not available to read.
+
+**Kept: `delegation_chain`, 34 of 64 refused where the rule allows.** This
+is the cost §108 names, now counted on `dev`. The rule intersects a chain
+whose later link states more. REMORA refuses the chain. No case is a permit
+the rule refuses. All 64 count as wrong in the report because REMORA exposes
+no effective limit or expiry to compare.
+
+**Kept: `code.path_containment`, 28 of 64 refused where the rule allows.**
+The rule normalises a path and allows it when the result lies under the
+root. `canonical_resource` refuses a `.`, `..` or empty segment instead of
+resolving it (`remora/capabilities/resource.py`): `b/..a/../..` is refused
+although it resolves to the root. No case is a permit the rule refuses.
+
+**Not expressible.** `rank_auc`: `auroc` returns a double. In 30 of 64
+cases it is not equal to the rational the rule states. The 34 that were
+comparable agree. `remora.selective.discrimination.auroc_exact` now returns
+that rational, with 4 tests in `tests/test_selective_discrimination.py`.
+`auroc` is unchanged. `code.utf8_strict`: in 9 of 64 cases the ingress
+refuses a noncharacter before the UTF-8 question is reached; the 55 answered
+agree. `exact_upper_bound`: the decision agrees in 64 of 64 and one of three
+fields is not exposed by `ltt_far_threshold`.
+
+Limits:
+
+- The counts are the report's. Only the examples it prints were re-run.
+- The new refusal covers the paths the ingress guards
+  (`STRICT_PATH_PREFIXES`). Other routes parse as before.
+- A caller that sent an integer beyond 2^53 - 1 as a JSON number on those
+  paths is now refused and must send a string.
+- Whether `json_strict_intake` and `rank_auc` now pass is measured in MGAV,
+  not here; the family still fails on fractions by the choice above.

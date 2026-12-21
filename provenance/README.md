@@ -24,7 +24,11 @@ concept record (PROV-xx)
 | `concepts/PROV-xx.yaml` | one record per concept; the id is permanent and the file name is the id |
 | `PRIOR_ART.yaml` | the sources a prior-art review starts from, and every dated review |
 | `EXTERNAL_ADOPTION.yaml` | what an external source documents about its own use of a REMORA concept, with the source's revision |
+| `attestations/external-pypi-v1.json` | PyPI publish attestations that corroborate external adoption events: wheel digest, Trusted Publisher, attested source commit and transparency-log entry. `scripts/verify_external_attestations.py` checks it against the ledger in CI; `--online` downloads each wheel, verifies its attestation with a refreshed Sigstore trust root and compares commit and log entry, which `.github/workflows/external-attestations.yml` runs weekly |
+| `../scripts/check_external_adoption_coverage.py` | CI gate: every external pin and every non-AUTHOR external run in `artifacts/interop/index.json` must have an `EXTERNAL_ADOPTION.yaml` event with the same source URL |
 | `AUTHORS.yaml` | scientific attribution; rights ownership is in `legal/COPYRIGHT.md` |
+| [Research impact and external attribution](RESEARCH_IMPACT.md) | dated REMORA-linked public contribution, credit, integration and validation records; [canonical JSON](RESEARCH_IMPACT.json); pending claims distinct from accepted changes; native adoption index linked without counting duplicates |
+| [REMORA attribution inventory v1.2](REMORA-ATTRIBUTION-INVENTORY-v1.md) | generated NOSAI Discussion #14 self-declared review projection; v1.2 is an unreleased draft answering external review XR-0001, v1.1 stays published at commit `6c9ec726`; [JSON](REMORA-ATTRIBUTION-INVENTORY-v1.json), [manifest](attribution/manifest-v1.json), [reproduction and publication](attribution/README.md); not a replacement for native registers |
 | `POLICY.yaml` | protected paths, the signature gate, the classification vocabulary, the manifest rule |
 | `schemas/` | JSON Schemas for the records and the two registers |
 | `manifests/provenance-manifest-v1.json` | digests of every expressing file, record and register, taken from one snapshot commit |
@@ -33,7 +37,9 @@ concept record (PROV-xx)
 | `manifests/provenance-manifest-2026-10-30.json` | refreshed concept-file digests at the same commit; the earlier v1 manifest remains intact |
 | `manifests/code-snapshot-2026-11-04.json` | complete file inventory frozen at `b9865d320ae68119a806a73d332c60792a66aaa8`, the commit that added PROV-18 to PROV-20 |
 | `manifests/provenance-manifest-2026-11-04.json` | concept-file digests for the twenty records at the same commit; the v1 manifest was rewritten to this snapshot and the 2026-10-30 manifests remain intact |
-| `../artifacts/timestamps/provenance-manifest-2026-11-04.json.ots` | OpenTimestamps proof for that manifest's SHA-256 (803963f9…), submitted 2026-11-04 to four public calendars; pending until a Bitcoin block attests it (`ots upgrade`), then `ots verify` against the manifest file |
+| `../artifacts/timestamps/provenance-manifest-2026-11-04.json.ots` | OpenTimestamps proof for that manifest's SHA-256 (803963f9…), submitted 2026-11-04 to four public calendars; upgraded 2026-12-14 and attested in Bitcoin block 974488. Check with `ots verify` against the manifest file |
+| `manifests/code-snapshot-2026-12-11.json` | complete file inventory frozen at `9666fdcda993a81833a65836527d686c9102e735`, `dev` after the assurance pull requests #1315 to #1320, #1328 and #1332 |
+| `manifests/provenance-manifest-2026-12-11.json` | concept-file digests for the twenty records at the same commit; the v1 manifest was rewritten to this snapshot and the earlier manifests remain intact. Not timestamped |
 
 ## Current code coverage
 
@@ -151,6 +157,39 @@ workflow.
 touches a protected path and whether GitHub verified its signature. It
 fails only once `signatures.enforced_from` in `POLICY.yaml` names a commit;
 until then it reports.
+
+## Research-key signature on a manifest
+
+The release workflow attests its artifacts with keyless Sigstore. That shows
+which workflow built them at which commit. A research-key signature is a
+separate, optional statement: the holder of a named Ed25519 key signed these
+manifest bytes. It is made in the domain `REMORA/PROVENANCE-MANIFEST/v1`
+(`remora/crypto/domain_signing.py`). The output is a detached JSON file. Its
+fields are `domain`, `alg`, `kid`, `manifest_path`, `manifest_sha256`,
+`signed_at` and `signature`. Any manifest file can be signed: the provenance manifest, the
+release manifest or `SHA256SUMS.txt`.
+
+```bash
+python scripts/sign_release_manifest.py --new-key ~/keys/research.seed
+python scripts/sign_release_manifest.py dist/SHA256SUMS.txt --key-file ~/keys/research.seed
+python scripts/verify_release_manifest.py dist/SHA256SUMS.txt \
+    dist/SHA256SUMS.txt.research-sig.json --public-key <hex>
+```
+
+The signer reads the seed only from `--key-file` or from the environment
+variable named by `--key-env`. It refuses a key path inside this checkout or
+any other git work tree. The verifier runs offline. Its exit codes: 3 bad
+signature, 4 manifest digest differs from the signed one, 5 wrong domain or
+algorithm, 6 the signature names a key other than the one supplied. It prints what it did not check: a valid signature is not a
+reproduction of the build or the results, and says nothing about whether a
+result is correct.
+
+No maintainer research key has been published yet (S03 is open), so there is
+no key register and the verifier takes the public key as an argument. The
+`research-sign` job in `release.yml` runs only when the secret
+`REMORA_RESEARCH_SIGNING_SEED` is set; otherwise it prints that the release
+manifests are not research-key signed. No release so far carries such a
+signature.
 
 ## Operator steps outside the repository
 

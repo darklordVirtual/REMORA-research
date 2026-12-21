@@ -30,11 +30,10 @@ jobs:
   test:
     name: pytest (Python ${{ matrix.python-version }})
     runs-on: ubuntu-latest
-    # CI budget 2026-10-24: the suite (12,564 tests) takes 14 to 20 minutes per
-    # version on the hosted runners and three legs ended as "cancelled" (timed
-    # out) under the former 15-minute budget. 25 minutes leaves headroom; a
-    # leg that needs more is a finding, not a budget to raise again.
-    timeout-minutes: 25
+    # CI budget 2026-12-17: 15,690 pytest cases plus attribution inventory
+    # reproduction and manifest checks exceeded 25 minutes on hosted runners.
+    # 60 minutes leaves room for the post-test assurance steps to finish.
+    timeout-minutes: 60
 
     strategy:
       fail-fast: false
@@ -408,12 +407,20 @@ jobs:
         run: |
           python scripts/check_code_provenance.py --check
           python scripts/check_code_provenance.py --check-snapshot provenance/manifests/code-snapshot-2026-11-04.json
+          python scripts/check_code_provenance.py --check-snapshot provenance/manifests/code-snapshot-2026-12-11.json
           python scripts/build_provenance_manifest.py --validate
           python scripts/build_provenance_manifest.py --check --out provenance/manifests/provenance-manifest-2026-11-04.json
+          python scripts/build_provenance_manifest.py --check --out provenance/manifests/provenance-manifest-2026-12-11.json
           python scripts/build_provenance_manifest.py --check --out provenance/manifests/provenance-manifest-2026-10-30.json
 
       - name: Federation outbound contribution provenance (scope and licence boundary)
         run: python scripts/check_outbound_provenance.py --check
+
+      - name: External adoption coverage (every external pin and run is credited)
+        run: python scripts/check_external_adoption_coverage.py --check
+
+      - name: External PyPI attestation record (offline consistency with the ledger)
+        run: python scripts/verify_external_attestations.py
 
       - name: Provenance signature gate (reports until POLICY.yaml arms it)
         # Anchored outside the change it judges: the gate runs as it is at the base
@@ -502,6 +509,15 @@ jobs:
         # tests/conformance/test_execution_boundary.py; property E is reported
         # as both together, never this gate alone.
         run: python scripts/check_credential_topology.py
+
+      - name: Public key register (published public material only)
+        # docs/assurance/key_register_v1.yaml lists one entry per signing
+        # purpose and the public keys published for it. This gate recomputes
+        # each key's derived kid, requires every SignatureDomain to be
+        # registered, binds each published key to the evidence file it cites
+        # and refuses private-key-shaped fields and values. It does not check
+        # which keys a deployment trusts at runtime.
+        run: python scripts/check_key_register.py
 
       - name: OT pilot credential and network topology (AACP E, deployment half)
         # deploy/ot-pilot/credential_topology.yaml against docker-compose.yml

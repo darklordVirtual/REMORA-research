@@ -1,0 +1,44 @@
+{
+  "artifact": "Audit checkpoint",
+  "cases": [
+    {
+      "checkpoint_digest": "afbf4cfceb330fdc338719638c854f7e4d396625731721d0f08ae97dd40fef56",
+      "name": "audit-checkpoint-0",
+      "payload": "{\"format\":\"remora-audit-checkpoint-v1\",\"head_hash\":\"93dad15b9f9f79646ba121d8c6728e657cb3d319149d6c58bb88e093a1b56a1a\",\"issued_at\":\"2026-10-07T12:01:00+00:00\",\"kid\":\"ed25519-730a5edc28c2f8daf2d9dce3a01d5f205e35e55582eed2ba26219fabdd4cc9a8\",\"log_id\":\"tenant-a\",\"previous_checkpoint_digest\":null,\"sequence\":1}",
+      "preimage_b64": "UkVNT1JBL0FVRElULUNIRUNLUE9JTlQvdjEAeyJmb3JtYXQiOiJyZW1vcmEtYXVkaXQtY2hlY2twb2ludC12MSIsImhlYWRfaGFzaCI6IjkzZGFkMTViOWY5Zjc5NjQ2YmExMjFkOGM2NzI4ZTY1N2NiM2QzMTkxNDlkNmM1OGJiODhlMDkzYTFiNTZhMWEiLCJpc3N1ZWRfYXQiOiIyMDI2LTEwLTA3VDEyOjAxOjAwKzAwOjAwIiwia2lkIjoiZWQyNTUxOS03MzBhNWVkYzI4YzJmOGRhZjJkOWRjZTNhMDFkNWYyMDVlMzVlNTU1ODJlZWQyYmEyNjIxOWZhYmRkNGNjOWE4IiwibG9nX2lkIjoidGVuYW50LWEiLCJwcmV2aW91c19jaGVja3BvaW50X2RpZ2VzdCI6bnVsbCwic2VxdWVuY2UiOjF9",
+      "signature": "ohbKlsZi2ZsVFQnhJHvR25rZ4eP2GkcAmqrMQYStZSp4nrPcp/oqBQs7FQwaqaKP87QQVCeRcdQmoHZUrKmaBw==",
+      "signed_fields": {
+        "format": "remora-audit-checkpoint-v1",
+        "head_hash": "93dad15b9f9f79646ba121d8c6728e657cb3d319149d6c58bb88e093a1b56a1a",
+        "issued_at": "2026-10-07T12:01:00+00:00",
+        "kid": "ed25519-730a5edc28c2f8daf2d9dce3a01d5f205e35e55582eed2ba26219fabdd4cc9a8",
+        "log_id": "tenant-a",
+        "previous_checkpoint_digest": null,
+        "sequence": 1
+      }
+    },
+    {
+      "checkpoint_digest": "f40a1331cc3654c051b2cd837c1649f7b8bef0bb301b71e90122bcc824768a9f",
+      "name": "audit-checkpoint-1",
+      "payload": "{\"format\":\"remora-audit-checkpoint-v1\",\"head_hash\":\"d23f61dc0b83429d22d3b84d1a91c742ec067deb87b597d2d9f1373ffb6241c5\",\"issued_at\":\"2026-10-07T12:01:01+00:00\",\"kid\":\"ed25519-730a5edc28c2f8daf2d9dce3a01d5f205e35e55582eed2ba26219fabdd4cc9a8\",\"log_id\":\"tenant-a\",\"previous_checkpoint_digest\":\"afbf4cfceb330fdc338719638c854f7e4d396625731721d0f08ae97dd40fef56\",\"sequence\":2}",
+      "preimage_b64": "UkVNT1JBL0FVRElULUNIRUNLUE9JTlQvdjEAeyJmb3JtYXQiOiJyZW1vcmEtYXVkaXQtY2hlY2twb2ludC12MSIsImhlYWRfaGFzaCI6ImQyM2Y2MWRjMGI4MzQyOWQyMmQzYjg0ZDFhOTFjNzQyZWMwNjdkZWI4N2I1OTdkMmQ5ZjEzNzNmZmI2MjQxYzUiLCJpc3N1ZWRfYXQiOiIyMDI2LTEwLTA3VDEyOjAxOjAxKzAwOjAwIiwia2lkIjoiZWQyNTUxOS03MzBhNWVkYzI4YzJmOGRhZjJkOWRjZTNhMDFkNWYyMDVlMzVlNTU1ODJlZWQyYmEyNjIxOWZhYmRkNGNjOWE4IiwibG9nX2lkIjoidGVuYW50LWEiLCJwcmV2aW91c19jaGVja3BvaW50X2RpZ2VzdCI6ImFmYmY0Y2ZjZWIzMzBmZGMzMzg3MTk2MzhjODU0ZjdlNGQzOTY2MjU3MzE3MjFkMGYwOGFlOTdkZDQwZmVmNTYiLCJzZXF1ZW5jZSI6Mn0=",
+      "signature": "twZ7kfBcdmf1hQx54MfhYzyTUvkg6+nbnFT/Yz1Q8NF7M4i39zFd+dNCrJCD2d2AVlemxALBTgbDJLNdjrz+Aw==",
+      "signed_fields": {
+        "format": "remora-audit-checkpoint-v1",
+        "head_hash": "d23f61dc0b83429d22d3b84d1a91c742ec067deb87b597d2d9f1373ffb6241c5",
+        "issued_at": "2026-10-07T12:01:01+00:00",
+        "kid": "ed25519-730a5edc28c2f8daf2d9dce3a01d5f205e35e55582eed2ba26219fabdd4cc9a8",
+        "log_id": "tenant-a",
+        "previous_checkpoint_digest": "afbf4cfceb330fdc338719638c854f7e4d396625731721d0f08ae97dd40fef56",
+        "sequence": 2
+      }
+    }
+  ],
+  "domain": "REMORA/AUDIT-CHECKPOINT/v1",
+  "format": "remora-audit-checkpoint-v1",
+  "keys": {
+    "ed25519_public_hex": "bc7cbcb5636375fa1d82434d466724d92377f53b980695dd49d26d0ce12205a5",
+    "ed25519_seed_hex": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
+  },
+  "preimage": "domain tag || 0x00 || RFC 8785 canonical JSON of the seven checkpoint fields; Ed25519, signature base64; checkpoint_digest = sha256(canonical JSON) hex; head_hash values are the entry_hash values of v2/audit_chain.json"
+}

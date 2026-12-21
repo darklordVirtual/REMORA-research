@@ -255,16 +255,20 @@ def test_a_malformed_call_gets_no_route_under_the_strict_profile(world: Deployme
 
 def test_abstain_to_escalate_laundering_is_refused(world: Deployment,
                                                    monkeypatch: pytest.MonkeyPatch) -> None:
-    """Assess with a downgrade, get it approved, execute with another one.
-    Under the published decision table (strict profile off) the malformed
-    call escalates; the proposal-field binding must still refuse."""
+    """Assess one proposal, get it approved, execute with another one: the
+    proposal-field binding must still refuse. The assessed call is an
+    approvable escalation (a critical-tier delete awaiting a senior approver).
+    It used to be a malformed call; X-20 () makes an approval of a
+    malformed call impossible, see the next test, so the binding is exercised
+    through a call whose approval is legitimate. Same invariant, same asserts."""
     from remora.policy.decision_engine import RemoraDecisionEngine
 
     monkeypatch.setattr(world.exec, "_ENGINE", RemoraDecisionEngine(execution_profile=True))
-    assessed_call = {**WRITE, "schema_valid": False}
-    item_id = _propose(world, assessed_call, "escalate")
-    assert world.approve(item_id).status_code == 200
-    laundered = {**WRITE, "untrusted_context": "benign note"}
+    _declare_tool(world, tier="critical", action_type="delete")
+    item_id = _propose(world, DELETE_PROD, "escalate")
+    approved = world.approve(item_id, role="senior_authority", principal="senior-1")
+    assert approved.status_code == 200, approved.text
+    laundered = {**DELETE_PROD, "untrusted_context": "benign note"}
     r = world.execute(item_id, laundered)
     assert not r.ran
     assert r.status_code == 409, r.text
@@ -272,6 +276,19 @@ def test_abstain_to_escalate_laundering_is_refused(world: Deployment,
     assert _refusals(world)[-1]["detail"] == "binding_refused"
     # Refused before the queue was touched: the approval is still there.
     assert _status(world, item_id) == "approved"
+
+
+def test_a_malformed_call_cannot_be_approved_into_execution(
+        world: Deployment, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Regression coverage kept from the original scenario (X-20): the
+    malformed call escalates, and no approval lifts it."""
+    from remora.policy.decision_engine import RemoraDecisionEngine
+
+    monkeypatch.setattr(world.exec, "_ENGINE", RemoraDecisionEngine(execution_profile=True))
+    item_id = _propose(world, {**WRITE, "schema_valid": False}, "escalate")
+    r = world.approve(item_id)
+    assert r.status_code == 409, r.text
+    assert _status(world, item_id) != "approved"
 
 
 @pytest.mark.parametrize("change", [

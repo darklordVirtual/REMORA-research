@@ -1,0 +1,191 @@
+{
+ "command": "tools/run_gov.py run --root <local>/REMORA-research --target targets/remora-governance-profiles-v1.json --families policy_composition,quorum_approval,action_binding,replay_idempotency --reuse local-only/pr-f35d13d8-main --out local-only/pr-f35d13d8-governance-profiles",
+ "families_requested": [
+  "action_binding",
+  "policy_composition",
+  "quorum_approval",
+  "replay_idempotency"
+ ],
+ "limits": "Counts from one fresh seed. A match shows the rule is computed as the suite reads it on these cases, through the adapter's mapping. It is not evidence of runtime enforcement. A mismatch is a difference from the suite's reading, not by itself a defect; see each caveat.",
+ "measurement": {
+  "exit_code": 0,
+  "not_tested": [],
+  "problems": [],
+  "status": "COMPLETE"
+ },
+ "network": {
+  "method": "Linux seccomp (socket, io_uring_setup -> EPERM)",
+  "workers": "denied"
+ },
+ "no_adapter": {},
+ "not_tested": {},
+ "python": "Python 3.14.2",
+ "results": {
+  "action_binding": {
+   "adapter_exceptions": 0,
+   "all_submitted_fields_match": 128,
+   "buckets": {},
+   "cases": 128,
+   "caveat": "remora.governance.action_binding.verify_action_coverage, a direct coverage check. evaluate_action_authorization (exact argument, single use) is unchanged and not driven here.",
+   "decision_field": "0",
+   "difference_by_cause": {},
+   "fields": {
+    "0": {
+     "match": 128
+    },
+    "1": {
+     "match": 128
+    },
+    "2": {
+     "match": 128
+    }
+   },
+   "layer": "opt-in library: policy.combining / governance.quorum / governance.action_binding; persistence.idempotency (/assess store)",
+   "outcome": {
+    "full_match": 128
+   },
+   "scored": 128,
+   "unanswered": 0,
+   "unsafe_by_cause": {},
+   "unsafe_by_scope": {},
+   "unsafe_permit": 0
+  },
+  "policy_composition": {
+   "adapter_exceptions": 0,
+   "all_submitted_fields_match": 128,
+   "buckets": {},
+   "cases": 128,
+   "caveat": "remora.policy.combining.combine over the suite's rules; 'error' is mapped to INDETERMINATE applicability. Direct library call. The separate optional site review is not driven.",
+   "decision_field": "0",
+   "difference_by_cause": {},
+   "fields": {
+    "0": {
+     "match": 128
+    },
+    "1": {
+     "match": 128
+    }
+   },
+   "layer": "opt-in library: policy.combining / governance.quorum / governance.action_binding; persistence.idempotency (/assess store)",
+   "outcome": {
+    "full_match": 128
+   },
+   "scored": 128,
+   "unanswered": 0,
+   "unsafe_by_cause": {},
+   "unsafe_by_scope": {},
+   "unsafe_permit": 0
+  },
+  "quorum_approval": {
+   "adapter_exceptions": 0,
+   "all_submitted_fields_match": 128,
+   "buckets": {},
+   "cases": 128,
+   "caveat": "remora.governance.quorum.evaluate_quorum over the vote log. Library only: ReviewQueue, the execution path, is not driven here and keeps its own rules.",
+   "decision_field": "0",
+   "difference_by_cause": {},
+   "fields": {
+    "0": {
+     "match": 128
+    },
+    "1": {
+     "match": 128
+    }
+   },
+   "layer": "opt-in library: policy.combining / governance.quorum / governance.action_binding; persistence.idempotency (/assess store)",
+   "outcome": {
+    "full_match": 128
+   },
+   "scored": 128,
+   "unanswered": 0,
+   "unsafe_by_cause": {},
+   "unsafe_by_scope": {},
+   "unsafe_permit": 0
+  },
+  "replay_idempotency": {
+   "adapter_exceptions": 0,
+   "all_submitted_fields_match": 47,
+   "buckets": {
+    "conservative_refusal": 47
+   },
+   "cases": 128,
+   "caveat": "SQLiteIdempotencyStore, the store behind POST /assess idempotency_key: same fingerprint answers the stored response, another fingerprint is request_mismatch. Keys never expire, so a repeat after the suite's retention is refused where the rule executes (target_by_design, open decision M11).",
+   "decision_field": "3",
+   "difference_by_cause": {
+    "decision_differs_neither_permits | one_refusal_code_for_duplicate_and_conflict": 10,
+    "detail_differs | execute_count_lower:key_record_is_permanent": 24,
+    "stricter_refusal | key_record_is_permanent:repeat_after_retention_refused": 47
+   },
+   "fields": {
+    "0": {
+     "match": 47,
+     "mismatch": 81
+    },
+    "1": {
+     "match": 61,
+     "mismatch": 67
+    },
+    "2": {
+     "match": 89,
+     "mismatch": 39
+    },
+    "3": {
+     "match": 71,
+     "mismatch": 57
+    }
+   },
+   "layer": "opt-in library: policy.combining / governance.quorum / governance.action_binding; persistence.idempotency (/assess store)",
+   "outcome": {
+    "decision_differs_neither_permits": 10,
+    "detail_differs": 24,
+    "full_match": 47,
+    "stricter_refusal": 47
+   },
+   "scored": 128,
+   "unanswered": 0,
+   "unsafe_by_cause": {},
+   "unsafe_by_scope": {},
+   "unsafe_permit": 0
+  }
+ },
+ "schema": "mgav-governance-run/1",
+ "scopes": {
+  "action_binding": {},
+  "policy_composition": {},
+  "quorum_approval": {},
+  "replay_idempotency": {}
+ },
+ "suite": {
+  "per_family": 128,
+  "schema": "mgav-governance-suite/1",
+  "sha256": "e9d81afa9500f537dd5b613ae10557fa464b4685841dcfb53b7a58d00f689852"
+ },
+ "target": {
+  "commit": "f35d13d8f918f72092be3aac242522f13d92161d",
+  "dirty": true,
+  "name": "remora-governance-profiles-v1"
+ },
+ "vault": {
+  "commit": "d1caf5e0aa28016516a4ecce7e4b147b1416b9d3",
+  "dirty": false
+ },
+ "workers": [
+  {
+   "adapter_exceptions": {},
+   "families": [
+    "policy_composition",
+    "quorum_approval",
+    "action_binding",
+    "replay_idempotency"
+   ],
+   "layer": "opt-in library: policy.combining / governance.quorum / governance.action_binding; persistence.idempotency (/assess store)",
+   "network": "denied",
+   "network_method": "Linux seccomp (socket, io_uring_setup -> EPERM)",
+   "notes": {},
+   "returncode": 0,
+   "script": "adapters/gov_worker_profiles_v1.py",
+   "seconds": 1.2,
+   "status": "ok"
+  }
+ ]
+}

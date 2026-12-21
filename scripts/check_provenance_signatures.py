@@ -128,6 +128,12 @@ def main(argv: list[str] | None = None) -> int:
     if not enforcing:
         print(f"[REPORT] {len(rows)} commit(s) touch protected paths; {len(failures)} not verified{anchor}. "
               f"The gate is {'armed from ' + since[:12] if since else 'not armed (signatures.enforced_from is null)'}.")
+        # A green step must not read as "signatures verified". The exit code is
+        # unchanged (arming the gate is a signed policy change); the annotation
+        # puts what this run did not verify where the run's summary shows it.
+        print(f"::warning title=Provenance signature gate is not armed::{len(failures)} of {len(rows)} "
+              "commits that touch protected paths are not verified; this step enforces nothing until "
+              "signatures.enforced_from is set in provenance/POLICY.yaml")
         return 0
     if failures:
         print(f"[FAIL] {len(failures)} commit(s) after {since[:12]} touch provenance paths without a verified, "

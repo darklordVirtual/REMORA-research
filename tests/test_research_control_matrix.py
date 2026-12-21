@@ -459,3 +459,31 @@ def test_the_view_keeps_the_three_maturity_notions_apart() -> None:
     text = GENERATED.read_text(encoding="utf-8")
     assert "Three maturity notions are kept apart" in text
     assert "## Reverse index: capability → research" in text
+
+
+def test_traceability_coverage_is_complete() -> None:
+    assert _load_module()._validate_traceability(_data()) == []
+
+
+def test_traceability_rejects_missing_capability_disposition() -> None:
+    data = _data()
+    data["coverage_review"]["unlinked_capabilities"].pop("CAP-001")
+    assert any("CAP-001" in err for err in _load_module()._validate_traceability(data))
+
+
+def test_traceability_rejects_unknown_claim_and_missing_artifact() -> None:
+    data = _data()
+    row = data["coverage_review"]["evidence_links"][0]
+    row["claims"].append("CLAIM-99999")
+    row["artifacts"].append("not-a-real-evidence-file.json")
+    errors = _load_module()._validate_traceability(data)
+    assert any("CLAIM-99999" in err for err in errors)
+    assert any("not-a-real-evidence-file.json" in err for err in errors)
+
+
+def test_cosai_and_ws2_remain_library_only() -> None:
+    entries = {row["id"]: row for row in _data()["entries"]}
+    assert entries["RES-028"]["maturity"] == entries["RES-030"]["maturity"] == "library_only"
+    assert "84604125869469926968acdf433501f87d1d1665" in str(entries["RES-028"]["source"])
+    assert entries["RES-028"]["capabilities"] == ["CAP-025"]
+    assert not entries["RES-030"].get("capabilities")
