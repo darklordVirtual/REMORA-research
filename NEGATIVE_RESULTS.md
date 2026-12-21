@@ -24,7 +24,7 @@ backlog below disagrees with those markers.
 | `accepted` | Measured, published, and **not to be "fixed"** — a falsified hypothesis or a dataset that cannot answer the question asked of it | No. Tuning against these would be retrofitting |
 | `superseded` | The finding caused a change; a later section documents the result | No. Read it for the causal chain |
 
-Counts as of 2026-12-20: **44 `open`**, **33 `accepted`**, **31 `superseded`**.
+Counts as of 2026-12-21: **45 `open`**, **33 `accepted`**, **31 `superseded`**.
 
 ## The actual backlog
 
@@ -246,6 +246,12 @@ cites only `open` sections and that no `open` section is missing a theme.
    looser condition is refused. A link that leaves out a condition still
    inherits it, which the measured rule reads as a widening. Open until a run
    outside the author's own tests confirms the repairs.
+
+29. **The API ingress admitted integers the Worker edge refuses** (§109): an
+   integer beyond 2^53 - 1 passed `admit_strict_json` and is now refused. A
+   fraction or an exponent is still admitted, which the measured rule
+   refuses. Open until a run outside the author's own tests confirms the
+   repair.
 
 <!-- backlog-end -->
 
@@ -7488,3 +7494,84 @@ Limits:
   in a later link now fail. Their issuers must re-sign.
 - Every case is the author's. The sealed cases were re-run by hand, not
   through the MGAV scoring path.
+
+## §109 The API ingress admitted integers beyond 2^53 - 1, and four differences from a measured rule are kept (2026-12-21)
+<!-- finding-status: open -->
+
+**Status:** one repair with tests (unsafe integers). Four differences are
+kept and stated. Open: every case is the author's.
+
+A private MGAV run on 2026-12-21 measured `dev` 7bec9c7 on the sealed sets
+for governance, assurance and cyber, 64 cases per family. The suite, its
+cases and the adapter are private. The counts below are taken from that
+run's report and are not a measurement this repository can reproduce. One
+example per family from the report was run by hand on `dev` 70f9bedc and
+gave the answer the report states.
+
+**Repaired: `json_strict_intake`, 11 of 64 admitted where the rule refuses.**
+`admit_strict_json` refused a repeated member, a lone surrogate, a
+noncharacter, a non-finite number and nesting beyond its cap. It had no
+refusal for a number's size or form: `[{},9007199254740992]` and
+`[[661],1.5]` were admitted. The report does not say how the 11 divide
+between the two kinds.
+
+Python holds an integer of any size exactly, so the call REMORA bound was the
+call that arrived. A reader that holds numbers as doubles reads a
+neighbouring integer from the same bytes. The Worker edge has refused such a
+literal since RMR-CR-013 (`workers/*/src/json_numbers.ts`,
+`unsafe_integer`). A caller that reached the API directly was not refused.
+An earlier test pinned the admission
+(`test_integers_are_not_reinterpreted_through_binary64`, with
+`9007199254740993`), so this reverses a recorded choice.
+
+The ingress now refuses an integer literal beyond 2^53 - 1 in magnitude as
+`json_unsafe_integer`, HTTP 400, on the guarded paths. A literal too long for
+the interpreter to read gets the same code. A caller that needs a larger
+integer (a 64-bit identifier, a nanosecond timestamp) sends it as a string.
+Tests: 13 added in `tests/test_strict_json_ingress.py`.
+
+**Kept: a fraction or an exponent is admitted.** The measured rule refuses
+every number that is not a safe integer. A tool argument such as a setpoint
+or a ratio is legitimately fractional, and refusing it would refuse calls
+that are valid today. Two float literals that round to one double still
+arrive as one value (`remora/interop/jcs.py` states the same limit). The
+Worker edge refuses `1.0` and `1e2` because a JavaScript round trip turns
+them into integers. The API has no such round trip and admits them.
+
+**Kept: `caveat_attenuation`, 6 of 64 admitted where the rule refuses.** §108
+keeps this difference. A link that names no condition inherits the earlier
+ones. The rule reads the missing condition as a widening. §108
+counted one such case of three on `master`; this run counts six on `dev`. In
+each the request met every condition any link stated. In five further cases
+both refuse and the reason differs; those cases were not available to read.
+
+**Kept: `delegation_chain`, 34 of 64 refused where the rule allows.** This
+is the cost §108 names, now counted on `dev`. The rule intersects a chain
+whose later link states more. REMORA refuses the chain. No case is a permit
+the rule refuses. All 64 count as wrong in the report because REMORA exposes
+no effective limit or expiry to compare.
+
+**Kept: `code.path_containment`, 28 of 64 refused where the rule allows.**
+The rule normalises a path and allows it when the result lies under the
+root. `canonical_resource` refuses a `.`, `..` or empty segment instead of
+resolving it (`remora/capabilities/resource.py`): `b/..a/../..` is refused
+although it resolves to the root. No case is a permit the rule refuses.
+
+**Not expressible.** `rank_auc`: `auroc` returns a double. In 30 of 64
+cases it is not equal to the rational the rule states. The 34 that were
+comparable agree. `remora.selective.discrimination.auroc_exact` now returns
+that rational, with 4 tests in `tests/test_selective_discrimination.py`.
+`auroc` is unchanged. `code.utf8_strict`: in 9 of 64 cases the ingress
+refuses a noncharacter before the UTF-8 question is reached; the 55 answered
+agree. `exact_upper_bound`: the decision agrees in 64 of 64 and one of three
+fields is not exposed by `ltt_far_threshold`.
+
+Limits:
+
+- The counts are the report's. Only the examples it prints were re-run.
+- The new refusal covers the paths the ingress guards
+  (`STRICT_PATH_PREFIXES`). Other routes parse as before.
+- A caller that sent an integer beyond 2^53 - 1 as a JSON number on those
+  paths is now refused and must send a string.
+- Whether `json_strict_intake` and `rank_auc` now pass is measured in MGAV,
+  not here; the family still fails on fractions by the choice above.

@@ -4,6 +4,15 @@ This file lists externally relevant changes by release. Fine-grained development
 
 ## Unreleased
 
+### Execution API: an integer beyond 2^53 - 1 is refused at the ingress (2026-12-21)
+
+- **Behaviour change, narrowing only.** On the guarded paths (`/v1/execution/`, `/v1/assess`) a JSON body with an integer literal beyond 2^53 - 1 in magnitude is now refused with HTTP 400 and code `json_unsafe_integer`. Before this it was admitted and bound exactly; the Worker edge already refused it.
+- **Who must act:** a caller that sends a larger integer as a JSON number (a 64-bit identifier, a nanosecond timestamp) must send it as a string.
+- Not changed: a fraction or an exponent is admitted as before, and no admitted body changes value or hash.
+- New, additive: `remora.selective.discrimination.auroc_exact` returns the AUROC as an exact `Fraction`. `auroc` is unchanged.
+- Tests: 13 added in `tests/test_strict_json_ingress.py`, 4 in `tests/test_selective_discrimination.py`.
+- Motivation: a private MGAV run of 2026-12-21 against `dev` 7bec9c7 (NEGATIVE_RESULTS §109), which also records four differences from the measured rules that are kept.
+
 ### A2A delegation chains: bounded depth, no link states more than its parents (2026-12-20)
 
 - **Behaviour change, narrowing only.** `A2AGovernanceEnvelope.verify` now refuses, in every mode:

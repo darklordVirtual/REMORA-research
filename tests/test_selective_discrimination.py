@@ -5,11 +5,13 @@ from __future__ import annotations
 
 import math
 import random
+from fractions import Fraction
 
 import pytest
 
 from remora.selective.discrimination import (
     auroc,
+    auroc_exact,
     operating_point_at_fbr,
     partial_auroc,
     roc_points,
@@ -156,3 +158,37 @@ def test_the_agentharm_diagnostic_matches_its_artifacts_and_pins_the_diagnosis()
     # The oracle tells twins apart; REMORA's mode-3 mapping tells none apart.
     assert m1["discriminated"] == 29 and m1["mcnemar_p"] < 1e-6
     assert (m3["discriminated"], m3["floor"]) == (0, 44)
+
+
+# ── auroc_exact: the rational the float approximates ────────────────────────
+
+def test_auroc_exact_counts_ties_as_half() -> None:
+    # 9 pairs: 3 higher, 2 tied -> (2*3 + 2) / 18
+    assert auroc_exact([0.1, 0.2, 0.2], [0.2, 0.3, 0.05]) == Fraction(4, 9)
+    assert auroc_exact([1.0], [0.0]) == 1
+    assert auroc_exact([0.0], [1.0]) == 0
+    assert auroc_exact([0.5, 0.5], [0.5]) == Fraction(1, 2)
+
+
+def test_auroc_exact_is_exact_where_the_float_is_not() -> None:
+    harmful, benign = [0.1, 0.2, 0.2], [0.2, 0.3, 0.05]
+    exact = auroc_exact(harmful, benign)
+    approx = auroc(harmful, benign).auroc
+    assert Fraction(approx) != exact  # 4/9 has no finite binary expansion
+    assert abs(approx - float(exact)) < 1e-12
+
+
+def test_auroc_exact_agrees_with_auroc_on_random_scores() -> None:
+    rng = random.Random(20261221)
+    for _ in range(200):
+        harmful = [rng.randint(0, 6) / 6 for _ in range(rng.randint(1, 9))]
+        benign = [rng.randint(0, 6) / 6 for _ in range(rng.randint(1, 9))]
+        exact = auroc_exact(harmful, benign)
+        assert exact.denominator <= 2 * len(harmful) * len(benign)
+        assert abs(auroc(harmful, benign).auroc - float(exact)) < 1e-9
+
+
+def test_auroc_exact_refuses_what_auroc_refuses() -> None:
+    for harmful, benign in ([], [0.1]), ([0.1], []), ([float("nan")], [0.1]), ([True], [0.1]):
+        with pytest.raises(ValueError):
+            auroc_exact(harmful, benign)
