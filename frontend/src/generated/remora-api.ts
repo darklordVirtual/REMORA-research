@@ -269,7 +269,9 @@ export interface paths {
          *     DecisionEnvelope chain in the control-plane store: this chain records
          *     the execution lifecycle (assessed → approved → execution_authorized →
          *     execution_result). Reports how many records were checked; an empty
-         *     chain is trivially valid and is flagged as such.
+         *     chain is trivially valid and is flagged as such. An event that is
+         *     committed but cannot be projected makes the answer invalid: the chain is
+         *     intact, and it is not the whole history.
          */
         get: operations["audit_verify_v1_execution_audit_verify_get"];
         put?: never;
@@ -1730,6 +1732,12 @@ export interface components {
             signature_status: string;
             /** Tenant */
             tenant: string;
+            /**
+             * Unprojected Events
+             * @description Audit events that are committed but could not be written to the chain, null when that could not be read. Anything but 0 makes `valid` false: `hash_chain_status` covers only the records that are on the chain.
+             * @default 0
+             */
+            unprojected_events: number | null;
             /** Valid */
             valid: boolean;
         };

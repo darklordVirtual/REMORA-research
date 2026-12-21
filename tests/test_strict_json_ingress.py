@@ -103,6 +103,12 @@ def test_finite_exponent_remains_admitted_unchanged() -> None:
     assert admit_strict_json(raw) == json.loads(raw)
 
 
+def test_nul_is_refused_in_a_value_and_in_a_name() -> None:
+    assert _refused(rb'{"reason": "no\u0000"}') == "json_nul_character"
+    assert _refused(rb'{"a\u0000": 1}') == "json_nul_character"
+    assert _refused(rb'{"a": [{"b": "\u0000"}]}') == "json_nul_character"
+
+
 def test_noncharacter_is_refused() -> None:
     assert _refused('{"s": "￾"}'.encode("utf-8")) == "json_noncharacter"
     assert _refused('{"s": "﷐"}'.encode("utf-8")) == "json_noncharacter"

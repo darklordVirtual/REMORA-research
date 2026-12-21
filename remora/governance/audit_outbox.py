@@ -196,6 +196,24 @@ def pending(conn: Any, *, tenant: str | None = None) -> list[tuple[str, str, dic
     return [(row[0], row[1], json.loads(row[2])) for row in rows]
 
 
+def _storable(value: Any) -> Any:
+    """``value`` with the code points Postgres JSONB refuses written as escapes.
+
+    A row that can never be appended stops the ordered drain, and every later
+    approval and revocation of the tenant with it. The character is kept as
+    the six visible characters of its JSON escape, so nothing is dropped.
+    """
+    if isinstance(value, str):
+        return "".join(
+            f"\\u{ord(ch):04x}" if ch == "\0" or 0xD800 <= ord(ch) <= 0xDFFF else ch
+            for ch in value)
+    if isinstance(value, dict):
+        return {_storable(k): _storable(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_storable(v) for v in value]
+    return value
+
+
 def drain(conn: Any, chain: ChainPort, *, tenant: str | None = None) -> int:
     """Project enqueued events into the chain. Returns how many were projected.
 
@@ -224,7 +242,7 @@ def drain(conn: Any, chain: ChainPort, *, tenant: str | None = None) -> int:
     # append so this connection holds no lock while the chain writes.
     conn.commit()
     for key, row_tenant, payload in rows:
-        chain.append_once(row_tenant, key, payload)
+        chain.append_once(row_tenant, key, _storable(payload))
         conn.execute(
             f"UPDATE audit_outbox SET projected = "
             f"{'TRUE' if marker == '%s' else '1'} WHERE key = {marker}",

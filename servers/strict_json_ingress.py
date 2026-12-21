@@ -30,6 +30,8 @@ Refused, with a stable ``code``:
 ``json_unsafe_integer``     an integer literal beyond 2^53 - 1 in magnitude
                             (I-JSON, RFC 7493 section 2.2)
 ``json_unpaired_surrogate`` a string containing a lone surrogate code point
+``json_nul_character``      a string containing U+0000, which Postgres JSONB
+                            cannot store, so the audit chain could not either
 ``json_noncharacter``       a string containing a Unicode noncharacter
                             (I-JSON, RFC 7493 section 2.1)
 ``json_malformed``          anything else the strict decoder refuses
@@ -63,6 +65,7 @@ REFUSAL_CODES: tuple[str, ...] = (
     "json_non_finite_number",
     "json_unsafe_integer",
     "json_unpaired_surrogate",
+    "json_nul_character",
     "json_noncharacter",
     "json_malformed",
 )
@@ -138,6 +141,10 @@ def _is_noncharacter(code_point: int) -> bool:
 def _check_text(value: str) -> None:
     for ch in value:
         cp = ord(ch)
+        if cp == 0:
+            raise StrictJsonRefusal(
+                "json_nul_character", "string contains U+0000"
+            )
         if 0xD800 <= cp <= 0xDFFF:
             raise StrictJsonRefusal(
                 "json_unpaired_surrogate", "string contains an unpaired surrogate"
