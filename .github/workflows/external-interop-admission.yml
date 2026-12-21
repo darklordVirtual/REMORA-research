@@ -61,3 +61,5 @@ jobs:
           TRUST_REVISION: ${{ github.event.pull_request.base.sha }}
           SUBMISSION_REVISION: ${{ github.event.pull_request.head.sha }}
         run: python scripts/interop_external_admission.py --repo ../incoming --base "$TRUST_REVISION" --head "$SUBMISSION_REVISION"
+
+# probe: touched to trigger this workflow once (temporary; never merge)
