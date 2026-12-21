@@ -4,6 +4,13 @@ This file lists externally relevant changes by release. Fine-grained development
 
 ## Unreleased
 
+### ToolSpec: a bundle that fails to load is refused on every request, not only the first (2026-12-21)
+
+- `remora/execution/authorization.py`: `load_toolspec_bundle` recorded the configured path before loading it. A bundle that raised (invalid signature, stale pin, revoked signer, missing file, unparseable JSON) therefore raised once, and every later call returned `None`, which each consumer reads as "no bundle configured". From the second request `/v1/execution/assess` answered `toolspec.enforced: false`, admitted arguments the signed schema forbids, and an item assessed that way could be approved and executed. Strict profiles were affected too, because startup checks that the variables are set, not that the bundle loads. The path is now recorded only after a successful load, and the previous bundle is dropped before a new path is tried. A repaired file loads without a restart.
+- Scope of what was lost while the defect was live: the argument-schema, target-allowlist, callable-digest and spec-hash bindings. Unclassified tools stayed at critical risk, so human review was not bypassed.
+- A missing or unparseable bundle file still surfaces as an unmapped error (HTTP 500) on each request, not as a 409 with a reason code. That is closed, and unchanged here.
+- `tests/test_toolspec_ed25519_trust.py`, `tests/test_toolspec_execution_wiring.py`: eleven tests that fail on the old loader, at the loader and through the HTTP surface (repeated assess; execute of an item approved before the bundle stopped verifying).
+
 ### CI: the Agentic-Datacenter workflow brought up to ADC's current example (2026-12-05)
 
 - `.github/workflows/agentic-datacenter.yml` is rebuilt from ADC's current `examples/ci/agentic-datacenter.yml`, keeping REMORA's changes: no pull_request or push trigger, the package gate `remora_governed` with `ADC_CHECKS_ITSELF=mandates`, the step that installs REMORA of this commit, and the relay from master to dev. New from the example: the monthly result in three parts joined by the job `result`, reuse of the built-in gates' runs from an earlier run, and the daily run with its own attestation (ADC ADR 0067). The daily run is relayed to dev like the Monday run, and is information only under the seal.

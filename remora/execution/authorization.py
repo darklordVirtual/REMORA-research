@@ -26,19 +26,30 @@ ENV_TOOLSPEC_ACCEPT_HMAC = "REMORA_TOOLSPEC_ACCEPT_HMAC"
 # Cache keyed on the configured bundle path, so a load failure is raised on
 # the first request rather than swallowed at import — a deployment that
 # mis-signs its bundle should find out loudly.
+#
+# The path is recorded only once its load has succeeded. Until 2026-12-21 it
+# was recorded before the load, so a bundle that failed verification raised
+# once and then read as "no bundle configured": every later request got None,
+# which each consumer treats as the unenforced legacy path. A configured
+# bundle that cannot be loaded now refuses every request, not only the first.
 _TOOLSPECS: ToolSpecBundle | None = None
 _TOOLSPECS_SPEC: str | None = None
 
 
 def load_toolspec_bundle(environ: Any) -> ToolSpecBundle | None:
-    """The verified bundle for this configuration, or None when unset."""
+    """The verified bundle for this configuration, or None when unset.
+
+    None means exactly "REMORA_TOOLSPEC_BUNDLE is not set". A configured
+    bundle either loads or raises, on every call until it loads.
+    """
     global _TOOLSPECS, _TOOLSPECS_SPEC
     path = environ.get("REMORA_TOOLSPEC_BUNDLE", "").strip()
     if _TOOLSPECS_SPEC != path:
-        _TOOLSPECS_SPEC = path
-        if not path:
-            _TOOLSPECS = None
-        else:
+        # Drop the previous bundle before attempting the new one: if this
+        # load raises, neither the old bundle nor a cached None may answer
+        # for the new path.
+        _TOOLSPECS, _TOOLSPECS_SPEC = None, None
+        if path:
             raw = json.loads(Path(path).read_text(encoding="utf-8"))
             identities = [
                 i.strip() for i in
@@ -51,7 +62,7 @@ def load_toolspec_bundle(environ: Any) -> ToolSpecBundle | None:
                 if i.strip()
             ]
             policy = toolspec_trust_policy(environ)
-            _TOOLSPECS = ToolSpecBundle.load(
+            loaded = ToolSpecBundle.load(
                 raw,
                 key=environ.get("REMORA_TOOLSPEC_SIGNING_KEY", ""),
                 trusted_identities=identities,
@@ -72,12 +83,14 @@ def load_toolspec_bundle(environ: Any) -> ToolSpecBundle | None:
             governance_event(
                 "toolspec.bundle_accepted",
                 # Named *_hash / *_id so redaction keeps the values legible.
-                bundle_hash=_TOOLSPECS.bundle_digest,
-                signing_algorithm=_TOOLSPECS.signing_algorithm,
-                signer_key_id=_TOOLSPECS.signing_identity,
+                bundle_hash=loaded.bundle_digest,
+                signing_algorithm=loaded.signing_algorithm,
+                signer_key_id=loaded.signing_identity,
                 pinned=bool(environ.get("REMORA_TOOLSPEC_PINNED_DIGEST", "").strip()),
                 strict=policy["strict"],
             )
+            _TOOLSPECS = loaded
+        _TOOLSPECS_SPEC = path
     return _TOOLSPECS
 
 
