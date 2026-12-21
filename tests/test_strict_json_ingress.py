@@ -133,7 +133,8 @@ def test_malformed_json_is_refused_as_malformed() -> None:
         '{"s": "ordinary unicode: æøå ñ 中文 🙂"}'.encode("utf-8"),
         b'{"s": "\\ud83d\\ude00"}',  # valid surrogate pair escape, U+1F600
         '{"s": "\U0001F600"}'.encode("utf-8"),  # the same astral scalar, raw
-        b'{"n": 12345678901234567890123456789, "f": 1.5e300, "neg": -0.0}',
+        b'{"n": 9007199254740991, "m": -9007199254740991, "f": 1.5e300, "neg": -0.0}',
+        b'{"f": 9007199254740993.0, "g": 1e21, "h": 1.5}',  # floats are not integers
         b'  {\n  "a" : [ 1 , 2 ] ,\n "b" : {}  }\n',
         b'[1, "two", {"three": 3}]',
         b'"a bare string"',
@@ -145,8 +146,53 @@ def test_admitted_body_decodes_to_what_the_framework_would_see(raw: bytes) -> No
 
 
 def test_integers_are_not_reinterpreted_through_binary64() -> None:
-    value = admit_strict_json(b'{"n": 9007199254740993}')
-    assert value["n"] == 9007199254740993 and isinstance(value["n"], int)
+    value = admit_strict_json(b'{"n": 9007199254740991}')
+    assert value["n"] == 9007199254740991 and isinstance(value["n"], int)
+
+
+# An integer beyond 2^53 - 1 is exact in Python and is not in a reader that
+# holds numbers as doubles. Until 2026-12-21 the ingress admitted it; the
+# Worker edge already refused it (NEGATIVE_RESULTS §109).
+@pytest.mark.parametrize("literal", [
+    b"9007199254740992", b"-9007199254740992", b"9007199254740993",
+    b"12345678901234567890123456789", b"-18446744073709551615",
+])
+def test_integer_beyond_the_safe_range_is_refused(literal: bytes) -> None:
+    assert _refused(b'{"n": ' + literal + b"}") == "json_unsafe_integer"
+    assert _refused(b'[{}, ' + literal + b"]") == "json_unsafe_integer"
+
+
+@pytest.mark.parametrize("literal", [b"9007199254740991", b"-9007199254740991", b"0", b"-0"])
+def test_integer_at_the_edge_of_the_safe_range_is_admitted(literal: bytes) -> None:
+    raw = b'{"n": ' + literal + b"}"
+    assert admit_strict_json(raw) == json.loads(raw)
+
+
+def test_an_integer_too_long_for_the_interpreter_is_refused_not_malformed() -> None:
+    assert _refused(b'{"n": ' + b"9" * 5000 + b"}") == "json_unsafe_integer"
+
+
+def test_a_large_integer_inside_a_string_is_admitted() -> None:
+    raw = b'{"id": "9007199254740993"}'
+    assert admit_strict_json(raw) == {"id": "9007199254740993"}
+
+
+def test_the_api_ingress_refuses_the_integers_the_worker_edge_refuses() -> None:
+    """The Worker's rule for an integer literal, restated: beyond 2^53 - 1
+    (``workers/*/src/json_numbers.ts``, ``unsafe_integer``). The two entrances
+    now agree on it. They still differ on ``1.0`` and ``1e2``, which only a
+    JavaScript round trip changes and the API admits."""
+    for literal, unsafe in [("9007199254740993", True), ("-9007199254740993", True),
+                            ("9007199254740991", False), ("42", False), ("0", False)]:
+        try:
+            admit_strict_json(literal.encode())
+            refused = False
+        except StrictJsonRefusal as exc:
+            assert exc.code == "json_unsafe_integer"
+            refused = True
+        assert refused is unsafe, literal
+    for literal in ("1.0", "1e2", "1.5"):
+        assert admit_strict_json(literal.encode()) == json.loads(literal)
 
 
 def test_admission_does_not_change_the_tool_call_hash() -> None:
@@ -250,6 +296,16 @@ def test_execution_surface_refuses_non_finite_numbers(monkeypatch) -> None:
                        headers={"content-type": "application/json"})
     assert resp.status_code == 400, resp.text
     assert resp.json()["code"] == "json_non_finite_number"
+
+
+def test_execution_surface_refuses_an_unsafe_integer(monkeypatch) -> None:
+    api = _reload_api(monkeypatch)
+    client = TestClient(api.app)
+    resp = client.post("/v1/execution/assess",
+                       content=b'{"arguments": {"id": 9007199254740993}}',
+                       headers={"content-type": "application/json"})
+    assert resp.status_code == 400, resp.text
+    assert resp.json()["code"] == "json_unsafe_integer"
 
 
 def test_execution_surface_hands_well_formed_bodies_to_the_application(monkeypatch) -> None:
