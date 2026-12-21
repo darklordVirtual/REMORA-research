@@ -24,7 +24,7 @@ backlog below disagrees with those markers.
 | `accepted` | Measured, published, and **not to be "fixed"** — a falsified hypothesis or a dataset that cannot answer the question asked of it | No. Tuning against these would be retrofitting |
 | `superseded` | The finding caused a change; a later section documents the result | No. Read it for the causal chain |
 
-Counts as of 2026-12-18: **43 `open`**, **33 `accepted`**, **31 `superseded`**.
+Counts as of 2026-12-20: **44 `open`**, **33 `accepted`**, **31 `superseded`**.
 
 ## The actual backlog
 
@@ -239,6 +239,13 @@ cites only `open` sections and that no `open` section is missing a theme.
    caller, and the proposer a named delegate acts for, before anything is
    spent. Open until a run outside the author's own tests confirms it and the
    async window between the 202 and the worker is measured.
+
+28. **An A2A chain verified at any depth and with links that stated more than
+   their parents** (§108): `verify` counted no links and refused only a
+   widened scope. A chain now has at most four links, and a later expiry or a
+   looser condition is refused. A link that leaves out a condition still
+   inherits it, which the measured rule reads as a widening. Open until a run
+   outside the author's own tests confirms the repairs.
 
 <!-- backlog-end -->
 
@@ -7383,3 +7390,101 @@ Limits:
   by atomic admission where it is configured. Without it the window is one
   request, as for the stop switch.
 - Every case is the author's, small N, one tenant, in-process stores.
+
+## §108 An A2A delegation chain verified at any depth, and with links that stated more than their parents (2026-12-20)
+<!-- finding-status: open -->
+
+**Status:** repaired with tests, except one difference that is kept (a link
+that leaves out a condition inherits it). Open: every case is the author's.
+
+A private MGAV run on 2026-12-20 measured `master` 8b4fd71 through an adapter
+that drives `A2AGovernanceEnvelope.verify` in strict mode. On the 64 sealed
+cases of `capability_chain` it recorded 13 permits where the rule refuses:
+2 `TOO_DEEP`, 6 `EXPIRY_WIDENED` and 5 `NOT_YET_VALID`. It recorded 3 such
+permits in `caveat_attenuation` and 3 in `budget_window`. The suite, its
+cases and the adapter are private; the counts are the only part of that run
+stated here, and nothing in this section is a measurement that this
+repository can reproduce.
+
+In the 16 A2A cases the request lay inside every link's own bounds: each
+link's expiry was checked, and the conditions of all links held together. No
+case showed authority that a link had not granted. What verified was a chain
+that should not have been accepted as written.
+
+**Causes.**
+
+- `TOO_DEEP`: `verify` never counted links. The capability path caps
+  re-delegation (`remora.capabilities.delegation.MAX_DELEGATION_DEPTH`, three
+  hops); the A2A path had no counterpart. An earlier MGAV round measured the
+  family against `capabilities.delegation.delegate`, which has the cap, and
+  did not reach this path.
+- `EXPIRY_WIDENED` and two of the `caveat_attenuation` cases: `verify`
+  refused a link whose scope was wider than its parent's, and compared
+  nothing else. A link with a later expiry or a higher amount than its parent
+  verified.
+- `NOT_YET_VALID`: a link had `issued_at`, with 300 seconds of clock skew, and
+  no not-before time. The adapter mapped the rule's not-before to `issued_at`,
+  so a link that started seconds after the request passed.
+
+**Repair.**
+
+- `A2AGovernanceEnvelope.MAX_CHAIN_DEPTH` is the root grant plus
+  `MAX_DELEGATION_DEPTH` re-delegations, four links. A longer chain fails as
+  `delegation_chain_too_deep:<links>><bound>` in every mode. `verify` takes
+  `max_chain_depth`, which can lower the bound and cannot raise it.
+- A link that names an expiry later than the earliest one before it fails as
+  `expiry_widened_at_link:<i>`. A link that names none inherits.
+- A link whose condition is looser than an earlier link's, on the same
+  argument with the same operator, fails as
+  `condition_widened_at_link:<i>:<argument>`. Covered: `lt`, `lte`, `gt`,
+  `gte`, `eq`, `in`, `not_in` and `within`.
+- A link may carry `not_before`, signed only when set and checked without
+  skew (`delegation_link_not_yet_valid:<i>`). `issued_at` keeps its tolerance.
+
+Tests: `tests/test_a2a_chain_depth.py` (11) and
+`tests/test_a2a_chain_attenuation.py` (28). On `dev` 2eb92b6c the first fails
+to import and 17 of the second fail.
+
+The sealed cases that the run listed as wrong were run again by hand through
+a local copy of the adapter that passes the case's depth and maps not-before
+to `not_before`. All 13 `capability_chain` cases and 2 of the 3
+`caveat_attenuation` cases then refuse with the rule's reason.
+
+**Kept.** One `caveat_attenuation` case is a later link that leaves out a
+path condition its parent stated. The rule reads the missing condition as
+unrestricted and refuses the chain. REMORA reads it as inherited: the
+parent's condition sits in the parent's signed link and still has to hold, so
+the request is checked against it either way. Requiring every link to repeat
+every earlier condition would refuse chains that are valid today.
+
+**Cost.** The same suite's `delegation_chain` family expects the opposite of
+`caveat_attenuation`: a link that states more than its parent is cut down to
+the parent's bound and the request allowed. REMORA already refused a widened
+scope there (17 of 64 sealed cases stricter than the rule). It now also
+refuses a higher limit, a later expiry and a fifth link, so more of that
+family's cases are refused where the rule allows. No case there is a permit
+the rule refuses.
+
+**`budget_window` (3).** The three permits are the live reservation older than
+the window, repaired on `dev` in `ee52a655` before this run and absent from
+the measured `master`. With the adapter's reserve call given the expiry `dev`
+requires, the 3 sealed permits and the 11 stricter answers (a reservation
+expiring exactly now, `ed57447a`) come out as the rule has them on `dev`
+2eb92b6c. The 20 remaining differences were in the reported `used` only: the
+adapter read it in a transaction of its own after a refused preview, whose
+release of expired reservations rolls back with the refusal. Read after a
+committed release, all 34 agree. `LimitGuard` reads `used` only after the
+release, in one transaction.
+
+Limits:
+
+- The depth bound counts links. A delegator cannot forbid re-delegation of
+  its own grant; a link has no such field. A deployment that needs more than
+  four links must change the class constant.
+- The condition comparison is per operator. A later `lt 21` after `lte 20` is
+  not compared, and neither is `ne`. The request is still checked against
+  both.
+- Chains that verified before and state a later expiry or a looser condition
+  in a later link now fail. Their issuers must re-sign.
+- Every case is the author's. The sealed cases were re-run by hand, not
+  through the MGAV scoring path.

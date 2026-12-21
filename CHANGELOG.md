@@ -4,6 +4,19 @@ This file lists externally relevant changes by release. Fine-grained development
 
 ## Unreleased
 
+### A2A delegation chains: bounded depth, no link states more than its parents (2026-12-20)
+
+- **Behaviour change, narrowing only.** `A2AGovernanceEnvelope.verify` now refuses, in every mode:
+  - a chain of more than `MAX_CHAIN_DEPTH` links (four: the root grant and the three re-delegations `remora.capabilities.delegation` allows), as `delegation_chain_too_deep:<links>><bound>`;
+  - a link that names a later expiry than the earliest one before it, as `expiry_widened_at_link:<i>`;
+  - a link whose condition is looser than an earlier link's on the same argument with the same operator, as `condition_widened_at_link:<i>:<argument>`.
+- Before this, such chains verified. The request was still checked against every link's expiry and conditions, so no link's own bound was exceeded.
+- **Who must act:** an issuer whose chain has more than four links, or a later link with a later expiry or a looser condition, must re-sign it.
+- New, optional: `verify(max_chain_depth=...)` lowers the depth bound and cannot raise it. A `DelegationLink` may carry `not_before`, signed only when set and checked without clock skew (`delegation_link_not_yet_valid:<i>`); a link without it signs the bytes it signed before.
+- Not changed: a link that leaves out a condition or an expiry inherits the earlier one, and `issued_at` keeps its 300 second skew.
+- Tests: `tests/test_a2a_chain_depth.py` (11), `tests/test_a2a_chain_attenuation.py` (28).
+- Motivation: a private MGAV run of 2026-12-20 against `master` 8b4fd71 (NEGATIVE_RESULTS §108). Whether the families now pass is measured there, not here.
+
 ### Execution API: refused attempts are recorded; execute-accepted takes an idempotency key (2026-12-19)
 
 - **Behaviour change, recording only:** a 403 from the role check on `POST /v1/execution/assess`, `/v1/execution/execute` and `/v1/execution/execute-accepted` now appends an `attempt_refused` event (principal, role, capability, route, tool name, reason `forbidden`) to the tenant chain and returns its ID in `X-Remora-Correlation-Id`. The 403 and its detail are unchanged. A chain that cannot record it turns the 403 into a 503; the attempt is refused either way. Unauthenticated and rate-limited requests write nothing.
