@@ -8,6 +8,7 @@ was refused as rolled back from there on, with no attacker involved.
 """
 from __future__ import annotations
 
+import fcntl
 import multiprocessing as mp
 
 import pytest
@@ -50,7 +51,6 @@ def test_concurrent_processes_leave_a_valid_anchor(tmp_path):
 
 def test_the_check_and_the_write_exclude_another_writer(tmp_path):
     """Deterministic form: a rival file handle cannot take the lock in between."""
-    fcntl = pytest.importorskip("fcntl")
     path = tmp_path / "heads.jsonl"
     anchor = ChainAnchor(str(path), KEY)
     sign, blocked = anchor._sign, []

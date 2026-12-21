@@ -4612,7 +4612,7 @@
     },
     "/v1/execution/resume": {
       "post": {
-        "description": "Lift the stop. Recorded as ``execution_resumed`` with the operator.",
+        "description": "Lift the stop. Recorded as ``execution_resumed`` with the operator.\n\nAny review holder may stop; lifting needs standing. A stop is held at\nthe highest standing of those who set it, and only an equal or a\nsuperior lifts it (403 ``stop_outranked`` otherwise).",
         "operationId": "resume_execution_v1_execution_resume_post",
         "requestBody": {
           "content": {
@@ -4655,7 +4655,7 @@
                 }
               }
             },
-            "description": "Role lacks the required capability for this tenant."
+            "description": "Role lacks the review capability for this tenant, or the stop is held at a standing above the caller's (stop_outranked); the flag did NOT change."
           },
           "409": {
             "content": {
@@ -4665,7 +4665,7 @@
                 }
               }
             },
-            "description": "No durable authority state."
+            "description": "No durable authority state, or the caller is revoked (principal_revoked)."
           },
           "422": {
             "content": {
@@ -4813,7 +4813,17 @@
                 }
               }
             },
-            "description": "Role lacks the required capability for this tenant."
+            "description": "Role lacks the review capability for this tenant, or the named principal outranks the caller among review holders (revocation_outranked): admin stands above senior_authority, which stands above every other review role. Equals may revoke each other."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                }
+              }
+            },
+            "description": "The caller is revoked (principal_revoked), or named themself."
           },
           "422": {
             "content": {

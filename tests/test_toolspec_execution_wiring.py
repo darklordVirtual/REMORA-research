@@ -235,3 +235,52 @@ def test_without_a_bundle_the_response_records_the_degradation(
     assert body["toolspec"] is not None
     assert body["toolspec"]["enforced"] is False
     assert body["toolspec"]["hash"] == ""
+
+
+# ── A configured bundle that fails to load is never the legacy path ────────
+
+def _tampered_bundle_file(tmp_path):
+    path = _bundle_file(tmp_path, name="tampered.json")
+    bundle = json.loads(path.read_text(encoding="utf-8"))
+    # Signed content changed after signing: widen the target allowlist.
+    bundle["tool_specs"][0]["allowed_targets"] = ["staging", "prod", "anything"]
+    path.write_text(json.dumps(bundle), encoding="utf-8")
+    return path
+
+
+def test_a_tampered_bundle_refuses_every_assessment_not_only_the_first(
+    monkeypatch, tmp_path,
+) -> None:
+    """Until 2026-12-21 the first request got 409 and the second ran on the
+    unenforced legacy path: ``toolspec.enforced`` False, schema-forbidden
+    arguments admitted, and the item could be approved and executed."""
+    client = _client(monkeypatch, tmp_path,
+                     bundle_path=_tampered_bundle_file(tmp_path))
+    forbidden = dict(CALL, arguments={"artifact_id": "a-1", "smuggled": "x"})
+    for _ in range(3):
+        r = client.post("/v1/execution/assess", json=forbidden)
+        assert r.status_code == 409, r.text
+        assert "toolspec_signature_invalid" in r.json()["detail"]
+
+
+def test_a_bundle_that_stops_verifying_refuses_an_approved_execution(
+    client, monkeypatch, tmp_path,
+) -> None:
+    """Assessed and approved under a good bundle; the configured bundle is
+    then one that fails verification. Execution must be refused each time,
+    and the tool must never run."""
+    assessed = client.post("/v1/execution/assess", json=CALL).json()
+    item_id = assessed["review_item_id"]
+    assert client.post("/v1/execution/approve",
+                       json={"item_id": item_id}).status_code == 200
+
+    monkeypatch.setenv("REMORA_TOOLSPEC_BUNDLE",
+                       str(_tampered_bundle_file(tmp_path)))
+    _mod()._reset_toolspec_bundle()
+
+    for _ in range(3):
+        r = client.post("/v1/execution/execute",
+                        json={"item_id": item_id, "tool_call": CALL})
+        assert r.status_code == 409, r.text
+        assert "toolspec_signature_invalid" in r.json()["detail"]
+    assert not list((tmp_path / "art").glob("**/*wired-1*"))

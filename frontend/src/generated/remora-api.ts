@@ -899,6 +899,10 @@ export interface paths {
         /**
          * Resume Execution
          * @description Lift the stop. Recorded as ``execution_resumed`` with the operator.
+         *
+         *     Any review holder may stop; lifting needs standing. A stop is held at
+         *     the highest standing of those who set it, and only an equal or a
+         *     superior lifts it (403 ``stop_outranked`` otherwise).
          */
         post: operations["resume_execution_v1_execution_resume_post"];
         delete?: never;
@@ -4153,7 +4157,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorDetail"];
                 };
             };
-            /** @description Role lacks the required capability for this tenant. */
+            /** @description Role lacks the review capability for this tenant, or the stop is held at a standing above the caller's (stop_outranked); the flag did NOT change. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -4162,7 +4166,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorDetail"];
                 };
             };
-            /** @description No durable authority state. */
+            /** @description No durable authority state, or the caller is revoked (principal_revoked). */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -4286,8 +4290,17 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorDetail"];
                 };
             };
-            /** @description Role lacks the required capability for this tenant. */
+            /** @description Role lacks the review capability for this tenant, or the named principal outranks the caller among review holders (revocation_outranked): admin stands above senior_authority, which stands above every other review role. Equals may revoke each other. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDetail"];
+                };
+            };
+            /** @description The caller is revoked (principal_revoked), or named themself. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
