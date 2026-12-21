@@ -7589,15 +7589,18 @@ admitted body changes value, did not hold for this form.
 This was found by reading the repair and probing `admit_strict_json` by hand
 on `dev` d990b1e. It is not a measured result. A private MGAV map of the same
 commit reports 6 of 64 `json_strict_intake` cases admitted where the rule
-refuses, against 11 before the repair. Its cases are private. Whether any of
-the 6 has this form is not known here.
+refuses, against 11 before the repair. Its cases are private. The operator of
+that run states that all 6 are fractions below 2^53 (`1.0`, `1.5`, `-0.5`),
+the difference kept above, and that none has this form. The operator's own
+probe, outside MGAV, found the same admission as the hand probe here: three
+wire forms of two amounts arriving as one value.
 
 From 2^53 a double does not hold every integer. A literal with a fraction or
 an exponent whose double is that large is now admitted only if the double
 reads back as the number written. The comparison is exact, in decimal.
 Any other such literal is refused as `json_unsafe_number`, HTTP 400. `1e21`, `1.5e300` and
 `9007199254740992.0` are admitted. `9007199254740993.0`,
-`9007199254740992.5` and `12345678901234567890.5` are refused. Tests: 24
+`9007199254740992.5` and `12345678901234567890.5` are refused. Tests: 25
 added in `tests/test_strict_json_ingress.py`.
 
 Still kept, and still a difference from the measured rule: a fraction or an

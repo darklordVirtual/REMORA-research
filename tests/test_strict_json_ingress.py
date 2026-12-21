@@ -200,6 +200,18 @@ def test_a_float_literal_read_back_as_written_or_below_2_53_is_admitted(literal:
     assert admit_strict_json(raw) == json.loads(raw)
 
 
+def test_two_amounts_on_the_wire_no_longer_share_one_admitted_value() -> None:
+    """9007199254740993 written as a float was admitted as 9007199254740992.0, so it
+    bound to the tool-call hash of another amount. Only the amount a double holds
+    is admitted now, and nothing else arrives as it."""
+    held = admit_strict_json(b'{"amount":9007199254740992.0}')
+    assert held == {"amount": 9007199254740992.0}
+    for other in (b"9007199254740993", b"9007199254740993.0", b"9.007199254740993e15"):
+        code = _refused(b'{"amount":' + other + b"}")
+        assert code in {"json_unsafe_integer", "json_unsafe_number"}, other
+    assert _refused(b'{"amount":9007199254740993.0}') == "json_unsafe_number"
+
+
 def test_the_unsafe_number_refusal_is_a_registered_code() -> None:
     from servers.strict_json_ingress import REFUSAL_CODES
     assert "json_unsafe_number" in REFUSAL_CODES
