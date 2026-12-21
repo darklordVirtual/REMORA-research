@@ -4,6 +4,28 @@ This file lists externally relevant changes by release. Fine-grained development
 
 ## Unreleased
 
+### Execution API: standing among review holders (2026-12-21)
+
+- `servers/api.py`, `servers/execution_api.py`: every role that held `review` was equal on the execution surface. One `reviewer` credential revoked both admins and the operator of a tenant and lifted a stop an admin had set. Review holders now have a standing: `admin` above `senior_authority` above every other role that holds `review`; a role without `review` has none.
+- `POST /v1/execution/revoke-principal` refuses a target that outranks the caller with 403 `revocation_outranked`. Equals may revoke each other. The target's standing is read from the token table, taking the highest of its credentials in the tenant.
+- `POST /v1/execution/stop` stays open to every review holder. `POST /v1/execution/resume` refuses a caller below the standing the stop is held at with 403 `stop_outranked`. The hold is written to the authority-epoch store in the transaction that moves the flag, so it survives a restart, and a lower stop on top does not lower it. A stop written before holds existed carries none and is lifted as before.
+- The `execution_stopped` and `execution_resumed` chain events add `role`, `standing` and `held_at_standing`; the route responses add `held_at_standing`.
+- Not ranked: approve, reject, `revoke-authority`, `limits/resolve` and `loop-safety/reset`. No route reinstates a revoked principal. In single-token development mode the role is asserted per request, so standing there is only as good as the header.
+- `tests/test_review_standing.py`; `docs/assurance/rbac_policy_v1.md` section 2; `schemas/openapi.json` regenerated.
+
+### Execution API: a revoked principal keeps no review power (2026-12-21)
+
+- `servers/execution_api.py`: revocation was read at `/assess`, `/execute` and `/execute-accepted` only (F-011). A revoked reviewer could still approve and reject items, revoke other principals including whoever revoked them, set and lift the execution stop, revoke authority epochs, resolve limits and read or reset loop-safety state. Every route that asks for the `review` capability now reads revocation first: 409 `principal_revoked`, or 503 `revocation_store_unavailable` when the store cannot answer. Execution of an item approved by a revoked reviewer was already refused (`approval_invalidated`), so what was open was the kill switch, terminal rejection of valid work and revocation of other principals, not unauthorised execution.
+- The stop switch is refused in both directions for a revoked principal.
+- Not changed by this entry: a reviewer in good standing could still lift an admin's stop or revoke an admin (closed by the standing entry above), and no route reinstates a revoked principal.
+- `tests/test_revoked_principal_holds_no_pending_authority.py`: each review route refused for a revoked caller, refused with 503 on an unanswerable store, and not refused for a reviewer in good standing; the item, the other principal and the stop state are shown unchanged after a refusal. A test counts the `review` capability checks against the revocation reads, so a new review route cannot be added without one.
+
+### ToolSpec: a bundle that fails to load is refused on every request, not only the first (2026-12-21)
+
+- `remora/execution/authorization.py`: `load_toolspec_bundle` recorded the configured path before loading it. A bundle that raised (invalid signature, stale pin, revoked signer, missing file, unparseable JSON) therefore raised once, and every later call returned `None`, which each consumer reads as "no bundle configured". From the second request `/v1/execution/assess` answered `toolspec.enforced: false`, admitted arguments the signed schema forbids, and an item assessed that way could be approved and executed. Strict profiles were affected too, because startup checks that the variables are set, not that the bundle loads. The path is now recorded only after a successful load, and the previous bundle is dropped before a new path is tried. A repaired file loads without a restart.
+- Scope of what was lost while the defect was live: the argument-schema, target-allowlist, callable-digest and spec-hash bindings. Unclassified tools stayed at critical risk, so human review was not bypassed.
+- A missing or unparseable bundle file still surfaces as an unmapped error (HTTP 500) on each request, not as a 409 with a reason code. That is closed, and unchanged here.
+- `tests/test_toolspec_ed25519_trust.py`, `tests/test_toolspec_execution_wiring.py`: eleven tests that fail on the old loader, at the loader and through the HTTP surface (repeated assess; execute of an item approved before the bundle stopped verifying).
 ### Execution API: an integer beyond 2^53 - 1 is refused at the ingress (2026-12-21)
 
 - **Behaviour change, narrowing only.** On the guarded paths (`/v1/execution/`, `/v1/assess`) a JSON body with an integer literal beyond 2^53 - 1 in magnitude is now refused with HTTP 400 and code `json_unsafe_integer`. Before this it was admitted and bound exactly; the Worker edge already refused it.

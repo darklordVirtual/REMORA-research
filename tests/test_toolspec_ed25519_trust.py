@@ -258,3 +258,110 @@ def test_an_hmac_bundle_never_verifies_without_a_configured_key() -> None:
     with pytest.raises(ToolSpecRefused) as exc:
         ToolSpecBundle.load(forged, key="", trusted_identities=["local-review-signer/v1"])
     assert exc.value.reason_code == "toolspec_signature_algorithm_refused"
+
+
+# A configured bundle that cannot be loaded refuses every call --------------
+# Until 2026-12-21 the loader recorded the path before loading it, so the
+# second call found the path "already loaded" and returned None, which every
+# consumer reads as "no bundle configured, unenforced".
+def test_a_refused_bundle_is_refused_on_every_call_not_only_the_first(strict_env) -> None:
+    bundle, public, digest, _ = _signed()
+    tampered = copy.deepcopy(bundle)
+    tampered["tool_specs"][0]["allowed_targets"] = ["anything"]
+    strict_env(tampered, public=public, pin=digest)
+    for _ in range(3):
+        with pytest.raises(ToolSpecRefused):
+            _env_load()
+
+
+@pytest.mark.parametrize("profile", ["review", "controlled_pilot", "development"])
+def test_a_stale_pin_is_refused_on_every_call(strict_env, profile) -> None:
+    bundle, public, _, _ = _signed()
+    strict_env(bundle, public=public, pin="0" * 64, profile=profile)
+    for _ in range(3):
+        with pytest.raises(ToolSpecRefused) as exc:
+            _env_load()
+        assert exc.value.reason_code == "toolspec_bundle_stale"
+
+
+def test_a_revoked_signer_is_refused_on_every_call(strict_env) -> None:
+    bundle, public, digest, key = _signed()
+    strict_env(bundle, public=public, pin=digest,
+               REMORA_TOOLSPEC_REVOKED_IDENTITIES=key.kid)
+    for _ in range(3):
+        with pytest.raises(ToolSpecRefused):
+            _env_load()
+
+
+def test_a_missing_bundle_file_never_reads_as_no_bundle_configured(
+    strict_env, monkeypatch, tmp_path,
+) -> None:
+    bundle, public, digest, _ = _signed()
+    strict_env(bundle, public=public, pin=digest)
+    monkeypatch.setenv("REMORA_TOOLSPEC_BUNDLE", str(tmp_path / "absent.json"))
+    authorization.reset_toolspec_bundle_cache()
+    for _ in range(3):
+        with pytest.raises(OSError):
+            _env_load()
+
+
+def test_an_unparseable_bundle_file_never_reads_as_no_bundle_configured(
+    strict_env, monkeypatch, tmp_path,
+) -> None:
+    bundle, public, digest, _ = _signed()
+    strict_env(bundle, public=public, pin=digest)
+    broken = tmp_path / "broken.json"
+    broken.write_text("{not json", encoding="utf-8")
+    monkeypatch.setenv("REMORA_TOOLSPEC_BUNDLE", str(broken))
+    authorization.reset_toolspec_bundle_cache()
+    for _ in range(3):
+        with pytest.raises(ValueError):
+            _env_load()
+
+
+def test_a_failed_switch_does_not_keep_serving_the_previous_bundle(
+    strict_env, monkeypatch, tmp_path,
+) -> None:
+    """A good bundle is loaded, then the path moves to one that is refused:
+    neither the old bundle nor None may answer for the new path."""
+    bundle, public, digest, _ = _signed()
+    strict_env(bundle, public=public, pin=digest)
+    assert _env_load().bundle_digest == digest
+
+    tampered = copy.deepcopy(bundle)
+    tampered["tool_specs"][0]["version"] = 99
+    other = tmp_path / "other.json"
+    other.write_text(json.dumps(tampered), encoding="utf-8")
+    monkeypatch.setenv("REMORA_TOOLSPEC_BUNDLE", str(other))
+    for _ in range(3):
+        with pytest.raises(ToolSpecRefused):
+            _env_load()
+
+
+def test_a_repaired_bundle_loads_without_a_restart(strict_env, tmp_path) -> None:
+    """Refusing every call must not turn into refusing forever."""
+    bundle, public, digest, _ = _signed()
+    tampered = copy.deepcopy(bundle)
+    tampered["tool_specs"][0]["version"] = 99
+    strict_env(tampered, public=public, pin=digest)
+    with pytest.raises(ToolSpecRefused):
+        _env_load()
+    (tmp_path / "bundle.json").write_text(json.dumps(bundle), encoding="utf-8")
+    assert _env_load().bundle_digest == digest
+
+
+def test_a_loaded_bundle_is_still_cached(strict_env, tmp_path) -> None:
+    bundle, public, digest, _ = _signed()
+    strict_env(bundle, public=public, pin=digest)
+    first = _env_load()
+    (tmp_path / "bundle.json").unlink()
+    assert _env_load() is first
+
+
+def test_no_bundle_configured_is_still_none(strict_env, monkeypatch) -> None:
+    bundle, public, digest, _ = _signed()
+    strict_env(bundle, public=public, pin=digest, profile="development")
+    monkeypatch.delenv("REMORA_TOOLSPEC_BUNDLE")
+    authorization.reset_toolspec_bundle_cache()
+    assert _env_load() is None
+    assert _env_load() is None
