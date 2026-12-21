@@ -1,164 +1,164 @@
-# Review og utfall av Erlends bevispakke, 2026-12-20
+# Review and outcome of Erlend's evidence package, 2026-12-20
 
-## Formål og avgrensning
+## Purpose and scope
 
-Denne rapporten skiller Erlend Bårli-Olsens leveranse fra den etterfølgende
-reviewen og tiltakene som er gjennomført. Den er en teknisk statusrapport,
-ikke en uavhengig sertifisering eller et bevis for hele REMORA-runtime.
+This report separates Erlend Bårli-Olsen's contribution from the follow-up
+review and the changes made as a result. It is a technical status report, not
+an independent certification or a proof covering the whole REMORA runtime.
 
-Reviewgrunnlaget er `origin/dev` ved
-`a5022ac2c0a9576cfdd34e1964d8c619708067e4`, samme revisjon som Erlend
-kontrollerte. Arbeidskopien ble fast-forwardet fra `c0edd8b5` før
-etterprøvingen. Kodeendringene som vurderes er lokale commits `e57240a4` og
-`e153b01f`. Selve rapporten og valideringsartefaktet er separate
-dokumentcommits. Endringene er ikke pushet.
+The review baseline is `origin/dev` at
+`a5022ac2c0a9576cfdd34e1964d8c619708067e4`, the same revision Erlend
+examined. The working copy was fast-forwarded from `c0edd8b5` before the
+re-checks. The code changes under review are commits `e57240a4` and
+`e153b01f`. The report and the validation artefact are separate documentation
+commits. All of them were merged into `dev` through pull request #1389
+(merge commit `2eb92b6c`).
 
-Valideringstallene i denne rapporten er bundet til
+The validation counts in this report are bound to
 [`artifacts/review-outcome-2026-12-20/manifest.json`](../../artifacts/review-outcome-2026-12-20/manifest.json),
-som lenker til kommandoer, logger og SHA-256-summer.
+which links to the commands, logs and SHA-256 sums.
 
-Den brukerleverte filen `REMORA-Bevispakke-for-Stian.zip` er ikke committed.
+The user-supplied file `REMORA-Bevispakke-for-Stian.zip` is not committed.
 
-## Del 1: Hva Erlend kom med
+## Part 1: What Erlend contributed
 
-### Leveranse
+### Contribution
 
-Bevispakken inneholder en norsk hovedrapport, en frittstående Lean-modell,
-et Python-kontrollskript, et SMT2-vedlegg, logger, manifest og SHA-256-summer.
-Hovedspørsmålet er hvilken myndighet som kan dokumenteres ved vurdering,
-opptak, sending og faktisk effekt.
+The evidence package contains a main report written in Norwegian, a standalone
+Lean model, a Python check script, an SMT2 attachment, logs, a manifest and
+SHA-256 sums. Its central question is which authority can be documented at
+assessment, admission, dispatch and actual effect.
 
-Rapporten prioriterer:
+The report prioritises:
 
-1. et avgrenset bevis for WS1-M4 ved `admit` og `permit`, med et moteksempel
-   etter siste kontroll;
-2. regler for når en ukjent operasjon kan lukkes eller forsøkes igjen;
-3. binding mellom rapport, observasjon og påstått effekt;
-4. kontrollvalg under et begrenset budsjett;
-5. en simulatorstudie med menneske, agent og lokal regulator.
+1. a bounded proof of WS1-M4 at `admit` and `permit`, with a counterexample
+   after the last check;
+2. rules for when an unknown operation may be closed or retried;
+3. binding between report, observation and claimed effect;
+4. choice of controls under a limited budget;
+5. a simulator study with a human, an agent and a local regulator.
 
-### Kontrollert innhold
+### Checked content
 
-| Komponent | Resultat av etterprøving |
+| Component | Result of re-check |
 |---|---|
-| Arkivintegritet | Alle 14 filer besto SHA-256-kontrollen. |
-| Python-kontroll | Reprodusert ved `a5022ac2`: 324 historikker, 40 kappløp, 14 tillatelser, 370 avslag, 358 reservasjoner, 288 duplikater og 650 exhausted-resultater. |
-| TLA+ | 17 av 17 konfigurasjoner ga forventet resultat. De ti bruddene er forventede moteksempler i modellvariantene, ikke nye runtime-feil. |
-| Lean | Kildefilens SHA-256 stemmer. Ingen `sorry`, `admit`, nye `axiom` eller `unsafe` ble funnet. Lean-kompileringen ble ikke reprodusert lokalt. |
-| Z3 | Vedlegget samsvarer med loggen `unsat`, `sat`, `sat`. Løserkjøringen ble ikke reprodusert lokalt. |
-| Erlends testlogger | 1 583 beståtte tester er rapportert, inkludert 92 PostgreSQL-tilfeller. PostgreSQL-kjøringen ble ikke reprodusert lokalt. |
+| Archive integrity | All 14 files passed the SHA-256 check. |
+| Python checks | Reproduced at `a5022ac2`: 324 histories, 40 races, 14 permits, 370 denials, 358 reservations, 288 duplicates and 650 exhausted results. |
+| TLA+ | 17 of 17 configurations gave the expected result. The ten violations are expected counterexamples in the model variants, not new runtime defects. |
+| Lean | The source file's SHA-256 matches. No `sorry`, `admit`, new `axiom` or `unsafe` was found. The Lean build was not reproduced locally. |
+| Z3 | The attachment matches the logged `unsat`, `sat`, `sat`. The solver run was not reproduced locally. |
+| Erlend's test logs | 1,583 passing tests are reported, including 92 PostgreSQL cases. The PostgreSQL run was not reproduced locally. |
 
-### Faglig vurdering
+### Technical assessment
 
-De sentrale avgrensningene i leveransen er korrekte og skal beholdes:
+The central limits stated in the contribution are correct and are kept:
 
-- `at_effect: NOT_ESTABLISHED` beskriver fortsatt effektøyeblikket.
-- Et resultat ved `admit` eller `permit` er ikke et bevis om fysisk effekt.
-- Lean-teoremene gjelder en abstrakt modell. Uten refinement-binding beviser
-  de ikke at Python-koden oppfyller modellen.
-- Et ukjent utfall skal ikke omskrives til FAILED uten en autoritativ
-  observasjon.
-- Rapportvalg må binde operasjon, rapportidentitet og innhold.
-- Forslag til nye forskningsbidrag etablerer ikke originalitet eller nye
-  capability-statuser uten egen gjennomgang og evidens.
+- `at_effect: NOT_ESTABLISHED` still describes the moment of effect.
+- A result at `admit` or `permit` is not evidence of a physical effect.
+- The Lean theorems concern an abstract model. Without a refinement binding
+  they do not prove that the Python code satisfies the model.
+- An unknown outcome must not be rewritten as FAILED without an authoritative
+  observation.
+- Report selection must bind operation, report identity and content.
+- Proposed new research contributions do not establish originality or new
+  capability statuses without their own review and evidence.
 
-### Tiltak fra leveransen
+### Changes taken from the contribution
 
-Erlends uavhengige ledger-kontroll er omsatt til committed regresjonstester i
-[`test_ws1_task_budget.py`](../../tests/test_ws1_task_budget.py):
+Erlend's independent ledger check has been turned into committed regression
+tests in [`test_ws1_task_budget.py`](../../tests/test_ws1_task_budget.py):
 
-- alle 324 firestegshistorikker med gjenåpning av SQLite-ledgeren;
-- kappløp med dupliserte og forskjellige operasjonsnøkler;
-- avvisning av endret binding, request og kostnad på en eksisterende nøkkel;
-- invarianten om at `spent` aldri overstiger cap.
+- all 324 four-step histories, with the SQLite ledger reopened;
+- races with duplicate and distinct operation keys;
+- rejection of a changed binding, request or cost on an existing key;
+- the invariant that `spent` never exceeds the cap.
 
-Alle 12 tester i filen passerer. Ledger-oppførselen er ikke endret.
+All 12 tests in the file pass. Ledger behaviour is unchanged.
 
-### Videre arbeid fra leveransen
+### Further work from the contribution
 
-| Prioritet | Arbeid | Avgrensning |
+| Priority | Work | Limit |
 |---|---|---|
-| 1 | Gjennomfør RF-16 / FM-01 og FM-02 med pinned Lean-bygging og eksplisitt refinement-map. | Ikke oppgrader runtime-status før bindingen er testet og reviewet. |
-| 2 | Formaliser FM-T03 og FM-T04 for rapport, observasjon og påstått effekt. | Eksisterende tester er ikke et generelt bevis. |
-| 3 | Sammenlign adaptive oppslagsvalg med en eksakt referanse på små tilfeller. | Mål fullføringsgrad, kostnad og unødvendige avslag sammen. |
-| 4 | Reproduser Lean og Z3 i et pinned miljø og PostgreSQL-kontrakten i dedikert CI. | Ikke oppdater evidensnivået før kjøringene er registrert. |
+| 1 | Carry out RF-16 / FM-01 and FM-02 with a pinned Lean build and an explicit refinement map. | Do not upgrade runtime status until the binding has been tested and reviewed. |
+| 2 | Formalise FM-T03 and FM-T04 for report, observation and claimed effect. | Existing tests are not a general proof. |
+| 3 | Compare adaptive lookup choices with an exact reference on small cases. | Measure completion rate, cost and unnecessary denials together. |
+| 4 | Reproduce Lean and Z3 in a pinned environment, and the PostgreSQL contract in dedicated CI. | Do not update the evidence level until the runs are recorded. |
 
-## Del 2: Hva reviewen gjorde
+## Part 2: What the review did
 
-### Bekreftet kodefeil og rettelse
+### Confirmed code defect and fix
 
-En worker kunne velge en pending outbox-rad og deretter oppleve at en annen
-worker gjorde raden terminal før `claim()`. Det ga en ubehandlet `ValueError`
-i den taperende tråden. Atomisk admission hadde samme kappløpsproblem.
+A worker could select a pending outbox row and then find that another worker
+had made the row terminal before `claim()`. This raised an unhandled
+`ValueError` in the losing thread. Atomic admission had the same race.
 
-Reviewen innførte:
+The review introduced:
 
-- `OutboxClaimTerminal` i
-  [`outbox.py`](../../remora/enforcement/outbox.py), fortsatt en
-  `ValueError`-subklasse, slik at direkte re-claim av terminal rader forblir
-  forbudt;
-- eksplisitt oversettelse til `ClaimLost` i
+- `OutboxClaimTerminal` in
+  [`outbox.py`](../../remora/enforcement/outbox.py), still a `ValueError`
+  subclass, so that a direct re-claim of a terminal row remains forbidden;
+- explicit translation to `ClaimLost` in
   [`admission.py`](../../remora/execution/admission.py);
-- felles claim-håndtering i [`service.py`](../../remora/execution/service.py),
-  som behandler det normale kappløpet uten å forbruke en grant;
-- eksplisitt kontroll av trådunntak i
-  [`test_dispatch_worker.py`](../../tests/test_dispatch_worker.py), slik at de
-  ikke lenger passerer som bare en advarsel;
-- en ny regresjonstest for terminal claim i
+- shared claim handling in [`service.py`](../../remora/execution/service.py),
+  which treats the normal race without spending a grant;
+- an explicit check for thread exceptions in
+  [`test_dispatch_worker.py`](../../tests/test_dispatch_worker.py), so that
+  they no longer pass as a mere warning;
+- a new regression test for terminal claims in
   [`test_atomic_admission.py`](../../tests/test_atomic_admission.py).
 
-Regresjonstesten feilet med den opprinnelige `ValueError` før rettelsen og
-passerer etter rettelsen.
+The regression test failed with the original `ValueError` before the fix and
+passes after it.
 
-### Dokumentasjonsavvik og rettelser
+### Documentation discrepancies and corrections
 
-| Avvik | Rettelse |
+| Discrepancy | Correction |
 |---|---|
-| Livssyklusdokumentasjonen sa at en standalone reconciler fortsatt manglet. | [`execution-lifecycle.md`](../execution-lifecycle.md) beskriver nå `run_outbox_reconciler.py`, planlagt kjøring og krav om durable state. |
-| API-referansen sa at ingen produsent fylte `effect`. | [`07-api-reference.md`](../07-api-reference.md) beskriver read-time-projeksjonen fra tenant chain, outbox og effect verification, og at `/v1/assess` beholder standardverdiene. |
-| Fire capability-bindinger og boundary-deklarasjonen ble berørt av kodeendringen. | CAP-018, CAP-023, CAP-030 og CAP-031 er re-audited uten endring av status, scope eller caveat i [`capability_register_v1.yaml`](capability_register_v1.yaml) og [`remora-boundaries-v1.yaml`](../interop/remora-boundaries-v1.yaml). |
+| The lifecycle documentation said a standalone reconciler was still missing. | [`execution-lifecycle.md`](../execution-lifecycle.md) now describes `run_outbox_reconciler.py`, scheduled runs and the durable-state requirement. |
+| The API reference said no producer populated `effect`. | [`07-api-reference.md`](../07-api-reference.md) describes the read-time projection from the tenant chain, outbox and effect verification, and that `/v1/assess` keeps the default values. |
+| Four capability bindings and the boundary declaration were affected by the code change. | CAP-018, CAP-023, CAP-030 and CAP-031 were re-audited with no change of status, scope or caveat in [`capability_register_v1.yaml`](capability_register_v1.yaml) and [`remora-boundaries-v1.yaml`](../interop/remora-boundaries-v1.yaml). |
 
-### Assurance og commits
+### Assurance and commits
 
-| Commit | Innhold |
+| Commit | Content |
 |---|---|
-| `e57240a4` | Runtime-rettelser, regresjonstester, dokumentasjon og oppdatert changelog. |
-| `e153b01f` | Rebinding av fire capabilities, boundary-summary og code provenance. |
+| `e57240a4` | Runtime fixes, regression tests, documentation and updated changelog. |
+| `e153b01f` | Rebinding of four capabilities, the boundary summary and code provenance. |
 
-Ingen capability- eller claim-status ble oppgradert som følge av reviewen.
+No capability or claim status was upgraded as a result of the review.
 
-## Del 3: Verifisering og restpunkter
+## Part 3: Verification and open items
 
-### Grønne kontroller
+### Passing checks
 
-| Kontroll | Resultat |
+| Check | Result |
 |---|---|
-| Samlet berørt runtime- og kontraktsuite | 361 bestått, 50 PostgreSQL-hopp. Tidligere utsatte JWT- og OpenTelemetry-tester er inkludert etter installasjon av deklarerte extras. |
-| Dokumentasjonsgovernance | 35 bestått. |
-| Ruff | Bestått. |
-| Mypy | 516 kildefiler uten feil. |
-| Dokumentasjonslenker | 2 579 kontrollert, ingen brutte interne lenker. |
-| Prose, claims, product truth, provenance, capability og boundary | Bestått. |
-| `remora doctor` med `review`-profil | Alle harde krav bestått. |
-| CLI-smoketest | En faktisk advisory `assess` returnerte `ACCEPT`. |
+| Combined affected runtime and contract suite | 361 passed, 50 PostgreSQL skips. Previously deferred JWT and OpenTelemetry tests are included after installing the declared extras. |
+| Documentation governance | 35 passed. |
+| Ruff | Passed. |
+| Mypy | 516 source files, no errors. |
+| Documentation links | 2,579 checked, no broken internal links. |
+| Prose, claims, product truth, provenance, capability and boundary | Passed. |
+| `remora doctor` with the `review` profile | All hard requirements passed. |
+| CLI smoke test | A real advisory `assess` returned `ACCEPT`. |
 
-### Avgrensninger
+### Limits
 
-- En full kjøring ga 15 510 bestått og 15 feil. To skyldtes manglende isolert
-  `cffi`, og tretten skyldtes boundary-rebinding. Alle 15 ble rettet og er
-  re-kjørt i den grønne, avgrensede suiten over.
-- Et senere forsøk på en ny full kjøring ble stoppet av miljøet med signal
-  143. Den siste helekjøringen er derfor ikke rapportert som grønn.
-- PostgreSQL-kontrakten er ikke kjørt lokalt uten `REMORA_PG_DSN`.
-- Lean og Z3 er ikke kjørt lokalt.
-- Dokumentasjonsgaten rapporterer kun pre-eksisterende advisory-advarsler:
-  manglende registeroppføring for `docs/site-review.md`, 66 dokumenter uten
-  review-dato og README over soft cap.
+- A full run gave 15,510 passed and 15 failed. Two failures were caused by a
+  missing isolated `cffi` and thirteen by boundary rebinding. All 15 were
+  fixed and re-run in the passing, scoped suite above.
+- A later attempt at another full run was stopped by the environment with
+  signal 143. The last full run is therefore not reported as passing.
+- The PostgreSQL contract was not run locally without `REMORA_PG_DSN`.
+- Lean and Z3 were not run locally.
+- The documentation gate reports only pre-existing advisory warnings: a
+  missing register entry for `docs/site-review.md`, 66 documents without a
+  review date, and the README above its soft cap.
 
-## Konklusjon
+## Conclusion
 
-Erlends leveranse er teknisk konsistent og gir et godt grunnlag for videre
-formelt arbeid. De umiddelbart anvendbare kontrollene er nå committed som
-regresjonstester. Reviewen rettet i tillegg et konkret claim-kappløp og to
-dokumentasjonsavvik. Sterkere påstander krever fortsatt refinement-arbeid,
-PostgreSQL-kjøring og reproduksjon av Lean og Z3.
+Erlend's contribution is technically consistent and gives a sound basis for
+further formal work. The checks that could be applied directly are now
+committed as regression tests. The review also fixed a concrete claim race
+and two documentation discrepancies. Stronger claims still require refinement
+work, a PostgreSQL run and reproduction of Lean and Z3.

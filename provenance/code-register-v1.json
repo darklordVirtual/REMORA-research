@@ -6906,9 +6906,9 @@
     },
     "docs/README.md": {
       "concepts": [],
-      "git_blob": "2a340c867e380a3681cdfb1abbe4ca3712e675c8",
+      "git_blob": "96732c80fc98e2eef7750edf4496b91658456311",
       "mode": "100644",
-      "sha256": "ee63eb13fb1d2db357efabbe4edc321e009a2cad5f519ce93f97e6ac5dd3874d"
+      "sha256": "355390e32de9f3dd93757825fdb60206fc27a5c7a7834a04752e0a6ad4052f91"
     },
     "docs/architecture/ADR-UE-03-capability-manifest-hook-and-mode.md": {
       "concepts": [],
@@ -7685,9 +7685,9 @@
     },
     "docs/assurance/mgav_broad_review_2026-12-20.md": {
       "concepts": [],
-      "git_blob": "4c680bdb98ce12ef98b5cdc89b1c87b3eacd2698",
+      "git_blob": "7aa0286ca500bb114d73117850b317fa0e23ff8d",
       "mode": "100644",
-      "sha256": "7915a1610631313e75f6d2389275fc0c1f615eb0f8c638817b0af9c2f5f9e89a"
+      "sha256": "6910a0f6cb274a7fbcaacca731fda0c7d6f1637e47e9761372054f94ee492d3f"
     },
     "docs/assurance/mutation_baseline_evidence_sufficiency_ast_v1.txt": {
       "concepts": [],
@@ -7835,9 +7835,9 @@
     },
     "docs/assurance/review_outcome_2026-12-20.md": {
       "concepts": [],
-      "git_blob": "95417f7243e319c85b7e9a8ad3c95970770df151",
+      "git_blob": "718563473716708dcfbea9875c158771788b322b",
       "mode": "100644",
-      "sha256": "ea6f897938d41bc719dd93b31cf743da0dea1a5fffaebb854ee4f464fd62181d"
+      "sha256": "555f3f943df3ec0fb184764829934c8e447fa4d2faf22f2fc8741fc78860d101"
     },
     "docs/assurance/reviews/2026-10-07-272b6c56/ASSURANCE_MATRIX.md": {
       "concepts": [],
@@ -11984,9 +11984,9 @@
     },
     "provenance/AUTHORS.yaml": {
       "concepts": [],
-      "git_blob": "e20d40cfe3899274f504493b7848d0848f3d7a96",
+      "git_blob": "3065f55541d8e3c568971cb45a0716a7736214d7",
       "mode": "100644",
-      "sha256": "08362233ee709b107c91a341503848eb81b008e3684ad64b6bac7425cdd3b5c7"
+      "sha256": "a37ca1c4fa8a1c01f280be1b0ecce2a587a1a6446a0e49c15ecea678d7427853"
     },
     "provenance/EXTERNAL_ADOPTION.yaml": {
       "concepts": [],
@@ -25225,7 +25225,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "e143e5253fb379c423d62e17f52b26271fcb31aa22b901d4f5b5decf4faf7731",
+  "register_sha256": "294c299f602824fcc0fb4ea1d75642bb634c9f7e16f0d79cf3472900e23eea79",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null

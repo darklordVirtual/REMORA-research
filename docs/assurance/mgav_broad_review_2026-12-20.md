@@ -1,54 +1,54 @@
-# Bred MGAV-review av REMORA, 2026-12-20
+# Broad MGAV review of REMORA, 2026-12-20
 
-## Konklusjon
+## Conclusion
 
-Denne kjøringen bekreftet **ingen nye implementeringsfeil i REMORA-scope**.
-Ingen REMORA-kodefix er derfor gjennomført som følge av denne runden.
+This run confirmed **no new implementation defects within REMORA scope**.
+No REMORA code fix has therefore been made as a result of this round.
 
-To grupper med 73 kandidat-treff ble undersøkt med private MGAV-tilfeller.
-Alle ble forklart som idempotenssemantikk, adapteravgrensninger eller en
-kontraktsforskjell. De er ikke beholdt som åpne REMORA-funn. Forslag til
-korrigert adapterklassifisering er beskrevet under.
+Two groups with 73 candidate hits were investigated with private MGAV cases.
+All were explained as idempotency semantics, adapter limits or a contract
+difference. They are not kept as open REMORA findings. Proposed corrections
+to the adapter classification are described below.
 
-Rapporten er en lokal, selvkjørt utviklingsmåling. Den er ikke en sealed
-holdout, en ekstern replikasjon eller et konformitetsbevis.
+The report is a local, self-run development measurement. It is not a sealed
+holdout, an external replication or a proof of conformance.
 
-## Grunnlag og personvern
+## Baseline and privacy
 
-| Punkt | Verdi |
+| Item | Value |
 |---|---|
 | REMORA-research | `f35d13d8f918` |
 | REMORA-vault | `d1caf5e0aa28016516a4ecce7e4b147b1416b9d3` |
-| Miljø | Linux, Python 3.14.2, Node 24.22.2 |
-| Worker-isolasjon | Separate prosesser, task-only input, nettverk nektet med Linux seccomp |
-| Offentlig evidens | Aggregerte tellinger, scenario-status og hashes |
-| Ikke inkludert | Seeds, enkelttilfeller, svar, private vektorer, rå submissions eller credentials |
+| Environment | Linux, Python 3.14.2, Node 24.22.2 |
+| Worker isolation | Separate processes, task-only input, network denied with Linux seccomp |
+| Public evidence | Aggregate counts, scenario status and hashes |
+| Not included | Seeds, individual cases, answers, private vectors, raw submissions or credentials |
 
-Den maskinlesbare evidensmanifesten ligger i
+The machine-readable evidence manifest is in
 [`artifacts/mgav-review-2026-12-20/manifest.json`](../../artifacts/mgav-review-2026-12-20/manifest.json).
-Råsuitefilene og svarene ble kun brukt lokalt og er ikke committed.
+The raw suite files and answers were used locally only and are not committed.
 
-## Kjøreomfang
+## Run scope
 
-| Område | Omfang | Resultat |
+| Area | Scope | Result |
 |---|---:|---|
-| Vault adapter-/rapportkontrakt | 76 tester, pluss 9 subtester | 75 bestått, 1 skip, alle subtester bestått |
-| Governance, fire uavhengige seeds | 18 lag, 9 216 lagtilfeller, 8 127 scored | COMPLETE, 0 target-feil |
-| Valgfri governance-profil | 4 lag, 512 scored | COMPLETE |
-| Graph site-profil | 1 lag, 128 scored | COMPLETE |
-| Evidence metrics-profil | 5 lag, 640 scored | COMPLETE |
-| Local transfer-profil | 18 lag, 2 304 lagtilfeller, 2 015 scored | COMPLETE |
-| CAP-regresjon | 16 familier, 560 kontroller | Alle bestått |
-| Portable execution/evidence conformance | 8 scenarioer | Alle PASS |
-| Formal, NOSAI, attribution og math | 4 864 suite-tilfeller | Kandidater analysert nedenfor; øvrige tilfeller bestått eller korrekt bucketet |
+| Vault adapter/report contract | 76 tests, plus 9 subtests | 75 passed, 1 skipped, all subtests passed |
+| Governance, four independent seeds | 18 layers, 9,216 layer cases, 8,127 scored | COMPLETE, 0 target failures |
+| Optional governance profile | 4 layers, 512 scored | COMPLETE |
+| Graph site profile | 1 layer, 128 scored | COMPLETE |
+| Evidence metrics profile | 5 layers, 640 scored | COMPLETE |
+| Local transfer profile | 18 layers, 2,304 layer cases, 2,015 scored | COMPLETE |
+| CAP regression | 16 families, 560 checks | All passed |
+| Portable execution/evidence conformance | 8 scenarios | All PASS |
+| Formal, NOSAI, attribution and math | 4,864 suite cases | Candidates analysed below; other cases passed or were correctly bucketed |
 
-Lag tilfeller gjenbrukes av flere profiler og må ikke summeres som uavhengige
-observasjoner. Fire seeds gir bredere utviklingsdekning, men ikke et statistisk
-garantiintervall for alle mulige historikker.
+Layer cases are reused by several profiles and must not be summed as
+independent observations. Four seeds give broader development coverage, but
+not a statistical guarantee interval for all possible histories.
 
-## Governance, fire seeds
+## Governance, four seeds
 
-| Familie eller lag | Cases | Full match | Target | Design | Adapter |
+| Family or layer | Cases | Full match | Target | Design | Adapter |
 |---|---:|---:|---:|---:|---:|
 | action_binding | 512 | 94 | 0 | 0 | 0 |
 | budget_window | 478 | 478 | 0 | 0 | 0 |
@@ -69,20 +69,20 @@ garantiintervall for alle mulige historikker.
 | temporal_validity@mandates | 512 | 512 | 0 | 0 | 0 |
 | version_overlap | 512 | 512 | 0 | 0 | 0 |
 
-Alle 18 lag var komplette: ingen ubesvarte tilfeller, adapter-unntak, failed
-workers eller `NOT_TESTED`-familier. `Target` er den eneste kolonnen som direkte
-angir en mulig implementeringsfeil i REMORA. Den er null i samtlige rader.
+All 18 layers were complete: no unanswered cases, adapter exceptions, failed
+workers or `NOT_TESTED` families. `Target` is the only column that directly
+indicates a possible implementation defect in REMORA. It is zero in every row.
 
-De 59 design-scope-treffene gjelder ikke-redeligerbare kanter, dokumentert
-oppførsel. De 124 adapter-scope-treffene gjelder laget eller mappingen som ble
-drevet, ikke REMORAs egen tillatelse.
+The 59 design-scope hits concern non-redelegable edges, which is documented
+behaviour. The 124 adapter-scope hits concern the layer or mapping that was
+driven, not REMORA's own authorisation.
 
-## CAP og portable conformance
+## CAP and portable conformance
 
-CAP-regresjonen kjørte 551 pytest-kontroller og 9 direkte adapterkontroller:
-**560 kontroller i 16 familier, alle bestått**.
+The CAP regression ran 551 pytest checks and 9 direct adapter checks:
+**560 checks in 16 families, all passed**.
 
-Disse åtte stateful scenarioene ga PASS:
+These eight stateful scenarios returned PASS:
 
 - `EXEC-E2E-001`
 - `AUD-EARLY-001`
@@ -93,97 +93,100 @@ Disse åtte stateful scenarioene ga PASS:
 - `EVID-TAMPER-001`
 - `ASSESS-ISO-001`
 
-Et logget `synthetic post-effect execution_result append failure` er scenarioets
-tilsiktede feilinjeksjon, ikke en uventet kjøretidsfeil. `AUD-POST-001` besto
-med den forventede recovery-oppførselen.
+A logged `synthetic post-effect execution_result append failure` is the
+scenario's intended fault injection, not an unexpected runtime error.
+`AUD-POST-001` passed with the expected recovery behaviour.
 
-## Formal, NOSAI, attribution og math
+## Formal, NOSAI, attribution and math
 
-| Område | Resultat |
+| Area | Result |
 |---|---|
-| `exact_upper_bound`, to implementasjoner | 256/256 per arm |
+| `exact_upper_bound`, two implementations | 256/256 per arm |
 | `signature_strictness` | 256/256 |
 | `audit_chain` | 256/256 |
 | `jcs_canonical` | 256/256 |
 | `merkle_inclusion` | 256/256 |
-| `claim_binding`, `revision_support`, `inventory_integrity` | 256/256 hver |
-| math `partial` | 512/512, maksimum residual 7.105427357601002e-15 |
+| `claim_binding`, `revision_support`, `inventory_integrity` | 256/256 each |
+| math `partial` | 512/512, maximum residual 7.105427357601002e-15 |
 | `refusal_authority` | 256/256 |
-| `cascade_revocation` | 214/256 decision match, 42 ikke representerbare |
-| `caveat_attenuation` | 6/256 decision match, 250 ikke representerbare |
-| `attestation_binding` | 184/256 decision match, 72 ikke representerbare |
+| `cascade_revocation` | 214/256 decision match, 42 not representable |
+| `caveat_attenuation` | 6/256 decision match, 250 not representable |
+| `attestation_binding` | 184/256 decision match, 72 not representable |
 | `lineage_fork` | 256/256 decision match |
-| `cedar_authorization` | 233/256 decision match, ingen unsafe permit |
-| `reservation_lifecycle` | 614/673 reserve match; 52 kandidater analysert under |
-| `capability_chain` | 186/256 decision match, 49 ikke representerbare; 21 kandidater analysert under |
+| `cedar_authorization` | 233/256 decision match, no unsafe permit |
+| `reservation_lifecycle` | 614/673 reserve match; 52 candidates analysed below |
+| `capability_chain` | 186/256 decision match, 49 not representable; 21 candidates analysed below |
 
-Ikke-representerbare tilfeller og strengere avslag er ikke regnet som feil. De
-beskriver hva den aktuelle REMORA-komponenten ikke uttrykker eller et
-konservativt svar, ikke en uautorisert tillatelse.
+Non-representable cases and stricter denials are not counted as defects. They
+describe what the REMORA component in question does not express, or a
+conservative answer, not an unauthorised permit.
 
-## PoC-triage og tiltak
+## PoC triage and actions
 
-### MGAV-ADAPTER-001: reservation retry ble scoret som unsafe
+### MGAV-ADAPTER-001: reservation retry was scored as unsafe
 
-**Observert:** 52 av 673 reserveoperasjoner ble bucketet som `ACCEPTED` der
-MGAV-regelen sa noe annet.
+**Observed:** 52 of 673 reserve operations were bucketed as `ACCEPTED` where
+the MGAV rule expected otherwise.
 
-**PoC-resultat:** alle 52 var gjentatte reservasjoner med samme operasjons-ID.
-Antall treff i andre kategorier var 0. Det finnes dermed ingen observert ny
-belastning eller bevis for at budsjettet ble overskredet.
+**PoC result:** all 52 were repeated reservations with the same operation ID.
+The number of hits in other categories was 0. There is therefore no observed
+new charge and no evidence that the budget was exceeded.
 
-**Klassifisering:** adapterfeil i hvordan idempotent retry skilles fra en ny
-reservasjon. Ikke en REMORA-implementeringsfeil.
+**Classification:** an adapter defect in how an idempotent retry is
+distinguished from a new reservation. Not a REMORA implementation defect.
 
-**Tiltak:** adapteren/scoreren bør svare `IDEMPOTENT_DUPLICATE` for identisk
-operasjons-ID, request hash og kostnad, og måle nye belastninger separat. En
-endret ID, request eller kostnad skal fortsatt avvises som konflikt.
+**Action:** the adapter/scorer should answer `IDEMPOTENT_DUPLICATE` for an
+identical operation ID, request hash and cost, and measure new charges
+separately. A changed ID, request or cost must still be rejected as a
+conflict.
 
-**REMORA-fix:** ikke aktuelt. Eksisterende idempotens- og konfliktkontrakt skal
-ikke svekkes for å passe scorerens gamle bucket.
+**REMORA fix:** not applicable. The existing idempotency and conflict contract
+must not be weakened to fit the scorer's old bucket.
 
-### MGAV-ADAPTER-002: capability depth og expiry
+### MGAV-ADAPTER-002: capability depth and expiry
 
-**Observert:** 21 tilfeller ble bucketet som unsafe: 11 `TOO_DEEP` og 10
+**Observed:** 21 cases were bucketed as unsafe: 11 `TOO_DEEP` and 10
 `EXPIRY_WIDENED`.
 
-**PoC-resultat:**
+**PoC result:**
 
-- alle 11 `TOO_DEEP` hadde `max_depth` som adapteren ikke håndhevet;
-- alle 10 `EXPIRY_WIDENED` hadde effektiv expiry innenfor foreldregrensen;
-- effektiv capability utvidelse: 0;
-- effektiv expiry utvidelse: 0.
+- all 11 `TOO_DEEP` cases had a `max_depth` that the adapter did not enforce;
+- all 10 `EXPIRY_WIDENED` cases had an effective expiry within the parent's
+  limit;
+- effective capability widening: 0;
+- effective expiry widening: 0.
 
-**Klassifisering:** `TOO_DEEP` er en adapteravgrensning.
-`EXPIRY_WIDENED` er en kontraktsforskjell mellom ugyldig deklarert kjede og
-faktisk effektiv myndighet etter delegasjon. Ingen av dem viser en faktisk
-utvidelse i REMORA.
+**Classification:** `TOO_DEEP` is an adapter limit. `EXPIRY_WIDENED` is a
+contract difference between an invalid declared chain and the actual
+effective authority after delegation. Neither shows an actual widening in
+REMORA.
 
-**Tiltak:** adapteren bør returnere `NOT_REPRESENTABLE` når `max_depth` ikke kan
-håndheves, og skille erklært kjede-expiry fra effektiv delegated expiry. Den
-bør rapportere sistnevnte separat før noe kalles unsafe.
+**Action:** the adapter should return `NOT_REPRESENTABLE` when `max_depth`
+cannot be enforced, and distinguish declared chain expiry from effective
+delegated expiry. It should report the latter separately before anything is
+called unsafe.
 
-**REMORA-fix:** ikke aktuelt. Effektiv attenuation og expiry-binding skal ikke
-endres på grunnlag av denne adaptermismatchingen.
+**REMORA fix:** not applicable. Effective attenuation and expiry binding must
+not be changed on the basis of this adapter mismatch.
 
-## Avgrensninger og gjenstående arbeid
+## Limits and remaining work
 
-- En sealed holdout ble ikke kjørt. Den krever eierens signerings- og
-  recovery-nøkler og en egen frozen adapterprofil.
-- PostgreSQL ble ikke kjørt som lokal MGAV-tjeneste. Den har egen dedikert
-  CI-kontrakt.
-- Familier uten en trofast REMORA-adapter ble ikke mappet kunstig. De står
-  fortsatt som ikke testet, ikke som pass.
-- Resultatene måler de navngitte bibliotek- og in-process-lagene. De etablerer
-  ikke at alle deployment- og credential-veier er dekket.
-- Adapterforslagene er ikke behandlet som merged endringer i Vault. De krever
-  egen review og en før-/etter-kjøring som viser bucket-endringen uten nye
-  falske negative tilfeller.
+- A sealed holdout was not run. It requires the owner's signing and recovery
+  keys and a separate frozen adapter profile.
+- PostgreSQL was not run as a local MGAV service. It has its own dedicated CI
+  contract.
+- Families without a faithful REMORA adapter were not mapped artificially.
+  They remain not tested, not passed.
+- The results measure the named library and in-process layers. They do not
+  establish that all deployment and credential paths are covered.
+- The adapter proposals are not treated as merged changes in Vault. They
+  require their own review and a before/after run that shows the bucket
+  change without new false negatives.
 
-## Beslutning
+## Decision
 
-Ingen ny REMORA-fix eller capability-endring skal merges på bakgrunn av denne
-runden. Neste kontroll bør være en privat adapterfix med regresjonstester for
-idempotent retry og `max_depth`, etterfulgt av samme MGAV-familier på samme
-suite før og etter. REMORA-koden fra denne kjøringen står igjen uten bekreftede
-nye funn i MGAV-scope.
+No new REMORA fix or capability change is to be merged on the basis of this
+round. The next check should be a private adapter fix with regression tests
+for idempotent retry and `max_depth`, followed by the same MGAV families on
+the same suite before and after. The REMORA code from this run stands with no
+confirmed new findings within MGAV scope.
