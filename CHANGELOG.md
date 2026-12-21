@@ -4,6 +4,13 @@ This file lists externally relevant changes by release. Fine-grained development
 
 ## Unreleased
 
+### Execution API: a revoked principal keeps no review power (2026-12-21)
+
+- `servers/execution_api.py`: revocation was read at `/assess`, `/execute` and `/execute-accepted` only (F-011). A revoked reviewer could still approve and reject items, revoke other principals including whoever revoked them, set and lift the execution stop, revoke authority epochs, resolve limits and read or reset loop-safety state. Every route that asks for the `review` capability now reads revocation first: 409 `principal_revoked`, or 503 `revocation_store_unavailable` when the store cannot answer. Execution of an item approved by a revoked reviewer was already refused (`approval_invalidated`), so what was open was the kill switch, terminal rejection of valid work and revocation of other principals, not unauthorised execution.
+- The stop switch is refused in both directions for a revoked principal.
+- Not changed: there is still no hierarchy among `review` holders (a reviewer in good standing can lift an admin's stop or revoke an admin), and no route reinstates a revoked principal.
+- `tests/test_revoked_principal_holds_no_pending_authority.py`: each review route refused for a revoked caller, refused with 503 on an unanswerable store, and not refused for a reviewer in good standing; the item, the other principal and the stop state are shown unchanged after a refusal. A test counts the `review` capability checks against the revocation reads, so a new review route cannot be added without one.
+
 ### ToolSpec: a bundle that fails to load is refused on every request, not only the first (2026-12-21)
 
 - `remora/execution/authorization.py`: `load_toolspec_bundle` recorded the configured path before loading it. A bundle that raised (invalid signature, stale pin, revoked signer, missing file, unparseable JSON) therefore raised once, and every later call returned `None`, which each consumer reads as "no bundle configured". From the second request `/v1/execution/assess` answered `toolspec.enforced: false`, admitted arguments the signed schema forbids, and an item assessed that way could be approved and executed. Strict profiles were affected too, because startup checks that the variables are set, not that the bundle loads. The path is now recorded only after a successful load, and the previous bundle is dropped before a new path is tried. A repaired file loads without a restart.

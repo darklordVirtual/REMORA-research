@@ -367,9 +367,9 @@
     },
     "CHANGELOG.md": {
       "concepts": [],
-      "git_blob": "97ba58d89bd7f9a89f1f483d986de9af5f131b65",
+      "git_blob": "4faaa961cc70dd9440f0c824346ad73b7d8d16f7",
       "mode": "100644",
-      "sha256": "20b03f72418deb0391250d83e32513c8c2f1e4a3e3039c9a5be5df77ae331f90"
+      "sha256": "20b2473a157dc6afd9f45c796b7b4c50f5fa8c065d3ba82d0921d9e8fb080970"
     },
     "CITATION.cff": {
       "concepts": [],
@@ -18497,9 +18497,9 @@
       "concepts": [
         "PROV-18"
       ],
-      "git_blob": "c1a8d6c2ac5a826ff834613623580c3e9407a649",
+      "git_blob": "abacd8231d6557c1271a6847e2151cf55e81624c",
       "mode": "100644",
-      "sha256": "933c7d9ad5ae7e0509cf4906ea979174827024c6d6466a74e346fc8882bcf76a"
+      "sha256": "e92c26fcb32fadb1741f5c2a4852c93ebf363e3d6f0e712fd555bd290d111514"
     },
     "servers/execution_contracts.py": {
       "concepts": [],
@@ -23470,9 +23470,9 @@
     },
     "tests/test_revoked_principal_holds_no_pending_authority.py": {
       "concepts": [],
-      "git_blob": "036474c2f22dd5879493dc14a5fb63302c699f22",
+      "git_blob": "dd8cb771103ec9f177cd1c4ed93a592d20ee8ef1",
       "mode": "100644",
-      "sha256": "7fcc83b757d0cdfd7dcf4d1f0101a358594a49d9134658e4ff1753b5d840346c"
+      "sha256": "b7bb8ef52db2ce6432f71e19341e75abc416defda35b520036062b2ee7ce11f4"
     },
     "tests/test_risk_control.py": {
       "concepts": [],
@@ -25225,7 +25225,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "802dfb40ad26b94beefbc684b9afee81c5c07e216103fd7bd5ba735ccd7a0a97",
+  "register_sha256": "2c28b1d9533cd79aa6da5bf35da09a99fc6bd072cc085c8fbf45bd43d6e0081b",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null

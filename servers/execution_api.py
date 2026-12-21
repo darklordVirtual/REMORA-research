@@ -2006,6 +2006,25 @@ def _revoked_or_refuse(tenant: str, principals: Sequence[str]) -> None:
         raise HTTPException(status_code=409, detail=refusal)
 
 
+def _revoked_reviewer_or_refuse(tenant: str, principal: str) -> None:
+    """Refuse a ``review``-capability call from a revoked principal.
+
+    Until 2026-12-21 revocation was read at assess, execute and
+    execute-accepted only. A revoked reviewer kept every review power:
+    approving and rejecting items, revoking other principals (including
+    whoever revoked them), setting and lifting the execution stop, revoking
+    authority epochs, resolving limits and resetting loop counters. Each of
+    those is an exercise of authority, so each reads revocation first, on the
+    same terms as ``_revoked_or_refuse``: 409 ``principal_revoked``, or 503
+    ``revocation_store_unavailable`` when the store cannot answer.
+
+    The stop switch is included in both directions. A stop is the safe
+    direction for the plant and a denial of service for the tenant, and a
+    revoked credential is not a party that gets to choose.
+    """
+    _revoked_or_refuse(tenant, (principal,))
+
+
 def _require_capability_set() -> bool:
     """Refuse any lease without a capability digest: when the BindingPolicy
     marks capability_set REQUIRED, or ``REMORA_REQUIRE_CAPABILITY_SET`` is set."""
@@ -3235,6 +3254,7 @@ def approve(req: ApproveRequest, request: Request) -> dict[str, Any]:
     from servers import api as api_mod
 
     api_mod._require_tenant_capability(role, tenant, "review")
+    _revoked_reviewer_or_refuse(tenant, principal)
 
     def _authorize_approval(item: Any) -> ApprovalAuthority:
         # Profile-specific approval role (review-8 finding): a generic
@@ -3343,10 +3363,11 @@ def capability_projection(request: Request, task_type: str = "",
 })
 def loop_safety_state(context_id: str, request: Request) -> dict[str, Any]:
     """Read a context's loop safety state (Q7.2). Reviewer capability."""
-    tenant, role, _principal = _auth(request)
+    tenant, role, principal = _auth(request)
     from servers import api as api_mod
 
     api_mod._require_tenant_capability(role, tenant, "review")
+    _revoked_reviewer_or_refuse(tenant, principal)
     try:
         verdict = _loop_safety_monitor().assess(tenant, context_id)
     except LoopSafetyStoreUnavailable as exc:
@@ -3448,6 +3469,7 @@ def loop_safety_reset(req: LoopSafetyResetRequest, request: Request) -> dict[str
     from servers import api as api_mod
 
     api_mod._require_tenant_capability(role, tenant, "review")
+    _revoked_reviewer_or_refuse(tenant, reviewer)
     try:
         _loop_safety_monitor().reset(tenant, req.context_id,
                                      policy_ref=req.policy_ref, reason=req.reason)
@@ -3523,10 +3545,11 @@ def limits_unresolved(request: Request) -> dict[str, Any]:
     Each holds budget until a reviewer resolves it against the rail or plant
     (``POST /limits/resolve``). Reviewer capability, as for resolving.
     """
-    tenant, role, _ = _auth(request)
+    tenant, role, principal = _auth(request)
     from servers import api as api_mod
 
     api_mod._require_tenant_capability(role, tenant, "review")
+    _revoked_reviewer_or_refuse(tenant, principal)
     guard = _limits_or_404()
     _record_limit_resolutions(guard, tenant)
     return {"operations": guard.unresolved(tenant)}
@@ -3564,6 +3587,7 @@ def limits_resolve(req: LimitResolveRequest, request: Request) -> dict[str, Any]
     from servers import api as api_mod
 
     api_mod._require_tenant_capability(role, tenant, "review")
+    _revoked_reviewer_or_refuse(tenant, reviewer)
     guard = _limits_or_404()
     refusal = guard.resolve(tenant=tenant, operation_id=req.operation_id,
                             executed=req.executed, resolved_by=reviewer,
@@ -3599,6 +3623,7 @@ def revoke_principal(req: RevokePrincipalRequest, request: Request) -> dict[str,
     from servers import api as api_mod
 
     api_mod._require_tenant_capability(role, tenant, "review")
+    _revoked_reviewer_or_refuse(tenant, revoker)
     if req.principal == revoker:
         raise HTTPException(status_code=409, detail="a principal cannot revoke themself")
     # REM-047: the revocation and the record of it commit together. This was
@@ -3715,6 +3740,7 @@ def _set_execution_stop(req: ExecutionStopRequest, request: Request, *,
     from servers import api as api_mod
 
     api_mod._require_tenant_capability(role, tenant, "review")
+    _revoked_reviewer_or_refuse(tenant, operator)
     store = _stop_epochs()
     if store is None:
         raise HTTPException(status_code=409, detail=_NO_STOP_STORE)
@@ -3765,6 +3791,7 @@ def revoke_authority(req: RevokeAuthorityRequest, request: Request) -> dict[str,
     from servers import api as api_mod
 
     api_mod._require_tenant_capability(role, tenant, "review")
+    _revoked_reviewer_or_refuse(tenant, revoker)
     admission = _admission()
     if admission is None:
         raise HTTPException(status_code=409,
@@ -4671,6 +4698,7 @@ def reject(req: RejectRequest, request: Request) -> dict[str, Any]:
     from servers import api as api_mod
 
     api_mod._require_tenant_capability(role, tenant, "review")
+    _revoked_reviewer_or_refuse(tenant, principal)
     try:
         return _reject_item(
             tenant=tenant, principal=principal, item_id=req.item_id,
