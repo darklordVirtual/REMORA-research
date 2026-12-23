@@ -38,6 +38,9 @@ entries:
   - pattern: "APS suite sibling clone is not present"
     class: other_job
     note: "The APS v0.1 profile runs in aps-interop.yml, which clones the pinned suite and links it as the sibling directory the test reads; a skip fails that job."
+  - pattern: "no pinned Lean toolchain \\(.*\\): Lean model NOT checked here"
+    class: other_job
+    note: "The Lean model is built in lean-proofs.yml, which fetches the pinned toolchain (about 600 MB) and sets REMORA_REQUIRE_LEAN, so a blocked check fails that job. The structural tests of tests/test_lean_models.py run here."
 
   # ── external_tool ──────────────────────────────────────────────────────
   - pattern: "node not available"

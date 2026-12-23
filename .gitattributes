@@ -48,3 +48,6 @@ artifacts/evidence-sufficiency-blind-probe-2-2026-09-30/** -text
 artifacts/evidence-sufficiency-blind-probe-3-2026-09-30/** -text
 
 artifacts/evidence-sufficiency-blind-probe-4-2026-10-01/** -text
+
+# Proof-run records of the Lean model, committed byte for byte (checksums.sha256).
+artifacts/formal-assurance/** -text

@@ -1,0 +1,13 @@
+{
+  "nonclaims": [
+    "No statement about the Python, the database or a controller: no refinement test binds the model to remora/execution/admission.py (FM-02).",
+    "The frozen pins keep the definitions and the statements from changing unreviewed. They do not establish that the definitions are the right model of the runtime.",
+    "The atomic receiver's atomicity is an assumption of the model. Whether a controller can read the authoritative version and write in one step is not established.",
+    "The runtime permit still records at_effect: NOT_ESTABLISHED.",
+    "No clock in the model: the lease bound the runtime permit sets from evidence expiry, and expiry itself, are not expressed.",
+    "No identity binding, retries, crashes, reinstatement, reports or effect verification in the model.",
+    "Runtime binary equivalence, completeness of credential surfaces, independent hardware evidence, an authenticated tenant and effect correctness are not claimed (SDD section 4).",
+    "A producer run. No independent run is recorded, and review_status is unreviewed."
+  ],
+  "schema": "remora-formal-scope-boundaries-v1"
+}
