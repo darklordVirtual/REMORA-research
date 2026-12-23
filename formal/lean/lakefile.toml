@@ -1,0 +1,10 @@
+name = "remora-formal"
+defaultTargets = ["Remora"]
+
+# A warning fails the build: `sorry` is a warning in Lean, and a build that
+# only warns exits 0.
+[leanOptions]
+warningAsError = true
+
+[[lean_lib]]
+name = "Remora"

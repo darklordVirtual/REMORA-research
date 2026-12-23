@@ -86,6 +86,21 @@ or the jar it prints `BLOCKED` and exits 2; an unchecked model is never
 reported as passing. `tests/test_tla_models.py` runs it when Java is present,
 skips (saying so) when it is not, and fails on CI when the checker is blocked.
 
+```console
+$ python scripts/check_lean_models.py --download
+```
+
+It builds `lean/` with the pinned toolchain and reads `#print axioms` for
+every theorem. `--download` fetches the pinned Linux x86-64 archive (about
+600 MB, SHA-256 in `lean/expected.json`) into `.cache/lean/`. Without it the
+script uses a `lean` on PATH, or `--lean DIR`, and only if it reports the
+pinned version and commit. Any other case prints `BLOCKED` and exits 2.
+`tests/test_lean_models.py` skips its build tests without the toolchain and
+fails them when `REMORA_REQUIRE_LEAN` is set, which
+`.github/workflows/lean-proofs.yml` does. That workflow runs when `lean/`, the
+checker or its test changes. It is a separate job, as the SDD asks, and the
+main test job does not fetch the toolchain.
+
 Until 2026-10-13 the pin was the v1.8.0 pre-release, which upstream rebuilds in
 place. Its SHA-256 stopped matching, and CI skipped the models without anyone
 noticing. That is why the pin is a stable release and CI now fails instead.
@@ -94,8 +109,60 @@ noticing. That is why the pin is a stable release and CI now fails instead.
 
 The state spaces are finite (three attempts, a lookup budget of two). "Holds" means no violation in
 that space, not a proof for any number of attempts. The model abstracts
-time to one deadline tick and the provider to one idempotent refund. No Lean
-theorem exists yet; MODEL_PROVEN is not claimed for anything.
+time to one deadline tick and the provider to one idempotent refund.
+
+The Lean theorems hold for every history of the model in `lean/`, and for
+nothing else. MODEL_PROVEN is not recorded for anything: there is no
+proof-results artifact and no independent run (SDD section 4 and Wave 4).
+
+## `lean/`
+
+A first Lean 4 model for FM-01 of the SDD: one operation and one ticket, from
+admission to the controller write. The events are `admit`, `permit` (the check
+just before the send, INV-M4-03 in `remora/execution/admission.py`),
+`dispatch`, `revoke`, `sync` and `deliver`. `deliver` is where a receiver
+decides, in one of four ways. It trusts the grant that travelled with the
+command, or it compares the grant's version with a cached one. It reads the
+authoritative version in the same step as the write, or it refuses everything.
+Core Lean only, no Mathlib, so the trust base is the pinned toolchain.
+
+| Theorems | What is shown, for the model |
+|---|---|
+| `local_iff_constant`, `largest_sound`, `largest_sound_rule` | A decider that sees only part of the world can be exact only where worlds that look the same require the same answer. The most permissive sound rule accepts when every compatible world allows. These three carry no model of REMORA. |
+| `admit_at_most_once`, `dispatch_requires_admission` | In every history the ticket is consumed at most once, and a dispatch rests on exactly one admission. |
+| `permit_requires_valid`, `dispatch_requires_permit`, `write_requires_permit` | A revocation visible at the permit stops it. Nothing is dispatched without a permit, and there is at most one write, none without a permit. |
+| `revocation_gap`, `no_exact_grant_only_receiver` | A run where the permission stays valid and a run where it is revoked in transit put the same grant in front of the receiver and require opposite answers. No decision made from the grant alone is right in both. |
+| `receiver_outcomes` | On those two runs, trusting the grant or a stale cache writes after the revocation, refusing everything loses the valid command, and the atomic receiver does neither. |
+| `atomic_no_revoked_write` | With the atomic receiver, no history contains a write committed while the permission is revoked. |
+
+[`lean/expected.json`](lean/expected.json) pins the toolchain by version,
+commit and SHA-256, and records for each theorem its module, the axioms it
+rests on, what it covers and what it does not. The checker fails on a theorem
+the file does not list, on `sorry`, `native_decide`, an `axiom` declaration,
+`unsafe` or `implemented_by`, and on any axiom outside `propext`,
+`Classical.choice` and `Quot.sound`. Lean reports `sorry` as a warning and
+exits 0, so the lakefile turns warnings into errors. Three mutation tests keep
+the proofs from being vacuous. A `sorry` fails the build, and removing the
+revocation check from `permit` breaks a proof. The atomic theorem stated for
+the receiver that trusts the grant does not build.
+
+What this does not establish. `atomic_no_revoked_write` assumes its atomicity:
+the model's `deliver` reads the version and writes in one step, and whether a
+controller can do that is an open question for the first integration. The
+runtime's permit therefore still records `at_effect: NOT_ESTABLISHED`. No test
+binds the model to `admission.py`; FM-02 is open. Of FM-01's six statements the
+model reaches FM-T02 for a single ticket and the admission half of FM-T05.
+FM-T01 needs the identity an action is bound to, which is not modelled, and
+FM-T03, FM-T04 and FM-T06 need reports and effects, which are not modelled
+either. The frozen statements module and the artifacts of SDD section 4 do not
+exist yet. The model has no retries, crashes, clocks or reinstatement.
+
+The questions the model answers, and the names `local_iff_constant`,
+`largest_sound_rule` and `revocation_gap`, come from Erlend Bårli-Olsen's
+evidence package
+([review outcome 2026-12-20](../docs/assurance/review_outcome_2026-12-20.md)).
+His Lean file is not vendored and was not used; the build recorded there as
+not reproduced is still not reproduced.
 
 ## `ws1_composition/model.py`
 

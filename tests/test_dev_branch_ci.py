@@ -24,6 +24,7 @@ PATH_SCOPED_CHECKS = (
     "probity-e7-reproduction.yml",
     "probity-invocation-axes-reproduction.yml",
     "pre-federation-redteam.yml",
+    "lean-proofs.yml",
 )
 WRITE_WORKFLOWS = (
     "deploy-aromer-worker.yml",

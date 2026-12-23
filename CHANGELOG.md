@@ -4,6 +4,13 @@ This file lists externally relevant changes by release. Fine-grained development
 
 ## Unreleased
 
+### Formal: a first Lean model of admission, permit and the revocation gap (2026-12-23)
+
+- `formal/lean/`: a Lean 4 model of one operation and one ticket, from admission to the controller write, in core Lean without Mathlib. Theorems for every history of the model: the ticket is consumed at most once, a revocation visible at the permit stops it, nothing is dispatched or written without a permit, and a receiver that reads the authoritative version in the step that writes commits no write while the permission is revoked. Two runs that differ only in a revocation in transit put the same grant in front of the receiver, so no decision from the grant alone is right in both.
+- `scripts/check_lean_models.py` builds the model with a toolchain pinned by version, commit and SHA-256 and compares each theorem's axioms with `formal/lean/expected.json`. Warnings fail the build, because Lean reports `sorry` as a warning and exits 0. Without the pinned toolchain the script prints `BLOCKED` and exits 2.
+- `.github/workflows/lean-proofs.yml` runs the checker and `tests/test_lean_models.py` when the model, the checker or the test changes. The main test job skips the build tests with a reason added to `docs/assurance/skip_reason_allowlist_v1.yaml`.
+- Not changed: every register status, and `at_effect: NOT_ESTABLISHED` on the permit. The atomic receiver's atomicity is an assumption of the model, no test binds the model to `remora/execution/admission.py` (FM-02), and FM-T01, FM-T03, FM-T04 and FM-T06 are not covered. The Lean file in Erlend Bårli-Olsen's evidence package is not vendored and its build is still not reproduced.
+
 ### Execution API: standing among review holders (2026-12-21)
 
 - `servers/api.py`, `servers/execution_api.py`: every role that held `review` was equal on the execution surface. One `reviewer` credential revoked both admins and the operator of a tenant and lifted a stop an admin had set. Review holders now have a standing: `admin` above `senior_authority` above every other role that holds `review`; a role without `review` has none.
