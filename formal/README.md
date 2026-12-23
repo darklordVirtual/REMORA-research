@@ -174,6 +174,7 @@ bundles: `leanchecker-paranoid`, `lean4lean`, `nanoda`, `con-leche` and
 
 | Check | Fails on | Needs Lean |
 |---|---|---|
+| Layout | a file in the project that the checker does not account for. Lake reads a `lakefile.lean` in preference to the frozen `lakefile.toml`, so a file that is merely present can replace a pinned one. The comparator is then given a clean copy of the accounted-for files, so no earlier build output is an input | no |
 | Frozen files | a change to the definitions, the statements, `comparator.json` or the Lake files without a change to the pin in `expected.json` | no |
 | Agreement | `comparator.json`, `Challenge.lean`, the proofs and `expected.json` not naming the same theorems; more axioms permitted than the three; a definition left open; a statement in the challenge without `sorry`, or a definition there | no |
 | Hygiene of the source text | `sorry` outside the challenge, `native_decide`, an `axiom` declaration, `unsafe`, `implemented_by`, `extern`, `set_option`, `initialize`, `run_cmd`, `#eval`, a macro or elaborator, an import of anything but the model | no |
@@ -183,8 +184,8 @@ bundles: `leanchecker-paranoid`, `lean4lean`, `nanoda`, `con-leche` and
 The frozen pin is there because both sides of the comparison import the same
 definitions. A changed definition changes what every theorem means, and the
 comparator accepts it. The hygiene scan is a text scan and can be written
-around, so nothing rests on it. It keeps the model to plain definitions and
-proofs.
+around, so no verdict on a listed theorem rests on it. It keeps the model to
+plain definitions and proofs.
 
 Two earlier versions of the checker did this work themselves, and a review on
 2026-12-23 broke each. The first read `#print axioms` for the listed theorems
@@ -308,14 +309,17 @@ binding, retries, crashes or reinstatement. The research control matrix has no
 row for this work, because its promotion rule asks for executable refinement
 tests.
 
-Three limits of the check itself. The pins freeze the definitions and the
-statements against an unreviewed change. They do not say the definitions are
-the right model: that is a reading of `Model.lean` against the runtime, and
-nobody but the producer has done it. The committed record was written on a
-machine without `bwrap`, so its manifest says `sandbox: none`; the sandboxed
-run is the one in CI, which reproduces the record's other files byte for
-byte. The frozen statements live in `Challenge.lean`, not in the
-`formal/Remora/Statements.lean` the SDD names.
+Limits of the check itself:
+
+| Limit | Consequence |
+|---|---|
+| The pins freeze the definitions and the statements against an unreviewed change. They do not say the definitions are the right model | That is a reading of `Model.lean` against the runtime, and nobody but the producer has done it |
+| A statement weakened in `Challenge.lean` together with its pin in `expected.json` passes | It is a diff in two frozen files, and reading it is the reviewer's work. `CODEOWNERS` covers both |
+| The comparator judges the listed theorems and what they rest on | A lemma no listed theorem uses could rest on `sorry` with the warning switched off. Only the hygiene scan refuses that, and it changes no verdict |
+| The scope and limit texts in `expected.json` are prose | Nothing checks them against the statements. The record gives the line of each statement so that they can be read side by side |
+| The committed record was written on a machine without `bwrap` | Its manifest says `sandbox: none`. The sandboxed run is the one in CI, which reproduces the record's other files byte for byte |
+| `lake comparator` is new to this repository and was learned from its help text and source in the archive | Its behaviour is held by the mutant tests above, not by experience with it |
+| The frozen statements live in `Challenge.lean` | The SDD names `formal/Remora/Statements.lean` |
 
 The questions the model answers, and the names `local_iff_constant`,
 `largest_sound_rule` and `revocation_gap`, come from Erlend Bårli-Olsen's

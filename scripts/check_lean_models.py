@@ -22,10 +22,14 @@ This script adds what the comparator cannot know, and nothing else:
 2. Agreement. ``comparator.json`` names exactly the theorems ``expected.json``
    lists and permits exactly its axioms, and ``Challenge.lean`` states exactly
    those theorems, each with ``sorry`` and with no definition of its own.
-3. Hygiene of the source text: no construct that runs code at build or import
-   time, switches a check off or imports anything but the model. A text scan
-   can be written around, so nothing rests on it. It keeps the model plain and
-   gives an early, readable finding.
+3. Layout and hygiene. The project holds only the files this checker
+   accounts for: Lake reads a ``lakefile.lean`` in preference to the frozen
+   ``lakefile.toml``. The comparator is given a clean copy of those files, so
+   no build output from an earlier run, and no trace file, is an input. The
+   source text has no construct that runs code at build
+   or import time, switches a check off or imports anything but the model. A
+   text scan can be written around, so no verdict on a listed theorem rests on
+   it. It keeps the model plain and gives an early, readable finding.
 4. Toolchain identity. The toolchain must report the pinned version and
    commit; with ``--require-digest`` its whole directory must hash to the
    pinned ``tree_sha256``. ``lake`` is part of that directory, so this is also
@@ -72,6 +76,9 @@ PERMITTED_AXIOMS = ["propext", "Classical.choice", "Quot.sound"]
 #: The verdict lines `lake comparator --paranoid` prints, one per checker.
 CHECKERS = ["Lean default", "Lean paranoid", "lean4lean", "nanoda", "con-leche", "con-ron"]
 FROZEN = (MODEL, CHALLENGE, "comparator.json", "lakefile.toml", "lake-manifest.json")
+#: Everything the Lake project may hold at its top level. `.lake` is build output.
+PROJECT_FILES = {CHALLENGE, f"{NAMESPACE}.lean", "comparator.json", "expected.json", "lakefile.toml",
+                 "lake-manifest.json", "lean-toolchain"}
 
 _THEOREM = re.compile(r"\btheorem\s+([A-Za-z_][A-Za-z0-9_'.]*)")
 _IMPORT = re.compile(r"^\s*(?:public\s+|private\s+|meta\s+)*import\s+(?:all\s+)?(\S+)", re.M)
@@ -154,6 +161,25 @@ def _sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def layout_findings(root: Path) -> list[str]:
+    """Nothing in the project but the files this checker accounts for.
+
+    Lake reads a `lakefile.lean` in preference to the frozen `lakefile.toml`, so a file
+    that is merely present can replace a pinned one.
+    """
+    found: list[str] = []
+    for entry in sorted(root.iterdir()):
+        if entry.name == ".lake" or (entry.name == NAMESPACE and entry.is_dir()):
+            continue
+        if entry.name not in PROJECT_FILES or not entry.is_file():
+            found.append(f"{entry.name} is not a file this checker accounts for in the Lake project")
+    if (root / NAMESPACE).is_dir():
+        for entry in sorted((root / NAMESPACE).rglob("*")):
+            if entry.is_symlink() or not (entry.is_dir() or (entry.is_file() and entry.suffix == ".lean")):
+                found.append(f"{entry.relative_to(root)} is not a Lean source")
+    return found
+
+
 def frozen_findings(root: Path, expected: dict) -> list[str]:
     found: list[str] = []
     pins = expected["frozen"]
@@ -233,7 +259,8 @@ def hygiene_findings(root: Path) -> list[str]:
 
 
 def static_findings(root: Path, expected: dict) -> list[str]:
-    return frozen_findings(root, expected) + agreement_findings(root, expected) + hygiene_findings(root)
+    return (layout_findings(root) + frozen_findings(root, expected)
+            + agreement_findings(root, expected) + hygiene_findings(root))
 
 
 # ── toolchain ────────────────────────────────────────────────────────────────
@@ -374,22 +401,43 @@ class Verdict:
     output: str
 
 
-def judge(bindir: Path, root: Path, sandbox: bool) -> Verdict:
-    """Run ``lake comparator --paranoid``. The verdict is its exit code, never its text.
+def clean_copy(root: Path, dest: Path) -> None:
+    """Copy the files this checker accounts for, and nothing else, into an empty ``dest``.
 
-    The text also carries whatever the judged code printed while it was built,
-    so it is shown to the reader and not parsed for the result.
+    No `.lake`: build outputs and their traces are inputs nobody reviewed, and a build that
+    finds them up to date would export them instead of the sources. No `lakefile.lean`, and
+    no stray file either, whatever the layout check said.
+    """
+    for name in sorted(PROJECT_FILES):
+        if (root / name).is_file():
+            shutil.copyfile(root / name, dest / name)
+    for path in proof_sources(root):
+        if path.parent != root and not path.is_symlink():
+            target = dest / path.relative_to(root)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(path, target)
+
+
+def judge(bindir: Path, root: Path, sandbox: bool) -> Verdict:
+    """Run ``lake comparator --paranoid`` on a clean copy of the project. Its exit code is the verdict.
+
+    Its text also carries whatever the judged code printed while it was built. It is shown
+    to the reader, and read only where it can take a pass away, never where it could give one.
     """
     cmd = [str(bindir / "lake"), "comparator", "--paranoid"]
     if not sandbox:
         cmd.append("--inadvisably-no-sandbox")
-    env = dict(os.environ)
+    # Nothing from the caller's Lean or Lake setup: a LEAN_PATH would put other .olean files
+    # in front of the toolchain's own.
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("LEAN_", "LAKE_", "ELAN_"))}
     # The exporter and the checkers start `lean` by name: it must be this toolchain's.
     env["PATH"] = f"{bindir}{os.pathsep}{env.get('PATH', '')}"
-    try:
-        proc = subprocess.run(cmd, cwd=root, capture_output=True, text=True, timeout=3600, env=env)
-    except (OSError, subprocess.SubprocessError) as exc:
-        return Verdict(2, "bwrap" if sandbox else "none", f"lake comparator did not run ({type(exc).__name__})")
+    with tempfile.TemporaryDirectory(prefix="remora-lean-") as work:
+        clean_copy(root, Path(work))
+        try:
+            proc = subprocess.run(cmd, cwd=work, capture_output=True, text=True, timeout=3600, env=env)
+        except (OSError, subprocess.SubprocessError) as exc:
+            return Verdict(2, "bwrap" if sandbox else "none", f"lake comparator did not run ({type(exc).__name__})")
     return Verdict(proc.returncode, "bwrap" if sandbox else "none", proc.stdout + proc.stderr)
 
 

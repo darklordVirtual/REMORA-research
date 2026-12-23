@@ -1,6 +1,5 @@
 {
   "schema": "remora-lean-expected-v3",
-  "root": "formal/lean",
   "toolchain": {
     "version": "4.36.0",
     "released": "2026-11-16",

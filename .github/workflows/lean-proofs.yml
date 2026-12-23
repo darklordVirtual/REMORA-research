@@ -54,8 +54,8 @@ jobs:
 
       - name: Sandbox for the comparator (bubblewrap)
         # `lake comparator` builds the judged code inside bwrap and refuses to start without it.
-        # Ubuntu 24.04 denies unprivileged user namespaces through AppArmor, which bwrap needs,
-        # so that restriction is lifted on this runner. The last line fails the job early, with
+        # Ubuntu can deny unprivileged user namespaces through AppArmor, and bwrap needs them, so
+        # that restriction is lifted on this runner. The last line fails the job early, with
         # bwrap's own message, if the sandbox still cannot start.
         run: |
           sudo apt-get update -qq

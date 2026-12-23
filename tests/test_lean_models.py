@@ -119,7 +119,48 @@ def _repin(root: Path) -> None:
     path.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
-# ── frozen files: runs without Lean ──────────────────────────────────────────
+# ── layout and frozen files: runs without Lean ───────────────────────────────
+
+@pytest.mark.parametrize("name, content", [
+    # Lake reads this in preference to the frozen lakefile.toml. Third review, 2026-12-23.
+    ("lakefile.lean", "import Lake\nopen Lake DSL\npackage «remora-formal»\n"),
+    ("Extra.lean", "theorem extra : True := trivial\n"),
+    ("Remora/Authority/notes.txt", "not a Lean source\n"),
+])
+def test_a_file_the_checker_does_not_account_for_is_a_finding(
+        checker: ModuleType, lean_root: Path, tmp_path: Path, name: str, content: str) -> None:
+    root = _copy(lean_root, tmp_path)
+    (root / name).write_text(content, encoding="utf-8")
+    assert len(checker.layout_findings(root)) == 1 and name in checker.layout_findings(root)[0]
+    assert checker.layout_findings(lean_root) == []
+
+
+def test_the_judge_is_given_the_accounted_for_files_and_no_build_output(
+        checker: ModuleType, lean_root: Path, tmp_path: Path) -> None:
+    """A `.lake` that came with the tree would be exported instead of the sources if its traces matched."""
+    root = _copy(lean_root, tmp_path)
+    (root / ".lake/build/lib/lean").mkdir(parents=True)
+    (root / ".lake/build/lib/lean/Challenge.olean").write_bytes(b"not what the source says")
+    (root / "lakefile.lean").write_text("import Lake\n", encoding="utf-8")
+    (root / "Remora/Authority/notes.txt").write_text("x", encoding="utf-8")
+    dest = tmp_path / "clean"
+    dest.mkdir()
+    checker.clean_copy(root, dest)
+    copied = sorted(p.relative_to(dest).as_posix() for p in dest.rglob("*") if p.is_file())
+    tracked = sorted(p.relative_to(lean_root).as_posix() for p in lean_root.rglob("*")
+                     if p.is_file() and ".lake" not in p.parts)
+    assert copied == tracked
+    for name in copied:
+        assert (dest / name).read_bytes() == (lean_root / name).read_bytes(), name
+
+
+def test_a_second_proof_module_is_not_a_layout_finding(checker: ModuleType, lean_root: Path, tmp_path: Path) -> None:
+    """The proofs are not frozen. A new proof module is judged like the others."""
+    root = _copy(lean_root, tmp_path)
+    (root / "Remora/Authority/More.lean").write_text("import Remora.Authority.Model\n", encoding="utf-8")
+    assert checker.layout_findings(root) == []
+
+
 
 def test_the_tree_has_no_static_finding(checker: ModuleType, expected: dict, lean_root: Path) -> None:
     assert checker.static_findings(lean_root, expected) == []
