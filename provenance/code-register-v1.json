@@ -2179,6 +2179,36 @@
       "mode": "100644",
       "sha256": "192e22d0923d583791e59448b2aa30703de12000fe9ade837038efdb7e6c378d"
     },
+    "artifacts/formal-assurance/v1/cd9ceb91c1e0ad90/checksums.sha256": {
+      "concepts": [],
+      "git_blob": "d4494522afb1f3bb68594114b6241a3039907942",
+      "mode": "100644",
+      "sha256": "5532281c07549e752778122edf5568f788bfb93257219b5ceb5b3944cebe3f2a"
+    },
+    "artifacts/formal-assurance/v1/cd9ceb91c1e0ad90/manifest.json": {
+      "concepts": [],
+      "git_blob": "539b335573cfd58664e50ed8a6cbe839158fe937",
+      "mode": "100644",
+      "sha256": "889316e32b5bfb30fff04a1a3a0a79348954c7298c96af9c987168c9c1b5199d"
+    },
+    "artifacts/formal-assurance/v1/cd9ceb91c1e0ad90/proof-results.json": {
+      "concepts": [],
+      "git_blob": "170c9b40aa86ebc54bfc026219e86dd0926252b6",
+      "mode": "100644",
+      "sha256": "bd4965a0ef377bfdeea6e2e063840faae114cdaa07e5dde210afb810d64071f4"
+    },
+    "artifacts/formal-assurance/v1/cd9ceb91c1e0ad90/refinement-results.json": {
+      "concepts": [],
+      "git_blob": "0f3c9780147254dd89f1f5fd89a2f678b9fa73a4",
+      "mode": "100644",
+      "sha256": "e38aa51440396129ecaadf8f5c0093cc76012030690271703d213e0e5fd84d95"
+    },
+    "artifacts/formal-assurance/v1/cd9ceb91c1e0ad90/scope-boundaries.json": {
+      "concepts": [],
+      "git_blob": "a63eda440e51c73f8c2434abf354dcb712054a2a",
+      "mode": "100644",
+      "sha256": "e6e9094a8e17f9dba3ac95843bb7301ca506192bcf7fa3b3707dd195231e6ad3"
+    },
     "artifacts/governance-benchmark-pack.zip": {
       "concepts": [],
       "git_blob": "07e33ef657ecc20c8e6fe5fd58b362c5a956bf00",
@@ -25315,7 +25345,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "e78f46181a745f5dff5ec00596a13edba20b5f6fed5ee8ad5d7c35ae5b739576",
+  "register_sha256": "2f7e3be87e3446a515ebedb70ceb6597c6d346ccf3412b9ea9fcda0feddedea8",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null
