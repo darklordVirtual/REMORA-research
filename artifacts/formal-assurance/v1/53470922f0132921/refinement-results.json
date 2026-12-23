@@ -1,0 +1,97 @@
+{
+  "note": "No refinement test binds the model to the runtime (FM-02). Every row is NOT_ESTABLISHED.",
+  "schema": "remora-formal-refinement-results-v1",
+  "theorems": [
+    {
+      "count": 0,
+      "counterexamples": [],
+      "id": "admit_at_most_once",
+      "result": "NOT_ESTABLISHED",
+      "runtime_path": "remora/execution/admission.py::AtomicAdmission.admit"
+    },
+    {
+      "count": 0,
+      "counterexamples": [],
+      "id": "atomic_no_revoked_write",
+      "result": "NOT_ESTABLISHED",
+      "runtime_path": null
+    },
+    {
+      "count": 0,
+      "counterexamples": [],
+      "id": "dispatch_requires_admission",
+      "result": "NOT_ESTABLISHED",
+      "runtime_path": "remora/execution/service.py (admission.admit runs before dispatch; atomic-admission mode only)"
+    },
+    {
+      "count": 0,
+      "counterexamples": [],
+      "id": "dispatch_requires_permit",
+      "result": "NOT_ESTABLISHED",
+      "runtime_path": "remora/execution/service.py (a refused permit returns _not_sent before dispatch; atomic-admission mode only)"
+    },
+    {
+      "count": 0,
+      "counterexamples": [],
+      "id": "largest_sound",
+      "result": "NOT_ESTABLISHED",
+      "runtime_path": null
+    },
+    {
+      "count": 0,
+      "counterexamples": [],
+      "id": "largest_sound_rule",
+      "result": "NOT_ESTABLISHED",
+      "runtime_path": null
+    },
+    {
+      "count": 0,
+      "counterexamples": [],
+      "id": "local_iff_constant",
+      "result": "NOT_ESTABLISHED",
+      "runtime_path": null
+    },
+    {
+      "count": 0,
+      "counterexamples": [],
+      "id": "no_exact_grant_only_receiver",
+      "result": "NOT_ESTABLISHED",
+      "runtime_path": null
+    },
+    {
+      "count": 0,
+      "counterexamples": [],
+      "id": "permit_requires_valid",
+      "result": "NOT_ESTABLISHED",
+      "runtime_path": "remora/execution/admission.py::AtomicAdmission.permit"
+    },
+    {
+      "count": 0,
+      "counterexamples": [],
+      "id": "receiver_outcomes",
+      "result": "NOT_ESTABLISHED",
+      "runtime_path": null
+    },
+    {
+      "count": 0,
+      "counterexamples": [],
+      "id": "revocation_gap",
+      "result": "NOT_ESTABLISHED",
+      "runtime_path": null
+    },
+    {
+      "count": 0,
+      "counterexamples": [],
+      "id": "run_induction",
+      "result": "NOT_ESTABLISHED",
+      "runtime_path": null
+    },
+    {
+      "count": 0,
+      "counterexamples": [],
+      "id": "write_requires_permit",
+      "result": "NOT_ESTABLISHED",
+      "runtime_path": "remora/execution/service.py (a refused permit returns _not_sent before dispatch; atomic-admission mode only)"
+    }
+  ]
+}
