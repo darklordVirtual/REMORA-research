@@ -1,10 +1,8 @@
 -- Author: Stian Skogbrott
 -- SPDX-License-Identifier: BUSL-1.1
+import Remora.Authority.Model
 /-!
-# What a decision from local evidence can do
-
-A decider sees `obs w` of a world `w`. These statements are about any such
-decider. They carry no model of REMORA and no assumption about one.
+# What a decision from local evidence can do: proofs
 
 The theorem names `local_iff_constant` and `largest_sound_rule` follow those
 reported for the Lean model in Erlend Bårli-Olsen's evidence package
@@ -16,14 +14,6 @@ namespace Remora
 
 section Local
 variable {World Obs : Type}
-
-/-- `ctrl` sees only `obs w` and gives the required answer in every world. -/
-def Exact (obs : World → Obs) (required : World → Bool) (ctrl : Obs → Bool) : Prop :=
-  ∀ w, ctrl (obs w) = required w
-
-/-- Worlds that look the same require the same answer. -/
-def ObsDetermined (obs : World → Obs) (required : World → Bool) : Prop :=
-  ∀ w₁ w₂, obs w₁ = obs w₂ → required w₁ = required w₂
 
 /-- An exact local decision exists iff the required answer is constant on
 every class of worlds the decider cannot tell apart. -/
@@ -40,14 +30,7 @@ theorem local_iff_constant (obs : World → Obs) (required : World → Bool) :
     simp only [hx, dite_true]
     exact h _ _ (Classical.choose_spec hx)
 
-/-- A rule is sound if it accepts only where the policy allows. -/
-def Sound (obs : World → Obs) (allowed : World → Prop) (rule : Obs → Prop) : Prop :=
-  ∀ w, rule (obs w) → allowed w
-
-/-- Accept exactly when every world compatible with the evidence allows. -/
-def largest (obs : World → Obs) (allowed : World → Prop) : Obs → Prop :=
-  fun o => ∀ w, obs w = o → allowed w
-
+/-- The rule that accepts when every compatible world allows is sound. -/
 theorem largest_sound (obs : World → Obs) (allowed : World → Prop) :
     Sound obs allowed (largest obs allowed) :=
   fun w h => h w rfl

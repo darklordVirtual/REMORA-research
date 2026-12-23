@@ -1,45 +1,46 @@
 #!/usr/bin/env python3
 # Author: Stian Skogbrott
 # SPDX-License-Identifier: BUSL-1.1
-"""Build the Lean model under formal/lean and audit what it declares.
+"""Judge the Lean proofs under formal/lean against the frozen statements.
 
-Four checks, against ``formal/lean/expected.json``:
+The verdict is not this script's. It is ``lake comparator``'s, a command of
+the pinned Lean toolchain written for judging untrusted proofs. For every
+theorem named in ``comparator.json`` it establishes that the proof under
+``Remora/`` proves exactly the statement in ``Challenge.lean``, over the same
+definitions, with no axiom outside the permitted three, and that the kernel
+accepts it. It builds and exports the code inside a ``bwrap`` sandbox and
+never loads its ``.olean`` files into its own process. With ``--paranoid`` the
+export is also replayed through five further checkers the toolchain bundles.
 
-1. Source text. No ``sorry``, ``native_decide``, ``axiom`` declaration,
-   ``unsafe``, ``implemented_by``, ``extern`` or ``warningAsError`` in the
-   model's sources, and the theorems the text declares are the ones the file
-   lists. This check needs no Lean and gives early, readable findings. It is
-   not the one the result rests on: a text scan can be written around.
-2. Build. ``lake build`` with the pinned toolchain. The lakefile turns
-   warnings into errors, because Lean reports ``sorry`` as a warning and a
-   build that only warns exits 0.
-3. Environment. ``formal/lean/Audit.lean`` asks the compiled environment for
-   every constant the ``Remora`` modules declare, with the axioms each rests
-   on. Every constant, listed or not, theorem or definition, private or not,
-   must rest only on ``allowed_axioms``; no constant may be an axiom; no
-   declared constant may be unsafe; every source module must be part of the
-   build; the theorems a source declaration introduced must be exactly the
-   listed ones, each with exactly the axioms recorded for it.
-4. Toolchain. The toolchain must report the pinned version and commit. With
-   ``--require-digest`` its whole directory must also hash to the pinned
-   ``tree_sha256``: imported ``.olean`` files are trusted by the kernel, so a
-   version string is not an identity.
+This script adds what the comparator cannot know, and nothing else:
 
-The toolchain is ``--lean DIR`` (the directory holding ``lean`` and ``lake``),
-then a copy under ``.cache/lean/``, then ``lean`` on PATH. With ``--download``
-the pinned Linux x86-64 archive is fetched from the Lean release page, checked
-against its SHA-256 and unpacked into ``.cache/lean/`` (about 600 MB; needs
-``tar`` and ``zstd``).
+1. Frozen files. ``expected.json`` pins the SHA-256 of the definitions
+   (``Remora/Authority/Model.lean``), the statements (``Challenge.lean``),
+   ``comparator.json`` and the Lake files. Both sides of the comparison import
+   the same definitions, so a changed definition would be accepted; the pin is
+   what makes it a reviewed change.
+2. Agreement. ``comparator.json`` names exactly the theorems ``expected.json``
+   lists and permits exactly its axioms, and ``Challenge.lean`` states exactly
+   those theorems, each with ``sorry`` and with no definition of its own.
+3. Hygiene of the source text: no construct that runs code at build or import
+   time, switches a check off or imports anything but the model. A text scan
+   can be written around, so nothing rests on it. It keeps the model plain and
+   gives an early, readable finding.
+4. Toolchain identity. The toolchain must report the pinned version and
+   commit; with ``--require-digest`` its whole directory must hash to the
+   pinned ``tree_sha256``. ``lake`` is part of that directory, so this is also
+   the identity of the comparator.
 
-Without a toolchain that passes, the script prints BLOCKED and exits 2: a
-proof that was not checked is never reported as passing (formal SDD FM-AC11).
+Without a toolchain that passes, or without ``bwrap`` unless ``--no-sandbox``
+is given, the script prints BLOCKED and exits 2: a proof that was not judged
+is never reported as passing (formal SDD FM-AC11).
 
-``--out DIR`` writes the proof-run record after a pass (manifest, proof
-results, refinement results, scope boundaries, checksums) into
+``--out DIR`` writes the proof-run record after a pass into
 ``DIR/<first 16 hex of the source-set digest>/``.
 
     python scripts/check_lean_models.py [--lean DIR] [--download]
-        [--require-digest] [--root DIR] [--out DIR] [--operator TEXT]
+        [--require-digest] [--no-sandbox] [--root DIR] [--out DIR]
+        [--operator TEXT]
 """
 from __future__ import annotations
 
@@ -62,26 +63,38 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 LEAN_ROOT = ROOT / "formal" / "lean"
 CACHE = ROOT / ".cache" / "lean"
-ARTIFACTS = ROOT / "artifacts" / "formal-assurance" / "v1"
+
+NAMESPACE = "Remora"
+CHALLENGE = "Challenge.lean"
+MODEL = "Remora/Authority/Model.lean"
+#: What the design permits (formal SDD section 9). Not read from a file on purpose.
+PERMITTED_AXIOMS = ["propext", "Classical.choice", "Quot.sound"]
+#: The verdict lines `lake comparator --paranoid` prints, one per checker.
+CHECKERS = ["Lean default", "Lean paranoid", "lean4lean", "nanoda", "con-leche", "con-ron"]
+FROZEN = (MODEL, CHALLENGE, "comparator.json", "lakefile.toml", "lake-manifest.json")
 
 _THEOREM = re.compile(r"\btheorem\s+([A-Za-z_][A-Za-z0-9_'.]*)")
+_IMPORT = re.compile(r"^\s*(?:public\s+|private\s+|meta\s+)*import\s+(?:all\s+)?(\S+)", re.M)
+_SORRY = re.compile(r"\bsorry\b")
 _FORBIDDEN = {
-    "sorry": re.compile(r"\bsorry\b"),
     "native_decide": re.compile(r"\bnative_decide\b"),
     "axiom declaration": re.compile(r"\baxiom\s+[A-Za-z_]"),
     "unsafe": re.compile(r"\bunsafe\b"),
     "implemented_by": re.compile(r"\bimplemented_by\b"),
     "extern": re.compile(r"\bextern\b"),
-    "warningAsError": re.compile(r"\bwarningAsError\b"),
+    "set_option": re.compile(r"\bset_option\b"),
+    "initialize": re.compile(r"\b(?:builtin_)?initialize\b|@\[[^\]]*\binit\b"),
+    "run_cmd": re.compile(r"\brun_(?:cmd|elab|meta)\b"),
+    "#eval": re.compile(r"#(?:eval|exit|reduce)\b"),
+    "macro or elaborator": re.compile(r"\b(?:macro|macro_rules|elab|elab_rules|syntax|declare_syntax_cat|notation)\b"),
 }
-_PRIVATE = re.compile(r"^_private\..*?\.0\.(.+)$")
-NAMESPACE = "Remora"
+_DEFINITION = re.compile(r"\b(?:def|abbrev|instance|structure|inductive|class|opaque|axiom)\b")
 
 
 # ── source text ──────────────────────────────────────────────────────────────
 
-def sources(root: Path) -> list[Path]:
-    """The model's sources: the library root and everything under Remora/."""
+def proof_sources(root: Path) -> list[Path]:
+    """The library the comparator judges: its root and everything under Remora/."""
     files = sorted((root / NAMESPACE).rglob("*.lean")) if (root / NAMESPACE).is_dir() else []
     top = root / f"{NAMESPACE}.lean"
     return ([top] if top.is_file() else []) + files
@@ -128,37 +141,99 @@ def code(path: Path) -> str:
     return "".join(out)
 
 
-def declared(root: Path) -> dict[str, str]:
+def declared(paths: list[Path], root: Path) -> dict[str, str]:
     """Theorem name to the module whose text declares it, modifiers or not."""
     out: dict[str, str] = {}
-    for path in sources(root):
+    for path in paths:
         for name in _THEOREM.findall(code(path)):
             out[name] = module_of(path, root)
     return out
 
 
-def static_findings(root: Path, expected: dict) -> list[str]:
+def _sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def frozen_findings(root: Path, expected: dict) -> list[str]:
     found: list[str] = []
-    for path in sources(root):
-        text = code(path)
-        for label, pattern in _FORBIDDEN.items():
-            if pattern.search(text):
-                found.append(f"{path.relative_to(root)}: {label}")
-    have, want = declared(root), expected["theorems"]
-    for name in sorted(set(have) - set(want)):
-        found.append(f"theorem {name} is declared in {have[name]} and not listed in expected.json")
-    for name in sorted(set(want) - set(have)):
-        found.append(f"theorem {name} is listed in expected.json and not declared")
-    for name in sorted(set(want) & set(have)):
-        if want[name]["module"] != have[name]:
-            found.append(f"theorem {name}: declared in {have[name]}, expected in {want[name]['module']}")
-        extra = set(want[name]["axioms"]) - set(expected["allowed_axioms"])
-        if extra:
-            found.append(f"theorem {name}: expected.json records axioms outside the allowlist: {sorted(extra)}")
+    pins = expected["frozen"]
+    for rel in sorted(set(FROZEN) - set(pins)):
+        found.append(f"{rel} must be frozen and expected.json has no pin for it")
+    for rel, digest in sorted(pins.items()):
+        path = root / rel
+        if not path.is_file():
+            found.append(f"frozen file {rel} is missing")
+        elif _sha256(path) != digest:
+            found.append(f"frozen file {rel} changed: its SHA-256 is not the one expected.json pins")
+    return found
+
+
+def agreement_findings(root: Path, expected: dict) -> list[str]:
+    """comparator.json, Challenge.lean, the proofs and expected.json name the same theorems."""
+    found: list[str] = []
+    want = sorted(expected["theorems"])
+    if expected["permitted_axioms"] != PERMITTED_AXIOMS:
+        found.append(f"expected.json permits {expected['permitted_axioms']}, the design permits {PERMITTED_AXIOMS}")
+    if expected.get("checkers") != CHECKERS:
+        found.append("expected.json does not list the six checkers of a paranoid run")
+    try:
+        config = json.loads((root / "comparator.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        return [*found, f"comparator.json is unreadable ({type(exc).__name__})"]
+    extra = sorted(set(config) - {"challenge_module", "solution_module", "theorem_names",
+                                  "definition_names", "permitted_axioms"})
+    if extra:
+        found.append(f"comparator.json has keys this checker does not account for: {extra}")
+    if config.get("challenge_module") != "Challenge" or config.get("solution_module") != NAMESPACE:
+        found.append("comparator.json must judge the Remora library against the Challenge module")
+    if sorted(config.get("theorem_names", [])) != [f"{NAMESPACE}.{n}" for n in want]:
+        found.append("comparator.json names other theorems than expected.json lists")
+    if config.get("definition_names", []) != []:
+        found.append("comparator.json leaves definitions open; the model's definitions are frozen, not holes")
+    if config.get("permitted_axioms") != PERMITTED_AXIOMS:
+        found.append(f"comparator.json permits {config.get('permitted_axioms')}, the design permits {PERMITTED_AXIOMS}")
+
+    challenge = root / CHALLENGE
+    text = code(challenge) if challenge.is_file() else ""
+    stated = sorted(_THEOREM.findall(text))
+    if stated != want:
+        found.append(f"{CHALLENGE} states {stated}, expected.json lists {want}")
+    if len(_SORRY.findall(text)) != len(stated) or len(re.findall(r":=\s*sorry\b", text)) != len(stated):
+        found.append(f"{CHALLENGE} must give every theorem `:= sorry` and use sorry nowhere else")
+    if _DEFINITION.search(text):
+        found.append(f"{CHALLENGE} declares something that is not a theorem; definitions belong in {MODEL}")
+
+    proved = declared(proof_sources(root), root)
+    for name in want:
+        if name not in proved:
+            found.append(f"theorem {name} is listed in expected.json and no proof source declares it")
+        elif proved[name] != expected["theorems"][name]["module"]:
+            found.append(f"theorem {name}: declared in {proved[name]}, expected in {expected['theorems'][name]['module']}")
     pin = (root / "lean-toolchain").read_text(encoding="utf-8").strip()
     if pin != f"leanprover/lean4:v{expected['toolchain']['version']}":
         found.append(f"lean-toolchain says {pin!r}, expected.json pins {expected['toolchain']['version']}")
     return found
+
+
+def hygiene_findings(root: Path) -> list[str]:
+    found: list[str] = []
+    challenge = root / CHALLENGE
+    for path in [*proof_sources(root), *([challenge] if challenge.is_file() else [])]:
+        text = code(path)
+        rel = path.relative_to(root)
+        for label, pattern in _FORBIDDEN.items():
+            if pattern.search(text):
+                found.append(f"{rel}: {label}")
+        if path != challenge and _SORRY.search(text):
+            found.append(f"{rel}: sorry")
+        for module in _IMPORT.findall(text):
+            if not module.startswith(f"{NAMESPACE}."):
+                found.append(f"{rel}: import of {module}, which is not part of the model")
+    return found
+
+
+def static_findings(root: Path, expected: dict) -> list[str]:
+    return frozen_findings(root, expected) + agreement_findings(root, expected) + hygiene_findings(root)
 
 
 # ── toolchain ────────────────────────────────────────────────────────────────
@@ -289,76 +364,42 @@ def toolchain(spec: dict, given: str | None, download: bool,
     return Toolchain(bindir, "digest", line), ""
 
 
-# ── environment audit ────────────────────────────────────────────────────────
+# ── the comparator ───────────────────────────────────────────────────────────
 
-def audit(bindir: Path, root: Path) -> tuple[list[str], list[dict], str]:
-    """(modules in the build, constants of the Remora modules, raw output)."""
-    proc = subprocess.run([str(bindir / "lake"), "env", str(bindir / "lean"), "Audit.lean"],
-                          cwd=root, capture_output=True, text=True, timeout=1800)
-    raw = proc.stdout + proc.stderr
-    modules: list[str] = []
-    constants: list[dict] = []
-    if proc.returncode != 0:
-        return modules, constants, raw
-    for line in proc.stdout.splitlines():
-        if not line.startswith("{"):
-            continue
-        row = json.loads(line)
-        if "name" in row:
-            constants.append(row)
-        else:
-            modules.append(row["module"])
-    return modules, constants, raw
+@dataclass(frozen=True)
+class Verdict:
+    #: 0 accepted, 1 rejected, 2 could not start (the comparator's own exit codes).
+    code: int
+    sandbox: str
+    output: str
 
 
-def short(name: str) -> str:
-    """A constant's name as its source wrote it: no private prefix, no namespace."""
-    private = _PRIVATE.match(name)
-    return (private.group(1) if private else name).removeprefix(f"{NAMESPACE}.")
+def judge(bindir: Path, root: Path, sandbox: bool) -> Verdict:
+    """Run ``lake comparator --paranoid``. The verdict is its exit code, never its text.
 
-
-def audit_findings(root: Path, expected: dict, modules: list[str], constants: list[dict]) -> list[str]:
-    allowed, want = set(expected["allowed_axioms"]), expected["theorems"]
-    found: list[str] = []
-    if not constants:
-        return ["the audit reported no constant"]
-    for path in sources(root):
-        if module_of(path, root) not in modules:
-            found.append(f"{path.relative_to(root)} is not part of the build, so nothing in it was checked")
-    for row in sorted(constants, key=lambda r: r["name"]):
-        outside = sorted(set(row["axioms"]) - allowed)
-        if outside:
-            found.append(f"{row['kind']} {row['name']} rests on {', '.join(outside)}")
-        if row["kind"] == "axiom":
-            found.append(f"{row['name']} is an axiom")
-        if row["unsafe"] and row["declared"]:
-            found.append(f"{row['kind']} {row['name']} is unsafe")
-    proved = {short(r["name"]): r for r in constants if r["kind"] == "theorem" and r["declared"]}
-    for name in sorted(set(proved) - set(want)):
-        found.append(f"theorem {proved[name]['name']} is in the build and not listed in expected.json")
-    for name in sorted(set(want) - set(proved)):
-        found.append(f"theorem {name} is listed in expected.json and not in the build")
-    for name in sorted(set(want) & set(proved)):
-        row = proved[name]
-        if row["name"] != f"{NAMESPACE}.{name}":
-            found.append(f"theorem {name} is declared as {row['name']}, not as a public {NAMESPACE}.{name}")
-        if row["module"] != want[name]["module"]:
-            found.append(f"theorem {name}: built in {row['module']}, expected in {want[name]['module']}")
-        if sorted(row["axioms"]) != sorted(want[name]["axioms"]):
-            found.append(f"theorem {name}: rests on {row['axioms']}, expected.json records {want[name]['axioms']}")
-    return found
+    The text also carries whatever the judged code printed while it was built,
+    so it is shown to the reader and not parsed for the result.
+    """
+    cmd = [str(bindir / "lake"), "comparator", "--paranoid"]
+    if not sandbox:
+        cmd.append("--inadvisably-no-sandbox")
+    env = dict(os.environ)
+    # The exporter and the checkers start `lean` by name: it must be this toolchain's.
+    env["PATH"] = f"{bindir}{os.pathsep}{env.get('PATH', '')}"
+    try:
+        proc = subprocess.run(cmd, cwd=root, capture_output=True, text=True, timeout=3600, env=env)
+    except (OSError, subprocess.SubprocessError) as exc:
+        return Verdict(2, "bwrap" if sandbox else "none", f"lake comparator did not run ({type(exc).__name__})")
+    return Verdict(proc.returncode, "bwrap" if sandbox else "none", proc.stdout + proc.stderr)
 
 
 # ── proof-run record ─────────────────────────────────────────────────────────
 
-def _sha256(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
-
-
 def source_set(root: Path) -> dict[str, str]:
     """Path (relative to the repository) to SHA-256, for everything the result depends on."""
-    files = sources(root) + [root / n for n in
-                             ("Audit.lean", "expected.json", "lakefile.toml", "lake-manifest.json", "lean-toolchain")]
+    files = proof_sources(root) + [root / n for n in
+                                   (CHALLENGE, "comparator.json", "expected.json", "lakefile.toml",
+                                    "lake-manifest.json", "lean-toolchain")]
     files.append(Path(__file__).resolve())
     out = {}
     for path in files:
@@ -378,8 +419,7 @@ def _canonical(obj: object) -> str:
     return json.dumps(obj, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
 
 
-def _line_of(root: Path, module: str, name: str) -> int:
-    path = root / Path(*module.split(".")).with_suffix(".lean")
+def _line_of(path: Path, name: str) -> int:
     for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
         if re.match(rf"\s*theorem\s+{re.escape(name)}\b", line):
             return number
@@ -394,32 +434,36 @@ def _git(*args: str) -> str:
     return proc.stdout.strip() if proc.returncode == 0 else ""
 
 
-def record(root: Path, expected: dict, tc: Toolchain, constants: list[dict], modules: list[str],
-           operator: str) -> dict[str, str]:
+def record(root: Path, expected: dict, tc: Toolchain, verdict: Verdict, operator: str) -> dict[str, str]:
     """The files of the proof-run record, name to content. Only the manifest carries run metadata."""
     digests = source_set(root)
     rel_root = root.resolve().relative_to(ROOT).as_posix() if root.resolve().is_relative_to(ROOT) else root.name
-    by_name = {short(r["name"]): r for r in constants if r["kind"] == "theorem" and r["declared"]}
-    canonical_audit = "".join(json.dumps(r, sort_keys=True) + "\n" for r in sorted(constants, key=lambda r: r["name"]))
     theorems = []
     for name in sorted(expected["theorems"]):
         entry = expected["theorems"][name]
-        path = f"{rel_root}/{'/'.join(entry['module'].split('.'))}.lean"
+        proof_path = f"{rel_root}/{'/'.join(entry['module'].split('.'))}.lean"
+        statement_path = f"{rel_root}/{CHALLENGE}"
         theorems.append({
-            "id": name, "status": "MODEL_PROVEN", "module": entry["module"],
-            "source": {"path": path, "line": _line_of(root, entry["module"], name), "sha256": digests.get(path, "")},
-            "axioms": sorted(by_name[name]["axioms"]), "scope": entry["scope"], "limit": entry["limit"],
+            "id": name, "status": "MODEL_PROVEN",
+            "statement": {"path": statement_path, "line": _line_of(root / CHALLENGE, name),
+                          "sha256": digests.get(statement_path, "")},
+            "proof": {"path": proof_path, "module": entry["module"],
+                      "line": _line_of(root / Path(*entry["module"].split(".")).with_suffix(".lean"), name),
+                      "sha256": digests.get(proof_path, "")},
+            "scope": entry["scope"], "limit": entry["limit"],
         })
     proof = {
-        "schema": "remora-formal-proof-results-v1",
+        "schema": "remora-formal-proof-results-v2",
         "review_status": "unreviewed", "producer_run": True, "independent_run": False,
-        "status_meaning": ("MODEL_PROVEN: the Lean kernel accepted the proof of this statement about the model. "
-                           "It says nothing about the implementation."),
-        "allowed_axioms": expected["allowed_axioms"],
+        "status_meaning": ("MODEL_PROVEN: `lake comparator --paranoid` accepted the proof. It proves the statement "
+                           "frozen in Challenge.lean over the definitions frozen in Model.lean, rests only on the "
+                           "permitted axioms, and each listed checker accepted it. It says nothing about the "
+                           "implementation."),
+        "judge": {"command": "lake comparator --paranoid", "exit_code": verdict.code, "checkers": expected["checkers"]},
+        "permitted_axioms": expected["permitted_axioms"],
+        "frozen": expected["frozen"],
         "theorems": theorems,
         "fm01_statements": [{"id": k, **v} for k, v in sorted(expected["fm01_statements"].items())],
-        "audit": {"modules": sorted(modules), "constants": len(constants),
-                  "declared_theorems": len(by_name), "output_sha256": hashlib.sha256(canonical_audit.encode()).hexdigest()},
     }
     refinement = {
         "schema": "remora-formal-refinement-results-v1",
@@ -431,19 +475,21 @@ def record(root: Path, expected: dict, tc: Toolchain, constants: list[dict], mod
     scope = {"schema": "remora-formal-scope-boundaries-v1", "nonclaims": expected["nonclaims"]}
     spec = expected["toolchain"]
     revision = _git("rev-parse", "HEAD")
-    committed = bool(revision) and subprocess.run(
-        ["git", "diff", "--quiet", "HEAD", "--", *digests], cwd=ROOT, capture_output=True).returncode == 0
+    # --porcelain, not `git diff`: an untracked source is a difference too.
+    dirty = subprocess.run(["git", "status", "--porcelain", "--", *digests], cwd=ROOT, capture_output=True, text=True)
+    committed = bool(revision) and dirty.returncode == 0 and dirty.stdout.strip() == ""
+    tests = ROOT / "tests" / "test_lean_models.py"
     manifest = {
         "schema": "remora-formal-assurance-manifest-v1",
         "source_set_sha256": source_set_digest(digests), "source_digests": digests,
         "git_revision": revision, "sources_match_revision": committed,
-        "toolchain": {**{k: spec[k] for k in ("version", "released", "commit", "upstream", "license", "url",
-                                                "sha256", "tree_sha256")},
+        "toolchain": {**{k: spec[k] for k in ("version", "released", "commit", "upstream", "license",
+                                                "bundled_licenses", "url", "sha256", "tree_sha256")},
                       "identity": tc.identity, "version_line": tc.version_line,
                       "dependencies": "none (core Lean only; no Mathlib)"},
-        "commands": ["lake build", "lake env lean Audit.lean"],
-        "tests": {"path": "tests/test_lean_models.py",
-                  "sha256": _sha256(ROOT / "tests" / "test_lean_models.py") if (ROOT / "tests" / "test_lean_models.py").is_file() else "",
+        "sandbox": verdict.sandbox,
+        "commands": ["lake comparator --paranoid" + ("" if verdict.sandbox == "bwrap" else " --inadvisably-no-sandbox")],
+        "tests": {"path": "tests/test_lean_models.py", "sha256": _sha256(tests) if tests.is_file() else "",
                   "run": "not recorded here; the lean-proofs workflow runs them"},
         "environment": {"platform": platform.platform(), "python": platform.python_version()},
         "generated_utc": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -467,6 +513,8 @@ def main() -> int:
     ap.add_argument("--download", action="store_true", help="fetch the pinned toolchain if none is found")
     ap.add_argument("--require-digest", action="store_true",
                     help="BLOCKED unless the toolchain directory hashes to the pinned tree_sha256")
+    ap.add_argument("--no-sandbox", action="store_true",
+                    help="run the comparator without bwrap; the model's code then runs as you")
     ap.add_argument("--root", default=str(LEAN_ROOT), help="Lake project to check (default: formal/lean)")
     ap.add_argument("--out", help="write the proof-run record under this directory after a pass")
     ap.add_argument("--operator", default="unspecified", help="who ran this, for the manifest")
@@ -485,32 +533,34 @@ def main() -> int:
         print(f"BLOCKED: {why}; the Lean model was not checked")
         return 2
 
-    build = subprocess.run([str(tc.bindir / "lake"), "build"], cwd=root, capture_output=True, text=True, timeout=3600)
-    if build.returncode != 0:
-        print("[FAIL] lake build")
-        print((build.stdout + build.stderr)[-3000:])
+    verdict = judge(tc.bindir, root, sandbox=not args.no_sandbox)
+    if verdict.code == 2:
+        tail = verdict.output.strip().splitlines()
+        print(f"BLOCKED: lake comparator could not start ({tail[0] if tail else 'no output'}); "
+              f"the Lean model was not checked")
+        return 2
+    if verdict.code != 0:
+        print(f"[FAIL] lake comparator rejected the proofs (exit {verdict.code})")
+        print(verdict.output[-3000:])
         return 1
 
-    modules, constants, raw = audit(tc.bindir, root)
-    findings = audit_findings(root, expected, modules, constants)
-    if findings:
-        for f in findings:
-            print(f"[FAIL] {f}")
-        if not constants:
-            print(raw[-2000:])
+    # Exit 0 is the verdict. This only catches a comparator that did not run what this script
+    # records it as having run; text from the judged code could add these lines, never remove them.
+    silent = [c for c in expected["checkers"] if f"{c} kernel accepts the solution" not in verdict.output]
+    if silent:
+        print(f"[FAIL] lake comparator exited 0 without a verdict from: {', '.join(silent)}")
         return 1
-
-    by_name = {short(r["name"]): r for r in constants if r["kind"] == "theorem" and r["declared"]}
     for name in sorted(expected["theorems"]):
-        print(f"[OK] {name}: axioms {', '.join(by_name[name]['axioms']) or 'none'}")
+        print(f"[OK] {name}")
     identity = ("archive SHA-256 and tree digest verified" if tc.identity == "digest"
                 else "self-reported version and commit, tree digest NOT verified")
-    print(f"[PASS] {len(expected['theorems'])} theorems and {len(constants)} constants in {len(modules)} modules: "
-          f"built with Lean {expected['toolchain']['version']}, every constant rests only on "
-          f"{', '.join(expected['allowed_axioms'])}. Toolchain identity: {identity}.")
+    sandbox = "bwrap" if verdict.sandbox == "bwrap" else "NONE, the model's code ran unsandboxed"
+    print(f"[PASS] lake comparator --paranoid accepted {len(expected['theorems'])} theorems against the frozen "
+          f"statements: same statements, only {', '.join(expected['permitted_axioms'])}, "
+          f"{len(expected['checkers'])} checkers. Sandbox: {sandbox}. Toolchain identity: {identity}.")
 
     if args.out:
-        files = record(root, expected, tc, constants, modules, args.operator)
+        files = record(root, expected, tc, verdict, args.operator)
         digest = json.loads(files["manifest.json"])["source_set_sha256"]
         target = (Path(args.out) / digest[:16]).resolve()
         target.mkdir(parents=True, exist_ok=True)

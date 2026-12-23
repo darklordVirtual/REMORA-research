@@ -1,7 +1,18 @@
 -- Author: Stian Skogbrott
 -- SPDX-License-Identifier: BUSL-1.1
 /-!
-# One operation, from admission to the controller write
+# The model: every definition the theorems are about
+
+Frozen. `expected.json` pins this file's SHA-256, and `Challenge.lean` states
+the theorems over it. A change here changes what every theorem means, so it is
+a reviewed change to the pin and not an edit.
+
+## A decider with partial evidence
+
+A decider sees `obs w` of a world `w`. These four definitions carry no model
+of REMORA.
+
+## One operation, from admission to the controller write
 
 One operation, one ticket, one tenant. The events are `admit`, `permit` (the
 check just before the send), `dispatch`, `revoke`, `sync` (the receiver
@@ -15,6 +26,27 @@ a statement about this abstraction. It says nothing about the Python, the
 database or a controller.
 -/
 namespace Remora
+
+section Local
+variable {World Obs : Type}
+
+/-- `ctrl` sees only `obs w` and gives the required answer in every world. -/
+def Exact (obs : World → Obs) (required : World → Bool) (ctrl : Obs → Bool) : Prop :=
+  ∀ w, ctrl (obs w) = required w
+
+/-- Worlds that look the same require the same answer. -/
+def ObsDetermined (obs : World → Obs) (required : World → Bool) : Prop :=
+  ∀ w₁ w₂, obs w₁ = obs w₂ → required w₁ = required w₂
+
+/-- A rule is sound if it accepts only where the policy allows. -/
+def Sound (obs : World → Obs) (allowed : World → Prop) (rule : Obs → Prop) : Prop :=
+  ∀ w, rule (obs w) → allowed w
+
+/-- Accept exactly when every world compatible with the evidence allows. -/
+def largest (obs : World → Obs) (allowed : World → Prop) : Obs → Prop :=
+  fun o => ∀ w, obs w = o → allowed w
+
+end Local
 
 /-- How the receiver decides at delivery. -/
 inductive Receiver
@@ -76,5 +108,18 @@ def run (r : Receiver) (s : State) : List Event → Option State
   | e :: es => (step r s e).bind (fun s' => run r s' es)
 
 def init : State := {}
+
+/-! ## Two runs that differ only in a revocation in transit -/
+
+/-- Run A: the permission stays valid while the command is in transit. -/
+def runA : List Event := [.admit, .permit, .dispatch]
+/-- Run B: the permission is revoked while the command is in transit. -/
+def runB : List Event := [.admit, .permit, .dispatch, .revoke]
+
+/-- What a receiver with no other source of authority information sees. -/
+def grantOnly (s : State) : Option Nat := s.msg
+
+def outcome (r : Receiver) (es : List Event) : Option (Nat × Nat) :=
+  (run r init (es ++ [.deliver])).map fun s => (s.writes, s.revokedWrites)
 
 end Remora

@@ -90,20 +90,24 @@ skips (saying so) when it is not, and fails on CI when the checker is blocked.
 $ python scripts/check_lean_models.py --download --require-digest
 ```
 
-It builds `lean/` with the pinned Lean toolchain and then asks the compiled
-environment what the model declares; the `lean/` section below says what it
-fails on. `--download` fetches the pinned Linux x86-64 archive (about 600 MB)
-into `.cache/lean/` and checks its SHA-256. `--require-digest` also hashes the
-unpacked toolchain and compares it with the pinned tree digest. Without
-`--download` the script uses `.cache/lean/`, a `lean` on PATH or `--lean DIR`,
-and only a toolchain that reports the pinned version and commit. With elan,
-install `leanprover/lean4:v4.36.0` and pass that toolchain's `bin` directory
-as `--lean`. Any other case prints `BLOCKED` and exits 2.
+It checks the frozen files and hands the proofs in `lean/` to `lake comparator`
+of the pinned Lean toolchain; the `lean/` section below says what that
+establishes. `--download` fetches the pinned Linux x86-64 archive (about
+600 MB) into `.cache/lean/` and checks its SHA-256. `--require-digest` also
+hashes the unpacked toolchain and compares it with the pinned tree digest.
+Without `--download` the script uses `.cache/lean/`, a `lean` on PATH or
+`--lean DIR`, and only a toolchain that reports the pinned version and commit.
+With elan, install `leanprover/lean4:v4.36.0` and pass that toolchain's `bin`
+directory as `--lean`. The comparator builds the proofs inside a `bwrap`
+sandbox and does not start without one. `--no-sandbox` runs it anyway, and
+then the model's code runs with your rights. Without a toolchain that passes,
+or without `bwrap` and that flag, the script prints `BLOCKED` and exits 2.
 `tests/test_lean_models.py` skips the tests that need Lean when the toolchain
-is missing, and fails them when `REMORA_REQUIRE_LEAN` is set, which
-`.github/workflows/lean-proofs.yml` does. That workflow runs when `lean/`, the
-checker, its test or a committed proof-run record changes. It is a separate
-job, as the SDD asks, and the main test job does not fetch the toolchain.
+is missing. `.github/workflows/lean-proofs.yml` sets `REMORA_REQUIRE_LEAN` and
+`REMORA_REQUIRE_SANDBOX`, so there a skip or an unsandboxed run fails. That
+workflow runs when `lean/`, the checker, its test or a committed proof-run
+record changes. It is a separate job, as the SDD asks, and the main test job
+does not fetch the toolchain.
 
 Until 2026-10-13 the pin was the v1.8.0 pre-release, which upstream rebuilds in
 place. Its SHA-256 stopped matching, and CI skipped the models without anyone
@@ -132,6 +136,14 @@ command, or it compares the grant's version with a cached one. It reads the
 authoritative version in the same step as the write, or it refuses everything.
 Core Lean only, no Mathlib, so the trust base is the pinned toolchain.
 
+The project has three parts, and two of them are frozen.
+
+| Part | Files | Frozen |
+|---|---|---|
+| Definitions | [`Remora/Authority/Model.lean`](lean/Remora/Authority/Model.lean) | yes, by SHA-256 in `expected.json` |
+| Statements, each with `sorry` for a proof | [`Challenge.lean`](lean/Challenge.lean) | yes |
+| Proofs | [`Local.lean`](lean/Remora/Authority/Local.lean), [`Invariants.lean`](lean/Remora/Authority/Invariants.lean), [`Gap.lean`](lean/Remora/Authority/Gap.lean) under `Remora/Authority/` | no |
+
 | Theorems | What is shown, for the model |
 |---|---|
 | `local_iff_constant`, `largest_sound`, `largest_sound_rule` | A decider that sees only part of the world can be exact only where worlds that look the same require the same answer. The most permissive sound rule accepts when every compatible world allows. These three carry no model of REMORA. |
@@ -142,30 +154,49 @@ Core Lean only, no Mathlib, so the trust base is the pinned toolchain.
 | `atomic_no_revoked_write` | With the atomic receiver, no history contains a write committed while the permission is revoked. |
 
 
+
 ### How it is checked
 
-[`lean/expected.json`](lean/expected.json) pins the toolchain and records for
-each theorem its module, the axioms it rests on, what it covers, what it does
-not, and the runtime code it is about. `scripts/check_lean_models.py` compares
-four things with that file.
+The verdict on the proofs is not the repository's own. It is
+`lake comparator`'s, a command of the pinned toolchain written for judging
+proofs it does not trust. [`lean/comparator.json`](lean/comparator.json) names
+the theorems and the permitted axioms. For each theorem the comparator
+establishes three things. The proof proves exactly the statement in
+`Challenge.lean`, over the same definitions. It rests on no axiom outside
+`propext`, `Classical.choice` and `Quot.sound`. The kernel accepts it when the
+exported declarations are replayed. It builds and exports the code inside a
+`bwrap` sandbox with no network, and never loads the resulting `.olean` files
+into its own process. `--paranoid` adds five further checkers the toolchain
+bundles: `leanchecker-paranoid`, `lean4lean`, `nanoda`, `con-leche` and
+`con-ron`.
+
+`scripts/check_lean_models.py` adds what the comparator cannot know.
 
 | Check | Fails on | Needs Lean |
 |---|---|---|
-| Source text | `sorry`, `native_decide`, an `axiom` declaration, `unsafe`, `implemented_by`, `extern`, `warningAsError`; a theorem the file does not list, whatever modifier or attribute precedes it | no |
-| Build | any error, and any warning: Lean reports `sorry` as a warning and exits 0, so the lakefile turns warnings into errors | yes |
-| Compiled environment | any constant of the `Remora` modules, listed or not, theorem or definition, private or not, that rests on an axiom outside `propext`, `Classical.choice` and `Quot.sound`; any axiom; any declared unsafe constant; a source file the build did not include; a declared theorem that is not listed, or a listed one that is missing, private, in another module or resting on other axioms than recorded | yes |
-| Toolchain | a toolchain that does not report the pinned version and commit; with `--require-digest`, one whose directory does not hash to the pinned tree digest | yes |
+| Frozen files | a change to the definitions, the statements, `comparator.json` or the Lake files without a change to the pin in `expected.json` | no |
+| Agreement | `comparator.json`, `Challenge.lean`, the proofs and `expected.json` not naming the same theorems; more axioms permitted than the three; a definition left open; a statement in the challenge without `sorry`, or a definition there | no |
+| Hygiene of the source text | `sorry` outside the challenge, `native_decide`, an `axiom` declaration, `unsafe`, `implemented_by`, `extern`, `set_option`, `initialize`, `run_cmd`, `#eval`, a macro or elaborator, an import of anything but the model | no |
+| Toolchain | a toolchain that does not report the pinned version and commit; with `--require-digest`, one whose directory does not hash to the pinned tree digest. `lake` is in that directory, so this is the comparator's identity too | yes |
+| Comparator | exit 1, rejected: a statement that differs, an axiom outside the three, a kernel that rejects, a build that fails. Exit 2, could not start, is `BLOCKED` | yes |
 
-The result rests on the third check. [`lean/Audit.lean`](lean/Audit.lean)
-prints one line per constant from the environment Lean compiled, with the
-axioms each rests on, so nothing depends on how a declaration was written.
-The first version of the checker read `#print axioms` for the listed theorems
-and found the others by matching `theorem` at the start of a line. A review on
-2026-12-23 showed that
-`set_option warningAsError false in private theorem bogus : 1 = 2 := by admit`
-on one line built, was not seen, and left the checker at `PASS`. That case and
-four like it are now tests. The build accepts each with exit 0, and the
-environment check reports each.
+The frozen pin is there because both sides of the comparison import the same
+definitions. A changed definition changes what every theorem means, and the
+comparator accepts it. The hygiene scan is a text scan and can be written
+around, so nothing rests on it. It keeps the model to plain definitions and
+proofs.
+
+Two earlier versions of the checker did this work themselves, and a review on
+2026-12-23 broke each. The first read `#print axioms` for the listed theorems
+and found the others by matching `theorem` at the start of a line. A private
+theorem proved by `admit`, with the warning switched off on the same line, was
+not seen. The second asked the compiled environment for every constant and its
+axioms. It printed `[OK]` for a listed theorem whose statement had been made
+false, proved from a `False` that metaprogramming had put into the environment
+with the kernel switched off. It also accepted a statement replaced by `True`,
+and it imported the model in the process that reported the result, so the
+model's code ran there. Each of those cases is now a test that the comparator
+rejects it.
 
 The toolchain's tree digest matters because Lean trusts the `.olean` files it
 imports and does not check them again. A version string is what the binary
@@ -173,30 +204,46 @@ prints about itself. The digest covers every file's path, mode and content.
 
 ### Test, code, artifact and source
 
-| Theorems | Lean source | Tests in `tests/test_lean_models.py` that fail if it breaks | Runtime counterpart (not bound by any test) |
+| Theorems | Statement | Proof | Runtime counterpart (not bound by any test) |
 |---|---|---|---|
-| `local_iff_constant`, `largest_sound`, `largest_sound_rule` | [`Local.lean`](lean/Remora/Authority/Local.lean) | `test_lean_builds_the_model_and_the_environment_matches_the_record` | none: general statements |
-| `admit_at_most_once`, `dispatch_requires_admission` | [`Invariants.lean`](lean/Remora/Authority/Invariants.lean) over [`Model.lean`](lean/Remora/Authority/Model.lean) | the same | `AtomicAdmission.admit`, called before dispatch in `remora/execution/service.py` when atomic admission is configured |
-| `permit_requires_valid`, `dispatch_requires_permit`, `write_requires_permit` | `Invariants.lean` | the same, and `test_removing_the_revocation_check_from_the_permit_breaks_a_proof` | `AtomicAdmission.permit`; a refused permit returns `_not_sent` in `service.py` |
-| `atomic_no_revoked_write` | `Invariants.lean` | the same, and `test_a_receiver_that_trusts_the_grant_does_not_get_the_atomic_theorem` | none: the permit records `at_effect: NOT_ESTABLISHED` |
-| `revocation_gap`, `no_exact_grant_only_receiver`, `receiver_outcomes` | [`Gap.lean`](lean/Remora/Authority/Gap.lean) | the same, and `test_a_plain_sorry_fails_the_build` | the window M4-T16 names, and `Residual_ProvedAtDispatchInstant` below |
+| `local_iff_constant`, `largest_sound`, `largest_sound_rule` | `Challenge.lean` | `Local.lean` | none: general statements |
+| `run_induction` | `Challenge.lean` | `Invariants.lean` | none: a proof tool for the invariants |
+| `admit_at_most_once`, `dispatch_requires_admission` | `Challenge.lean` | `Invariants.lean` | `AtomicAdmission.admit`, called before dispatch in `remora/execution/service.py` when atomic admission is configured |
+| `permit_requires_valid`, `dispatch_requires_permit`, `write_requires_permit` | `Challenge.lean` | `Invariants.lean` | `AtomicAdmission.permit`; a refused permit returns `_not_sent` in `service.py` |
+| `atomic_no_revoked_write` | `Challenge.lean` | `Invariants.lean` | none: the permit records `at_effect: NOT_ESTABLISHED` |
+| `revocation_gap`, `no_exact_grant_only_receiver`, `receiver_outcomes` | `Challenge.lean` | `Gap.lean` | the window M4-T16 names, and `Residual_ProvedAtDispatchInstant` below |
 
-The other tests in that file cover the checker itself. They exercise the
-source scan, the environment rules fed with made-up rows, and the five builds
-that exit 0 and fail the audit. They also cover the toolchain pin and digest,
-the `BLOCKED` paths, the FM-01 status and the committed record.
+`tests/test_lean_models.py` has two groups. The first runs everywhere: the
+frozen pins, the agreement between the files, the hygiene scan, the toolchain
+pin and digest, the `BLOCKED` paths, the FM-01 status and the committed
+record. The second needs the toolchain and gives real mutants to the
+comparator.
+
+| Mutant | The comparator's answer |
+|---|---|
+| The proofs in the tree | accepted |
+| `receiver_outcomes` made false and proved from a planted `False` | rejected: the statement does not match |
+| The true `receiver_outcomes` proved from a planted `False` | rejected by the kernel |
+| `receiver_outcomes` replaced by `True` | rejected: the statement does not match |
+| A proof by `admit` with the warning switched off | rejected: axiom `sorryAx` |
+| A proof by `native_decide` | rejected: an axiom outside the three |
+| A plain `sorry` | rejected: the build fails |
+| A changed definition | accepted, which is why the definitions are frozen by hash |
+| `permit` without its revocation check | rejected: a proof no longer builds |
+| The atomic theorem stated for the receiver that trusts the grant | rejected: the proof does not build |
 
 The artifact is a proof-run record under
 `artifacts/formal-assurance/v1/<first 16 hex of the source-set digest>/`. The
-source-set digest covers the Lean sources, `Audit.lean`, `expected.json`, the
-Lake files and the checker, so a record belongs to exactly one state of them.
-`tests/test_lean_models.py` fails when the current sources have no record, and
-the workflow rebuilds the record and compares it byte for byte.
+source-set digest covers the Lean sources, `comparator.json`, `expected.json`,
+the Lake files and the checker, so a record belongs to exactly one state of
+them. `tests/test_lean_models.py` fails when the current sources have no
+record, and the workflow rebuilds the record in the sandbox and compares it
+byte for byte.
 
 | File | Holds |
 |---|---|
-| `manifest.json` | source digests, git revision, toolchain pin and how its identity was established, commands, environment, time, operator |
-| `proof-results.json` | each theorem with status, source line, axioms, scope and limit; the six FM-01 statements, all `NOT_EVALUATED`; a digest of the audit output |
+| `manifest.json` | source digests, git revision, toolchain pin and how its identity was established, whether the run was sandboxed, command, environment, time, operator |
+| `proof-results.json` | the judge and its checkers, the frozen pins, each theorem with the line of its statement and of its proof, scope and limit; the six FM-01 statements, all `NOT_EVALUATED` |
 | `refinement-results.json` | each theorem with its runtime counterpart and `NOT_ESTABLISHED` |
 | `scope-boundaries.json` | what is not claimed |
 | `checksums.sha256` | SHA-256 of the four files above |
@@ -222,8 +269,9 @@ The source of Lean 4, as pinned in `lean/expected.json`:
 | Commit | `611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9` | the tag resolves to it (`git ls-remote`, 2026-12-23), and the binary reports it |
 | Archive | `lean-4.36.0-linux.tar.zst` from the release page | |
 | Archive SHA-256 | `2b7ab1ed8b92d2e6abfaf41344823b510064dbc9c0260cac73eb496ab2dea6eb` | computed from the downloads of 2026-12-23, and equal to the digest GitHub lists for the asset on the release page (page copy of 2026-12-01, read 2026-12-23) |
-| Tree SHA-256 | `3b235804debafe4c89e0be48f585200e70550b5e00652a535c42f9ac71509b35` | equal for two separate extractions |
-| Licence | Apache License 2.0 | `LICENSE` in the archive; listed in [third-party notices](../legal/THIRD_PARTY_NOTICES.md); not bundled |
+| Tree SHA-256 | `3b235804debafe4c89e0be48f585200e70550b5e00652a535c42f9ac71509b35` | equal for two local extractions and for the one in CI |
+| Judge | `lake comparator`, with `leanexport`, `leanchecker`, `lean4lean`, `nanoda`, `con-leche` and `con-ron`, all inside the archive | covered by the tree digest; behaviour read from `lake help comparator` and the Lake source in the archive |
+| Licence | Apache License 2.0 for Lean. The archive also carries LLVM, the GNU C Library and other components under their own licences | `LICENSE` and `LICENSES` in the archive; listed in [third-party notices](../legal/THIRD_PARTY_NOTICES.md); not bundled |
 | Dependencies | none: core Lean only, no Mathlib | `lake-manifest.json` has no package |
 | Reference | de Moura and Ullrich, *The Lean 4 Theorem Prover and Programming Language*, CADE 28, 2021, <https://doi.org/10.1007/978-3-030-79876-5_37> | SHELF-060 in the [research shelf](../docs/research/research_shelf_v1.yaml) |
 
@@ -255,10 +303,19 @@ A lease with no evidence expiry has no such bound at all. The model has no
 clock, so it expresses neither the bound nor expiry.
 
 No test binds the model to `admission.py`: FM-02 is open, and every row of
-`refinement-results.json` is `NOT_ESTABLISHED`. The frozen statements module
-of the SDD does not exist. The model has no identity binding, retries,
-crashes or reinstatement. The research control matrix has no row for this
-work, because its promotion rule asks for executable refinement tests.
+`refinement-results.json` is `NOT_ESTABLISHED`. The model has no identity
+binding, retries, crashes or reinstatement. The research control matrix has no
+row for this work, because its promotion rule asks for executable refinement
+tests.
+
+Three limits of the check itself. The pins freeze the definitions and the
+statements against an unreviewed change. They do not say the definitions are
+the right model: that is a reading of `Model.lean` against the runtime, and
+nobody but the producer has done it. The committed record was written on a
+machine without `bwrap`, so its manifest says `sandbox: none`; the sandboxed
+run is the one in CI, which reproduces the record's other files byte for
+byte. The frozen statements live in `Challenge.lean`, not in the
+`formal/Remora/Statements.lean` the SDD names.
 
 The questions the model answers, and the names `local_iff_constant`,
 `largest_sound_rule` and `revocation_gap`, come from Erlend Bårli-Olsen's

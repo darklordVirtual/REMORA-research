@@ -1399,22 +1399,24 @@ components:
       The toolchain, not a method from the paper, is what REMORA uses: Lean
       v4.36.0 at commit 611c117, fetched from the leanprover/lean4 release
       page and pinned by archive SHA-256 and tree digest in
-      formal/lean/expected.json. It checks a model of one operation from
-      admission to the controller write. Nothing on the execution path, the
+      formal/lean/expected.json. Its `lake comparator` judges the proofs of a
+      model of one operation, from admission to the controller write, against
+      frozen statements. Nothing on the execution path, the
       /v1/assess surface or in the wheel uses it. PARTIAL because none of the
       six FM-01 statements of the formal SDD is proved and no test binds the
       model to the runtime.
     adoption: PARTIAL
     remora_evidence:
       - formal/lean/Remora/Authority/Model.lean
+      - formal/lean/Challenge.lean
       - formal/lean/Remora/Authority/Invariants.lean
       - formal/lean/Remora/Authority/Gap.lean
       - formal/lean/Remora/Authority/Local.lean
-      - formal/lean/Audit.lean
+      - formal/lean/comparator.json
       - scripts/check_lean_models.py
       - tests/test_lean_models.py
     remaining: >-
       The six FM-01 statements (identity binding, lease identifiers, reports
-      and effects are not modelled), the frozen statements module, the
-      refinement tests of FM-02, the schema and validator of SDD section 4,
-      and a run by someone other than the producer.
+      and effects are not modelled), the refinement tests of FM-02, the schema
+      and validator of SDD section 4, and a run by someone other than the
+      producer.

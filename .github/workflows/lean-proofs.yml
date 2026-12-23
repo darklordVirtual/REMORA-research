@@ -1,12 +1,12 @@
 name: Lean proofs (RF-16)
 
-# Builds the Lean model under formal/lean with the pinned toolchain, reads the
-# compiled environment for every constant and its axioms, and rebuilds the
-# proof-run record (scripts/check_lean_models.py). A separate job, as
+# Judges the Lean proofs under formal/lean against the frozen statements with
+# `lake comparator --paranoid` of the pinned toolchain, in its bwrap sandbox
+# (scripts/check_lean_models.py). A separate job, as
 # docs/design/formal-mathematical-assurance-v1.md asks: the toolchain archive
 # is about 600 MB, so the main test job does not fetch it and skips the tests
-# that need Lean with an allowlisted reason. Here REMORA_REQUIRE_LEAN turns
-# that skip into a failure, so a proof that was not checked cannot pass.
+# that need Lean with an allowlisted reason. Here REMORA_REQUIRE_LEAN and
+# REMORA_REQUIRE_SANDBOX turn a skip, or an unsandboxed run, into a failure.
 
 on:
   pull_request:
@@ -36,7 +36,7 @@ concurrency:
 
 jobs:
   lean:
-    name: Lean model builds; environment matches expected.json
+    name: Lean proofs judged against the frozen statements
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
@@ -52,6 +52,17 @@ jobs:
           python-version: "3.12"
           cache: "pip"
 
+      - name: Sandbox for the comparator (bubblewrap)
+        # `lake comparator` builds the judged code inside bwrap and refuses to start without it.
+        # Ubuntu 24.04 denies unprivileged user namespaces through AppArmor, which bwrap needs,
+        # so that restriction is lifted on this runner. The last line fails the job early, with
+        # bwrap's own message, if the sandbox still cannot start.
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq bubblewrap
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+          bwrap --ro-bind / / --unshare-net true
+
       - name: Restore the pinned Lean toolchain
         # Keyed on the version pin. A restored copy is not trusted for being
         # in the cache: the next step hashes the whole tree against the pin.
@@ -60,7 +71,7 @@ jobs:
           path: .cache/lean
           key: lean-toolchain-${{ runner.os }}-${{ hashFiles('formal/lean/lean-toolchain') }}
 
-      - name: Build, audit the environment, verify the toolchain tree
+      - name: Verify the toolchain tree, then judge the proofs in the sandbox
         run: python scripts/check_lean_models.py --download --require-digest
 
       - name: Install test dependencies
@@ -68,10 +79,13 @@ jobs:
           grep -vE '^-e|^#|file://' requirements-lock.txt > /tmp/constraints.txt
           pip install -e . pytest -c /tmp/constraints.txt
 
-      - name: Checker tests, real mutants and the committed record (must run, not skip)
+      - name: Checker tests, real mutants and the committed record (must run, sandboxed, not skip)
+        env:
+          REMORA_REQUIRE_LEAN: "1"
+          REMORA_REQUIRE_SANDBOX: "1"
         run: |
           set -o pipefail
-          REMORA_REQUIRE_LEAN=1 python -m pytest tests/test_lean_models.py -q -rs | tee /tmp/lean.txt
+          python -m pytest tests/test_lean_models.py -q -rs | tee /tmp/lean.txt
           if grep -qiE "skipped" /tmp/lean.txt; then
             echo "ERROR: Lean tests skipped despite the pinned toolchain" >&2; exit 1
           fi

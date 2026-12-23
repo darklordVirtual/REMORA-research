@@ -2,21 +2,13 @@
 -- SPDX-License-Identifier: BUSL-1.1
 import Remora.Authority.Model
 /-!
-# After the last check: the revocation gap
+# After the last check: the revocation gap, proofs
 
 Two runs that differ only in a revocation while the command is in transit.
 The theorem name `revocation_gap` follows the one reported in Erlend
 Bårli-Olsen's evidence package (see `Local.lean`).
 -/
 namespace Remora
-
-/-- Run A: the permission stays valid while the command is in transit. -/
-def runA : List Event := [.admit, .permit, .dispatch]
-/-- Run B: the permission is revoked while the command is in transit. -/
-def runB : List Event := [.admit, .permit, .dispatch, .revoke]
-
-/-- What a receiver with no other source of authority information sees. -/
-def grantOnly (s : State) : Option Nat := s.msg
 
 /-- The two runs put the same command and grant in front of the receiver,
 and the policy requires opposite answers. -/
@@ -38,9 +30,6 @@ theorem no_exact_grant_only_receiver (r : Receiver) :
   simp at h2
 
 /-! ### The four receivers on the two runs -/
-
-def outcome (r : Receiver) (es : List Event) : Option (Nat × Nat) :=
-  (run r init (es ++ [.deliver])).map fun s => (s.writes, s.revokedWrites)
 
 /-- (writes, writes committed while revoked) for each receiver on each run.
 Trusting the grant, or a cache that was not refreshed, writes after the

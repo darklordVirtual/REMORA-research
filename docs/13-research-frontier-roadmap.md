@@ -1809,21 +1809,26 @@ which contract probe CP-F4 replays on the runtime; the upstream patch is
 aeoess/federation-port#1. No Lean file exists yet.
 
 **Lean model, 2026-12-23.** `formal/lean/` holds a Lean 4 model of one
-operation from admission to the controller write. `scripts/check_lean_models.py`
-builds it in `.github/workflows/lean-proofs.yml` with a toolchain pinned by
-version, commit, archive SHA-256 and tree digest, then asks the compiled
-environment for every constant and the axioms it rests on, and compares with
-`formal/lean/expected.json`. The model proves none of the six FM-01
-statements: it has neighbours of FM-T01, FM-T02 and FM-T05, and the file
-records all six as `NOT_EVALUATED` with the reason. It adds the revocation gap
-after the last check, with four receiver designs. A proof-run record under
-`artifacts/formal-assurance/v1/` marks the model's own theorems MODEL_PROVEN
-with `review_status: unreviewed`. The frozen statements module, the refinement
-tests of FM-02, the schema and validator of SDD section 4 and an independent
-run are open. No register status changes, and the research control matrix has
-no row, because its promotion rule asks for refinement tests.
-[`formal/README.md`](../formal/README.md) maps each theorem to its code, its
-tests, the record and the source of Lean 4, and lists what is not established.
+operation from admission to the controller write, in three parts: frozen
+definitions, frozen statements (`Challenge.lean`, each with `sorry`), and
+proofs. `scripts/check_lean_models.py` checks the frozen pins and hands the
+proofs to `lake comparator --paranoid` of the pinned toolchain. The comparator
+establishes in a sandbox that each proof proves the frozen statement and rests
+only on the three permitted axioms, and that six checkers accept it. The
+toolchain is pinned by version, commit, archive SHA-256 and tree digest. Two
+earlier versions of the checker did the judging themselves, and a review the
+same day broke both; the cases are tests now. The model proves none of the six
+FM-01 statements: it has neighbours of FM-T01, FM-T02 and FM-T05, and
+`formal/lean/expected.json` records all six as `NOT_EVALUATED` with the
+reason. It adds the revocation gap after the last check, with four receiver
+designs. A proof-run record under `artifacts/formal-assurance/v1/` marks the
+model's own theorems MODEL_PROVEN with `review_status: unreviewed`. The
+refinement tests of FM-02, the schema and validator of SDD section 4 and an
+independent run are open. No register status changes, and the research control
+matrix has no row, because its promotion rule asks for refinement tests.
+[`formal/README.md`](../formal/README.md) maps each theorem to its statement,
+its proof, the tests, the record and the source of Lean 4, and lists what is
+not established.
 
 ---
 
