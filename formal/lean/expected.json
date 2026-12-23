@@ -1,12 +1,16 @@
 {
-  "schema": "remora-lean-expected-v1",
+  "schema": "remora-lean-expected-v2",
   "root": "formal/lean",
   "toolchain": {
     "version": "4.36.0",
+    "released": "2026-11-16",
     "commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
+    "upstream": "https://github.com/leanprover/lean4",
+    "license": "Apache-2.0",
     "platform": "linux-x86_64",
     "url": "https://github.com/leanprover/lean4/releases/download/v4.36.0/lean-4.36.0-linux.tar.zst",
-    "sha256": "2b7ab1ed8b92d2e6abfaf41344823b510064dbc9c0260cac73eb496ab2dea6eb"
+    "sha256": "2b7ab1ed8b92d2e6abfaf41344823b510064dbc9c0260cac73eb496ab2dea6eb",
+    "tree_sha256": "3b235804debafe4c89e0be48f585200e70550b5e00652a535c42f9ac71509b35"
   },
   "allowed_axioms": [
     "propext",
@@ -22,19 +26,22 @@
         "Quot.sound"
       ],
       "scope": "A decider that sees only obs(w) can give the required answer in every world exactly when worlds with the same observation require the same answer.",
-      "limit": "About any decider and any observation function. It carries no model of REMORA."
+      "limit": "About any decider and any observation function. It carries no model of REMORA.",
+      "runtime": null
     },
     "largest_sound": {
       "module": "Remora.Authority.Local",
       "axioms": [],
       "scope": "The rule that accepts when every world compatible with the evidence allows the action accepts only allowed actions.",
-      "limit": "Soundness is relative to the stated observation function."
+      "limit": "Soundness is relative to the stated observation function.",
+      "runtime": null
     },
     "largest_sound_rule": {
       "module": "Remora.Authority.Local",
       "axioms": [],
       "scope": "Every sound rule accepts no more than that rule.",
-      "limit": "Says nothing about how to compute the rule or what the evidence costs."
+      "limit": "Says nothing about how to compute the rule or what the evidence costs.",
+      "runtime": null
     },
     "run_induction": {
       "module": "Remora.Authority.Invariants",
@@ -42,7 +49,8 @@
         "propext"
       ],
       "scope": "A property that every enabled step preserves holds after every run.",
-      "limit": "Proof tool for the invariants below."
+      "limit": "Proof tool for the invariants below.",
+      "runtime": null
     },
     "admit_at_most_once": {
       "module": "Remora.Authority.Invariants",
@@ -51,7 +59,8 @@
         "Quot.sound"
       ],
       "scope": "In every history, under every receiver, the ticket is consumed by at most one successful admission.",
-      "limit": "One ticket. Two tickets for the same request are not modelled, and neither is the database transaction that makes the consume atomic."
+      "limit": "One ticket and no lease identifiers, so FM-T02 (no two consumes share a lease ID) cannot be stated in this model. The database transaction that makes the consume atomic is not modelled.",
+      "runtime": "remora/execution/admission.py::AtomicAdmission.admit"
     },
     "permit_requires_valid": {
       "module": "Remora.Authority.Invariants",
@@ -59,7 +68,8 @@
         "propext"
       ],
       "scope": "A permit step succeeds only in a state where the permission is not revoked.",
-      "limit": "A revocation after the permit is not seen. See revocation_gap."
+      "limit": "A revocation after the permit is not seen. See revocation_gap.",
+      "runtime": "remora/execution/admission.py::AtomicAdmission.permit"
     },
     "dispatch_requires_permit": {
       "module": "Remora.Authority.Invariants",
@@ -67,7 +77,8 @@
         "propext"
       ],
       "scope": "A dispatch step succeeds only after a permit.",
-      "limit": "The permit may be stale by the time of the dispatch. No identity binding is modelled, so this is not FM-T01."
+      "limit": "The permit may be stale by the time of the dispatch. No identity binding is modelled, so this is not FM-T01.",
+      "runtime": "remora/execution/service.py (a refused permit returns _not_sent before dispatch; atomic-admission mode only)"
     },
     "dispatch_requires_admission": {
       "module": "Remora.Authority.Invariants",
@@ -76,7 +87,8 @@
         "Quot.sound"
       ],
       "scope": "In every history, a dispatch rests on exactly one successful admission.",
-      "limit": "One ticket, no retries, no crashes."
+      "limit": "One ticket, no retries, no crashes. A refused admission is a disabled step here, not a transition with an outcome, so this is not FM-T05.",
+      "runtime": "remora/execution/service.py (admission.admit runs before dispatch; atomic-admission mode only)"
     },
     "write_requires_permit": {
       "module": "Remora.Authority.Invariants",
@@ -85,7 +97,8 @@
         "Quot.sound"
       ],
       "scope": "In every history, under every receiver, there is at most one controller write, and none without a permit.",
-      "limit": "At most one write per ticket in a model with no retry. Says nothing about an idempotency key."
+      "limit": "At most one write per ticket in a model with no retry. Says nothing about an idempotency key.",
+      "runtime": "remora/execution/service.py (a refused permit returns _not_sent before dispatch; atomic-admission mode only)"
     },
     "atomic_no_revoked_write": {
       "module": "Remora.Authority.Invariants",
@@ -95,13 +108,15 @@
         "Quot.sound"
       ],
       "scope": "With a receiver that reads the authoritative version and writes in one step, no history contains a write committed while the permission is revoked.",
-      "limit": "The atomicity is an assumption of the model. Whether a controller can provide it is not established. No reinstatement."
+      "limit": "The atomicity is an assumption of the model. Whether a controller can provide it is not established. No reinstatement.",
+      "runtime": null
     },
     "revocation_gap": {
       "module": "Remora.Authority.Gap",
       "axioms": [],
       "scope": "A run where the permission stays valid and a run where it is revoked in transit put the same grant in front of the receiver, and require opposite answers.",
-      "limit": "Two concrete runs of the model."
+      "limit": "Two concrete runs of the model.",
+      "runtime": null
     },
     "no_exact_grant_only_receiver": {
       "module": "Remora.Authority.Gap",
@@ -109,13 +124,69 @@
         "propext"
       ],
       "scope": "No decision made from the grant alone is right in both of those runs.",
-      "limit": "A receiver with another source of authority information is outside the statement."
+      "limit": "A receiver with another source of authority information is outside the statement.",
+      "runtime": null
     },
     "receiver_outcomes": {
       "module": "Remora.Authority.Gap",
       "axioms": [],
       "scope": "On the two runs: trusting the grant, or a cache that was not refreshed, writes after the revocation; refusing everything loses the valid command; the atomic receiver does neither.",
-      "limit": "Nine evaluated cases, not a statement about all histories."
+      "limit": "Nine evaluated cases, not a statement about all histories.",
+      "runtime": null
     }
-  }
+  },
+  "fm01_statements": {
+    "FM-T01": {
+      "name": "dispatch_requires_authority",
+      "status": "NOT_EVALUATED",
+      "nearest": [
+        "dispatch_requires_permit",
+        "write_requires_permit"
+      ],
+      "gap": "The identity an action is bound to (principal, tenant, tool, arguments, target, policy revision) is not modelled, and the permit may be stale at dispatch."
+    },
+    "FM-T02": {
+      "name": "consume_at_most_once",
+      "status": "NOT_EVALUATED",
+      "nearest": [
+        "admit_at_most_once"
+      ],
+      "gap": "The model has one ticket and no lease identifiers, so a statement about two consumes sharing a lease ID cannot be expressed."
+    },
+    "FM-T03": {
+      "name": "no_cross_subject_result",
+      "status": "NOT_EVALUATED",
+      "nearest": [],
+      "gap": "Reports and signed results are not modelled."
+    },
+    "FM-T04": {
+      "name": "reported_not_verified",
+      "status": "NOT_EVALUATED",
+      "nearest": [],
+      "gap": "Provider confirmation and effect verification are not modelled."
+    },
+    "FM-T05": {
+      "name": "refused_has_no_dispatch",
+      "status": "NOT_EVALUATED",
+      "nearest": [
+        "dispatch_requires_admission"
+      ],
+      "gap": "A refused admission is a disabled step in the model, not a transition with an outcome, so the per-transition statement is not expressed."
+    },
+    "FM-T06": {
+      "name": "unknown_not_failed",
+      "status": "NOT_EVALUATED",
+      "nearest": [],
+      "gap": "Uncertain provider outcomes are not modelled."
+    }
+  },
+  "nonclaims": [
+    "No statement about the Python, the database or a controller: no refinement test binds the model to remora/execution/admission.py (FM-02).",
+    "The atomic receiver's atomicity is an assumption of the model. Whether a controller can read the authoritative version and write in one step is not established.",
+    "The runtime permit still records at_effect: NOT_ESTABLISHED.",
+    "No clock in the model: the lease bound the runtime permit sets from evidence expiry, and expiry itself, are not expressed.",
+    "No identity binding, retries, crashes, reinstatement, reports or effect verification in the model.",
+    "Runtime binary equivalence, completeness of credential surfaces, independent hardware evidence, an authenticated tenant and effect correctness are not claimed (SDD section 4).",
+    "A producer run. No independent run is recorded, and review_status is unreviewed."
+  ]
 }

@@ -1,17 +1,19 @@
 name: Lean proofs (RF-16)
 
-# Builds the Lean model under formal/lean with the pinned toolchain and reads
-# every theorem's axioms (scripts/check_lean_models.py). A separate job, as
+# Builds the Lean model under formal/lean with the pinned toolchain, reads the
+# compiled environment for every constant and its axioms, and rebuilds the
+# proof-run record (scripts/check_lean_models.py). A separate job, as
 # docs/design/formal-mathematical-assurance-v1.md asks: the toolchain archive
-# is about 600 MB, so the main test job does not fetch it and skips the build
-# tests with an allowlisted reason. Here REMORA_REQUIRE_LEAN turns that skip
-# into a failure, so a proof that was not checked cannot pass this job.
+# is about 600 MB, so the main test job does not fetch it and skips the tests
+# that need Lean with an allowlisted reason. Here REMORA_REQUIRE_LEAN turns
+# that skip into a failure, so a proof that was not checked cannot pass.
 
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - "formal/lean/**"
+      - "artifacts/formal-assurance/**"
       - "scripts/check_lean_models.py"
       - "tests/test_lean_models.py"
       - ".github/workflows/lean-proofs.yml"
@@ -19,6 +21,7 @@ on:
     branches: [dev, master]
     paths:
       - "formal/lean/**"
+      - "artifacts/formal-assurance/**"
       - "scripts/check_lean_models.py"
       - "tests/test_lean_models.py"
       - ".github/workflows/lean-proofs.yml"
@@ -33,7 +36,7 @@ concurrency:
 
 jobs:
   lean:
-    name: Lean model builds; axioms match expected.json
+    name: Lean model builds; environment matches expected.json
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
@@ -50,22 +53,22 @@ jobs:
           cache: "pip"
 
       - name: Restore the pinned Lean toolchain
-        # Keyed on expected.json, which holds the version, commit and SHA-256.
-        # The checker verifies the version and commit of whatever it finds.
+        # Keyed on the version pin. A restored copy is not trusted for being
+        # in the cache: the next step hashes the whole tree against the pin.
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: .cache/lean
-          key: lean-toolchain-${{ runner.os }}-${{ hashFiles('formal/lean/expected.json') }}
+          key: lean-toolchain-${{ runner.os }}-${{ hashFiles('formal/lean/lean-toolchain') }}
 
-      - name: Build the model and audit every theorem's axioms
-        run: python scripts/check_lean_models.py --download
+      - name: Build, audit the environment, verify the toolchain tree
+        run: python scripts/check_lean_models.py --download --require-digest
 
       - name: Install test dependencies
         run: |
           grep -vE '^-e|^#|file://' requirements-lock.txt > /tmp/constraints.txt
           pip install -e . pytest -c /tmp/constraints.txt
 
-      - name: Structural and mutation tests (must run, not skip)
+      - name: Checker tests, real mutants and the committed record (must run, not skip)
         run: |
           set -o pipefail
           REMORA_REQUIRE_LEAN=1 python -m pytest tests/test_lean_models.py -q -rs | tee /tmp/lean.txt
