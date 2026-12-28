@@ -4,6 +4,11 @@ This file lists externally relevant changes by release. Fine-grained development
 
 ## Unreleased
 
+### External scan: the instruction-override test inputs move to fixture files (2026-12-28)
+
+- `remora/cli.py`, `eval_pack/run_validation.py`: the three strings an AgentAvow scan reports as instruction-override phrases were inputs to the prompt-injection detector and the `remora try` demo of a blocked action. They now live in `remora/fixtures/try_adversarial_preset.json` and `eval_pack/fixtures/adversarial_inputs.json`. No behaviour changes: the preset is still stopped by the admission firewall and the harness still hands the same text to the detector.
+- `tests/test_external_scan_findings.py`: the two modules must carry no override phrase, and the moved text must still be what the demo and the harness use. SECURITY.md records the move. The scanner was not rerun.
+
 ### Execution API: a float literal read as a neighbouring value from 2^53 is refused (2026-12-21)
 
 - **Behaviour change, narrowing only.** On the guarded paths (`/v1/execution/`, `/v1/assess`) a number literal with a fraction or an exponent, of magnitude 2^53 or more, is refused with HTTP 400 and code `json_unsafe_number` unless the double read from it is the number as written. `9007199254740993.0`, `9007199254740993e0` and `12345678901234567890.5` are refused; `1e21`, `1.5e300` and `9007199254740992.0` are admitted as before.
