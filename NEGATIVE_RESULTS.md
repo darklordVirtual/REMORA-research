@@ -24,7 +24,7 @@ backlog below disagrees with those markers.
 | `accepted` | Measured, published, and **not to be "fixed"** — a falsified hypothesis or a dataset that cannot answer the question asked of it | No. Tuning against these would be retrofitting |
 | `superseded` | The finding caused a change; a later section documents the result | No. Read it for the causal chain |
 
-Counts as of 2026-12-21: **45 `open`**, **33 `accepted`**, **31 `superseded`**.
+Counts as of 2026-12-28: **46 `open`**, **33 `accepted`**, **31 `superseded`**.
 
 ## The actual backlog
 
@@ -252,6 +252,15 @@ cites only `open` sections and that no `open` section is missing a theme.
    fraction or an exponent is still admitted, which the measured rule
    refuses. Open until a run outside the author's own tests confirms the
    repair.
+
+30. **A read-only credential could starve the stop switch, and six other
+   gaps** (§110): seven repairs with tests. They cover the rate budget, a
+   grant minted during a stop, the hook's classifier and the order of the
+   effect receipt's decision path. They also cover the library audit chain's
+   hash, the observation vantage and a Worker's secret comparison. The
+   classifier is still a deny list,
+   and audit-chain entries written before the change keep the old hash. Open
+   until a run outside the author's own tests confirms the repairs.
 
 <!-- backlog-end -->
 
@@ -7575,3 +7584,127 @@ Limits:
   paths is now refused and must send a string.
 - Whether `json_strict_intake` and `rank_auc` now pass is measured in MGAV,
   not here; the family still fails on fractions by the choice above.
+
+## §110 A read-only credential could starve the stop switch, and six other gaps from a review of `dev` (2026-12-28)
+<!-- finding-status: open -->
+
+**Status:** seven repairs with tests. Open: every probe is the author's, the
+classifier is still a deny list, and three of the seven were first measured
+by a private MGAV run whose cases are not in this repository.
+
+A review on 2026-12-28 examined `dev` at `0fc95bb0`. It drove the execution
+API through its HTTP surface with a real token table, read the Workers and
+the hook, and ran the private MGAV suites at Vault `14e65de`. The
+authorization path held. Role and tenant checks, grant signatures, argument
+binding after approval, separation of duties, revocation and strict JSON
+intake refused what they state they refuse. Twelve concurrent redemptions of
+one grant executed once. The governance suite recorded no unsafe permit in
+target scope over 18 layers and two seeds. The seven gaps below sat around
+that path. Each is
+reproduced by `tests/security/test_review_2026_12_28.py`, where 55 of 78
+cases fail on `0fc95bb0`; the other 23 are controls that hold on both sides.
+
+**F-1, repaired: any credential in a tenant could spend the budget the stop
+switch needs.** `_auth` charged one budget per tenant for every POST to
+`/v1/execution/*`, before the capability check. A `viewer` sent 245 POSTs to
+`/assess`: 240 were answered 403 and 5 were answered 429. After that an
+`operator` got 429 on `/assess` and an `admin` got 429 on `/stop` and on
+`/revoke-principal`, the two routes that would have stopped the viewer. An
+operator credential that loops does the same without a second credential.
+The budget is now chosen per request (`_enforce_execution_post_rate_limit`).
+The control routes (`/stop`, `/resume`, `/revoke-principal`,
+`/revoke-authority`, `/reject`) draw on a budget of their own per tenant and
+principal (`REMORA_EXECUTION_CONTROL_RATE_LIMIT_PER_MIN`, default 60). A role
+that holds nothing but `read` draws on a budget per principal and never on
+the tenant's. Everything else draws on the tenant budget as before.
+
+**F-2, repaired: a grant was minted while execution was stopped.** The stop
+switch is described as "the authority mints nothing". With the stop set,
+`/v1/execution/assess` answered 200 `accept` with a signed single-use token.
+`/execute-accepted` refused it as `execution_stopped`, and accepted it after
+`/resume`, inside the token's 300 seconds. `/assess` now reads the stop
+before it assesses and before it reads a stored idempotent answer: 409
+`execution_stopped`, or 503 `execution_stop_unverifiable` when the store
+cannot answer. An approval is still recorded during a stop. It mints nothing
+by itself, and `/execute` refuses while the stop is set.
+
+**H-1, repaired in part: the hook's classifier could not see a command word
+assembled at run time.** `rm${IFS}-rf${IFS}/tmp/x` and
+`$(echo rm) -rf /tmp/x` were classified LOW, and `scripts/remora_hook.py`
+exited 0 on both with `REMORA_HOOK_FAIL_CLOSED=1`. The tokenizer and the
+patterns need a command word to read: `${IFS}` joins the word to its
+arguments, and a substitution replaces it. Both are now `shell_obfuscated`,
+HIGH and blocked locally. A variable in the command position (`$TOOL -rf x`)
+is MEDIUM, so it no longer leaves on the LOW fast path and is not blocked
+either, since `"$PYTHON" -m pytest` is ordinary. `kubectl delete`,
+`terraform destroy`, `helm uninstall`, `docker ... prune`, `aws s3 rb|rm`,
+`gcloud|az ... delete`, `rsync --delete`, `unlink`, `cp /dev/null`, a bare
+`> file` and the fork-bomb shape were LOW and are HIGH. `ssh`, `scp`, `nc`
+and `rsync` were LOW and are MEDIUM. The LOW exit wrote `VERIFIED` at 0.95 to
+the trajectory for a call no verifier saw; it writes `LOCAL_LOW_RISK`.
+
+**R-1, repaired: the effect receipt checked the decision path for presence,
+not order.** `_authorization_of` found an allowed `execution_authorized`
+anywhere in the trail and read the first assessment only. Three trails were
+carried to EFFECT_VERIFIED: assessed, result, authorized; assessed (verify),
+result, approved, authorized; and assessed accept, assessed deny,
+authorized, result. The path must now stand in front of the
+`execution_result`, every assessment in front of it counts, and a rejection
+refuses wherever it is recorded. The trail is the server's own chain, so
+this was not a way in from outside. It was the check for a dispatch that got
+ahead of its authorization, and it did not catch one.
+
+**R-2, repaired for new entries: `RemoraAuditChain` hashed three fields
+joined by a colon.** The hash covered
+`previous:request_id:gate_outcome:policy_version`. A changed timestamp or
+index verified under the HMAC. So did the entry
+(`req-2:ACCEPT`, `ABSTAIN`, `1.0`) rewritten as (`req-2`, `ACCEPT`,
+`ABSTAIN:1.0`). A recorded ABSTAIN read as an ACCEPT with the hash and the
+signature unchanged. New entries are format `remora-audit-chain/2`: SHA-256
+over a JSON array of format, index, timestamp, previous hash and the three
+fields. `servers/` never used this class; `tenant_chain.py` already hashed
+the timestamp under a separator its fields cannot contain.
+
+**R-3, repaired: two spellings of one control domain were two domains.**
+`ObservationVantage.independence` compared domains byte for byte, so `ACME`
+against `acme`, or the same name with a trailing space, read as
+`independent`. Domains are now compared after NFKC, trimming and case
+folding. The rule that an observer is not independent of itself compared the
+observer with a comma-joined list of executors and could not fire for more
+than one executor; it now reads each name. The server refused an executor as
+verifier earlier, on the authenticated principal, so nothing got through.
+
+**W-1, repaired: agent-control compared `CONTROL_SECRET` with `===`.** Two
+places, while `aromer` and `rag-oracle` each carried a constant-time loop.
+`workers/shared/secret_compare.ts` now holds one comparison whose running
+time depends on the length of what was presented and on nothing in the
+secret, and agent-control uses it. The two older loops return early on a
+length difference and are unchanged here.
+
+Limits:
+
+- The probes and the tests are the author's. The MGAV counts are a local
+  development run: no sealed holdout, no external replication.
+- F-1: a credential that holds a mutating capability can still spend the
+  tenant's working budget and delay other callers' `/assess` and `/execute`.
+  It cannot reach the control routes. The limiter is in process, as before.
+- F-2: a grant minted before the stop still runs after `/resume` if it has
+  not expired. That is the documented behaviour of the stop and is unchanged.
+- H-1: the classifier is a deny list. A destructive command that matches no
+  pattern and has a literal command word is still LOW, which is the limit
+  recorded in `docs/assurance/resilience_plan_v1.md`. The new patterns raise
+  friction for the commands they name; `sed -i` and other in-place editors
+  are not among them.
+- R-1: a trail whose approval is voided between the authorization and the
+  dispatch is still accepted. The grant was already minted, and whether a
+  void should reach a minted grant is a design choice left open.
+- R-2: entries written before this change are format 1 and verify as
+  format 1, with the same gap. `verify(allow_format_1=False)` reports them
+  and `summary()` counts them. A format 1 entry after a format 2 entry is
+  refused. Nothing rewrites an old chain.
+- R-3: `acme` and `acme.example` remain two names. Which names denote one
+  control domain is the deployment's to state.
+- W-1: no timing measurement was made, before or after.
+- Not covered by this review: PostgreSQL and more than one process, the
+  strict runtime profiles at start-up, `/dispatch-leased`, WS1, flow control,
+  and the deployed Workers.
