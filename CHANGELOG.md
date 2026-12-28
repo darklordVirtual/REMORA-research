@@ -4,6 +4,11 @@ This file lists externally relevant changes by release. Fine-grained development
 
 ## Unreleased
 
+### External scan: the instruction-override test inputs move to fixture files (2026-12-28)
+
+- `remora/cli.py`, `eval_pack/run_validation.py`: the three strings an AgentAvow scan reports as instruction-override phrases were inputs to the prompt-injection detector and the `remora try` demo of a blocked action. They now live in `remora/fixtures/try_adversarial_preset.json` and `eval_pack/fixtures/adversarial_inputs.json`. No behaviour changes: the preset is still stopped by the admission firewall and the harness still hands the same text to the detector.
+- `tests/test_external_scan_findings.py`: the two modules must carry no override phrase, and the moved text must still be what the demo and the harness use. SECURITY.md records the move. The scanner was not rerun.
+
 ### Execution API: standing among review holders (2026-12-21)
 
 - `servers/api.py`, `servers/execution_api.py`: every role that held `review` was equal on the execution surface. One `reviewer` credential revoked both admins and the operator of a tenant and lifted a stop an admin had set. Review holders now have a standing: `admin` above `senior_authority` above every other role that holds `review`; a role without `review` has none.

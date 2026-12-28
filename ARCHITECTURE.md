@@ -545,6 +545,7 @@ selective routing is phase-aware rather than a single global threshold. See
 | `remora/uncertainty/` | **EXPERIMENTAL** | Epistemic/aleatoric decomposition (normalization caveats documented) |
 | `remora/graph/` | **EXPERIMENTAL** | Semantic claim-graph β1 / contradiction cycles |
 | `remora/knowledge_domains/` | **EXPERIMENTAL** | Multi-tenant scoping + cost routing (research fixtures) |
+| `remora/fixtures/` | **EXPERIMENTAL** | Demo data read by `remora/cli.py`: the adversarial preset of the `remora try` menu. Data only, no code, and no runtime path reads it |
 | `remora/governance_intelligence/` | **EXPERIMENTAL** | Pre-policy enrichment (self-labelled research-grade) |
 | `remora/sdk/` | **STABLE** | The only namespace with an external backward-compatibility guarantee. Snapshot-gated against `artifacts/sdk/public_api_v1.json` and re-checked against the installed wheel in CI |
 | `remora/observability/` | **CORE** | OTel tracer (degrades to a documented no-op) + structured governance events |

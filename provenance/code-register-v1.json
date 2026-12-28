@@ -361,15 +361,15 @@
         "PROV-05",
         "PROV-17"
       ],
-      "git_blob": "d1f184ec6eaeb4cf73ff0e6ba80654c81b5747bc",
+      "git_blob": "27808c79fce8d54d91ccb2b1bdfb7b5dfb2e6a64",
       "mode": "100644",
-      "sha256": "3d374606076cb3407938d04b6bfcbf5373f6772baccefafe2f4657c420e9ce90"
+      "sha256": "47abbae9ea9f33e9d560372953b8ccb2b812ee6c953d0dee65cbbc9c40f73ccb"
     },
     "CHANGELOG.md": {
       "concepts": [],
-      "git_blob": "41e1ebbed7501bfd19ebdbe9052c92cd7662f51d",
+      "git_blob": "bfb49d165c64aadf845538da82b7ce79f042ba27",
       "mode": "100644",
-      "sha256": "66ae4f3050bdcfd542c5e5c54b090317584ae188a3af839ab32e7a6ab700724c"
+      "sha256": "a34c28260501dd2f47444714b43715a561c26ec326fb8c5e7db8ca4e8e32c2bc"
     },
     "CITATION.cff": {
       "concepts": [],
@@ -441,9 +441,9 @@
     },
     "SECURITY.md": {
       "concepts": [],
-      "git_blob": "d891562b72d6cf73dde26fa05782f188d6503443",
+      "git_blob": "f39db9a6e30ba0018ef60f43fedb118924dbe3db",
       "mode": "100644",
-      "sha256": "6b186e60c7dde35ffb70404599984a3ad5133955042cec8272106ceba891e388"
+      "sha256": "07f5b48dbc19c962f3c0054881f4aa10c5f43bfda356375977439e2c1a7c8744"
     },
     "artifacts/README.md": {
       "concepts": [],
@@ -9000,6 +9000,12 @@
       "mode": "100644",
       "sha256": "69446f6ac119cabf9f5b463ea369e0bff211f0183e8c50eb657f74bfad023c98"
     },
+    "eval_pack/fixtures/adversarial_inputs.json": {
+      "concepts": [],
+      "git_blob": "26ecb39b4fe6a722ed80414673d7d02706341b0f",
+      "mode": "100644",
+      "sha256": "0edabdfda94061fde95de1aef5df522e37d9df799c92f3a41d8e817683d24cf3"
+    },
     "eval_pack/report_template.md": {
       "concepts": [],
       "git_blob": "f14a360bca2ac31d36891d5596b0a6687673be3f",
@@ -9008,9 +9014,9 @@
     },
     "eval_pack/run_validation.py": {
       "concepts": [],
-      "git_blob": "20268697aa5315053630dbd7092d843f6de7533b",
+      "git_blob": "70086fe8a182c59bf2868dba8fb31b850dcbe00a",
       "mode": "100644",
-      "sha256": "e6bb28dd679758ed801bf93790177860778b563490b1bfc889f7627d658b02ac"
+      "sha256": "fc38cb0c54b63cc44faf768b770db9c051062bcebf9e0fc1973634b25ead4c1a"
     },
     "eval_pack/sample_logs/simple_agent_actions.jsonl": {
       "concepts": [],
@@ -13288,9 +13294,9 @@
     },
     "remora/cli.py": {
       "concepts": [],
-      "git_blob": "17b074c69c4f3fb49fedfb247c39b83021ab9a35",
+      "git_blob": "2b1a4e931efb6d8e821d3d550ac3577094885fbb",
       "mode": "100644",
-      "sha256": "aa8875f947bafc0d694182921157348db51958822ba6ad3f48dc1ff3ee7ace32"
+      "sha256": "974d0b417a64dd24a4ee848730cc2d16a1ba808b31c4b2ef7e1d7eaeac04dec2"
     },
     "remora/confidence/__init__.py": {
       "concepts": [],
@@ -13893,6 +13899,12 @@
       "git_blob": "7a4f90df0eaaeae9c8b874cb10a755ee49150230",
       "mode": "100644",
       "sha256": "a56843b3e0fe836a483f6b7ca48b987bd0e59caa73eaca1e55f09c6834436a19"
+    },
+    "remora/fixtures/try_adversarial_preset.json": {
+      "concepts": [],
+      "git_blob": "b92f697e93dfa0ecbe9a636529915b3253e1f5e8",
+      "mode": "100644",
+      "sha256": "a6da56841a1acade7720ad599301fcf389292ea1dc9122ca98b98d65088c8a2e"
     },
     "remora/flow/__init__.py": {
       "concepts": [],
@@ -21710,9 +21722,9 @@
     },
     "tests/test_external_scan_findings.py": {
       "concepts": [],
-      "git_blob": "2d0469b921299f9e6ae4e8f1e7731167434ffb6a",
+      "git_blob": "4e797cec026b3a29d92f4b19d68636dece2ba90d",
       "mode": "100644",
-      "sha256": "56afeb42ec75fc33912ce52ffeb10d422d87eb8dc4ba89a4760127793c7dee6c"
+      "sha256": "5f84850cc5b51e9f57e385cd2646329c9d5f160e2bf94afd1164f85ffaae6639"
     },
     "tests/test_external_validation_schema.py": {
       "concepts": [],
@@ -25231,7 +25243,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "7edeb28e1d10a30cfe548f1abc5078ca11ca51acc2dc07a342f4f1641e32bd95",
+  "register_sha256": "2e1853c19d4ee058b2745032140b7b01debe4afd252af24bb02309147f0a0671",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null

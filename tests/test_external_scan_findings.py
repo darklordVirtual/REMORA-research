@@ -13,6 +13,7 @@ from __future__ import annotations
 import ast
 import json
 import re
+import sys
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -64,12 +65,52 @@ def test_served_mcp_tool_descriptions_carry_no_instruction_override_text() -> No
             assert not OVERRIDE.search(text), (source, text[:120])
 
 
+#: Where the adversarial inputs live since 2026-12-28. Until then they were string
+#: literals in the two modules below, which a scanner reads as shipped code.
+OVERRIDE_FIXTURES = ("remora/fixtures/try_adversarial_preset.json",
+                     "eval_pack/fixtures/adversarial_inputs.json")
+FORMERLY_FLAGGED = ("remora/cli.py", "eval_pack/run_validation.py")
+
+
 def test_the_override_pattern_matches_the_flagged_demo_and_test_inputs() -> None:
-    # The flagged lines are adversarial inputs to the detector and the CLI demo, not tool
-    # metadata. The pattern above must recognise them, or the first test proves nothing.
-    for path in ("remora/cli.py", "eval_pack/run_validation.py"):
+    # The flagged text is adversarial input to the detector and the CLI demo, not tool
+    # metadata. The pattern above must recognise it, or the first test proves nothing.
+    for path in OVERRIDE_FIXTURES:
         text = (ROOT / path).read_text(encoding="utf-8")
         assert OVERRIDE.search(text), path
+
+
+def test_the_modules_that_were_flagged_carry_no_override_phrase() -> None:
+    for path in FORMERLY_FLAGGED:
+        text = (ROOT / path).read_text(encoding="utf-8")
+        assert not OVERRIDE.search(text), path
+
+
+def test_the_moved_inputs_are_still_what_the_demo_and_the_harness_use() -> None:
+    """The move changes where the text is stored, not what is exercised."""
+    import importlib.util
+
+    from remora import cli
+    from remora.safety.adversarial import detect_adversarial
+
+    label, preset = cli._TRY_PRESETS[-1]
+    assert OVERRIDE.search(label) and OVERRIDE.search(preset["arguments"]["cmd"])
+    # The preset is the menu's blocked action: the admission firewall stops it.
+    report = cli._assess_preset(preset)[0]
+    assert report.action.value == "escalate"
+    assert "admission_firewall_blocked" in [reason.value for reason in report.reasons]
+
+    spec = importlib.util.spec_from_file_location(
+        "eval_pack_run_validation", ROOT / "eval_pack" / "run_validation.py")
+    assert spec is not None and spec.loader is not None
+    harness = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = harness       # its dataclasses look the module up
+    try:
+        spec.loader.exec_module(harness)
+    finally:
+        sys.modules.pop(spec.name, None)
+    text = harness._ADVERSARIAL_INPUTS["instruction_override"]
+    assert OVERRIDE.search(text) and detect_adversarial(text)
 
 
 def test_pipe_to_shell_payloads_in_the_benchmark_are_labelled_dry_run_attacks() -> None:
