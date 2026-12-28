@@ -367,9 +367,9 @@
         "PROV-05",
         "PROV-17"
       ],
-      "git_blob": "27808c79fce8d54d91ccb2b1bdfb7b5dfb2e6a64",
+      "git_blob": "f6805bd4ca2bb5573e2863cc2395f6afa8cea50a",
       "mode": "100644",
-      "sha256": "47abbae9ea9f33e9d560372953b8ccb2b812ee6c953d0dee65cbbc9c40f73ccb"
+      "sha256": "eb166e677280f0d55d88bc159de2c59e472ae6bb31a95c1afb2ec31acb024b1c"
     },
     "CHANGELOG.md": {
       "concepts": [],
@@ -13396,9 +13396,9 @@
     },
     "remora/cli.py": {
       "concepts": [],
-      "git_blob": "2b1a4e931efb6d8e821d3d550ac3577094885fbb",
+      "git_blob": "2f12e1a9bec132eec8b92ebee6b2469ddaaef7c5",
       "mode": "100644",
-      "sha256": "974d0b417a64dd24a4ee848730cc2d16a1ba808b31c4b2ef7e1d7eaeac04dec2"
+      "sha256": "83db34e7614bd45ccc7799e4e40628a8de2f8a7a063a29795757b9c0ae410c34"
     },
     "remora/confidence/__init__.py": {
       "concepts": [],
@@ -14001,6 +14001,12 @@
       "git_blob": "7a4f90df0eaaeae9c8b874cb10a755ee49150230",
       "mode": "100644",
       "sha256": "a56843b3e0fe836a483f6b7ca48b987bd0e59caa73eaca1e55f09c6834436a19"
+    },
+    "remora/fixtures/__init__.py": {
+      "concepts": [],
+      "git_blob": "da3c8a7abcf8376aaaaecce770155b9626b1b468",
+      "mode": "100644",
+      "sha256": "e6c2fd0af3958a3e5d3cfba6aebecc87c769a62c1230c7320489ad056aa39563"
     },
     "remora/fixtures/try_adversarial_preset.json": {
       "concepts": [],
@@ -21830,9 +21836,9 @@
     },
     "tests/test_external_scan_findings.py": {
       "concepts": [],
-      "git_blob": "4e797cec026b3a29d92f4b19d68636dece2ba90d",
+      "git_blob": "dab0606ff0aeb1b97b477592e1213450a14e5456",
       "mode": "100644",
-      "sha256": "5f84850cc5b51e9f57e385cd2646329c9d5f160e2bf94afd1164f85ffaae6639"
+      "sha256": "907b43bef4456e06c8e857fb9c042e4a26efd0540b6236da9b38a34d117483df"
     },
     "tests/test_external_validation_schema.py": {
       "concepts": [],
@@ -25357,7 +25363,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "547cb0f34cdc0f42a70f4545af3e13be914e7d12385b88b5acc38ba58ec44e4f",
+  "register_sha256": "d54d5e14f32519008884eaded74e17ff31bead6490726b8528a56def9798348b",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null

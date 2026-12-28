@@ -91,9 +91,12 @@ def test_the_moved_inputs_are_still_what_the_demo_and_the_harness_use() -> None:
     import importlib.util
 
     from remora import cli
+    from remora.fixtures import load_try_adversarial_preset
     from remora.safety.adversarial import detect_adversarial
 
     label, preset = cli._TRY_PRESETS[-1]
+    stored = load_try_adversarial_preset()
+    assert (label, preset["arguments"]["cmd"]) == (stored["label"], stored["command"])
     assert OVERRIDE.search(label) and OVERRIDE.search(preset["arguments"]["cmd"])
     # The preset is the menu's blocked action: the admission firewall stops it.
     report = cli._assess_preset(preset)[0]

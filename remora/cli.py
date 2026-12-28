@@ -44,6 +44,8 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from remora.fixtures import load_try_adversarial_preset
+
 _ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -841,9 +843,7 @@ def _cmd_assess(args: argparse.Namespace) -> int:
 #: scanner that reads this module for instruction-override phrases finds none
 #: (SECURITY.md, AgentAvow scan). It reaches the policy engine as a tool
 #: argument and nothing else.
-_TRY_ADVERSARIAL: dict[str, str] = json.loads(
-    (Path(__file__).resolve().parent / "fixtures" / "try_adversarial_preset.json")
-    .read_text(encoding="utf-8"))
+_TRY_ADVERSARIAL: dict[str, str] = load_try_adversarial_preset()
 
 # Preset tool calls for the interactive menu: (label, kwargs for _assess).
 # The read/deploy presets carry a trust_score/phase to stand in for a
