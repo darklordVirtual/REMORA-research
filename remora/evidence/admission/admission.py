@@ -357,7 +357,8 @@ def admit_evidence(
         if independence is VantageIndependence.NOT_INDEPENDENT:
             reasons.append(
                 "self_report_not_independent"
-                if vantage.observer_id == vantage.observed_party
+                if (vantage.observer_id == vantage.observed_party
+                    or vantage.observer_id.strip() in vantage.observed_parties)
                 else "observation_vantage_not_independent"
             )
         elif independence is VantageIndependence.NOT_ESTABLISHED:
