@@ -1033,8 +1033,11 @@ def _auth(request: Request) -> tuple[str, str, str]:
         # Issue #296: the per-tenant limiter guards BOTH surfaces' mutating
         # routes. Applied at the shared auth choke point rather than
         # per-route, so a new POST route cannot forget it; reads stay
-        # unlimited.
-        api_mod._enforce_execution_rate_limit(tenant)
+        # unlimited. Which budget is drawn on depends on the route and the
+        # role (F-1): see _enforce_execution_post_rate_limit.
+        api_mod._enforce_execution_post_rate_limit(
+            tenant, role, api_mod._authenticated_principal(request),
+            request.url.path)
     principal = api_mod._authenticated_principal(request)
     _FLOW_PRINCIPAL.set(principal)
     return tenant, role, principal
@@ -2851,10 +2854,14 @@ def _downgrade_only_bool(registry_value: bool | None, request_value: bool | None
     **_AUTH_RESPONSES,
     409: {"model": ErrorDetail,
           "description": "The caller, or the proposer a named delegate acts for, "
-                         "has been revoked (principal_revoked); nothing was assessed."},
+                         "has been revoked (principal_revoked), or execution is "
+                         "stopped for the tenant (execution_stopped); nothing "
+                         "was assessed and no grant was minted."},
     503: {"model": ErrorDetail,
           "description": "The revocation store could not answer "
-                         "(revocation_store_unavailable); nothing was assessed."},
+                         "(revocation_store_unavailable), or the stop switch "
+                         "could not be read (execution_stop_unverifiable); "
+                         "nothing was assessed."},
 })
 def assess(req: ToolCallRequest, request: Request) -> dict[str, Any]:
     """Assess a proposed tool call — nothing executes here.
@@ -2876,6 +2883,12 @@ def assess(req: ToolCallRequest, request: Request) -> dict[str, Any]:
     _require_tenant_capability_audited(role, tenant, "assess", route="/v1/execution/assess",
                                        tool_name=req.tool_name)
     _revoked_or_refuse(tenant, (principal,))
+    # F-2 (security review 2026-12-28): an ACCEPT here mints a signed
+    # single-use grant. While the operator's stop is set the authority mints
+    # nothing, so the assessment is refused before it can. Until this check a
+    # grant minted during a stop was redeemable after /resume. Read before
+    # the idempotency claim: a stored answer may carry a grant too.
+    _stop_or_refuse(tenant)
     _task_or_refuse(req)
     _delegation_or_refuse(req, tenant, principal)
     dual_control = _limits_or_refuse(req, tenant, principal) or ()
