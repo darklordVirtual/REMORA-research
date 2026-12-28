@@ -1917,6 +1917,47 @@ def _role_permissions_map() -> dict[str, set[str]]:
     return out or _BUILTIN_ROLE_PERMISSIONS
 
 
+#: Standing among holders of the ``review`` capability, highest first. Until
+#: 2026-12-21 every holder was equal: a ``reviewer`` could revoke an ``admin``
+#: and lift a stop an ``admin`` had set. A role that holds ``review`` and is
+#: not named here stands at 1; a role without ``review`` stands at 0, so a
+#: reviewer can still withdraw an agent's or an operator's authority.
+#: Equal standing is enough to act: two admins must be able to revoke each
+#: other, or a compromised admin could not be removed.
+_REVIEW_STANDING: dict[str, int] = {"admin": 3, "senior_authority": 2}
+_MAX_REVIEW_STANDING = max(_REVIEW_STANDING.values())
+
+
+def _review_standing(role: str) -> int:
+    """Standing of ``role`` among review holders; 0 when it cannot review."""
+    key = (role or "").strip().lower()
+    if "review" not in _role_permissions_map().get(key, set()):
+        return 0
+    return _REVIEW_STANDING.get(key, 1)
+
+
+def _principal_review_standing(tenant_id: str, principal: str) -> int:
+    """Highest review standing any credential of ``principal`` holds in the tenant.
+
+    Read from the token table, the only place a principal is bound to a role.
+    A principal the table does not name (an agent, a delegate, anyone in
+    single-token development mode, where the role is asserted per request)
+    stands at 0: nothing here can show it outranks the caller.
+    """
+    import hashlib as _hashlib
+
+    wanted = (principal or "").strip()
+    best = 0
+    for token, (tenant, role) in _TOKEN_TABLE.items():
+        if tenant != tenant_id:
+            continue
+        name = _TOKEN_ACTOR_IDS.get(token) or (
+            "cred-" + _hashlib.sha256(token.encode("utf-8")).hexdigest()[:12])
+        if name == wanted:
+            best = max(best, _review_standing(role))
+    return best
+
+
 def _validate_service_only_capabilities() -> None:
     """Refuse a role configuration that hands a service hop's capability out.
 

@@ -37,7 +37,7 @@
 # A `remora_results` key is a hard error.
 
 schema_version: "1"
-updated: "2026-10-18"
+updated: "2026-12-23"
 
 components:
 
@@ -1379,3 +1379,44 @@ components:
     remora_status: >-
       Same role as SHELF-058. Positioning only in paper §2.11.
     adoption: UNEVALUATED
+
+  # ── Proof checking ─────────────────────────────────────────────────────────
+  - id: SHELF-060
+    name: "Lean 4 proof checking of the authority model"
+    source:
+      title: "The Lean 4 Theorem Prover and Programming Language"
+      authors: "Leonardo de Moura, Sebastian Ullrich"
+      venue: "Automated Deduction - CADE 28, LNCS 12699, Springer, 2021; doi 10.1007/978-3-030-79876-5_37 (open access, CC BY 4.0)"
+      url: "https://doi.org/10.1007/978-3-030-79876-5_37"
+      verification: VERIFIED_RETRIEVED
+      verified: "2026-12-23"
+      reported_results: >-
+        System description, no empirical result is used here. The publisher
+        page gives the authors by initial and surname (de Moura, L.;
+        Ullrich, S.).
+    roadmap_ref: "RF-16"
+    remora_status: >-
+      The toolchain, not a method from the paper, is what REMORA uses: Lean
+      v4.36.0 at commit 611c117, fetched from the leanprover/lean4 release
+      page and pinned by archive SHA-256 and tree digest in
+      formal/lean/expected.json. Its `lake comparator` judges the proofs of a
+      model of one operation, from admission to the controller write, against
+      frozen statements. Nothing on the execution path, the
+      /v1/assess surface or in the wheel uses it. PARTIAL because none of the
+      six FM-01 statements of the formal SDD is proved and no test binds the
+      model to the runtime.
+    adoption: PARTIAL
+    remora_evidence:
+      - formal/lean/Remora/Authority/Model.lean
+      - formal/lean/Challenge.lean
+      - formal/lean/Remora/Authority/Invariants.lean
+      - formal/lean/Remora/Authority/Gap.lean
+      - formal/lean/Remora/Authority/Local.lean
+      - formal/lean/comparator.json
+      - scripts/check_lean_models.py
+      - tests/test_lean_models.py
+    remaining: >-
+      The six FM-01 statements (identity binding, lease identifiers, reports
+      and effects are not modelled), the refinement tests of FM-02, the schema
+      and validator of SDD section 4, and a run by someone other than the
+      producer.

@@ -251,3 +251,152 @@ def test_the_async_worker_refuses_a_row_whose_proposer_was_revoked_after_the_202
     row = exec_mod._outbox().rows_for_proposal("acme", proposal_id)[0]
     assert row.state is OutboxState.REFUSED
     assert _effects() == 0
+
+
+# A revoked principal keeps no review power either --------------------------
+# Until 2026-12-21 revocation was read at assess, execute and execute-accepted
+# only. A revoked reviewer could still approve, reject, revoke whoever revoked
+# them, and set or lift the execution stop.
+
+def _pending_item(client, *, proposer: str = "agent-1") -> str:
+    _as(proposer)
+    r = client.post("/v1/execution/assess", json=WRITE_CALL)
+    assert r.status_code == 200, r.text
+    return r.json()["review_item_id"]
+
+
+def _is_revoked(principal: str) -> bool:
+    with _exec_mod().db_transaction_state("acme") as q:
+        return bool(q.is_revoked(principal))
+
+
+#: Every route that asks for the ``review`` capability, with a body that
+#: passes request validation. The revocation read comes before any route
+#: logic, so none of these needs its optional store configured to be refused.
+_REVIEW_ROUTES = [
+    ("post", "/v1/execution/approve", {"item_id": "no-such-item"}),
+    ("post", "/v1/execution/reject", {"item_id": "no-such-item", "reason": "r"}),
+    ("post", "/v1/execution/revoke-principal", {"principal": "someone-else", "reason": "r"}),
+    ("post", "/v1/execution/stop", {"reason": "r"}),
+    ("post", "/v1/execution/resume", {"reason": "r"}),
+    ("post", "/v1/execution/revoke-authority",
+     {"subject_key": "capset:0123456789", "revoked": True, "reason": "r"}),
+    ("post", "/v1/execution/limits/resolve",
+     {"operation_id": "op-1", "executed": False, "evidence_ref": "ev-1", "reason": "r"}),
+    ("get", "/v1/execution/limits/unresolved", None),
+    ("post", "/v1/execution/loop-safety/reset",
+     {"context_id": "ctx-1", "policy_ref": "pol-1", "reason": "r"}),
+    ("get", "/v1/execution/loop-safety/ctx-1", None),
+]
+
+
+def _call(client, method: str, path: str, body):
+    return client.get(path) if method == "get" else client.post(path, json=body)
+
+
+def test_the_route_table_covers_every_review_capability_route() -> None:
+    """A new ``review`` route must read revocation and be listed above."""
+    import inspect
+    import re
+
+    source = inspect.getsource(_exec_mod())
+    asked = len(re.findall(r'_require_tenant_capability\(role, tenant, "review"\)', source))
+    read = len(re.findall(r"^\s+_revoked_reviewer_or_refuse\(tenant, \w+\)$", source, re.M))
+    assert asked == read, "a review-capability route does not read revocation"
+    # stop and resume share one handler, so the table has one row more.
+    assert len(_REVIEW_ROUTES) == asked + 1
+
+
+@pytest.mark.parametrize(("method", "path", "body"), _REVIEW_ROUTES,
+                         ids=[p for _, p, _ in _REVIEW_ROUTES])
+def test_a_revoked_reviewer_is_refused_on_every_review_route(client, method, path, body):
+    _revoke(client, "reviewer-2")
+    _as("reviewer-2")
+    r = _call(client, method, path, body)
+    assert r.status_code == 409, r.text
+    assert r.json()["detail"] == "principal_revoked"
+
+
+@pytest.mark.parametrize(("method", "path", "body"), _REVIEW_ROUTES,
+                         ids=[p for _, p, _ in _REVIEW_ROUTES])
+def test_a_reviewer_in_good_standing_is_not_refused_as_revoked(client, method, path, body):
+    """The read refuses the revoked principal and no one else."""
+    _revoke(client, "reviewer-2")
+    _as("reviewer-3")
+    r = _call(client, method, path, body)
+    assert not (r.status_code == 409 and r.json().get("detail") == "principal_revoked"), r.text
+
+
+@pytest.mark.parametrize(("method", "path", "body"), _REVIEW_ROUTES,
+                         ids=[p for _, p, _ in _REVIEW_ROUTES])
+def test_an_unanswerable_store_refuses_every_review_route_with_503(
+        client, monkeypatch, method, path, body):
+    """Never read as "not revoked"."""
+    def down(principal):
+        raise RevocationStoreUnavailable("store down")
+
+    monkeypatch.setattr(_exec_mod()._queue("acme"), "is_revoked", down)
+    _as("reviewer-2")
+    r = _call(client, method, path, body)
+    assert r.status_code == 503, r.text
+    assert r.json()["detail"] == "revocation_store_unavailable"
+
+
+def test_a_revoked_reviewer_cannot_approve_and_the_item_stays_pending(client):
+    item_id = _pending_item(client)
+    _revoke(client, "reviewer-2")
+    _as("reviewer-2")
+    r = client.post("/v1/execution/approve", json={"item_id": item_id})
+    assert r.status_code == 409, r.text
+    assert r.json()["detail"] == "principal_revoked"
+    assert _item_status(item_id) is ItemStatus.PENDING
+    # Another reviewer still can: the refusal spent nothing.
+    _as("reviewer-3")
+    assert client.post("/v1/execution/approve", json={"item_id": item_id}).status_code == 200
+    assert _item_status(item_id) is ItemStatus.APPROVED
+
+
+def test_a_revoked_reviewer_cannot_reject_and_the_item_stays_pending(client):
+    """Rejection is terminal, so a revoked reviewer could end valid work."""
+    item_id = _pending_item(client)
+    _revoke(client, "reviewer-2")
+    _as("reviewer-2")
+    r = client.post("/v1/execution/reject", json={"item_id": item_id, "reason": "spite"})
+    assert r.status_code == 409, r.text
+    assert r.json()["detail"] == "principal_revoked"
+    assert _item_status(item_id) is ItemStatus.PENDING
+
+
+def test_a_revoked_reviewer_cannot_revoke_whoever_revoked_them(client):
+    _revoke(client, "reviewer-2")          # by security-officer
+    _as("reviewer-2")
+    r = client.post("/v1/execution/revoke-principal",
+                    json={"principal": "security-officer", "reason": "retaliation"})
+    assert r.status_code == 409, r.text
+    assert r.json()["detail"] == "principal_revoked"
+    assert _is_revoked("security-officer") is False
+    assert not [e for e in _exec_mod()._CHAIN.entries("acme")
+                if e.payload.get("event") == "principal_revoked"
+                and e.payload.get("revoked_by") == "reviewer-2"]
+
+
+@pytest.mark.parametrize("route", ["stop", "resume"])
+def test_a_revoked_reviewer_cannot_move_the_execution_stop(client, monkeypatch, route):
+    """Neither direction: lifting a stop undoes a kill switch, and setting
+    one halts the tenant."""
+    moved: list[object] = []
+
+    class _Epochs:
+        def advance(self, *args, **kwargs):
+            moved.append((args, kwargs))
+            return 1
+
+    monkeypatch.setattr(_exec_mod(), "_STOP_EPOCHS", _Epochs())
+    _revoke(client, "reviewer-2")
+    _as("reviewer-2")
+    r = client.post(f"/v1/execution/{route}", json={"reason": "r"})
+    assert r.status_code == 409, r.text
+    assert r.json()["detail"] == "principal_revoked"
+    assert moved == []
+    assert not [e for e in _exec_mod()._CHAIN.entries("acme")
+                if e.payload.get("event") in {"execution_stopped", "execution_resumed"}]

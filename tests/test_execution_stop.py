@@ -106,7 +106,9 @@ def _events(rig, name: str) -> list[dict]:
 
 def test_a_stop_refuses_a_valid_lease_and_leaves_its_nonce_unspent(rig):
     lease = _lease(rig)
-    assert _stop(rig, "incident 7") == {"stopped": True, "epoch": 1, "stopped_by": OPERATOR}
+    # held_at_standing (2026-12-21): the rig's caller is a reviewer, standing 1.
+    assert _stop(rig, "incident 7") == {"stopped": True, "epoch": 1, "stopped_by": OPERATOR,
+                                        "held_at_standing": 1}
     refused = _dispatch(rig, lease)
     assert (refused["executed"], refused["refusal_reason"]) == (False, "execution_stopped")
     assert rig.registry.CALLS == []

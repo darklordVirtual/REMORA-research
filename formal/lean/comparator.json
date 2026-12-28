@@ -1,0 +1,25 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Remora",
+  "theorem_names": [
+    "Remora.admit_at_most_once",
+    "Remora.atomic_no_revoked_write",
+    "Remora.dispatch_requires_admission",
+    "Remora.dispatch_requires_permit",
+    "Remora.largest_sound",
+    "Remora.largest_sound_rule",
+    "Remora.local_iff_constant",
+    "Remora.no_exact_grant_only_receiver",
+    "Remora.permit_requires_valid",
+    "Remora.receiver_outcomes",
+    "Remora.revocation_gap",
+    "Remora.run_induction",
+    "Remora.write_requires_permit"
+  ],
+  "definition_names": [],
+  "permitted_axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+  ]
+}
