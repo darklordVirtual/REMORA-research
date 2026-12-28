@@ -367,9 +367,9 @@
         "PROV-05",
         "PROV-17"
       ],
-      "git_blob": "f6805bd4ca2bb5573e2863cc2395f6afa8cea50a",
+      "git_blob": "f48aa91fce314d11e37b58f4034098326d4569be",
       "mode": "100644",
-      "sha256": "eb166e677280f0d55d88bc159de2c59e472ae6bb31a95c1afb2ec31acb024b1c"
+      "sha256": "d0bf2fde5caccd270d06f5547c6330a7350b19472b8956d8f3a046746f252b7f"
     },
     "CHANGELOG.md": {
       "concepts": [],
@@ -25381,7 +25381,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "3ad760a59461bd0ca0ccc1f9184b5c84b69735e8b6d2f31a7267ec371fe803c8",
+  "register_sha256": "0ca31892c135b729c4d34cbe9796a5c0af0490be49520ab64340470932273c43",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null

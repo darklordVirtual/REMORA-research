@@ -545,7 +545,6 @@ selective routing is phase-aware rather than a single global threshold. See
 | `remora/uncertainty/` | **EXPERIMENTAL** | Epistemic/aleatoric decomposition (normalization caveats documented) |
 | `remora/graph/` | **EXPERIMENTAL** | Semantic claim-graph β1 / contradiction cycles |
 | `remora/knowledge_domains/` | **EXPERIMENTAL** | Multi-tenant scoping + cost routing (research fixtures) |
-| `remora/fixtures/` | **EXPERIMENTAL** | Demo data read by `remora/cli.py`: the adversarial preset of the `remora try` menu. A loader and one JSON file; no enforcement path reads it |
 | `remora/governance_intelligence/` | **EXPERIMENTAL** | Pre-policy enrichment (self-labelled research-grade) |
 | `remora/sdk/` | **STABLE** | The only namespace with an external backward-compatibility guarantee. Snapshot-gated against `artifacts/sdk/public_api_v1.json` and re-checked against the installed wheel in CI |
 | `remora/observability/` | **CORE** | OTel tracer (degrades to a documented no-op) + structured governance events |
@@ -564,6 +563,7 @@ selective routing is phase-aware rather than a single global threshold. See
 | `remora/verification/` | **EXPERIMENTAL** | WS1 execution preconditions (#953, [design](docs/design/ws1-deterministic-authorization-learned-monitoring-v1.md)): a deployment-owned requirement set per call, resolver evidence checked to PROVED, REFUTED, UNKNOWN or CONFLICT, bounded lookups, and a composition of engine, precondition and monitor caps through `remora/policy/composition.py`. A monitor may cap a decision or reorder registered lookups; it never satisfies a precondition. `execution_gate.py` runs on `/v1/execution` only when `REMORA_WS1_MODE` is `shadow` or `enforce` (default off); `servers/execution_api.py` is its one importer and hands it to the execution core as a `Ws1GatePort`, which `tests/verification/test_architecture_boundary.py` pins. With `Ws1Deployment.grounding` declared, PROVED preconditions supply grounding signals and the engine re-decides; `task_ledger` makes the lookup budget durable per task. Measured once through the runtime gate in WS1 Study C (NEGATIVE_RESULTS §96), not through the HTTP routes (§94) |
 | `remora/verifier/`, `remora/oracles/` | **EXPERIMENTAL** | Oracle backends and verification stages for the `/v1/assess` surface |
 | `remora/cli.py`, `remora/__main__.py` | **CORE** | The `remora` command: try, demo, assess, explain, whatif, replay, serve, provenance, verify, maturity, init-review, effect-verify, doctor (`python -m remora --help`) |
+| `remora/fixtures/` | **CORE** | Demo data `remora/cli.py` ships with: the adversarial preset of the `remora try` menu. A standard-library loader and one JSON file; no enforcement path reads it |
 | `remora/canonical.py`, `remora/action_semantics.py` | **CORE** | Canonical hashing and action-semantics vocabulary used by the binding hashes |
 | `remora/frozen_json.py` | **CORE** | Deep-frozen JSON-domain values and the effect digest encoding; records that carry their own digest freeze through it |
 | `remora/provenance.py` | **CORE** | Build/commit provenance stamped into result artifacts |
