@@ -75,3 +75,21 @@ f2958f1d9fcef42b301bc2da9840b4608af8df89:artifacts/ot-pilot/grounded-reads-2026-
 # The generic-api-key rule reads '..._PUBLIC", "REMORA_LEASE_SIGNING_KEY_ED25519_PRIVATE'
 # as a key and its value. No key material is on the line.
 0becbe5e419adbf7ee30ce818f9c21f64918a28f:tests/test_key_revocation_deny_lists.py:generic-api-key:215
+#
+# tests/test_key_revocation_all_domains.py at 19a4b1b5, lines 99 and 141: two
+# tuples of environment variable NAMES that the test clears, not values. The
+# generic-api-key rule reads a name ending in _PRIVATE or _PUBLIC and the name
+# after it as a key and its value. No key material is on either line.
+19a4b1b5ad2716dfed84a9b79785f17cfe7786bb:tests/test_key_revocation_all_domains.py:generic-api-key:99
+19a4b1b5ad2716dfed84a9b79785f17cfe7786bb:tests/test_key_revocation_all_domains.py:generic-api-key:141
+#
+# docs/deployment/authority-custody-evidence.md at 9fe0095f, line 416: prose
+# that names the PDP's Ed25519 signing and verification environment variables
+# one after the other. The rule reads the second name as the value of the
+# first. No key material is on the line.
+9fe0095f5f2606eb9d548772f72cb2de9d2f2b41:docs/deployment/authority-custody-evidence.md:generic-api-key:416
+#
+# .gitleaksignore at 61fbc57a, line 87: the comment above as first written,
+# which quoted the two variable names and so matched the rule itself. The
+# comment no longer quotes them.
+61fbc57af32493ac1cae8e8be86c84ced0ecaa4e:.gitleaksignore:generic-api-key:87
