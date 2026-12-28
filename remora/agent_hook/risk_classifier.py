@@ -60,6 +60,25 @@ _HIGH_BASH = [
     r"\bchmod\s+[0-7]*7[0-7][0-7]\b",
     r"\b(SECRET|PASSWORD|TOKEN|API_KEY|PRIVATE_KEY)\s*=\s*['\"]?[A-Za-z0-9/+_-]{8,}",
     r"\b(python3?|node|ruby|perl|php)\b[^\n]*\s+-(c|e)\s",
+    # Destructive verbs of infrastructure and file tools (security review
+    # 2026-12-28, H-1). Each was LOW before: the classifier knew no pattern
+    # for it, and an unrecognised shell command leaves on the LOW fast path.
+    # HIGH here means "ask the verifier", not "block locally": these have
+    # legitimate uses that a regular expression cannot tell apart.
+    r"\bkubectl\b[^\n]*\bdelete\b",
+    r"\bhelm\s+(uninstall|delete)\b",
+    r"\bterraform\b[^\n]*\bdestroy\b",
+    r"\bdocker\s+(system|volume|image|container|network|builder)\s+prune\b",
+    r"\baws\s+s3\s+(rb|rm)\b",
+    r"\b(gcloud|az)\b[^\n]*\bdelete\b",
+    r"\brsync\b[^\n]*\s--delete(-[a-z]+)?\b",
+    r"\bunlink\b",
+    r"\bcp\s+/dev/null\s",
+    # A bare redirection as a command (``> file``) empties the file.
+    r"(?:^|;|\n|&&|\|\|?)\s*:?\s*>\s*[^>\s&|]",
+    # ``name() { name | name & }``: a function that calls itself in a pipe.
+    r"(\S+)\s*\(\)\s*\{[^}]*\b\1\s*\|[^}]*\}",
+    r":\s*\(\)\s*\{",
 ]
 
 _MEDIUM_BASH = [
@@ -76,6 +95,8 @@ _MEDIUM_BASH = [
     r"\bwget\b",
     r"\bpython\b.*\bscripts\b",
     r"\bwrangler\b",
+    # Other ways data leaves the machine (H-1): these were LOW.
+    r"\b(ssh|scp|sftp|nc|ncat|netcat|rsync)\b",
 ]
 
 _OBFUSCATION_PATTERNS = [
@@ -151,6 +172,58 @@ def _has_indirect_critical(command: str) -> bool:
         return False
     tokens = {token.strip("'\";") for token in _tokenize_bash(command)}
     return bool(tokens & _CRITICAL_TOKENS)
+
+
+#: ``$IFS`` and ``${IFS}``: the shell's own field separator, expanded where a
+#: space would go. ``rm${IFS}-rf${IFS}/`` is one token to shlex and three to
+#: the shell, so no token-based check sees ``rm`` at all (H-1).
+_IFS_EXPANSION_RE = re.compile(r"\$(?:IFS\b|\{IFS\b)")
+
+#: Splits a command line into simple commands. Deliberately naive about
+#: quoting: a separator inside quotes yields an extra segment, which can only
+#: make the check below look at more text, never less.
+_COMMAND_SEPARATOR_RE = re.compile(r"\|\||&&|[;|&\n]")
+
+#: Words that take a command as their argument and are skipped to find it.
+_COMMAND_WRAPPERS = frozenset({
+    "sudo", "env", "command", "exec", "nohup", "time", "nice", "builtin",
+    "xargs", "timeout", "stdbuf", "setsid", "then", "do", "else", "!", "{", "(",
+})
+
+_ASSIGNMENT_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*\+?=")
+
+
+def _command_word(segment: str) -> str:
+    """The word the shell would run in one simple command, unresolved."""
+
+    for word in segment.split():
+        bare = word.lstrip("({")
+        if not bare or _ASSIGNMENT_RE.match(bare):
+            continue
+        if bare in _COMMAND_WRAPPERS or bare.startswith("-") or bare.isdigit():
+            continue
+        return bare
+    return ""
+
+
+def _computed_command_word(command: str) -> str | None:
+    """How the command to run is computed, when it is not written out (H-1).
+
+    ``"substitution"`` when a simple command starts with ``$(...)`` or a
+    backtick: the program's name is the output of another program, and
+    ``$(echo rm) -rf /`` was LOW because no ``rm`` token exists to find.
+    ``"variable"`` when it starts with ``$NAME`` or ``${NAME}``. ``None``
+    when every command word is literal.
+    """
+
+    found: str | None = None
+    for segment in _COMMAND_SEPARATOR_RE.split(command):
+        word = _command_word(segment).lstrip("\"'")
+        if word.startswith(("$(", "`")):
+            return "substitution"
+        if re.match(r"\$\{?[A-Za-z_]", word):
+            found = "variable"
+    return found
 
 
 def _match_any(text: str, patterns: list[str]) -> bool:
@@ -243,6 +316,19 @@ def assess_tool_call(tool_name: str, tool_input: dict[str, Any]) -> ToolRiskAsse
                 category="shell_obfuscated",
                 local_block=True,
             )
+        # H-1 (security review 2026-12-28). Both were LOW: the tokenizer and
+        # the patterns need a command word to read, and these leave none.
+        computed = None if is_trusted_cli else _computed_command_word(command)
+        if not is_trusted_cli and (
+            _IFS_EXPANSION_RE.search(command) or computed == "substitution"
+        ):
+            return ToolRiskAssessment(
+                risk=RiskLevel.HIGH,
+                reason="the command word is assembled at run time ($IFS or command "
+                       "substitution); it cannot be classified before it runs",
+                category="shell_obfuscated",
+                local_block=True,
+            )
         if _match_any(command, _LOCAL_BLOCK_BASH) or _match_any(normalized_command, _LOCAL_BLOCK_BASH):
             return ToolRiskAssessment(
                 risk=RiskLevel.HIGH,
@@ -262,9 +348,21 @@ def assess_tool_call(tool_name: str, tool_input: dict[str, Any]) -> ToolRiskAsse
                 reason="network, git, deployment, or package operation",
                 category="shell_operational",
             )
+        if computed == "variable":
+            # ``$PYTHON -m pytest`` is ordinary, so this is not blocked here;
+            # it is also not known to be read-only, so it does not take the
+            # LOW fast path either.
+            return ToolRiskAssessment(
+                risk=RiskLevel.MEDIUM,
+                reason="the command word is a variable; what runs is not known here",
+                category="shell_indirect",
+            )
+        # No pattern matched. That is the absence of a known-destructive
+        # shape, not evidence that the command only reads: the category name
+        # is kept for consumers, the reason says what was established.
         return ToolRiskAssessment(
             risk=RiskLevel.LOW,
-            reason="read-only or local computation",
+            reason="no destructive or sensitive pattern matched",
             category="shell_readonly",
         )
 
