@@ -6,7 +6,7 @@ Security review of 2026-12-21: Postgres JSONB refuses U+0000. A reviewer's
 ``reason`` containing one was committed to the outbox, failed on every drain,
 and held back every later approval and revocation of the tenant, while
 ``/audit/verify`` answered ``valid: true``. The Postgres half is in
-``test_a_nul_reaches_a_postgres_chain`` and needs ``REMORA_TEST_PG_DSN``.
+``test_a_nul_reaches_a_postgres_chain`` and needs ``REMORA_PG_DSN``.
 """
 from __future__ import annotations
 
@@ -115,12 +115,12 @@ def test_verify_is_not_valid_when_the_outbox_cannot_be_read(api, monkeypatch):
     assert body["problems"] == ["audit_projection_unverifiable"]
 
 
-@pytest.mark.skipif(not os.environ.get("REMORA_TEST_PG_DSN"), reason="REMORA_TEST_PG_DSN not set")
+@pytest.mark.skipif(not os.environ.get("REMORA_PG_DSN"), reason="REMORA_PG_DSN not set")
 def test_a_nul_reaches_a_postgres_chain():
     psycopg = pytest.importorskip("psycopg")
     from remora.governance.tenant_chain import PostgresTenantChain
 
-    dsn = os.environ["REMORA_TEST_PG_DSN"]
+    dsn = os.environ["REMORA_PG_DSN"]
     tenant = f"nul-{uuid.uuid4().hex}"
     chain = PostgresTenantChain(dsn)
     with psycopg.connect(dsn) as conn:

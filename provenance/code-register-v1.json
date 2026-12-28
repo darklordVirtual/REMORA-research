@@ -177,9 +177,9 @@
     },
     ".github/workflows/ci.yml": {
       "concepts": [],
-      "git_blob": "13718f3c4b4e1866e576f621454fc85d105d267f",
+      "git_blob": "eaf130da3562bbc293f032b057e095b0366448ac",
       "mode": "100644",
-      "sha256": "bea87aec01d1d2edecb17ebd5ecf4c39e32407e1e833163b2802734196286c8e"
+      "sha256": "7304c13436d84e61b821a70475d67cb072bc968095e6ebf508decb42a9f7a586"
     },
     ".github/workflows/codegraph-index.yml": {
       "concepts": [],
@@ -20211,9 +20211,9 @@
     },
     "tests/test_audit_projection_not_silent.py": {
       "concepts": [],
-      "git_blob": "81ff586e15796245d56334eb69f8d0cc17d72846",
+      "git_blob": "6860b2de122b9388121b9315bb6cc7d8368dce32",
       "mode": "100644",
-      "sha256": "cb6a95c0207208916a1bcb25ef93e800d33d03a7b046ccb58264ed9fc12e9ddd"
+      "sha256": "73ce2d8a17e471b9d201a1fd52afbd107b37577440d74b2c32584c3864e53eb1"
     },
     "tests/test_audit_verify_signature_status.py": {
       "concepts": [],
@@ -25381,7 +25381,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "072dca403eff39fb696e71cd7fed031230b8314987428fa66390bebdd7be1fd9",
+  "register_sha256": "3ad760a59461bd0ca0ccc1f9184b5c84b69735e8b6d2f31a7267ec371fe803c8",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null
