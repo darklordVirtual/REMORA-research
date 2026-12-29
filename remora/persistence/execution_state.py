@@ -126,9 +126,15 @@ def _projection_rows(tenant: str, items: dict[str, Any]) -> list[tuple]:
 
 def _persist_projection(conn: Any, tenant: str, items: dict[str, Any],
                         placeholder: str) -> None:
-    conn.execute(_PROJECTION_DDL)
-    for ddl in _PROJECTION_INDEXES:
-        conn.execute(ddl)
+    if placeholder == "?":
+        # SQLite and D1 create the projection here. Postgres must not: its
+        # CREATE INDEX IF NOT EXISTS takes a SHARE lock on the table even when
+        # the index exists, so two tenants committing at once each held it,
+        # each needed ROW EXCLUSIVE for the writes below, and one of them was
+        # aborted as deadlocked. _ensure_pg_schema has already run there.
+        conn.execute(_PROJECTION_DDL)
+        for ddl in _PROJECTION_INDEXES:
+            conn.execute(ddl)
     conn.execute(
         f"DELETE FROM review_items_projection WHERE tenant_id = {placeholder}",
         (tenant,),
@@ -242,7 +248,6 @@ def transaction_state(
         import psycopg  # type: ignore
         _ensure_pg_schema(dsn)
         with psycopg.connect(dsn) as conn:
-            conn.execute("CREATE TABLE IF NOT EXISTS global_state (tenant_id TEXT PRIMARY KEY, qs_json TEXT, it_json TEXT)")
             with conn.transaction():
                 # FOR UPDATE locks nothing when the tenant's row does not exist
                 # yet, so two concurrent first transactions would both read an

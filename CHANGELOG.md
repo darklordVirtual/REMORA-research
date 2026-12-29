@@ -4,6 +4,10 @@ This file lists externally relevant changes by release. Fine-grained development
 
 ## Unreleased
 
+### Execution API on PostgreSQL: concurrency and audit repairs (2026-12-29)
+
+- `remora/persistence/execution_state.py`: a review-state transaction runs no DDL on PostgreSQL. It ran `CREATE INDEX IF NOT EXISTS` on a table every tenant shares, so two tenants active at once deadlocked and one request answered 503, `/stop` and `/revoke-principal` included. If it was the transaction that records an outcome, `/execute` answered 503 after the tool had run. SQLite and D1 are unchanged.
+
 ### Security review of `dev` 0fc95bb0: seven repairs (2026-12-28)
 
 - **Behaviour change.** `POST /v1/execution/assess` answers 409 `execution_stopped` while the tenant's stop switch is set (503 `execution_stop_unverifiable` when it cannot be read). It used to assess, and an ACCEPT minted a grant that was redeemable after `/resume` (F-2).
