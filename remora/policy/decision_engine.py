@@ -500,8 +500,8 @@ def _is_grounded_read(obs: PolicyObservation, *, allow_production: bool = False)
       schema, contradicted evidence, unsatisfiable arguments);
     - ``risk_tier`` is ``low`` — declared by REMORA or by the deployment, and
       folded into the policy bundle hash either way;
-    - the target environment is not production, for which no read-only
-      guarantee covers the disclosure blast radius;
+    - the target environment is named and is not production, for which no
+      read-only guarantee covers the disclosure blast radius;
     - an intent authority resolved server-side: the call is made under a work
       order the deployment recognises, not under text the agent supplied;
     - the four grounding signals are all ``True`` — the tool matches the goal,
@@ -512,7 +512,7 @@ def _is_grounded_read(obs: PolicyObservation, *, allow_production: bool = False)
     ``None`` never satisfies any clause. Unknown is not grounded.
 
     ``allow_production`` (owner decision 2026-11-03, opt-in through the engine's
-    ``grounded_read_in_production``) lifts only the environment clause. Every
+    ``grounded_read_in_production``) lifts only the production exclusion. Every
     other clause stands. A production deployment that turns it on accepts that
     a grounded read discloses live data to the agent without a person.
 
@@ -527,7 +527,8 @@ def _is_grounded_read(obs: PolicyObservation, *, allow_production: bool = False)
         return False
     # _is_low_consequence already excludes prod/production; "live" is the
     # third alias in the canonical set and must not slip through here.
-    if not allow_production and (obs.target_environment or "").strip().lower() in _PROD_ENVS:
+    environment = (obs.target_environment or "").strip().lower()
+    if not environment or (not allow_production and environment in _PROD_ENVS):
         return False
     if obs.intent_authority_present is not True:
         return False
