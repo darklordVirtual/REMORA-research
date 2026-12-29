@@ -804,7 +804,7 @@ async function handleExecute(req: Request, env: Env): Promise<Response> {
           success: false,
           output: {
             status: "APPROVAL_REQUIRED",
-            message: "Human approval needed via audit_decision.",
+            message: "Human approval needed. An approver outside this session must record it.",
             audit_id: pre_audit_id,
           },
           approval_required: true,

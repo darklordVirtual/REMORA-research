@@ -134,7 +134,7 @@ def main() -> int:
             "risk_tier":   risk_tier,
             "trust_score": trust_score,
             "entropy_h":   entropy_H,
-            "dissensid_d": dissensus_D,
+            "dissensus_d": dissensus_D,
             "phase":       phase,
             "record_episode": False,   # we handle episode recording below
         }
