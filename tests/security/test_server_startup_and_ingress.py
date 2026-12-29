@@ -1,0 +1,126 @@
+# Author: Stian Skogbrott
+# SPDX-License-Identifier: BUSL-1.1
+"""Regression tests for the review of the API server's start-up and ingress.
+
+Start-up cases run ``import servers.api`` in a fresh interpreter, because the
+checks under test run at import and must stop the process there.
+"""
+from __future__ import annotations
+
+import json
+import os
+import secrets
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+pytest.importorskip("fastapi")
+
+from fastapi.testclient import TestClient  # noqa: E402
+
+from remora.governance.tenant_chain import TenantAuditChain  # noqa: E402
+
+_REPO = Path(__file__).resolve().parents[2]
+
+
+def _clean_env(**settings: str) -> dict[str, str]:
+    env = {k: v for k, v in os.environ.items() if not k.startswith("REMORA_")}
+    env.update(PYTHONPATH=str(_REPO), PYTHONDONTWRITEBYTECODE="1", **settings)
+    return env
+
+
+def _python(code: str, cwd: Path, **settings: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run([sys.executable, "-c", code], env=_clean_env(**settings), cwd=cwd,
+                          capture_output=True, text=True, timeout=120)
+
+
+def _start(cwd: Path, **settings: str) -> subprocess.CompletedProcess[str]:
+    return _python("import servers.api; print('STARTED')", cwd, **settings)
+
+
+def _production(tmp_path: Path, **overrides: str) -> dict[str, str]:
+    """A complete production configuration that starts."""
+    return {
+        "REMORA_ENV": "production",
+        "REMORA_ENABLED_SURFACES": "execution",
+        "REMORA_API_BEARER_TOKEN": secrets.token_hex(20),
+        "REMORA_API_TOKENS": json.dumps(
+            {"op-token": {"tenant": "acme", "role": "operator", "actor_id": "alice"}}),
+        "REMORA_CONTROL_PLANE_DB": str(tmp_path / "cp.db"),
+        "REMORA_CHAIN_DB": str(tmp_path / "chain.db"),
+        "REMORA_ACCEPT_EPHEMERAL_STATE": "grants-become-replayable",
+        "REMORA_PDP_SIGNING_KEY": secrets.token_hex(32),
+        "REMORA_LEASE_SIGNING_KEY": secrets.token_hex(32),
+        "REMORA_ENVELOPE_SIGNING_KEY": secrets.token_hex(32),
+        **overrides,
+    }
+
+
+def test_the_production_configuration_these_tests_vary_starts(tmp_path):
+    started = _start(tmp_path, **_production(tmp_path))
+    assert started.returncode == 0, started.stderr[-2000:]
+
+
+# ---------------------------------------------------------------------------
+# A proxy prefix (ASGI root_path) must not switch a path rule off
+# ---------------------------------------------------------------------------
+
+_CALLERS = {"operator": ("operator", "alice"), "admin": ("admin", "carol")}
+
+
+@pytest.fixture()
+def api(monkeypatch, tmp_path):
+    """The real app on a SQLite state file, with the real capability check."""
+    monkeypatch.setenv("REMORA_ENV", "development")
+    for name in ("REMORA_PG_DSN", "REMORA_STATE_ENDPOINT", "REMORA_WS1_ADMISSION",
+                 "REMORA_FLOW_CONTROL"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("REMORA_CHAIN_DB", str(tmp_path / "state.db"))
+
+    import servers.api as api_mod
+    import servers.execution_api as exec_mod
+
+    def caller(request):
+        return _CALLERS[request.headers.get("X-Test-Caller", "operator")]
+
+    monkeypatch.setattr(api_mod, "_authenticate", lambda request: ("acme", caller(request)[0]))
+    monkeypatch.setattr(api_mod, "_authenticated_principal", lambda request: caller(request)[1])
+    monkeypatch.setattr(api_mod, "_rate_limiter", api_mod._InMemoryRateLimiter())
+    monkeypatch.setattr(exec_mod, "_CHAIN", TenantAuditChain())
+    monkeypatch.setattr(exec_mod, "_STOP_EPOCHS", None)
+    exec_mod._QUEUES.clear()
+    exec_mod._ITEM_TENANT.clear()
+    exec_mod._reset_outbox()
+    yield api_mod
+    exec_mod._reset_outbox()
+
+
+_DUPLICATE = '{"tool_call":{"tool_name":"a","tool_name":"b","arguments":{}}}'
+
+
+@pytest.mark.parametrize("root_path,prefix", [
+    ("", ""), ("/remora", "/remora"),
+    # A proxy that strips the prefix and still announces it.
+    ("/remora", ""),
+])
+@pytest.mark.parametrize("route", ["/v1/execution/assess", "/v1/assess"])
+def test_strict_json_admission_applies_behind_a_proxy_prefix(api, root_path, prefix, route):
+    client = TestClient(api.app, root_path=root_path)
+    response = client.post(prefix + route, content=_DUPLICATE,
+                           headers={"Content-Type": "application/json"})
+    assert response.status_code == 400, response.text
+    assert response.json()["code"] == "json_duplicate_member"
+
+
+def test_a_proxy_prefix_does_not_move_the_stop_switch_to_the_tenant_budget(api, monkeypatch):
+    monkeypatch.setenv("REMORA_EXECUTION_RATE_LIMIT_PER_MIN", "2")
+    client = TestClient(api.app, root_path="/remora")
+    call = {"tool_name": "lookup", "arguments": {}}
+    statuses = [client.post("/remora/v1/execution/assess", json=call).status_code
+                for _ in range(4)]
+    assert statuses[-1] == 429, statuses        # the tenant's working budget is spent
+    stopped = client.post("/remora/v1/execution/stop", json={"reason": "flooding"},
+                          headers={"X-Test-Caller": "admin"})
+    assert stopped.status_code == 200, stopped.text

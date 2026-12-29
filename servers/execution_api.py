@@ -241,6 +241,18 @@ def _execution_domain() -> str:
     return _DOMAIN_AUTHORITY
 
 
+def _matched_path(request: Request) -> str:
+    """The matched route's own path, for comparison with a set of routes.
+
+    Not ``request.url.path``: that carries the ASGI root_path, so behind a
+    proxy mounted at a prefix every lookup missed. The domain split did not
+    apply (review of RMR-SEC-0001's fix), and the control routes drew on the
+    tenant's working budget instead of their own (F-1).
+    """
+    route = request.scope.get("route")
+    return getattr(route, "path", None) or request.url.path
+
+
 def _enforce_execution_domain(request: Request) -> None:
     """Refuse authority routes when this process is the executor.
 
@@ -249,12 +261,7 @@ def _enforce_execution_domain(request: Request) -> None:
     an authority route quietly reachable from the execution domain.
     """
     role = _execution_domain()
-    # The matched route's own path, not request.url.path: the URL path carries
-    # the ASGI root_path, so behind a proxy mounted at a prefix every set
-    # lookup below missed and the domain split did not apply
-    # (review of RMR-SEC-0001's fix).
-    route = request.scope.get("route")
-    path = getattr(route, "path", None) or request.url.path
+    path = _matched_path(request)
     if role == _DOMAIN_EFFECT:
         if path in _EFFECT_PATHS:
             return
@@ -1037,7 +1044,7 @@ def _auth(request: Request) -> tuple[str, str, str]:
         # role (F-1): see _enforce_execution_post_rate_limit.
         api_mod._enforce_execution_post_rate_limit(
             tenant, role, api_mod._authenticated_principal(request),
-            request.url.path)
+            _matched_path(request))
     principal = api_mod._authenticated_principal(request)
     _FLOW_PRINCIPAL.set(principal)
     return tenant, role, principal

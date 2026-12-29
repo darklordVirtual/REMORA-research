@@ -4,6 +4,10 @@ This file lists externally relevant changes by release. Fine-grained development
 
 ## Unreleased
 
+### API server: start-up and ingress repairs (2026-12-29)
+
+- Behind a proxy prefix (`--root-path`), strict JSON admission did not run on `/v1/execution/*` and `/v1/assess`, and `/stop`, `/resume`, `/revoke-*` and `/reject` drew on the tenant's working budget instead of their own. Both now compare the matched route, not the prefixed URL. **Who must act:** a caller behind a prefix whose bodies strict admission refuses gets the documented 400.
+
 ### Security review of `dev` 0fc95bb0: seven repairs (2026-12-28)
 
 - **Behaviour change.** `POST /v1/execution/assess` answers 409 `execution_stopped` while the tenant's stop switch is set (503 `execution_stop_unverifiable` when it cannot be read). It used to assess, and an ACCEPT minted a grant that was redeemable after `/resume` (F-2).

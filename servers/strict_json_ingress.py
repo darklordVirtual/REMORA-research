@@ -279,6 +279,21 @@ def admit_strict_json(
 
 # ── ASGI middleware ─────────────────────────────────────────────────────────
 
+def _route_path(scope: Any) -> str:
+    """The path the router matches: ``scope["path"]`` without ``root_path``.
+
+    Behind a proxy mounted at a prefix, ``scope["path"]`` starts with the
+    prefix, so a comparison against ``/v1/...`` missed and the body reached the
+    route unchecked. The rule is the router's own (Starlette
+    ``get_route_path``): a path that does not carry the prefix is used as it is.
+    """
+    path: str = scope.get("path", "")
+    root_path: str = scope.get("root_path", "")
+    if root_path and path.startswith(root_path + "/"):
+        return path[len(root_path):]
+    return path
+
+
 def _path_is_guarded(path: str, prefixes: tuple[str, ...]) -> bool:
     return any(path.startswith(prefix) for prefix in prefixes)
 
@@ -302,7 +317,7 @@ class StrictJsonIngressMiddleware:
         if (
             scope["type"] != "http"
             or scope.get("method") not in STRICT_METHODS
-            or not _path_is_guarded(scope.get("path", ""), self.prefixes)
+            or not _path_is_guarded(_route_path(scope), self.prefixes)
         ):
             await self.app(scope, receive, send)
             return
