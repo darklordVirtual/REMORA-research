@@ -67,6 +67,22 @@ who has D1 write access and rewrites whole rows including their hashes, since
 they cannot forge the HMAC. `GET /envelopes/verify` states which of the two
 guarantees is in force rather than leaving the reader to assume the stronger one.
 
+The endpoint also compares the last entry with the stored chain head, because
+the entries that are left after the newest ones are deleted still link. The
+`head` field says what that comparison is worth:
+
+| `head.status` | Meaning |
+| --- | --- |
+| `matches_signed` | the last entry is the head and the head's HMAC verifies, from `signed_from_sequence` on |
+| `matches_unsigned` | the last entry is the head, but nothing protects the head: no key, or no stored signature. `chain_valid` can be true; removal of the newest entries together with the head is not excluded |
+| `mismatch`, `signature_invalid` | a break; `chain_valid` is false |
+| `empty` | no entries and no head; proves nothing |
+
+A head written before heads were signed reads `matches_unsigned` until the
+next signed entry. `signed_from_sequence` is then that entry, not 0: signing
+does not vouch for what came before it. Not detected: an older head put back
+together with the signature that was valid for it, by someone who kept a copy.
+
 ### 3. Initialise D1 tables
 
 ```bash
@@ -74,7 +90,8 @@ npm run db:init:remote
 ```
 
 `schema.sql` is idempotent, so re-running this against an existing deployment
-adds the `decision_envelopes` and `envelope_chain_head` tables without
+adds the `decision_envelopes`, `envelope_chain_head` and
+`envelope_chain_head_signature` tables without
 touching existing `audit_log` rows. Envelopes start at sequence 0 from that
 point; calls made before the upgrade have no envelope and must not be
 presented as though they did.
@@ -243,6 +260,9 @@ curl -sH "Authorization: Bearer $CONTROL_SECRET" \
   "https://<worker>/envelopes?limit=200" > chain.json
 python scripts/verify_envelope_chain.py --worker-export chain.json
 ```
+
+The export does not carry the chain head, so this check cannot see that the
+newest entries are missing. Compare its last sequence with `head.sequence`.
 
 **Scope: do not overclaim.** `gate.outcome` here records what this control
 plane did: whether it required human approval and whether the call ran. It is

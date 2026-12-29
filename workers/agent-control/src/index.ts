@@ -89,8 +89,12 @@ import {
   appendEnvelope,
   buildEnvelope,
   canonicalToolCallHash,
+  missingHeadSignatureTable,
   verifyChain,
+  verifyHead,
   type ChainRow,
+  type HeadSignatureRow,
+  type HeadVerdict,
 } from "./envelope";
 
 // ── Types ──────────────────────────────────────────────────────────────────────
@@ -1060,27 +1064,68 @@ async function handleEnvelopeVerify(url: URL, env: Env): Promise<Response> {
 
   // Verification must read the WHOLE chain: a paged subset cannot prove that
   // nothing was removed outside the page.
-  const { results } = await env.AUDIT_DB.prepare(
-    "SELECT sequence_no, created_at, envelope_canonical, previous_hash, " +
-      "entry_hash, signature FROM decision_envelopes WHERE tenant_id=? " +
-      "ORDER BY sequence_no ASC",
-  )
-    .bind(tenantId)
-    .all<ChainRow>();
+  // One batch, so an append between the reads cannot look like a cut chain.
+  const reads = [
+    env.AUDIT_DB.prepare(
+      "SELECT sequence_no, created_at, envelope_canonical, previous_hash, " +
+        "entry_hash, signature FROM decision_envelopes WHERE tenant_id=? " +
+        "ORDER BY sequence_no ASC",
+    ).bind(tenantId),
+    env.AUDIT_DB.prepare(
+      "SELECT head_hash, head_sequence FROM envelope_chain_head WHERE tenant_id=?",
+    ).bind(tenantId),
+  ];
+  const signatureRead = env.AUDIT_DB.prepare(
+    "SELECT head_sequence, signed_from_sequence, signature " +
+      "FROM envelope_chain_head_signature WHERE tenant_id=?",
+  ).bind(tenantId);
+  let read: D1Result[];
+  try {
+    read = await env.AUDIT_DB.batch([...reads, signatureRead]);
+  } catch (e) {
+    // A database created before the head was signed.
+    if (!missingHeadSignatureTable(e)) throw e;
+    read = await env.AUDIT_DB.batch(reads);
+  }
 
-  const rows = results ?? [];
+  const rows = (read[0].results ?? []) as ChainRow[];
+  const { breaks: headBreaks, ...head } = await verifyHead(
+    rows, tenantId,
+    (read[1].results?.[0] ?? null) as { head_hash: string; head_sequence: number } | null,
+    (read[2]?.results?.[0] ?? null) as HeadSignatureRow | null,
+    env.ENVELOPE_SIGNING_KEY);
   const verdict = await verifyChain(rows, env.ENVELOPE_SIGNING_KEY);
   return json({
     tenant_id: tenantId,
     ...verdict,
+    chain_valid: verdict.chain_valid && headBreaks.length === 0,
+    breaks: [...verdict.breaks, ...headBreaks],
+    head,
     signed: Boolean(env.ENVELOPE_SIGNING_KEY),
-    note:
-      rows.length === 0
-        ? "No envelopes stored for this tenant. An empty chain verifies trivially and proves nothing."
-        : env.ENVELOPE_SIGNING_KEY
-          ? "Chain recomputed and HMAC signatures checked."
-          : "Chain recomputed. ENVELOPE_SIGNING_KEY is unset, so rows rewritten wholesale (hash included) are not detectable.",
+    note: verifyNote(head, Boolean(env.ENVELOPE_SIGNING_KEY)),
   });
+}
+
+/** What the verdict does and does not establish. */
+function verifyNote(head: Omit<HeadVerdict, "breaks">, keyed: boolean): string {
+  if (head.status === "empty") {
+    return "No envelopes stored for this tenant. An empty chain verifies trivially and proves nothing.";
+  }
+  if (!keyed) {
+    return "Chain recomputed and compared with the stored head. ENVELOPE_SIGNING_KEY is " +
+      "unset, so rows rewritten wholesale (hash included), or the newest rows removed " +
+      "together with the head, are not detectable.";
+  }
+  const checked = "Chain recomputed, HMAC signatures checked and the last entry compared with the stored head.";
+  if (head.status === "matches_unsigned") {
+    return `${checked} The head is not signed: it was written before heads were signed, or ` +
+      "its signature was removed. Newest entries removed together with the head are not detectable.";
+  }
+  if (head.status === "matches_signed" && head.signed_from_sequence) {
+    return `${checked} The head is signed from sequence ${head.signed_from_sequence}. Whether ` +
+      `entries were removed before sequence ${head.signed_from_sequence} was written is not established.`;
+  }
+  return checked;
 }
 
 // ── Approvals (independent human reviewer) ────────────────────────────────────
