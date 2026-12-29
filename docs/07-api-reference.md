@@ -1044,6 +1044,18 @@ or execute); production always refuses (SR-03).
 startup instead of being read as either. The strict runtime profiles
 (`review`, `controlled_pilot`) require `REMORA_API_TOKENS` (RMR-CR-003).
 
+**Boolean settings.** A setting that makes a check mandatory is on for `1`,
+`true`, `yes` and `on`, and off for `0`, `false`, `no`, `off` and blank. Any
+other value refuses startup. This covers `REMORA_REQUIRE_LIMITS`,
+`REMORA_REQUIRE_IDEMPOTENCY`, `REMORA_REQUIRE_CAPABILITY_SET`,
+`REMORA_REQUIRE_TASK_IDENTITY`, `REMORA_REQUIRE_EXECUTION_CONTEXT`,
+`REMORA_REQUIRE_DISTINCT_APPROVER`, `REMORA_FLOW_CONTROL`,
+`REMORA_CAM_REQUIRED` and `REMORA_ENVELOPE_V3_REQUIRED`. `REMORA_FLOW_CONTROL`
+and `REMORA_CAM_REQUIRED` are on for `1` only; `true` refuses startup.
+`REMORA_EVIDENCE_RESOLUTION` and `REMORA_AUTHORITY_DEPENDENCIES` take
+`required` or an off value. A setting that only permits something, such as
+`REMORA_ALLOW_UNAUTHENTICATED_DEV`, still reads an unknown value as off.
+
 **Idempotency:** `idempotency_key` deduplicates `POST /assess` per tenant
 and authenticated principal. The assess permission is checked first. The key
 is then reserved before anything is assessed, so concurrent retries share one

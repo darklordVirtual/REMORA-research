@@ -248,3 +248,41 @@ def test_a_manifest_premise_does_not_hold_for_a_flag_set_to_off(monkeypatch, pre
     assert not any(a.check() for a in FLAG_AGREEMENTS if a.flag == name)
     monkeypatch.setenv(name, "1")
     assert PREMISES[premise].check() is True
+
+
+_REQUIREMENT_FLAGS = [
+    "REMORA_REQUIRE_LIMITS", "REMORA_REQUIRE_IDEMPOTENCY", "REMORA_REQUIRE_CAPABILITY_SET",
+    "REMORA_REQUIRE_TASK_IDENTITY", "REMORA_REQUIRE_EXECUTION_CONTEXT",
+    "REMORA_REQUIRE_DISTINCT_APPROVER", "REMORA_FLOW_CONTROL", "REMORA_ENVELOPE_V3_REQUIRED",
+    "REMORA_CAM_REQUIRED",
+]
+
+
+@pytest.mark.parametrize("name", _REQUIREMENT_FLAGS)
+def test_a_requirement_flag_that_is_neither_on_nor_off_refuses_startup(tmp_path, name):
+    refused = _start(tmp_path, **{name: "ture"})
+    assert refused.returncode != 0, f"{name}=ture started"
+    assert name in refused.stderr
+
+
+@pytest.mark.parametrize("name", ["REMORA_EVIDENCE_RESOLUTION", "REMORA_AUTHORITY_DEPENDENCIES"])
+@pytest.mark.parametrize("value", ["1", "requierd"])
+def test_an_unknown_mode_of_an_opt_in_gate_refuses_startup(tmp_path, name, value):
+    refused = _start(tmp_path, **{name: value})
+    assert refused.returncode != 0, f"{name}={value} started"
+    assert name in refused.stderr
+
+
+@pytest.mark.parametrize("value", ["", " ", "0", "false", "no", "OFF"])
+def test_every_spelling_of_off_still_starts(tmp_path, value):
+    started = _start(tmp_path, **dict.fromkeys(_REQUIREMENT_FLAGS, value),
+                     REMORA_EVIDENCE_RESOLUTION=value, REMORA_AUTHORITY_DEPENDENCIES=value)
+    assert started.returncode == 0, started.stderr[-1500:]
+
+
+@pytest.mark.parametrize("name", ["REMORA_FLOW_CONTROL", "REMORA_CAM_REQUIRED"])
+def test_a_flag_documented_as_1_does_not_read_true_as_off(tmp_path, name):
+    """``true`` left both off without a word."""
+    refused = _start(tmp_path, **{name: "true"})
+    assert refused.returncode != 0, f"{name}=true started"
+    assert name in refused.stderr

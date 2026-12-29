@@ -359,6 +359,7 @@ from remora.genome import Genome
 from remora.observability import get_remora_tracer
 from remora.oracles.mock import MockOracle
 from remora.policy.report import DecisionReport
+from remora.profiles import flag_on
 
 # ---------------------------------------------------------------------------
 # App definition
@@ -3235,7 +3236,8 @@ def verify_audit_chain(request: Request, mode: str = "links") -> dict:
         # write order is a downgrade — relabelling a tampered v3 envelope as
         # v2 would otherwise skip the recompute. REMORA_ENVELOPE_V3_REQUIRED
         # refuses every v2 record, for trails written entirely after v3.
-        require_v3 = _env_flag("REMORA_ENVELOPE_V3_REQUIRED")
+        require_v3 = flag_on(
+            os.getenv("REMORA_ENVELOPE_V3_REQUIRED", ""), "REMORA_ENVELOPE_V3_REQUIRED")
         seen_v3 = False
         downgraded: list[str] = []
         for record in records:

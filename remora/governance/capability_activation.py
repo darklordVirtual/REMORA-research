@@ -368,7 +368,8 @@ def validate_activation_at_startup(*, catalogue_path: Path = CATALOGUE_PATH,
     from remora.governance.activation_manifest import load_manifest_from_env
     from remora.profiles import RuntimeProfileError
 
-    required = os.environ.get("REMORA_CAM_REQUIRED", "").strip() == "1"
+    required = flag_on(os.environ.get("REMORA_CAM_REQUIRED", ""), "REMORA_CAM_REQUIRED",
+                       on=frozenset({"1"}))
     strict = _strict_profile()
 
     def refuse(reason: str) -> None:

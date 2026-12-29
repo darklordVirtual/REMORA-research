@@ -255,7 +255,8 @@ def _check_ws1_admission(profile: str) -> None:
 
 
 #: Derived information-flow control (SDD v1.3). ``1`` turns it on; any other
-#: value leaves it off.
+#: value leaves it off here, and the execution API refuses to start on one that
+#: is not an off value either.
 ENV_FLOW_CONTROL = "REMORA_FLOW_CONTROL"
 
 
