@@ -263,3 +263,136 @@ def test_local_block_still_blocks_regardless_of_mode() -> None:
     payload = {"tool_name": "Bash", "tool_input": {"command": "rm -rf /tmp/remora-danger"}}
     assert _run_hook_raw(json.dumps(payload)).returncode == 2
     assert _run_hook_raw(json.dumps(payload), {"REMORA_HOOK_FAIL_CLOSED": "1"}).returncode == 2
+
+
+# -- The verifier's answer (review 2026-12-29) -------------------------------
+#
+# HIGH passes only on VERIFIED at or above the floor. MEDIUM passes on
+# VERIFIED or UNCERTAIN at or above it. An answer with no readable verdict
+# is an unavailable verifier.
+
+def _hook_exit(monkeypatch, answer, risk="HIGH", *, profile="research", tool="Bash", env=None):
+    import importlib.util
+    import io
+    import sys
+
+    for name in ("REMORA_HOOK_FAIL_CLOSED", "REMORA_HOOK_REQUIRE_REMOTE",
+                 "REMORA_HOOK_MEDIUM_BLOCK_THRESHOLD"):
+        monkeypatch.delenv(name, raising=False)
+    for name, value in (env or {}).items():
+        monkeypatch.setenv(name, value)
+    monkeypatch.setenv("REMORA_HOOK_PROFILE", profile)
+    monkeypatch.setenv("AGENT_CONTROL_SECRET", "test-secret")
+    path = Path(__file__).resolve().parents[1] / "scripts" / "remora_hook.py"
+    spec = importlib.util.spec_from_file_location("remora_hook_under_test", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    recorded = []
+
+    class Tracker:
+        def record(self, tool_name, verdict, confidence, **_):
+            recorded.append((verdict, confidence))
+            return False, ""
+
+        def latest_V(self):
+            return 0.0
+
+    class Anchor:
+        anchored = False
+        intent = ""
+
+    class Assessment:
+        category, reason, local_block = "stub", "stub", False
+
+    Assessment.risk = module.RiskLevel[risk]
+    monkeypatch.setattr(module, "assess_tool_call", lambda name, given: Assessment())
+    monkeypatch.setattr(module, "LyapunovTracker", Tracker)
+    monkeypatch.setattr(module, "IntentAnchor", Anchor)
+    if callable(answer):
+        monkeypatch.setattr(module.urllib.request, "urlopen", answer)
+    else:
+        monkeypatch.setattr(module, "remora_verify", lambda *a: answer)
+    monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(
+        {"tool_name": tool, "tool_input": {"command": "x"}, "session_id": "session-0001"})))
+    with pytest.raises(SystemExit) as exc:
+        module.main()
+    return int(exc.value.code or 0), recorded
+
+
+def _answer(verdict, confidence):
+    return {"output": {"verdict": verdict, "confidence": confidence},
+            "verdict": verdict, "confidence": confidence}
+
+
+_NAN = float("nan")
+
+
+@pytest.mark.parametrize("verdict, confidence, high, medium", [
+    ("VERIFIED", 0.9, 0, 0), ("VERIFIED", 0.35, 0, 0), ("VERIFIED", 0.34, 2, 2),
+    ("VERIFIED", _NAN, 2, 2), ("VERIFIED", float("inf"), 2, 2), ("VERIFIED", 5.0, 2, 2),
+    ("VERIFIED", True, 2, 2), ("VERIFIED", None, 2, 2), ("VERIFIED", "0.9", 2, 2),
+    ("UNCERTAIN", 0.44, 2, 0), ("UNCERTAIN", 0.34, 2, 2), ("UNCERTAIN", _NAN, 2, 2),
+    ("SUSPICIOUS", 0.6, 2, 2), ("SUSPICIOUS", _NAN, 2, 2), ("SUSPICIOUS", None, 2, 2),
+    ("CONTRADICTED", 0.99, 2, 2), ("CONTRADICTED", 0.1, 2, 2),
+])
+@pytest.mark.parametrize("profile", ["research", "production"])
+def test_the_verifier_answer_decides_by_verdict_then_confidence(
+        monkeypatch, verdict, confidence, high, medium, profile):
+    answer = _answer(verdict, confidence)
+    assert _hook_exit(monkeypatch, answer, "HIGH", profile=profile)[0] == high
+    assert _hook_exit(monkeypatch, answer, "MEDIUM", profile=profile)[0] == medium
+
+
+@pytest.mark.parametrize("answer", [
+    {}, [], None, "VERIFIED", {"output": None}, {"output": []},
+    {"output": {"verdict": None, "confidence": 0.9}},
+    _answer("ABSTAIN", 0.9), _answer("ESCALATE", 0.9), _answer("verified", 0.9),
+])
+def test_an_unreadable_answer_is_an_unavailable_verifier(monkeypatch, answer):
+    assert _hook_exit(monkeypatch, answer, "HIGH")[0] == 2
+    assert _hook_exit(monkeypatch, answer, "MEDIUM", profile="production")[0] == 2
+    # The documented research exception for MEDIUM, never recorded as verified.
+    code, recorded = _hook_exit(monkeypatch, answer, "MEDIUM")
+    assert code == 0 and recorded[-1][0] != "VERIFIED"
+
+
+def test_a_floor_that_is_not_a_number_blocks(monkeypatch):
+    env = {"REMORA_HOOK_MEDIUM_BLOCK_THRESHOLD": "nan"}
+    assert _hook_exit(monkeypatch, _answer("VERIFIED", 0.99), "HIGH", env=env)[0] == 2
+
+
+def test_opting_out_covers_an_unavailable_verifier_not_a_refusing_one(monkeypatch):
+    env = {"REMORA_HOOK_REQUIRE_REMOTE": "0"}
+    assert _hook_exit(monkeypatch, {"error": "down"}, "HIGH", env=env)[0] == 0
+    assert _hook_exit(monkeypatch, _answer("UNCERTAIN", 0.44), "HIGH", env=env)[0] == 2
+
+
+def test_a_broken_response_body_blocks_high_risk(monkeypatch):
+    """IncompleteRead is an HTTPException, not an OSError, and bad UTF-8 is a
+    ValueError that is not a JSONDecodeError: both left through the
+    fail-open error path."""
+    import http.client
+
+    class Response:
+        def __init__(self, body):
+            self.body = body
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def read(self):
+            if isinstance(self.body, Exception):
+                raise self.body
+            return self.body
+
+    for body in (http.client.IncompleteRead(b"{"), b"\xff\xfe\xfa", b"[]", b"{}"):
+        assert _hook_exit(monkeypatch, lambda *a, body=body, **k: Response(body), "HIGH")[0] == 2
+
+
+@pytest.mark.parametrize("tool", ["Write", "write", "EDIT", "multiedit", "notebookedit"])
+def test_a_file_writing_tool_is_one_in_any_case(monkeypatch, tool):
+    assert _hook_exit(monkeypatch, {"error": "down"}, "LOW", profile="production", tool=tool)[0] == 2
+    assert _hook_exit(monkeypatch, {"error": "down"}, "LOW", profile="production", tool="Read")[0] == 0
