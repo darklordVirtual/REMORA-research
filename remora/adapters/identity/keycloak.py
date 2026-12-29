@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from remora.adapters.identity import Identity, IdentityAdapter
+from remora.adapters.identity import Identity, IdentityAdapter, identity_from_claims
 
 
 class KeycloakAdapter(IdentityAdapter):
@@ -58,11 +58,7 @@ class KeycloakAdapter(IdentityAdapter):
                 return None
             realm_access = payload.get(self._roles_claim, {})
             roles = realm_access.get("roles", []) if isinstance(realm_access, dict) else []
-            return Identity(
-                subject=subject,
-                roles=tuple(roles),
-                claims={k: str(v) for k, v in payload.items()},
-            )
+            return identity_from_claims(subject, roles, payload)
         except Exception as exc:
             # None is correct either way -- unverifiable is unauthenticated.
             # But an expired or malformed token (InvalidTokenError family)
