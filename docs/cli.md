@@ -246,11 +246,11 @@ python -m remora whatif --list-levers                 # what the search may chan
 
 The report is an analysis of the policy, not a grant. It names facts; the
 only way to obtain the verdict is to establish them and assess again. The
-search bounds are printed with the result. When the evaluation budget stops
-one of the four searches (`model_signals`, `single_levers`, `agent`, `all`),
-the report prints "unknown" where it would otherwise say no, "at least N" for
-a list that may be short, and `what_if.search.complete` names each search
-that finished. Without that key, all four did. Two devices keep the
+search bounds are printed with the result. The evaluation budget can stop
+any of the four searches (`model_signals`, `single_levers`, `agent`, `all`).
+The report then prints "unknown" where it would otherwise say no, and "at
+least N" for a list that may be short. `what_if.search.complete` names each
+search that finished. Without that key, all four did. Two devices keep the
 search cheap without changing its answer. A memo means a combination decided
 in a sub-space search is not decided again. Hard-guard pruning skips
 combinations that leave a firing guard's fields untouched. The test suite
