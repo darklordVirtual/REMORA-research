@@ -562,3 +562,64 @@ def test_summary_states_agent_alone_and_moving_levers() -> None:
     text = what_if(_obs(**CRITICAL_PROD_WRITE), max_depth=2).summary()
     assert "agent alone (proposal + model signals): cannot reach ACCEPT within 2 changes" in text
     assert "single levers that move the verdict: non_production_target, read_only_action" in text
+
+
+# -- a search the budget stopped says so (issue #1239) -------------------------
+
+_SEARCH_NAMES = {"model_signals", "single_levers", "agent", "all"}
+
+
+def _budget_cases() -> list[PolicyObservation]:
+    return [_obs(**CRITICAL_PROD_WRITE), _obs(**STAGING_READ),
+            _obs(risk_tier="medium", action_type="write", target_environment="staging"),
+            _obs(adversarial_detected=True, **STAGING_READ)]
+
+
+@pytest.mark.parametrize("case", range(4))
+@pytest.mark.parametrize("target", [DecisionAction.ACCEPT, DecisionAction.VERIFY])
+def test_a_stopped_search_makes_no_negative_claim(case: int, target: DecisionAction) -> None:
+    obs = _budget_cases()[case]
+    full = what_if(obs, target=target, max_depth=2)
+    assert full.exhausted and "complete" not in full.to_dict()["search"]
+    stopped = 0
+    for budget in [*range(1, 21), 40, 80, 160, 320]:
+        report = what_if(obs, target=target, max_depth=2, max_evaluations=budget)
+        payload, text = report.to_dict(), report.summary()
+        done = payload["search"].get("complete", dict.fromkeys(_SEARCH_NAMES, True))
+        assert set(done) == _SEARCH_NAMES
+        assert report.exhausted is all(done.values())
+        stopped += not report.exhausted
+        for key, search in (("confidence_can_lift", "model_signals"),
+                            ("agent_alone_can_reach", "agent"), ("reachable", "all")):
+            # A positive always holds with the whole budget. A negative is only
+            # said when its search finished, and is then the full answer.
+            if payload[key] is not None:
+                assert payload[key] == full.to_dict()[key], (budget, key)
+            assert payload[key] is not False or done[search], (budget, key)
+        needed = payload["deployment_facts_required"]
+        assert needed is None or needed == full.deployment_facts_required, budget
+        assert ("cannot reach" in text) <= (
+            (done["model_signals"] and not full.confidence_can_lift)
+            or (done["agent"] and not full.agent_alone_can_reach))
+        if not done["model_signals"] and report.model_signals_alone is None:
+            assert "model signals alone: unknown" in text
+        if not done["agent"] and report.without_deployment is None:
+            assert "agent alone (proposal + model signals): unknown" in text
+        if not done["single_levers"]:
+            assert "single levers that move the verdict: none" not in text
+        if not done["all"] and report.minimal_paths:
+            assert f"at least {len(report.minimal_paths)} of size" in text
+            assert report.minimal_paths[0].size == full.minimal_paths[0].size
+    assert stopped or full.already_at_target
+
+
+def test_the_boundary_report_lists_the_records_it_could_not_finish() -> None:
+    from remora.shadow.boundary import boundary_of_observations
+
+    observations = [_obs(**CRITICAL_PROD_WRITE), _obs(**STAGING_READ)]
+    full = boundary_of_observations(observations)
+    assert full.unfinished == () and "unfinished" not in full.to_dict()
+    cut = boundary_of_observations(observations, max_evaluations=3)
+    assert [r.index for r in cut.unfinished] == [0, 1] == cut.to_dict()["unfinished"]
+    assert cut.unreachable_within_bound == () and cut.needing_deployment_facts == ()
+    assert "stopped by the evaluation budget: 2" in cut.summary()

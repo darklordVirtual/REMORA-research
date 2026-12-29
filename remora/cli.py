@@ -1139,6 +1139,7 @@ def _cmd_whatif(args: argparse.Namespace) -> int:
     inferred = {} if registry is not None else _apply_name_inference(args, name)
     from remora.assess import what_if_tool_call
     from remora.policy import RemoraDecisionEngine
+    from remora.policy.whatif import UNKNOWN
 
     engine = RemoraDecisionEngine(execution_profile=bool(args.execution_profile))
     assessment, report = what_if_tool_call(
@@ -1191,6 +1192,8 @@ def _cmd_whatif(args: argparse.Namespace) -> int:
         print("    " + ink("model signals alone: ", "dim")
               + ink(f"reach {target}", "yellow", "bold")
               + ink("  via " + " + ".join(report.model_signals_alone.levers), "dim"))
+    elif "model_signals" in report.unfinished:
+        print("    " + ink("model signals alone: ", "dim") + ink(UNKNOWN, "yellow", "bold"))
     else:
         print("    " + ink("model signals alone: ", "dim")
               + ink(f"cannot reach {target}", "green", "bold")
@@ -1200,25 +1203,32 @@ def _cmd_whatif(args: argparse.Namespace) -> int:
               + ink(f"reach {target}", "yellow", "bold")
               + ink("  via " + " + ".join(report.without_deployment.levers)
                     + "  (proposal + model signals, no deployment fact)", "dim"))
+    elif "agent" in report.unfinished:
+        print("    " + ink("agent alone:         ", "dim") + ink(UNKNOWN, "yellow", "bold"))
     else:
         print("    " + ink("agent alone:         ", "dim")
               + ink(f"cannot reach {target}", "green", "bold")
               + ink(f"  (proposal + model signals, within {report.max_depth} changes)", "dim"))
     moving = report.moving_levers
     print("    " + ink("single levers that move the verdict: ", "dim")
-          + (ink(", ".join(moving), "bold") if moving else ink("none", "dim")))
+          + (ink(", ".join(moving), "bold") if moving else "")
+          + (ink(("; the rest " if moving else "") + UNKNOWN, "yellow")
+             if "single_levers" in report.unfinished
+             else "" if moving else ink("none", "dim")))
     print()
     if not report.minimal_paths:
-        scope = ("up to the search bound" if report.exhausted
-                 else "within the evaluation budget")
-        print("    " + ink(f"no change set reaches {target} {scope} "
-                           f"(depth {report.max_depth}, {report.evaluations} evaluations)",
-                           "bold"))
+        bounds = f"(depth {report.max_depth}, {report.evaluations} evaluations)"
+        print("    " + ink(
+            f"no change set reaches {target} up to the search bound {bounds}"
+            if "all" not in report.unfinished else
+            f"none found within the evaluation budget {bounds}; whether one exists is unknown",
+            "bold"))
         print()
         return 0
     size = report.minimal_paths[0].size
     print("    " + ink(f"smallest change sets reaching {target}: ", "dim")
-          + ink(f"{len(report.minimal_paths)} of size {size}", "bold")
+          + ink(("at least " if "all" in report.unfinished else "")
+                + f"{len(report.minimal_paths)} of size {size}", "bold")
           + ink(f"  ({report.evaluations} evaluations)", "dim"))
     kind_style = {"deployment_fact": "cyan", "proposal": "magenta", "model_signal": "yellow"}
     for i, path in enumerate(report.minimal_paths, start=1):
