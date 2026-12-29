@@ -10,6 +10,7 @@ This file lists externally relevant changes by release. Fine-grained development
 - A `REMORA_API_TOKENS` entry that is refused at start-up is named by its position. The error used to quote the token itself, and so wrote a live credential to the process log.
 - **Behaviour change.** `REMORA_API_TOKENS={}` refuses start-up. It satisfied the production and strict-profile checks, and the server then ran in single-token mode: under `review` the caller chose tenant and role by header. An unset or blank variable still selects single-token mode in development.
 - **Behaviour change.** A `REMORA_API_TOKENS` entry must hold `tenant` and `role`, and may hold `actor_id`, each a non-empty string. Another member, a repeated member or a repeated token refuses start-up. `null` became the tenant or principal `None`, so two such entries shared a tenant; a misspelt `actor_id` was ignored, and the same person could then approve their own proposal with a second token.
+- **Behaviour change.** `controlled_pilot` requires `REMORA_REQUIRE_LIMITS` and `REMORA_REQUIRE_IDEMPOTENCY` to be on. It asked only whether they were set, so `=0` started a pilot without mandatory limits. The capability manifest's premises `mandatory_limits` and `idempotency_contract_for_mutating_tools`, and the agreement check for CAP-031, had the same fault.
 
 ### Security review of `dev` 0fc95bb0: seven repairs (2026-12-28)
 

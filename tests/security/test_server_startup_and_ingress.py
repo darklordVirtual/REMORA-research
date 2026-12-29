@@ -230,3 +230,21 @@ def test_a_documented_token_table_still_loads(monkeypatch):
         "b": {"tenant": "other", "role": "viewer"}}))
     assert api_mod._load_token_table() == {"a": ("acme", "operator"), "b": ("other", "viewer")}
     assert api_mod._TOKEN_ACTOR_IDS == {"a": "alice"}
+
+
+# ---------------------------------------------------------------------------
+# Boolean security settings
+# ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize("premise,name", [
+    ("mandatory_limits", "REMORA_REQUIRE_LIMITS"),
+    ("idempotency_contract_for_mutating_tools", "REMORA_REQUIRE_IDEMPOTENCY"),
+])
+def test_a_manifest_premise_does_not_hold_for_a_flag_set_to_off(monkeypatch, premise, name):
+    from remora.governance.capability_activation import FLAG_AGREEMENTS, PREMISES
+
+    monkeypatch.setenv(name, "0")
+    assert PREMISES[premise].check() is False
+    assert not any(a.check() for a in FLAG_AGREEMENTS if a.flag == name)
+    monkeypatch.setenv(name, "1")
+    assert PREMISES[premise].check() is True
