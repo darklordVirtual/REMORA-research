@@ -230,6 +230,11 @@ for that route: REMORA decides whether the presented identity holds the approver
 role, exactly as it would for a direct caller. The route relays authority; it
 does not confer any.
 
+The route is admitted like `/mcp`: the request must carry a Cloudflare Access
+assertion that verifies against `ACCESS_TEAM_DOMAIN` and `ACCESS_AUD` (only the
+development profile skips this). The Access application must therefore cover
+`/approve` as well as `/mcp`; without it approvals are refused with 401.
+
 Measured against the deployed gateway: the gateway's own operator token gets
 **403** there, a viewer gets **403**, and a request with no credential gets
 **401**.

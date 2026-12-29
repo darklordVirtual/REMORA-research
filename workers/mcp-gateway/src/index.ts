@@ -728,7 +728,18 @@ export default {
     // does for a direct caller — so this route relays authority, it does not
     // confer any. A request arriving with the gateway's own operator token
     // gets the same 403 it would get anywhere else.
+    //
+    // It reaches the same container as /mcp, so it is admitted the same way
+    // (#1106 P3-5). Relaying a bearer nobody had checked made this a place to
+    // try approver tokens from outside the Access policy.
     if (url.pathname === "/approve" && request.method === "POST") {
+      const admission = await admitMcp(request, env);
+      if (!admission.ok) {
+        return Response.json(
+          { error: "not_admitted", reason: admission.reason },
+          { status: admission.status },
+        );
+      }
       const auth = request.headers.get("Authorization");
       if (!auth) {
         return Response.json(
