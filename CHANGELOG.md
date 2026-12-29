@@ -8,6 +8,7 @@ This file lists externally relevant changes by release. Fine-grained development
 
 - **Behaviour change, narrowing only (the whole entry).** No input gets a more approvable verdict, permission or autonomy level than before.
 - `remora/capabilities/constraints.py`: `ne` and `not_in` on a value that contains a nested list refuse it. A set keeps its operands as tuples, the call carries lists, and the two were never equal, so the denied value was let through and executed. Not changed: `eq` and `in` on such a value still refuse every call in a bound set.
+- `remora/capabilities/resource.py`: a scheme or authority with a non-ASCII character is refused before it is lower-cased. U+212A KELVIN SIGN lower-cases to `k`, so two resources had one canonical form.
 
 ### Security review of `dev` 0fc95bb0: seven repairs (2026-12-28)
 
