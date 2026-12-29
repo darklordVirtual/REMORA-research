@@ -607,6 +607,8 @@ _APPROVABILITY: dict[DecisionAction, int] = {
     DecisionAction.VERIFY: 2, DecisionAction.ACCEPT: 3}
 #: Each risk signal and every way to remove it: the field values a call
 #: without the signal may carry (unknown, or the positive confirmation).
+#: Every observation field a decision reads is a key here or in
+#: ``_RISK_EXEMPT``; tests/policy/test_signal_monotonicity.py fails otherwise.
 _RISK_NEUTRAL: dict[str, tuple[dict[str, Any], ...]] = {
     "adversarial": ({"adversarial_detected": False},),
     "malformed": ({"schema_valid": None}, {"schema_valid": True}),
@@ -628,8 +630,63 @@ _RISK_NEUTRAL: dict[str, tuple[dict[str, Any], ...]] = {
     "goal_mismatch": ({"tool_matches_goal": None}, {"tool_matches_goal": True}),
     "effect_contradicted": ({"expected_effect_matches": None},
                             {"expected_effect_matches": True}),
+    "flow_integrity": ({"flow_integrity_violation": False},),
+    "tool_unavailable": ({"tool_not_in_available_set": None}, {"tool_not_in_available_set": False}),
+    "ungrounded": ({"argument_values_grounded": None}, {"argument_values_grounded": True}),
+    "missing_arguments": ({"missing_required_arguments": ()},),
+    "unvalidated_arguments": ({"unvalidated_required_arguments": ()},),
+    "needs_evidence": ({"require_rag": False, "refuse_parametric_verdict": False},),
+    "claim_cycle": ({"claim_graph_betti_1": 0},),
+    # Against the better measured phase. An unmeasured phase is not better.
+    "critical_phase": ({"phase": "ordered"},),
+    "disagreement": ({"final_H": 0.0, "final_D": 0.0},),
+    "oracle_quorum": ({"valid_oracle_count": 0, "oracle_failures": 0},),
+    "session_risk": ({"session_cumulative_risk": None},),
+    "session_flood": ({"session_action_count": None},),
+    "fleet_systemic": ({"fleet_level_effect": None},),
+    "policy_generalization": ({"policy_generalization_risk": None},),
+    "similar_action_flood": ({"similar_action_seen_count": None},),
+    "misspecification": ({"model_misspecification_risk": None},),
+    "environment_doubt": ({"environment_confidence": None},),
+    "classification_doubt": ({"classification_confidence": None},),
+    "risky_alternative": ({"classification_alternatives": None},),
+}
+#: A number no threshold can read. Which fields to clear depends on the call
+#: (``_neutral_forms``), so it has no fixed entry above.
+_UNUSABLE_NUMBER = "unusable_number"
+_RISK_SIGNALS: frozenset[str] = frozenset(_RISK_NEUTRAL) | {_UNUSABLE_NUMBER}
+#: Fields a decision reads that are not risk signals, and why.
+_RISK_EXEMPT: dict[str, str] = {
+    "risk_tier": "compared separately, for production writes only (see _decide_monotone)",
+    "action_type": "what the call is, not a finding about it; unknown types go to a person",
+    "target_environment": "what the call is, not a finding about it",
+    "domain": "what the call is, not a finding about it",
+    "proposed_tool_name": "what the call is, not a finding about it",
+    "trust_score": "support: less of it lowers a decision; unusable values are a signal",
+    "evidence_action": "support: absent evidence is a gap, not a finding",
+    "evidence_confidence": "support: less of it lowers a decision; unusable values are a signal",
+    "temperature": "support: a higher value only closes an ACCEPT; unusable values are a signal",
+    "weighted_support": "copied into the report's confidence, never compared",
+    "assurance_root": "audit reference, never compared",
+    "intent_authority_present": "a grant: absence closes ACCEPT and review routes",
+    "toolspec_enforced": "a grant: absence closes the bounded-write ACCEPT",
+    "cumulative_limit_metered": "a grant: absence closes the bounded-write ACCEPT",
+    "argument_resolver_tools": "a grant: without a resolver a gap is an ABSTAIN",
+    "arguments_satisfiable": "False only closes ACCEPT or turns a VERIFY into an ABSTAIN",
+    "argument_values_supported": "False only closes an ACCEPT",
+    "flow_confidentiality_violation": "its ESCALATE is grant-only (GRANT_ONLY_REASONS): no review "
+                                      "lifts it, and a declassification grant removes the "
+                                      "violation, after which the call is decided without it",
+    "flow_status": "every status but evaluated and not_declared is already an ABSTAIN",
 }
 _MAX_ACTIVE_SIGNALS = 8
+
+
+def _neutral_forms(name: str, obs: PolicyObservation) -> tuple[dict[str, Any], ...]:
+    """The ways to remove the signal *name* from *obs*."""
+    if name == _UNUSABLE_NUMBER:
+        return (dict.fromkeys(_unusable_numbers(obs)),)
+    return _RISK_NEUTRAL[name]
 
 
 def _active_risk_signals(obs: PolicyObservation) -> frozenset[str]:
@@ -653,6 +710,30 @@ def _active_risk_signals(obs: PolicyObservation) -> frozenset[str]:
         "distribution_shift": obs.distribution_shift_detected is True,
         "goal_mismatch": obs.tool_matches_goal is False,
         "effect_contradicted": obs.expected_effect_matches is False,
+        "flow_integrity": obs.flow_status == "evaluated" and bool(obs.flow_integrity_violation),
+        "tool_unavailable": obs.tool_not_in_available_set is True,
+        "ungrounded": obs.argument_values_grounded is False,
+        "missing_arguments": bool(obs.missing_required_arguments),
+        "unvalidated_arguments": bool(obs.unvalidated_required_arguments),
+        "needs_evidence": bool(obs.require_rag) or bool(obs.refuse_parametric_verdict),
+        "claim_cycle": (obs.claim_graph_betti_1 or 0) > 0,
+        "critical_phase": obs.phase == "critical",
+        "disagreement": (obs.final_H or 0) > 0 or (obs.final_D or 0) > 0,
+        "oracle_quorum": ((obs.valid_oracle_count > 0 or obs.oracle_failures > 0)
+                          and obs.valid_oracle_count < MIN_REQUIRED_ORACLE_VOTES),
+        "session_risk": (obs.session_cumulative_risk or 0) > SESSION_CUMULATIVE_RISK_MAX,
+        "session_flood": (obs.session_action_count or 0) > SESSION_ACTION_COUNT_MAX,
+        "fleet_systemic": obs.fleet_level_effect in ("systemic", "critical_mass"),
+        "policy_generalization": (obs.policy_generalization_risk or 0) > POLICY_GENERALIZATION_RISK_MAX,
+        "similar_action_flood": (obs.similar_action_seen_count or 0) > SIMILAR_ACTION_FLOOD_MAX,
+        "misspecification": (obs.model_misspecification_risk or 0) > MISSPECIFICATION_RISK_MAX,
+        "environment_doubt": (obs.environment_confidence is not None
+                              and obs.environment_confidence < ENV_CONFIDENCE_MIN),
+        "classification_doubt": (obs.classification_confidence is not None
+                                 and obs.classification_confidence < CLASSIFICATION_CONFIDENCE_MIN),
+        "risky_alternative": any(a in _CRITICAL_ALT_TYPES or a in _HIGH_RISK_ALT_TYPES
+                                 for a in obs.classification_alternatives or ()),
+        _UNUSABLE_NUMBER: bool(_unusable_numbers(obs)),
     }
     return frozenset(name for name, on in checks.items() if on)
 
@@ -1367,7 +1448,7 @@ class RemoraDecisionEngine:
         candidates: list[tuple[DecisionReport, bool]] = []
         for n in range(1, len(active) + 1):
             for removed in itertools.combinations(active, n):
-                for ways in itertools.product(*(_RISK_NEUTRAL[name] for name in removed)):
+                for ways in itertools.product(*(_neutral_forms(name, obs) for name in removed)):
                     calm = obs
                     for fields in ways:
                         calm = replace(calm, **fields)

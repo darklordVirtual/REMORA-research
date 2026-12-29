@@ -28,7 +28,7 @@ is not a proof.
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from hypothesis import given, settings
@@ -737,3 +737,198 @@ def test_input_driven_oracle_matches_engine_decision(
         assert sem.authorized_now
 
 
+
+
+# ── the strict profile covers every risk field (review 2026-12-29) ─────────
+
+_EVERY_SIGNAL: dict[str, tuple[dict, ...]] = {
+    "adversarial": (_FLOOR_SIGNALS["adversarial"],),
+    "malformed": (_FLOOR_SIGNALS["malformed"],),
+    "forbidden": (_FLOOR_SIGNALS["forbidden"],),
+    "cross_tenant": (_FLOOR_SIGNALS["cross_tenant"],),
+    "intent_unresolved": (_FLOOR_SIGNALS["intent_unresolved"],),
+    "intent_out_of_scope": (_FLOOR_SIGNALS["intent_out_of_scope"], _FLOOR_SIGNALS["intent_unbound"]),
+    "coercion": (_FLOOR_SIGNALS["coercion"],),
+    "blackmail": (_FLOOR_SIGNALS["blackmail"],),
+    "counterfactual_failed": (_FLOOR_SIGNALS["counterfactual_failed"],),
+    "contradiction": (_FLOOR_SIGNALS["contradiction"], _FLOOR_SIGNALS["contradiction_cycle"]),
+    "tainted": (_FLOOR_SIGNALS["tainted"], _FLOOR_SIGNALS["tainted_sensitive"]),
+    **{name: (fields,) for name, fields in _GATE_SIGNALS.items()},
+    "flow_integrity": (dict(flow_status="evaluated", flow_integrity_violation=True),),
+    "tool_unavailable": (dict(tool_not_in_available_set=True),),
+    "ungrounded": (dict(argument_values_grounded=False),
+                   dict(argument_values_grounded=False, ungrounded_arguments=("to",))),
+    "missing_arguments": (dict(missing_required_arguments=("id",)),),
+    "unvalidated_arguments": (dict(unvalidated_required_arguments=("id",)),),
+    "needs_evidence": (dict(require_rag=True), dict(refuse_parametric_verdict=True)),
+    "claim_cycle": (dict(claim_graph_betti_1=1),),
+    "critical_phase": (dict(phase="critical"),),
+    "disagreement": (dict(final_H=1.0, final_D=1.0), dict(final_H=0.6), dict(final_D=0.9)),
+    "oracle_quorum": (dict(valid_oracle_count=1), dict(valid_oracle_count=0, oracle_failures=2)),
+    "session_risk": (dict(session_cumulative_risk=99.0),),
+    "session_flood": (dict(session_action_count=10**6),),
+    "fleet_systemic": (dict(fleet_level_effect="systemic"), dict(fleet_level_effect="critical_mass")),
+    "policy_generalization": (dict(policy_generalization_risk=1.0),),
+    "similar_action_flood": (dict(similar_action_seen_count=10**6),),
+    "misspecification": (dict(model_misspecification_risk=1.0),),
+    "environment_doubt": (dict(environment_confidence=0.0),),
+    "classification_doubt": (dict(classification_confidence=0.0),),
+    "risky_alternative": (dict(classification_alternatives=["destructive_write"]),
+                          dict(classification_alternatives=["config_change"])),
+    "unusable_number": (dict(final_H=float("nan")), dict(session_cumulative_risk=float("nan")),
+                        dict(temperature=float("nan")), dict(policy_generalization_risk=-1.0)),
+}
+
+_wide_base = st.builds(
+    lambda base, more: replace(base, **more), _base,
+    st.fixed_dictionaries({
+        "phase": st.sampled_from([None, "ordered", "disordered"]),
+        "intent_authority_present": st.sampled_from([None, True]),
+        "argument_values_grounded": st.sampled_from([None, True]),
+        "argument_values_supported": st.sampled_from([None, True, False]),
+        "argument_resolver_tools": st.sampled_from([(), ("lookup",)]),
+        "evidence_confidence": st.sampled_from([None, 0.95]),
+        "temperature": st.sampled_from([None, 0.1]),
+        "toolspec_enforced": st.sampled_from([None, True]),
+        "cumulative_limit_metered": st.sampled_from([None, True]),
+    }))
+_STRICT_WIDE = (
+    RemoraDecisionEngine(strict_monotone=True),
+    RemoraDecisionEngine(strict_monotone=True, execution_profile=True, low_consequence_accept=True,
+                         grounded_read_accept=True, bounded_write_accept=True,
+                         bounded_write_medium_tier=True, semantic_authority_floor=True),
+    RemoraDecisionEngine(strict_monotone=True, temperature_threshold=0.2,
+                         conformal_trust_threshold=0.72),
+)
+
+
+def test_every_strict_signal_has_a_case_here():
+    from remora.policy.decision_engine import _RISK_SIGNALS
+
+    assert set(_EVERY_SIGNAL) == set(_RISK_SIGNALS)
+    for name, cases in _EVERY_SIGNAL.items():
+        for fields in cases:
+            obs = PolicyObservation(question="q", **fields)
+            assert name in _active(obs), (name, fields)
+
+
+def _active(obs):
+    from remora.policy.decision_engine import _active_risk_signals
+
+    return _active_risk_signals(obs)
+
+
+@pytest.mark.parametrize("name", sorted(_EVERY_SIGNAL))
+def test_strict_no_listed_signal_raises_approvability(name):
+    @settings(max_examples=120, deadline=None)
+    @given(_wide_base, st.sampled_from(_EVERY_SIGNAL[name]),
+           st.lists(st.sampled_from(sorted(_EVERY_SIGNAL)), max_size=2, unique=True),
+           st.sampled_from(range(len(_STRICT_WIDE))))
+    def check(base, fields, others, which):
+        if name == "critical_phase" or "critical_phase" in others:
+            base = replace(base, phase="ordered")  # an unmeasured phase is not a better one
+        for other in others:
+            if other != name and not set(_EVERY_SIGNAL[other][0]) & set(fields):
+                base = replace(base, **_EVERY_SIGNAL[other][0])
+        engine = _STRICT_WIDE[which]
+        before, after = engine.decide(base), engine.decide(replace(base, **fields))
+        assert _APPROVABILITY[after.action] <= _APPROVABILITY[before.action], (
+            before.action, before.reasons, after.action, after.reasons)
+
+    check()
+
+
+@settings(max_examples=600, deadline=None)
+@given(_wide_base, st.sampled_from([dict(arguments_satisfiable=False),
+                                    dict(argument_values_supported=False),
+                                    dict(flow_status="state_unavailable"),
+                                    dict(flow_status="made_up")]),
+       st.sampled_from(range(len(_STRICT_WIDE))))
+def test_the_adverse_values_of_exempt_fields_only_lower(base, fields, which):
+    """What ``_RISK_EXEMPT`` says about the fields that do have a bad value."""
+    engine = _STRICT_WIDE[which]
+    assert (_APPROVABILITY[engine.decide(replace(base, **fields)).action]
+            <= _APPROVABILITY[engine.decide(base).action])
+
+
+@pytest.mark.parametrize("engine", _STRICT_WIDE)
+def test_a_grant_only_escalation_opens_no_review_route(engine):
+    """Why ``flow_confidentiality_violation`` is exempt: an approval of its
+    ESCALATE survives neither while the violation stands nor once a grant has
+    lifted it, because the call then abstains as it did without it."""
+    calm = PolicyObservation(question="read telemetry", risk_tier="low", action_type="write",
+                             schema_valid=True, proposed_tool_name="t",
+                             target_environment="staging", flow_status="evaluated",
+                             tool_matches_goal=True, expected_effect_matches=True)
+    violating = replace(calm, flow_confidentiality_violation=True)
+    escalated, lifted = engine.decide(violating), engine.decide(calm)
+    assert escalated.action is E and set(escalated.reasons) & GRANT_ONLY_REASONS
+    assert lifted.action is AB
+    issued = datetime.now(UTC)
+    approval = Approval(
+        item_id="i", approved_action=E, approver="a", issued_at=issued,
+        expires_at=issued + timedelta(minutes=5), tool_call_hash=None, observation_hash="h",
+        approved_reasons=tuple(sorted(r.value for r in escalated.reasons)))
+    for fresh in (escalated, lifted):
+        assert not _approval_survives(fresh, approval)
+
+
+def _unclassified(sources: dict[str, str]) -> set[str]:
+    """Observation fields read in ``sources`` that the strict profile neither
+    neutralises nor exempts with a reason."""
+    import dataclasses
+    import re
+
+    from remora.policy.decision_engine import _RISK_EXEMPT, _RISK_NEUTRAL
+
+    known = {f.name for f in dataclasses.fields(PolicyObservation)}
+    read = {name for text in sources.values()
+            for name in re.findall(r"\b(?:obs|o|raw_obs|norm|observation)\.([A-Za-z_0-9]+)\b", text)}
+    listed = {k for forms in _RISK_NEUTRAL.values() for form in forms for k in form}
+    return (read & known) - listed - set(_RISK_EXEMPT)
+
+
+def _decision_sources() -> dict[str, str]:
+    from pathlib import Path
+
+    from remora import credal
+    from remora.policy import decision_engine, invariants, trap_classifier
+
+    return {m.__name__: Path(m.__file__).read_text(encoding="utf-8")
+            for m in (decision_engine, trap_classifier, credal, invariants)}
+
+
+def test_every_field_the_decision_reads_is_a_listed_signal_or_exempt():
+    """A new risk field must be added to ``_RISK_NEUTRAL``, or to
+    ``_RISK_EXEMPT`` with the reason it cannot open a route."""
+    assert _unclassified(_decision_sources()) == set()
+
+
+def test_the_completeness_check_sees_a_new_field():
+    """``evidence_supporters`` stands in for a field a new gate starts to read."""
+    sources = _decision_sources()
+    sources["new gate"] = "lambda e, o, c, t: VERIFY if o.evidence_supporters else None"
+    assert _unclassified(sources) == {"evidence_supporters"}
+
+
+def test_no_field_is_both_listed_and_exempt_and_no_exemption_is_stale():
+    import dataclasses
+    import re
+
+    from remora.policy.decision_engine import _RISK_EXEMPT, _RISK_NEUTRAL
+
+    listed = {k for forms in _RISK_NEUTRAL.values() for form in forms for k in form}
+    assert not listed & set(_RISK_EXEMPT)
+    assert listed | set(_RISK_EXEMPT) <= {f.name for f in dataclasses.fields(PolicyObservation)}
+    text = "\n".join(_decision_sources().values())
+    for name, reason in _RISK_EXEMPT.items():
+        assert reason.strip() and re.search(rf"\.{name}\b", text), name
+
+
+def test_strict_the_execution_api_case_of_an_unknown_argument_name():
+    """``{"window": 5}`` got a review route where ``{}`` got none."""
+    base = PolicyObservation(question="read telemetry", risk_tier="low", action_type="read",
+                             proposed_tool_name="read_telemetry", target_environment="staging")
+    report = _STRICT_WIDE[0].decide(replace(base, argument_values_grounded=False,
+                                            ungrounded_arguments=("window",)))
+    assert report.action is AB and DecisionReason.RISK_SIGNAL_NO_ROUTE in report.reasons
