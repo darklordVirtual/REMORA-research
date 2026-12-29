@@ -88,4 +88,6 @@ def derive_effect_authority(parent: EffectiveCapabilitySet, *, tool_name: str,
         delegation_depth=parent.delegation_depth + 1,
         transitive=False,
         ancestor_ids=(*parent.ancestor_ids, parent.capability_set_id),
+        ancestor_principals=(*parent.ancestor_principals,
+                             (parent.principal_id, parent.epochs.principal)),
     )

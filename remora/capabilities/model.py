@@ -137,6 +137,11 @@ class EffectiveCapabilitySet:
     #: Every set this one was delegated from, nearest last. Revoking any of
     #: them revokes this one (Q8.6). Part of the delegation block.
     ancestor_ids: tuple[str, ...] = ()
+    #: The principal of each set in ``ancestor_ids``, same order, with the
+    #: epoch that set was issued under. In the delegation block only when
+    #: present: a set serialised before the field keeps its digest, and
+    #: refuses as unverifiable where epochs are checked.
+    ancestor_principals: tuple[tuple[str, int], ...] = ()
 
     def __post_init__(self) -> None:
         for name in ("capability_set_id", "principal_id", "tenant_id", "environment",
@@ -156,6 +161,8 @@ class EffectiveCapabilitySet:
         # constraints directly, so they are made read-only here.
         object.__setattr__(self, "constraints", _freeze(self.constraints))
         object.__setattr__(self, "ancestor_ids", tuple(self.ancestor_ids))
+        object.__setattr__(self, "ancestor_principals",
+                           tuple((str(p), int(e)) for p, e in self.ancestor_principals))
 
     def canonical(self) -> dict[str, Any]:
         return {
@@ -174,7 +181,9 @@ class EffectiveCapabilitySet:
             "tenant_id": self.tenant_id,
             **({"constraints": {k: _thaw(self.constraints[k]) for k in sorted(self.constraints)}}
                if self.constraints else {}),
-            **({"delegation": {"ancestors": list(self.ancestor_ids),
+            **({"delegation": {**({"ancestor_principals": [list(a) for a in self.ancestor_principals]}
+                                  if self.ancestor_principals else {}),
+                               "ancestors": list(self.ancestor_ids),
                                "depth": self.delegation_depth,
                                "parent_digest": self.parent_digest,
                                "purpose": self.purpose,
@@ -216,6 +225,8 @@ class EffectiveCapabilitySet:
             delegation_depth=int((data.get("delegation") or {}).get("depth", 0)),
             transitive=bool((data.get("delegation") or {}).get("transitive", False)),
             ancestor_ids=tuple((data.get("delegation") or {}).get("ancestors") or ()),
+            ancestor_principals=tuple(
+                (data.get("delegation") or {}).get("ancestor_principals") or ()),
         )
         claimed = data.get("digest")
         if claimed is not None and claimed != built.digest:

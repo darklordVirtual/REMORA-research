@@ -981,7 +981,9 @@ each set is issued under the current principal, tenant, policy and ToolSpec
 epochs, and the dispatcher reads them again. A set issued under an older
 epoch refuses as `capability_stale`, and a revoked one as
 `capability_revoked`. A source that cannot answer refuses as
-`capability_epoch_unverifiable`.
+`capability_epoch_unverifiable`. For a delegated set the principal epoch of
+every set above it is read too. A delegated set serialised before it named
+those principals refuses as `capability_epoch_unverifiable`.
 The evidence export carries a `capability_decision` section with every
 capability check recorded for the proposal (Q8.7). Its `evidence_coverage`
 section adds the contract `success_established_v1`. That contract is complete

@@ -274,3 +274,27 @@ def test_strict_profiles_require_the_declaration_by_default(monkeypatch):
     assert GovernedToolDispatcher("b1")._require_declaration is True
     monkeypatch.delenv("REMORA_RUNTIME_PROFILE")
     assert GovernedToolDispatcher("b1")._require_declaration is False
+
+
+def test_a_current_caller_gets_its_effects_and_one_suspended_mid_call_does_not():
+    """The effect authority names the caller, so the caller's epoch is read at
+    every effect, and a caller that has not moved is not refused."""
+    from remora.capabilities import CapabilityEpochs
+
+    moved: dict[str, int] = {}
+
+    class Live:
+        def current(self, tenant_id, principal_id):
+            return CapabilityEpochs(principal=moved.get(principal_id, 0))
+
+        def revoked(self, capability_set_id):
+            return False
+
+    def tool(arguments, capabilities):
+        first = capabilities.invoke("filesystem.read", "workspace://reports/a.pdf")
+        moved["agent-42"] = 1
+        return first.executed, capabilities.invoke("filesystem.read", "workspace://reports/a.pdf").refusal
+
+    result = _run(_dispatcher(tool, epochs=Live()), _parent())
+    assert result.executed
+    assert result.result == (True, CapabilityRefusal.STALE.value)

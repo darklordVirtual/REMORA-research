@@ -10,6 +10,12 @@ under; at dispatch the current epochs are read again, and a set issued under
 an older epoch refuses as ``capability_stale``. A deployment can also revoke
 one set outright, which refuses as ``capability_revoked``.
 
+A delegated set carries the principal of every set it was derived from, with
+the epoch that set was issued under. Each of them is looked up as well, so
+advancing a delegator's epoch withdraws what it delegated. A delegated set
+that does not name them (one serialised before the field existed) refuses as
+``capability_epoch_unverifiable``: nothing says which principals to check.
+
 REMORA keeps no revocation state of its own here. The deployment supplies an
 :class:`EpochSource` over whatever store it already makes durable, so there is
 no in-process counter that a restart would reset. A source that cannot answer
@@ -73,6 +79,13 @@ def revocation_refusal(capability_set: EffectiveCapabilitySet,
         for set_id in (capability_set.capability_set_id, *capability_set.ancestor_ids):
             if source.revoked(set_id):
                 return CapabilityRefusal.REVOKED
+        ancestors = capability_set.ancestor_principals
+        if (capability_set.parent_digest or capability_set.ancestor_ids) and not (
+                len(ancestors) == len(capability_set.ancestor_ids) == capability_set.delegation_depth):
+            return CapabilityRefusal.EPOCH_UNVERIFIABLE
+        for principal_id, epoch in ancestors:
+            if source.current(capability_set.tenant_id, principal_id).principal > epoch:
+                return CapabilityRefusal.STALE
         current = source.current(capability_set.tenant_id, capability_set.principal_id)
     except Exception:  # noqa: BLE001 - unknown is not current
         return CapabilityRefusal.EPOCH_UNVERIFIABLE
