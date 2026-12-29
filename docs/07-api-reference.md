@@ -186,12 +186,13 @@ writes every envelope to a control-plane store selected at startup:
 | Backend | Selected by | Durable | Scope |
 |---|---|---|---|
 | `postgres` | `REMORA_CONTROL_PLANE_DSN=postgresql://…` | yes | multi-node |
-| `sqlite` | `REMORA_CONTROL_PLANE_DSN=sqlite:///path.db` or `REMORA_CONTROL_PLANE_DB=path.db` | yes | single node |
+| `sqlite` | `REMORA_CONTROL_PLANE_DSN=sqlite:///path.db` (relative; `sqlite:////abs/path.db` is absolute) or `REMORA_CONTROL_PLANE_DB=path.db` | yes | single node |
 | `in_memory` | neither variable set (development only) | **no** | process lifetime |
 
 `InMemoryControlPlaneStore` exists for tests and local iteration. It loses
-every envelope when the process exits, so it is refused in
-`REMORA_ENV=production`, it logs a warning at startup, and both
+every envelope when the process exits, so `REMORA_ENV=production` refuses it.
+An in-memory SQLite database (`REMORA_CONTROL_PLANE_DB=:memory:`) is refused
+there too. In development it logs a warning at startup, and both
 `GET /v1/metrics` and `GET /v1/policy/version` report
 `control_plane_durable: false`. Treat decisions from a non-durable run as
 unrecorded.
@@ -503,7 +504,7 @@ only the checks that ran (RMR-CR-007). The control-plane
 
 **Non-waivable floor (X-20/X-21, always on).** An approval cannot lift a non-waivable invariant: the admission firewall, a malformed call or a forbidden tool. `POST /approve` refuses such an item, and `POST /execute` checks the fresh observation again and refuses as `non_waivable_safety_invariant` before the grant is spent. Redeeming an ACCEPT token re-reads the deterministic hard guards first. `tests/test_lifecycle_invariant_authority.py` pins this across the approve and execute lifecycle.
 
-**An item that cannot execute.** `/execute` answers 409 `review_conflict:not_approved` for an item no reviewer has approved, or whose approval lapsed; `review_conflict:in_flight` while it is authorized and its dispatch has not reported; and `review_conflict:already_redeemed` once a dispatch has settled, whatever it came to (the proposal's lifecycle says what). Only the first is worth retrying. An item that was rejected or that expired in the queue answers plain `review_conflict`, and so do `/approve` and `/reject`. An item of another tenant is 404, like one that does not exist, and a principal the item was not approved for gets `context_mismatch` whatever its state.
+**An item that cannot execute.** `/execute` answers 409 with one of three details. `review_conflict:not_approved`: no reviewer has approved the item, or the approval lapsed. `review_conflict:in_flight`: it is authorized and its dispatch has not reported. `review_conflict:already_redeemed`: its dispatch has settled, and the proposal's lifecycle says how. Only the first is worth retrying. A rejected item, or one that expired in the queue, answers plain `review_conflict`. So do `/approve` and `/reject`. An item of another tenant is 404, like one that does not exist. A principal the item was not approved for gets `context_mismatch` whatever its state.
 
 **A safety signal is not approvable (always on, 2026-12-11).** While coercion, a blackmail pattern, a failed counterfactual or contradicted evidence stands for a call, `POST /approve` refuses with 409 `unresolved_safety_signal` for every role. At `POST /execute` a signal that appeared after the approval voids it (`approval_invalidated`), and an approval that itself covered the signal, given before this rule, is refused as `unresolved_safety_signal`; the async worker refuses the same. These signals are fields of the observation that a deployment's own detectors fill; nothing in the server computes them, so without such detectors the rule has nothing to act on. Until this date an ordinary approval lifted these signals and the call ran. A reviewer adds authority inside the policy boundary and does not overrule a safety invariant. A signal that was raised in error is corrected by new evidence and a new decision, which is the route below; with that route off there is none.
 
@@ -1041,19 +1042,21 @@ that mode is refused with 403. With no credentials configured, development
 refuses every request (500) unless `REMORA_ALLOW_UNAUTHENTICATED_DEV=1` opts
 in to a read-only fallback that authenticates as `default`/`viewer` (no assess
 or execute); production always refuses (SR-03).
-`REMORA_ENV` has two values, `development` (also unset, blank or `dev`) and
-`production` (also `prod`); any other value, such as `staging`, refuses
-startup instead of being read as either. The strict runtime profiles
+`REMORA_ENV` has two values, `development` (also unset or `dev`) and
+`production` (also `prod`); any other value, such as `staging` or a blank one,
+refuses startup instead of being read as either. The strict runtime profiles
 (`review`, `controlled_pilot`) require `REMORA_API_TOKENS` (RMR-CR-003).
 
 **Boolean settings.** A setting that makes a check mandatory is on for `1`,
 `true`, `yes` and `on`, and off for `0`, `false`, `no`, `off` and blank. Any
-other value refuses startup. This covers `REMORA_REQUIRE_LIMITS`,
-`REMORA_REQUIRE_IDEMPOTENCY`, `REMORA_REQUIRE_CAPABILITY_SET`,
-`REMORA_REQUIRE_TASK_IDENTITY`, `REMORA_REQUIRE_EXECUTION_CONTEXT`,
-`REMORA_REQUIRE_DISTINCT_APPROVER`, `REMORA_FLOW_CONTROL`,
-`REMORA_CAM_REQUIRED` and `REMORA_ENVELOPE_V3_REQUIRED`. `REMORA_FLOW_CONTROL`
-and `REMORA_CAM_REQUIRED` are on for `1` only; `true` refuses startup.
+other value refuses startup. The settings are:
+
+- `REMORA_REQUIRE_LIMITS`, `REMORA_REQUIRE_IDEMPOTENCY`
+- `REMORA_REQUIRE_CAPABILITY_SET`, `REMORA_REQUIRE_TASK_IDENTITY`
+- `REMORA_REQUIRE_EXECUTION_CONTEXT`, `REMORA_REQUIRE_DISTINCT_APPROVER`
+- `REMORA_FLOW_CONTROL`, `REMORA_CAM_REQUIRED`, `REMORA_ENVELOPE_V3_REQUIRED`
+
+`REMORA_FLOW_CONTROL` and `REMORA_CAM_REQUIRED` are on for `1` only; `true` refuses startup.
 `REMORA_EVIDENCE_RESOLUTION` and `REMORA_AUTHORITY_DEPENDENCIES` take
 `required` or an off value. A setting that only permits something, such as
 `REMORA_ALLOW_UNAUTHENTICATED_DEV`, still reads an unknown value as off.

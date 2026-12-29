@@ -112,11 +112,9 @@ auth mode, and the two modes are not equivalent, see section 3.3.
   token and then reads tenant and role from the `X-Remora-Tenant` and
   `X-Remora-Role` headers, defaulting to `default` / `operator`. **The role is
   self-asserted: anyone holding the token can claim any role.** This is a
-  single-operator and development profile with no role separation. Under
-  `REMORA_ENV=production` the `X-Remora-Role` header is ignored and the role is
-  pinned to `operator`, so approval-role gating cannot be satisfied by
-  self-assertion; production role separation requires the token-table mode
-  (external review 2026-07-28, N4).
+  single-operator and development profile with no role separation. Outside
+  development every request in this mode is refused with 403 (RMR-CR-003), and
+  production does not start without a token table.
 - No credentials configured: refused (500) unless `REMORA_ENV=development`
   and `REMORA_ALLOW_UNAUTHENTICATED_DEV=1`, in which case the request is
   read-only `default`/`viewer` (SR-03). Production always fails closed.
