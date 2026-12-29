@@ -3071,21 +3071,23 @@ def _assess_decide(req: AssessRequest, request: Request, *, t0: float, tenant_id
         else None
     )
 
-    _seal_envelope_audit(
-        envelope_payload=envelope_payload,
-        tenant_id=tenant_id,
-    )
-
-    _record_artifacts(
-        request_id=request_id,
-        tenant_id=tenant_id,
-        question_hash=q_hash,
-        req=req,
-        elapsed_ms=elapsed_ms,
-        report=report,
-        envelope_payload=envelope_payload,
-        labels=labels,
-    )
+    # One step: the head this envelope is sealed onto must still be the head
+    # when the record is inserted. The oracles have run by now.
+    with _CONTROL_PLANE_STORE.chain_append(tenant_id=tenant_id):
+        _seal_envelope_audit(
+            envelope_payload=envelope_payload,
+            tenant_id=tenant_id,
+        )
+        _record_artifacts(
+            request_id=request_id,
+            tenant_id=tenant_id,
+            question_hash=q_hash,
+            req=req,
+            elapsed_ms=elapsed_ms,
+            report=report,
+            envelope_payload=envelope_payload,
+            labels=labels,
+        )
     _record_metrics(
         decision_action=pd["action"],
         elapsed_ms=elapsed_ms,
@@ -3623,23 +3625,23 @@ def rerun(req: RerunRequest, request: Request) -> dict | JSONResponse:
         _cap_assess_accept(rerun_pd, envelope_payload, rerun_labels.cap, None)
         rerun_label_cap = rerun_labels.cap
 
-    _finalize_envelope_audit(
-        envelope_payload=envelope_payload,
-        tenant_id=tenant_id,
-        fallback_hash=report.get("state_hash"),
-        actor_identity=_authenticated_principal(request),
-    )
-
-    _record_artifacts(
-        request_id=rerun_request_id,
-        tenant_id=tenant_id,
-        question_hash=q_hash,
-        req=replay_request,
-        elapsed_ms=elapsed_ms,
-        report=report,
-        envelope_payload=envelope_payload,
-        labels=rerun_labels,
-    )
+    with _CONTROL_PLANE_STORE.chain_append(tenant_id=tenant_id):  # as in /v1/assess
+        _finalize_envelope_audit(
+            envelope_payload=envelope_payload,
+            tenant_id=tenant_id,
+            fallback_hash=report.get("state_hash"),
+            actor_identity=_authenticated_principal(request),
+        )
+        _record_artifacts(
+            request_id=rerun_request_id,
+            tenant_id=tenant_id,
+            question_hash=q_hash,
+            req=replay_request,
+            elapsed_ms=elapsed_ms,
+            report=report,
+            envelope_payload=envelope_payload,
+            labels=rerun_labels,
+        )
     pd = report["policy_decision"]
     _record_metrics(
         decision_action=pd["action"],
