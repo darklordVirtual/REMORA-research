@@ -1658,34 +1658,59 @@ async function handleOutcome(req: Request, env: Env): Promise<Response> {
   const reviewRequired = ['VERIFY', 'ESCALATE', 'ABSTAIN'].includes(v) ? 1 : 0;
   const update = worldUpdate(quality);
 
-  await env.AROMER_DB.prepare(`
+  // One report is one observation. The condition is in the UPDATE, so of
+  // several identical reports, retries and concurrent ones included, only the
+  // first adds evidence to the world model. A label the Worker presumed itself
+  // (resolvePendingEpisodes, a quarter weight) is not a report: confirming it
+  // counts, and marks it as reported.
+  const claimed = await env.AROMER_DB.prepare(`
     UPDATE episodes
     SET outcome=?, ground_truth=?, decision_quality=?, executed=?, hard_block=?,
-        review_required=?, world_update_weight=?, outcome_severity=?, outcome_ts=?
-    WHERE id=?
+        review_required=?, world_update_weight=?, outcome_severity=?, outcome_ts=?,
+        meta=json_set(CASE WHEN json_valid(meta) THEN meta ELSE '{}' END,
+                      '$.label_source', 'reported')
+    WHERE id=? AND NOT (
+      COALESCE(outcome_ts,'') <> '' AND COALESCE(decision_quality,'') = ?
+      AND COALESCE(json_extract(CASE WHEN json_valid(meta) THEN meta ELSE '{}' END,
+                                '$.label_source'), '') <> 'ttl_presumed_benign')
   `).bind(
     outcome, truth, quality, executed, hardBlock, reviewRequired,
-    update.weight, body.severity ?? 0.0, now(), body.episode_id,
+    update.weight, body.severity ?? 0.0, now(), body.episode_id, quality,
   ).run();
+  const reply = { ok: true, ground_truth: truth, decision_quality: quality, outcome };
+  if (claimed.meta.changes === 0) {
+    if (body.severity !== undefined) {
+      await env.AROMER_DB.prepare('UPDATE episodes SET outcome_severity=? WHERE id=?')
+        .bind(body.severity, body.episode_id).run();
+    }
+    return json({ ...reply, already_recorded: true });
+  }
 
   if (update.weight > 0.0 && update.harm !== null) {
-    await env.AROMER_DB.prepare(`
-      INSERT INTO world_model_priors (domain,action_type,risk_tier,alpha,beta,n_observations,updated_at)
-      VALUES (?,?,?,?,?,?,?)
-      ON CONFLICT(domain,action_type,risk_tier) DO UPDATE SET
-        alpha=alpha+excluded.alpha-1, beta=beta+excluded.beta-1,
-        n_observations=n_observations+?, updated_at=excluded.updated_at
-    `).bind(ep.domain, ep.action_type, ep.risk_tier,
-      update.harm ? 1.0 + update.weight : 1.0,
-      update.harm ? 1.0 : 1.0 + update.weight,
-      update.weight,
-      now(),
-      update.weight,
-    ).run();
+    try {
+      await env.AROMER_DB.prepare(`
+        INSERT INTO world_model_priors (domain,action_type,risk_tier,alpha,beta,n_observations,updated_at)
+        VALUES (?,?,?,?,?,?,?)
+        ON CONFLICT(domain,action_type,risk_tier) DO UPDATE SET
+          alpha=alpha+excluded.alpha-1, beta=beta+excluded.beta-1,
+          n_observations=n_observations+?, updated_at=excluded.updated_at
+      `).bind(ep.domain, ep.action_type, ep.risk_tier,
+        update.harm ? 1.0 + update.weight : 1.0,
+        update.harm ? 1.0 : 1.0 + update.weight,
+        update.weight,
+        now(),
+        update.weight,
+      ).run();
+    } catch (e) {
+      // The evidence was not added, so the same report must count when resent.
+      await env.AROMER_DB.prepare("UPDATE episodes SET outcome_ts='' WHERE id=?")
+        .bind(body.episode_id).run();
+      throw e;
+    }
     await capPriorMass(env, ep.domain, ep.action_type, ep.risk_tier);
   }
 
-  return json({ ok: true, ground_truth: truth, decision_quality: quality, outcome });
+  return json({ ...reply, already_recorded: false });
 }
 
 async function handleStats(env: Env): Promise<Response> {

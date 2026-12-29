@@ -208,3 +208,85 @@ def test_an_unreadable_scan_is_verify_never_accept(scan: dict, name: str) -> Non
     assert scan[name]["verdict"] == "VERIFY"
     assert scan[name]["injection_confidence"] == 0.5
     assert scan[name]["error"]
+
+
+# ── /outcome ────────────────────────────────────────────────────────
+
+
+@pytest.fixture(scope="module")
+def store(run) -> dict:
+    return run("""
+const w = world("low");
+const prior = () => ({ ...w.db.raw.prepare(
+  "SELECT alpha, beta, n_observations n FROM world_model_priors WHERE domain='d'").get() });
+const episode = (id, extra = {}) => w.send("POST", "/episode",
+  { id, verdict: "ACCEPT", domain: "d", action_type: "a", risk_tier: "low", ...extra });
+const report = (episode_id, outcome, extra = {}) =>
+  w.send("POST", "/outcome", { episode_id, outcome, ...extra });
+await episode("E1");
+out.first = { reply: (await report("E1", "correct_accept")).body, prior: prior() };
+out.repeat = { reply: (await report("E1", "correct_accept")).body, prior: prior() };
+await Promise.all([1, 2, 3].map(() => report("E1", "correct_accept")));
+out.concurrent = prior();
+await report("E1", "correct_accept", { severity: 0.7 });
+out.severity = w.db.raw.prepare("SELECT outcome_severity s FROM episodes WHERE id='E1'").get().s;
+out.after_severity = prior();
+await episode("E2");
+await report("E2", "correct_accept");
+out.second_episode = prior();
+await report("E2", "false_accept");
+out.corrected = prior();
+
+// The Worker itself presumes an old ACCEPT benign, at a weight of 0.25.
+const p = world("low");
+await p.send("POST", "/episode", { id: "P", verdict: "ACCEPT", domain: "d" });
+p.db.raw.exec("UPDATE episodes SET ground_truth='benign', decision_quality='correct_accept', " +
+  "outcome='correct_accept', world_update_weight=0.25, outcome_ts='2026-01-01', " +
+  "meta=json_object('label_source','ttl_presumed_benign')");
+const count = () => p.db.raw.prepare(
+  "SELECT n_observations n FROM world_model_priors WHERE domain='d'").get()?.n ?? 0;
+const confirm = () => p.send("POST", "/outcome", { episode_id: "P", outcome: "correct_accept" });
+await confirm();
+out.presumed = [count()];
+await confirm();
+out.presumed.push(count());
+
+// A prior that could not be written leaves the report to be sent again.
+const f = world("low");
+await f.send("POST", "/episode", { id: "E", verdict: "ACCEPT", domain: "d" });
+f.db.raw.exec("ALTER TABLE world_model_priors RENAME TO gone");
+let failed = false;
+try { failed = (await f.send("POST", "/outcome",
+  { episode_id: "E", outcome: "correct_accept" })).status >= 500; } catch { failed = true; }
+f.db.raw.exec("ALTER TABLE gone RENAME TO world_model_priors");
+await f.send("POST", "/outcome", { episode_id: "E", outcome: "correct_accept" });
+out.after_failure = { failed, n: f.db.raw.prepare(
+  "SELECT n_observations n FROM world_model_priors WHERE domain='d'").get()?.n };
+
+""")
+
+
+def test_a_repeated_outcome_is_counted_once(store: dict) -> None:
+    assert store["first"]["prior"] == {"alpha": 1, "beta": 2, "n": 1}
+    assert store["first"]["reply"]["already_recorded"] is False
+    assert store["repeat"]["prior"] == store["first"]["prior"]
+    assert store["repeat"]["reply"] == {**store["first"]["reply"], "already_recorded": True}
+    assert store["concurrent"] == store["first"]["prior"]
+
+
+def test_a_repeat_may_add_a_severity_without_adding_evidence(store: dict) -> None:
+    assert store["severity"] == 0.7
+    assert store["after_severity"] == store["first"]["prior"]
+
+
+def test_another_episode_and_a_changed_label_still_count(store: dict) -> None:
+    assert store["second_episode"] == {"alpha": 1, "beta": 3, "n": 2}
+    assert store["corrected"] == {"alpha": 2, "beta": 3, "n": 3}
+
+
+def test_confirming_a_presumed_label_counts_and_counts_once(store: dict) -> None:
+    assert store["presumed"] == [1, 1]
+
+
+def test_a_failed_prior_write_can_be_reported_again(store: dict) -> None:
+    assert store["after_failure"] == {"failed": True, "n": 1}
