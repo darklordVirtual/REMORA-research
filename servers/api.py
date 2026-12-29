@@ -2373,20 +2373,24 @@ def _load_token_table() -> dict[str, tuple[str, str]]:
         if not isinstance(table, dict):
             raise ValueError("REMORA_API_TOKENS must be a JSON object")
         result: dict[str, tuple[str, str]] = {}
-        for token, v in table.items():
+        # An entry is named by its position. Its key is a live credential, and
+        # a start-up error goes to the log of whatever supervises the process;
+        # a value can hold the credential too when the two were swapped.
+        for position, (token, v) in enumerate(table.items(), start=1):
             if not token or not isinstance(token, str):
-                raise ValueError(f"token key must be a non-empty string, got {token!r}")
+                raise ValueError(f"entry {position}: the token must be a non-empty string")
             if not isinstance(v, dict):
-                raise ValueError(f"token entry must be an object, got {v!r}")
+                raise ValueError(f"entry {position}: must be an object with 'tenant' and 'role'")
             tenant = str(v.get("tenant", "")).strip()
             role   = str(v.get("role",   "")).strip().lower()
             actor  = str(v.get("actor_id", "")).strip()
             if actor:
                 _TOKEN_ACTOR_IDS[token] = actor
             if not tenant:
-                raise ValueError(f"token {token!r}: 'tenant' must be non-empty")
+                raise ValueError(f"entry {position}: 'tenant' must be non-empty")
             if role not in _VALID_ROLES_SET:
-                raise ValueError(f"token {token!r}: role {role!r} not in {_VALID_ROLES_SET}")
+                raise ValueError(f"entry {position}: 'role' must be one of "
+                                 f"{', '.join(sorted(_VALID_ROLES_SET))}")
             result[token] = (tenant, role)
         return result
     except Exception as exc:

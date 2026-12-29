@@ -124,3 +124,33 @@ def test_a_proxy_prefix_does_not_move_the_stop_switch_to_the_tenant_budget(api, 
     stopped = client.post("/remora/v1/execution/stop", json={"reason": "flooding"},
                           headers={"X-Test-Caller": "admin"})
     assert stopped.status_code == 200, stopped.text
+
+
+# ---------------------------------------------------------------------------
+# The token table (REMORA_API_TOKENS)
+# ---------------------------------------------------------------------------
+
+_SECRET = "sk-live-do-not-print-me"
+
+
+@pytest.mark.parametrize("table", [
+    {"ok-token-value": {"tenant": "acme", "role": "admin"},
+     _SECRET: {"tenant": "acme", "role": "opperator"}},
+    {_SECRET: {"tenant": "", "role": "operator"}},
+    {_SECRET: _SECRET},
+    {_SECRET: {"tenant": "acme", "role": _SECRET}},
+    [_SECRET],
+])
+def test_a_refused_token_table_does_not_print_a_token(tmp_path, table):
+    refused = _start(tmp_path, REMORA_API_TOKENS=json.dumps(table))
+    assert refused.returncode != 0
+    assert "REMORA_API_TOKENS" in refused.stderr
+    assert _SECRET not in refused.stderr + refused.stdout
+    assert "ok-token-value" not in refused.stderr + refused.stdout
+
+
+def test_a_refused_token_table_names_the_entry_by_position(tmp_path):
+    refused = _start(tmp_path, REMORA_API_TOKENS=json.dumps({
+        "one": {"tenant": "acme", "role": "admin"},
+        "two": {"tenant": "acme", "role": "opperator"}}))
+    assert "entry 2" in refused.stderr and "'role'" in refused.stderr
