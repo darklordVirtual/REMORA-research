@@ -72,7 +72,9 @@ function ExecutionsPage() {
         ) : (
           <p className="mt-6 text-sm text-muted-foreground">
             No live data. Configure <code>VITE_REMORA_API_URL</code> and{" "}
-            <code>VITE_REMORA_API_TOKEN</code> to connect this console to a deployed governance API.
+            <code>VITE_REMORA_API_TOKEN</code> and run <code>vite dev</code> to connect this console
+            to a governance API. A production build refuses the token, because it would ship to the
+            browser.
           </p>
         )}
       </section>
