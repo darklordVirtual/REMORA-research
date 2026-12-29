@@ -41,6 +41,7 @@ the alternative is a caller that retries a side effect it already caused.
 """
 from __future__ import annotations
 
+import http.client
 import json
 import os
 import urllib.error
@@ -200,14 +201,17 @@ def remote_dispatch(
         # state: the nonce may be spent and the effect may have happened.
         raise RemoteDispatchUnavailable(
             f"execution domain unreachable: {exc}") from exc
-    except json.JSONDecodeError as exc:
+    except (http.client.HTTPException, ValueError, RecursionError) as exc:
+        # An answer cut off mid-body (IncompleteRead is not an OSError), not
+        # text, not JSON, or nested past the parser. The tool may have run.
         raise RemoteDispatchUnavailable(
-            f"execution domain returned an unparseable answer: {exc}") from exc
+            "execution domain returned an unparseable answer: "
+            f"{type(exc).__name__}: {exc}") from exc
 
-    execution = answer.get("tool_execution")
-    if not isinstance(execution, dict):
+    execution = answer.get("tool_execution") if isinstance(answer, dict) else None
+    if not isinstance(execution, dict) or not isinstance(execution.get("executed"), bool):
         raise RemoteDispatchUnavailable(
-            "execution domain answered without a tool_execution object; "
+            "execution domain answered without a tool_execution verdict; "
             "refusing to infer whether the effect happened")
     if getattr(lease, "execution_context_hash", "") and execution.get("executed"):
         check = execution.get("dispatch_check")
