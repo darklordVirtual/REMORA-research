@@ -87,7 +87,7 @@ def run(tmp_path_factory: pytest.TempPathFactory):
         pytest.skip("node not available")
     toolchain = _esbuild()
     if toolchain is None:
-        pytest.skip("esbuild not installed in workers/aromer or workers/agent-control")
+        pytest.skip("esbuild not installed in workers/agent-control")
     tmp = tmp_path_factory.mktemp("aromer")
     bundle = tmp / "worker.mjs"
     subprocess.run(
