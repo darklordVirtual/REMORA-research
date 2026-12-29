@@ -72,10 +72,21 @@ def _same(a: Any, b: Any) -> bool:
     return bool(a == b)
 
 
+def _json_form(value: Any) -> Any:
+    """``value`` with every tuple as a list and every mapping as a dict."""
+    if isinstance(value, Mapping):
+        return {k: _json_form(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_json_form(v) for v in value]
+    return value
+
+
 def _loose(a: Any, b: Any) -> bool:
-    """Equal by strict or by Python's equality. A deny-list refuses on either,
-    so ``ne 0`` still refuses ``False``: a tool may read it as 0."""
-    return _same(a, b) or bool(a == b)
+    """Equal by strict or by Python's equality, or as JSON. A deny-list refuses
+    on any of them, so ``ne 0`` still refuses ``False``: a tool may read it as
+    0. A set keeps its operands read-only, with every nested list as a tuple,
+    and the call's lists are lists; as JSON the two are the same value."""
+    return _same(a, b) or bool(a == b) or bool(_json_form(a) == _json_form(b))
 
 
 @dataclass(frozen=True)

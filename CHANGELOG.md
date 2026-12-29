@@ -4,6 +4,11 @@ This file lists externally relevant changes by release. Fine-grained development
 
 ## Unreleased
 
+### Capability sets, strict decision profile, agent hook and what-if: review repairs (2026-12-29)
+
+- **Behaviour change, narrowing only (the whole entry).** No input gets a more approvable verdict, permission or autonomy level than before.
+- `remora/capabilities/constraints.py`: `ne` and `not_in` on a value that contains a nested list refuse it. A set keeps its operands as tuples, the call carries lists, and the two were never equal, so the denied value was let through and executed. Not changed: `eq` and `in` on such a value still refuse every call in a bound set.
+
 ### Security review of `dev` 0fc95bb0: seven repairs (2026-12-28)
 
 - **Behaviour change.** `POST /v1/execution/assess` answers 409 `execution_stopped` while the tenant's stop switch is set (503 `execution_stop_unverifiable` when it cannot be read). It used to assess, and an ACCEPT minted a grant that was redeemable after `/resume` (F-2).

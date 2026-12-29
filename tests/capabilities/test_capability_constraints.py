@@ -224,3 +224,50 @@ def test_assess_abstains_on_an_out_of_scope_argument(monkeypatch, tmp_path):
 def test_a_condition_round_trips_through_its_canonical_form(raw):
     condition = Condition.from_dict(raw)
     assert Condition.from_dict(condition.canonical()) == condition
+
+
+class TestNestedOperands:
+    """A set stores its constraints read-only (lists as tuples). A deny on a
+    value with a nested list compared a tuple with the call's JSON list, was
+    never equal, and let the denied value through (review 2026-12-29)."""
+
+    DENIED = {"recipients": ["ops@acme", "attacker@evil"], "opts": [["force", 1]]}
+
+    @staticmethod
+    def _bound(condition):
+        raw = {**RAW_POLICY, "constraints": {"invoice.update": {"conditions": [condition]}}}
+        built = CapabilityResolver(CapabilityPolicy.from_dict(raw)).resolve(
+            principal_id="payer-1", tenant_id="acme", environment="prod",
+            task_type="invoice_payment", now=datetime.now(UTC))
+        return type(built).from_dict(json.loads(json.dumps(built.to_dict())))
+
+    @pytest.mark.parametrize("condition", [
+        {"argument": "v", "ne": DENIED},
+        {"argument": "v", "not_in": [DENIED, "x"]},
+        {"argument": "v", "not_in": [[["a", "b"]], DENIED]},
+    ], ids=["ne", "not_in", "not_in-later"])
+    def test_a_nested_denied_value_is_refused(self, condition):
+        bound = self._bound(condition)
+        assert bound.check_arguments("invoice.update", {"v": self.DENIED}) is (
+            CapabilityRefusal.ARGUMENT_MISMATCH)
+        assert bound.check_arguments("invoice.update", {"v": {"recipients": ["ops@acme"]}}) is None
+
+    @pytest.mark.parametrize("condition", [
+        {"argument": "v", "eq": DENIED}, {"argument": "v", "in": [DENIED]}])
+    def test_an_allow_list_still_refuses_every_other_value(self, condition):
+        assert self._bound(condition).check_arguments(
+            "invoice.update", {"v": {"recipients": []}}) is CapabilityRefusal.ARGUMENT_MISMATCH
+
+    def test_a_tuple_in_the_call_is_the_same_json_and_is_refused_too(self):
+        bound = self._bound({"argument": "v", "ne": {"a": [["x", "y"]]}})
+        for spelling in ([["x", "y"]], (("x", "y"),), [("x", "y")]):
+            assert bound.check_arguments("invoice.update", {"v": {"a": spelling}}) is (
+                CapabilityRefusal.ARGUMENT_MISMATCH)
+
+    def test_a_bound_deny_decides_as_the_policy_text_does(self):
+        for operator, operand in (("ne", self.DENIED), ("not_in", [self.DENIED])):
+            condition = {"argument": "v", operator: operand}
+            direct = ToolConstraint.from_dict({"conditions": [condition]})
+            for value in (self.DENIED, {"recipients": []}, [["a"]], None):
+                assert self._bound(condition).check_arguments("invoice.update", {"v": value}) == (
+                    evaluate_constraint(direct, {"v": value}, None))
