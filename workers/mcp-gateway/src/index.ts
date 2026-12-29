@@ -832,6 +832,7 @@ export default {
       request.headers.get("Mcp-Session-Id") ?? "default";
 
     const direct = env.REMORA_API_URL;
+    const graph = env.GRAPH_DB;
     const deps = {
       remora: direct
         ? new RemoraClient((req) => fetch(req), env.REMORA_AGENT_TOKEN, direct)
@@ -857,14 +858,15 @@ export default {
             // it does not re-run the comparison, and the record says so.
             return observeAndRecord({
               tool, approvedArgs, toolResult, binding, dispatchedAt,
-              read: async (id: string) => {
-                if (!env.GRAPH_DB) return null;
-                const row = await env.GRAPH_DB
+              // Null without a graph binding and a tenant: an unbound reader
+              // sees no fact, and for a retraction that reads as success.
+              read: !graph || !env.REMORA_KG_TENANT ? null : async (id: string) => {
+                const row = await graph
                   .prepare(
                     "SELECT id, graph, subject, predicate, object_json, " +
                     "object_kind, source, confidence, created_at " +
                     "FROM knowledge_facts WHERE tenant_id = ? AND id = ?")
-                  .bind(env.REMORA_KG_TENANT ?? "", id)
+                  .bind(env.REMORA_KG_TENANT, id)
                   .first();
                 return (row as Record<string, unknown> | null) ?? null;
               },
