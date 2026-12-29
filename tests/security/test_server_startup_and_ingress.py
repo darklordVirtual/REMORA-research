@@ -323,3 +323,48 @@ def test_an_in_memory_control_plane_is_not_durable(tmp_path, settings):
     dev = _python("import servers.api as a; print(a._CONTROL_PLANE_BACKEND, "
                   "a._CONTROL_PLANE_DURABLE)", tmp_path, **settings)
     assert dev.stdout.strip() == "in_memory_fallback False", dev.stderr[-1500:]
+
+
+# ---------------------------------------------------------------------------
+# /v1/rerun
+# ---------------------------------------------------------------------------
+
+@pytest.fixture()
+def rerun_api(monkeypatch):
+    import servers.api as api_mod
+
+    monkeypatch.setenv("REMORA_ENV", "development")
+    monkeypatch.setattr(api_mod, "_authenticate", lambda request: ("acme", "operator"))
+    monkeypatch.setattr(api_mod, "_rate_limiter", api_mod._InMemoryRateLimiter())
+    seen: list[dict] = []
+    make = api_mod._make_engine
+
+    def engine():
+        built = make()
+        run = built.run
+
+        def recorded(**kwargs):
+            seen.append(kwargs)
+            return run(**kwargs)
+
+        monkeypatch.setattr(built, "run", recorded)
+        return built
+
+    monkeypatch.setattr(api_mod, "_make_engine", engine)
+    return TestClient(api_mod.app, raise_server_exceptions=False), seen
+
+
+@pytest.mark.parametrize("labels", [
+    {}, {"risk_tier": "low"},
+    {"risk_tier": "high", "action_type": "read", "domain": "it", "target_environment": "prod"},
+])
+def test_a_rerun_replays_the_labels_the_first_run_had(rerun_api, labels):
+    """An absent label is stored as ``unspecified``. The rerun sent that text
+    back as the label: a 500 for the risk tier, another input for the rest."""
+    client, seen = rerun_api
+    first = client.post("/v1/assess", json={"question": "Close the ticket?", **labels})
+    assert first.status_code == 200, first.text
+    again = client.post("/v1/rerun", json={"request_id": first.json()["request_id"]})
+    assert again.status_code == 200, again.text
+    names = ("domain", "risk_tier", "action_type", "target_environment")
+    assert [seen[1][n] for n in names] == [seen[0][n] for n in names]

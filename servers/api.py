@@ -3540,6 +3540,14 @@ def evidence(req: EvidenceRequest, request: Request) -> dict:
     }
 
 
+def _stored_label(request_block: dict[str, Any], name: str) -> str | None:
+    """A label as the first run got it. The envelope writes an absent one as
+    ``unspecified`` (remora/reporting.py), which is not a label to decide on
+    and not a risk tier the request model accepts."""
+    value = str(request_block.get(name) or "")
+    return None if value in {"", "unspecified"} else value
+
+
 @app.post("/v1/rerun", response_model=dict, tags=["governance"])
 def rerun(req: RerunRequest, request: Request) -> dict | JSONResponse:
     """Re-run governance assessment with the same persisted request context."""
@@ -3560,10 +3568,10 @@ def rerun(req: RerunRequest, request: Request) -> dict | JSONResponse:
     replay_request = AssessRequest(
         question=str(req_block.get("proposed_action", "")),
         context=evidence_context or None,
-        domain=(str(req_block.get("domain", "")) or None),
-        risk_tier=(str(req_block.get("risk_tier", "")) or None),
-        action_type=(str(req_block.get("action_type", "")) or None),
-        target_environment=(str(req_block.get("target_environment", "")) or None),
+        domain=_stored_label(req_block, "domain"),
+        risk_tier=_stored_label(req_block, "risk_tier"),
+        action_type=_stored_label(req_block, "action_type"),
+        target_environment=_stored_label(req_block, "target_environment"),
         # A rerun is a fresh decision by definition; replaying the original
         # call's idempotency key here would return the stored answer instead
         # of re-deciding, which is the opposite of what /v1/rerun exists for.
