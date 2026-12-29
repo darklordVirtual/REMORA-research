@@ -414,10 +414,11 @@ async function handleQuery(body: QueryRequest, env: Env): Promise<Response> {
 
   // use_case routing: legal → dual consensus + strong model; security → fast model
   let complexity     = body.complexity     ?? 'auto';
-  let dual_consensus = body.dual_consensus ?? false;
+  // ENABLE_DUAL_CONSENSUS is the default for a request that does not choose.
+  let enableDual     = body.dual_consensus ?? env.ENABLE_DUAL_CONSENSUS === 'true';
   if (body.use_case === 'legal') {
     // legal always uses dual consensus (was `|| true`, a constant — issue #55)
-    dual_consensus = true;
+    enableDual = true;
     if (complexity === 'auto') complexity = 'high';
   }
   if (body.use_case === 'security') {
@@ -427,7 +428,6 @@ async function handleQuery(body: QueryRequest, env: Env): Promise<Response> {
   const useMulti = body.multilingual ?? isNonEnglish(query);
   const finalTopK = Math.min(top_k ?? parseInt(env.DEFAULT_TOP_K), 10);
   const enableRerank  = env.ENABLE_RERANK  === 'true';
-  const enableDual    = dual_consensus ?? env.ENABLE_DUAL_CONSENSUS === 'true';
   const enableTranslation = env.ENABLE_TRANSLATION === 'true';
 
   // Everything the answer depends on, so a cached verdict is served only to a
