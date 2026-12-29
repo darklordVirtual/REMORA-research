@@ -200,15 +200,15 @@ class DurableRevocationStore:
         sql = (
             "INSERT INTO principal_revocations (tenant_id, principal, reason) "
             f"VALUES ({self._placeholder()}, {self._placeholder()}, "
-            f"{self._placeholder()})"
+            f"{self._placeholder()}) "
+            # Settled by the statement, not by catching the duplicate: on
+            # Postgres a failed INSERT aborts the caller's transaction, and
+            # the audit event written next in it was lost with a 500.
+            "ON CONFLICT (tenant_id, principal) DO NOTHING"
         )
         def _write(conn: Any, *, own_commit: bool) -> None:
             self._ensure_table(conn, own_commit=own_commit)
-            try:
-                conn.execute(sql, (tenant_id, principal, reason))
-            except Exception as exc:
-                if not _is_duplicate(exc):
-                    raise
+            conn.execute(sql, (tenant_id, principal, reason))
             if own_commit:
                 commit = getattr(conn, "commit", None)
                 if commit is not None:
@@ -260,20 +260,3 @@ def _require_scope(principal: str, tenant_id: str) -> None:
         # shared namespace, so revoking "alice" anywhere would revoke her
         # everywhere.
         raise ValueError("revocation requires a tenant scope")
-
-
-def _is_duplicate(exc: BaseException) -> bool:
-    """Did this failure mean 'already revoked' rather than 'unknown'?
-
-    Read from the message rather than the exception type because the three
-    backends raise three different types, and D1 surfaces the constraint
-    violation through its transport error. Anything not recognised as a
-    uniqueness violation is treated as unknown, which fails closed.
-    """
-    text = str(exc).lower()
-    return (
-        "unique" in text
-        or "duplicate key" in text
-        or "primary key" in text
-        or "constraint failed" in text
-    )

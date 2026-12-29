@@ -115,3 +115,22 @@ def test_postgres_the_projection_and_its_indexes_exist_after_first_use(dsn) -> N
             "AND tablename = 'review_items_projection'")}
     assert {"idx_review_proj_tenant", "idx_review_proj_status",
             "idx_review_proj_proposal", "idx_review_proj_updated"} <= names
+
+
+def test_postgres_revoking_twice_leaves_the_callers_transaction_usable(dsn) -> None:
+    """The duplicate row used to abort the transaction the audit event joins."""
+    from remora.governance import audit_outbox
+    from remora.governance.revocation_store import DurableRevocationStore
+
+    store = DurableRevocationStore(dsn=dsn, connection_provider=_CONN.get)
+    for reason in ("left the company", "credential leaked"):
+        with _state(dsn, "acme"):
+            store.revoke("alice", tenant_id="acme", reason=reason)
+            audit_outbox.enqueue(_CONN.get(), tenant="acme", key=reason,
+                                 payload={"event": "principal_revoked", "reason": reason})
+    assert store.is_revoked("alice", tenant_id="acme")
+    with psycopg.connect(dsn) as conn:
+        reasons = [p["reason"] for _, _, p in audit_outbox.pending(conn, tenant="acme")]
+        kept = conn.execute("SELECT reason FROM principal_revocations").fetchall()
+    assert reasons == ["left the company", "credential leaked"]
+    assert kept == [("left the company",)], "the first reason is not overwritten"

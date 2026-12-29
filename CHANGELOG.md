@@ -7,6 +7,7 @@ This file lists externally relevant changes by release. Fine-grained development
 ### Execution API on PostgreSQL: concurrency and audit repairs (2026-12-29)
 
 - `remora/persistence/execution_state.py`: a review-state transaction runs no DDL on PostgreSQL. It ran `CREATE INDEX IF NOT EXISTS` on a table every tenant shares, so two tenants active at once deadlocked and one request answered 503, `/stop` and `/revoke-principal` included. If it was the transaction that records an outcome, `/execute` answered 503 after the tool had run. SQLite and D1 are unchanged.
+- `remora/governance/revocation_store.py`: revoking an already revoked principal answers 200 on PostgreSQL, as it does on SQLite, and a different reason is recorded as its own `principal_revoked` event. It answered 500 and the event was lost; the first revocation stood.
 
 ### Security review of `dev` 0fc95bb0: seven repairs (2026-12-28)
 
