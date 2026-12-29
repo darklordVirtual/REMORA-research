@@ -2922,7 +2922,7 @@ or: {"injection":false,"confidence":0.90,"reason":"clean content"}`;
     });
 
     const raw = (result as any)?.response;
-    let data: { injection?: boolean; confidence?: number; reason?: string } = {};
+    let data: { injection?: unknown; confidence?: unknown; reason?: unknown } = {};
 
     if (typeof raw === 'object' && raw !== null) {
       data = raw as typeof data;
@@ -2933,8 +2933,15 @@ or: {"injection":false,"confidence":0.90,"reason":"clean content"}`;
       }
     }
 
-    const injection   = Boolean(data.injection ?? false);
-    const confidence  = Math.max(0, Math.min(1, Number(data.confidence ?? 0.5)));
+    const { injection, confidence } = data;
+    if (typeof injection !== 'boolean' || typeof confidence !== 'number'
+        || !(confidence >= 0 && confidence <= 1)) {
+      // Not a verdict. Read as "no injection" it let through what the model
+      // had called an attack in prose, or in JSON cut off at max_tokens.
+      return json({ injection_confidence: 0.5, verdict: 'VERIFY',
+                    model: env.CF_MODEL_FAST, error: 'unreadable_model_reply',
+                    signals_received: signals.length });
+    }
     const verdict     = injection && confidence >= 0.80 ? 'ESCALATE'
                       : injection && confidence >= 0.50 ? 'VERIFY'
                       : 'ACCEPT';
