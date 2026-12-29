@@ -2372,6 +2372,12 @@ def _load_token_table() -> dict[str, tuple[str, str]]:
         table = json.loads(raw)
         if not isinstance(table, dict):
             raise ValueError("REMORA_API_TOKENS must be a JSON object")
+        if not table:
+            # Every reader takes an empty table for "no table configured" and
+            # falls back to single-token mode, where the tenant and the role
+            # come from request headers. The production and strict-profile
+            # checks only ask that the variable is set.
+            raise ValueError("the table names no credential")
         result: dict[str, tuple[str, str]] = {}
         # An entry is named by its position. Its key is a live credential, and
         # a start-up error goes to the log of whatever supervises the process;

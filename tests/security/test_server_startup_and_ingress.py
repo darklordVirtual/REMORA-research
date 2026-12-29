@@ -154,3 +154,39 @@ def test_a_refused_token_table_names_the_entry_by_position(tmp_path):
         "one": {"tenant": "acme", "role": "admin"},
         "two": {"tenant": "acme", "role": "opperator"}}))
     assert "entry 2" in refused.stderr and "'role'" in refused.stderr
+
+
+@pytest.mark.parametrize("settings", [
+    {"REMORA_ENV": "development", "REMORA_API_BEARER_TOKEN": "shared"},
+    {"REMORA_ENV": "production"},
+])
+def test_a_token_table_that_names_no_credential_refuses_startup(tmp_path, settings):
+    """An empty table is falsy, and so selected single-token mode, where the
+    tenant and role come from request headers."""
+    if settings["REMORA_ENV"] == "production":
+        settings = _production(tmp_path)
+    refused = _start(tmp_path, **{**settings, "REMORA_API_TOKENS": "{}"})
+    assert refused.returncode != 0, refused.stdout
+    assert "names no credential" in refused.stderr
+
+
+def test_a_strict_profile_refuses_a_token_table_that_names_no_credential(tmp_path):
+    code = (
+        "import os, shlex\n"
+        "from pathlib import Path\n"
+        "from remora.scaffold import init_review\n"
+        "root = Path('.remora')\n"
+        "init_review(root)\n"
+        "for line in (root / 'authority.env').read_text().splitlines():\n"
+        "    if line.startswith('export '):\n"
+        "        name, _, value = line[7:].partition('=')\n"
+        "        os.environ[name] = shlex.split(value)[0]\n"
+        "import sys; sys.path.insert(0, str(root.resolve()))\n"
+        "if os.environ.pop('EMPTY', ''): os.environ['REMORA_API_TOKENS'] = '{}'\n"
+        "import servers.api; print('STARTED')\n")
+    control = _python(code, tmp_path)
+    assert "STARTED" in control.stdout, control.stderr[-2000:]
+    (tmp_path / "second").mkdir()
+    refused = _python(code, tmp_path / "second", EMPTY="1")
+    assert refused.returncode != 0, refused.stdout
+    assert "names no credential" in refused.stderr

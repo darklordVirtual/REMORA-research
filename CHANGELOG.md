@@ -8,6 +8,7 @@ This file lists externally relevant changes by release. Fine-grained development
 
 - Behind a proxy prefix (`--root-path`), strict JSON admission did not run on `/v1/execution/*` and `/v1/assess`, and `/stop`, `/resume`, `/revoke-*` and `/reject` drew on the tenant's working budget instead of their own. Both now compare the matched route, not the prefixed URL. **Who must act:** a caller behind a prefix whose bodies strict admission refuses gets the documented 400.
 - A `REMORA_API_TOKENS` entry that is refused at start-up is named by its position. The error used to quote the token itself, and so wrote a live credential to the process log.
+- **Behaviour change.** `REMORA_API_TOKENS={}` refuses start-up. It satisfied the production and strict-profile checks, and the server then ran in single-token mode: under `review` the caller chose tenant and role by header. An unset or blank variable still selects single-token mode in development.
 
 ### Security review of `dev` 0fc95bb0: seven repairs (2026-12-28)
 
