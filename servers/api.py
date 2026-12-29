@@ -145,14 +145,18 @@ class _InMemoryRateLimiter:
         """Return True if the request is within the rate limit for *key*.
 
         ``env_var`` names the surface's budget (issue #296: the limiter now
-        guards both surfaces, and each keeps its own limit).
+        guards both surfaces, and each keeps its own limit). 0 disables it, as
+        documented; a value that is no limit (text, a negative number) leaves
+        the default in force.
         """
         limit_raw = os.getenv(env_var, str(default))
         try:
             limit = int(limit_raw)
         except ValueError:
             limit = default
-        if limit <= 0:
+        if limit < 0:
+            limit = default
+        if limit == 0:
             return True  # disabled
 
         window_s = 60.0

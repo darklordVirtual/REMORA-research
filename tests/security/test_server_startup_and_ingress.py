@@ -286,3 +286,18 @@ def test_a_flag_documented_as_1_does_not_read_true_as_off(tmp_path, name):
     refused = _start(tmp_path, **{name: "true"})
     assert refused.returncode != 0, f"{name}=true started"
     assert name in refused.stderr
+
+
+# ---------------------------------------------------------------------------
+# Rate limits
+# ---------------------------------------------------------------------------
+
+def test_a_negative_rate_limit_does_not_disable_the_limiter(monkeypatch):
+    import servers.api as api_mod
+
+    limiter = api_mod._InMemoryRateLimiter()
+    monkeypatch.setenv("REMORA_ASSESS_RATE_LIMIT_PER_MIN", "-1")
+    assert [limiter.is_allowed("t", default=2) for _ in range(3)] == [True, True, False]
+    # 0 is the documented way to switch it off.
+    monkeypatch.setenv("REMORA_ASSESS_RATE_LIMIT_PER_MIN", "0")
+    assert all(limiter.is_allowed("t", default=2) for _ in range(5))
