@@ -23,6 +23,8 @@
  *   5. Write adaptation cycle record to D1
  */
 
+import { secretEquals } from '../../shared/secret_compare';
+
 // ── Types ─────────────────────────────────────────────────────────────────────
 
 interface Env {
@@ -90,14 +92,6 @@ function err(msg: string, status = 400): Response {
   return json({ error: msg, ok: false }, status);
 }
 
-/** Constant-time string comparison to avoid auth-token timing leaks. */
-function timingSafeEqual(a: string, b: string): boolean {
-  if (a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return diff === 0;
-}
-
 /**
  * Fail-closed write auth for every mutating (POST) endpoint (issue #55).
  * The AROMER D1 store holds governance episodes, ground-truth labels, world-
@@ -116,7 +110,7 @@ function requireWriteAuth(request: Request, env: Env): Response | null {
   }
   const header = request.headers.get('Authorization') || '';
   const token = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
-  if (!token || !timingSafeEqual(token, secret)) {
+  if (!token || !secretEquals(token, secret)) {
     return err('unauthorized: valid Bearer token required for write endpoints', 401);
   }
   return null;
@@ -135,7 +129,7 @@ function requireScanAuth(request: Request, env: Env): Response | null {
   }
   const header = request.headers.get('Authorization') || '';
   const token = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
-  if (!token || !timingSafeEqual(token, secret)) {
+  if (!token || !secretEquals(token, secret)) {
     return err('unauthorized: valid Bearer token required for /scan-result', 401);
   }
   return null;

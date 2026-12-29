@@ -18,6 +18,7 @@ This file lists externally relevant changes by release. Fine-grained development
 - **aromer:** `POST /scan-result` answered ACCEPT when the model's reply could not be read: prose, JSON cut off at the token limit, or a confidence that is not a number, also when that reply said the content was an injection. It now answers VERIFY with `error: unreadable_model_reply`, as it does when the model call fails. A model that often replies in prose will cause more VERIFY.
 - **aromer:** repeating the same `POST /outcome` added evidence to the world model every time, so a retried or replayed report moved P(harm) for its context. A report with the outcome an episode already has now changes nothing but `outcome_severity` and answers `already_recorded: true`. A report that changes the label still counts, as does confirming a label the Worker had presumed. `label_source` in the episode's `meta` is `reported` after a report. Evidence already counted twice is not corrected.
 - **aromer:** `GET /log?limit=-1`, a public route, returned every episode instead of at most 100, and an unreadable `limit` or `/intelligence?history=` was a server error. Both are held between 1 and their maximum, and an unreadable value gets the default.
+- `workers/shared/secret_compare.ts` is the one constant-time bearer comparison; rag-oracle and aromer use it instead of their own copies, which returned at once on a length difference (#1106 P3-5). Which tokens are admitted is unchanged.
 
 ### External scan: the instruction-override test inputs move to fixture files (2026-12-28)
 

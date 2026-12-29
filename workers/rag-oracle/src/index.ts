@@ -39,6 +39,8 @@
  * misconfiguration, never an allow-all).
  */
 
+import { secretEquals } from '../../shared/secret_compare';
+
 // ── Types ──────────────────────────────────────────────────────────────────────
 
 interface Env {
@@ -186,14 +188,6 @@ function parseVerdictFromLLM(raw: string): Pick<RemoraVerdict, 'answer' | 'claim
   }
 }
 
-/** Constant-time string comparison so the bearer check leaks no prefix timing. */
-function timingSafeEqual(a: string, b: string): boolean {
-  if (a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return diff === 0;
-}
-
 function authorBearer(request: Request, env: Env): boolean {
   // Fail-closed: if ORACLE_SECRET is unset the worker is misconfigured and
   // should reject ALL requests rather than silently allowing them.
@@ -202,7 +196,7 @@ function authorBearer(request: Request, env: Env): boolean {
   if (!secret) return false;
   const header = request.headers.get('Authorization') ?? '';
   const token = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
-  return token.length > 0 && timingSafeEqual(token, secret);
+  return token.length > 0 && secretEquals(token, secret);
 }
 
 function requireBearer(request: Request, env: Env): Response | null {
