@@ -141,6 +141,25 @@ function requireScanAuth(request: Request, env: Env): Response | null {
   return null;
 }
 
+/**
+ * A caller-supplied number in a range, or the default when it was left out.
+ * Anything else throws BadNumber. Number() turned "n/a" into NaN, every
+ * comparison with NaN is false, and /decide then fell through its ESCALATE and
+ * VERIFY branches to ACCEPT; a negative uncertainty lowered P(harm) instead.
+ */
+class BadNumber extends Error {}
+
+function numberInRange(
+  body: Record<string, unknown>, field: string, fallback: number, min: number, max: number,
+): number {
+  const value = body[field] ?? fallback;
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < min || value > max) {
+    throw new BadNumber(`${field} must be a number ` +
+      (max === Infinity ? `of at least ${min}` : `from ${min} to ${max}`));
+  }
+  return value;
+}
+
 function uuid(): string {
   return crypto.randomUUID();
 }
@@ -3060,10 +3079,16 @@ export default {
       const domain      = String(body.domain      ?? 'unknown');
       const action_type = String(body.action_type ?? 'execution');
       const risk_tier   = String(body.risk_tier   ?? 'medium');
-      const trust       = Number(body.trust_score ?? 0.5);
-      const H           = Number(body.entropy_h   ?? 0.5);
-      const D           = Number(body.dissensus_d ?? 0.5);
       const phase       = String(body.phase       ?? 'critical');
+      let trust: number, H: number, D: number;
+      try {
+        trust = numberInRange(body, 'trust_score', 0.5, 0, 1);
+        H     = numberInRange(body, 'entropy_h',   0.5, 0, Infinity);
+        D     = numberInRange(body, 'dissensus_d', 0.5, 0, Infinity);
+      } catch (e) {
+        if (e instanceof BadNumber) return err(e.message, 400);
+        throw e;
+      }
 
       // Semantic risk enrichment: when instruction_text is provided, classify it
       // with a lightweight LLM to catch semantic harm that structural metadata misses.
