@@ -246,3 +246,24 @@ def test_an_envelope_signed_before_the_field_existed_verifies() -> None:
     signature = hmac.new(KEY, payload, hashlib.sha256).hexdigest()
     wire = {**old, "signature": signature, "is_signed": True}
     assert verify(A2AGovernanceEnvelope.from_json(json.dumps(wire))).valid
+
+
+# -- text that is not ASCII is a mismatch, not an exception --------------------
+
+
+@pytest.mark.parametrize("text", ["\u00e9" * 64, "\ud800"])
+def test_non_ascii_signatures_and_digests_are_refused(text) -> None:
+    envelope, verify = _one_link_envelope()
+    wire = json.loads(envelope.to_json())
+    for name, failure in (("signature", "signature_mismatch"),
+                          ("tool_call_hash", "tool_call_binding_mismatch")):
+        result = verify(A2AGovernanceEnvelope.from_json(json.dumps({**wire, name: text})))
+        assert not result.valid and failure in result.failures
+    forged = json.loads(envelope.to_json())
+    forged["delegation_chain"][0]["signature"] = text
+    assert not verify(A2AGovernanceEnvelope.from_json(json.dumps(forged))).valid
+    first = envelope.delegation_chain[0]
+    second = DelegationLink(delegator="p1", delegatee="p2", scope=("pay",), issued_at=_at(-60),
+                            parent_digest=text)
+    chained = dataclasses.replace(envelope, delegation_chain=(first, second))
+    assert "parent_mismatch_at_link:1" in verify(chained).failures

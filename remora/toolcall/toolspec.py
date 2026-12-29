@@ -60,6 +60,12 @@ SIGNING_ALGORITHM = "HMAC-SHA256"
 ED25519_ALGORITHM = "Ed25519"
 
 
+def _same_text(a: str, b: str) -> bool:
+    """Constant-time equality for any text. ``compare_digest`` raises on a
+    ``str`` that is not ASCII, and these values arrive from outside."""
+    return hmac.compare_digest(a.encode("utf-8", "surrogatepass"), b.encode("utf-8", "surrogatepass"))
+
+
 class ToolSpecRefused(Exception):
     """A ToolSpec check failed. ``reason_code`` is a published contract."""
 
@@ -545,7 +551,7 @@ class ToolSpecBundle:
         expected = hmac.new(
             key.encode("utf-8"), canonical_signing_bytes(bundle), hashlib.sha256
         ).hexdigest()
-        if not hmac.compare_digest(
+        if not _same_text(
             expected, str(signature_block.get("signature", ""))
         ):
             raise ToolSpecRefused(
@@ -633,7 +639,7 @@ class ToolSpecBundle:
     def verify_callable(self, tool_id: str, digest: str) -> None:
         """The registered callable must be the one the spec attests."""
         spec = self.get(tool_id)
-        if not hmac.compare_digest(spec.callable_digest, digest):
+        if not _same_text(spec.callable_digest, digest):
             raise ToolSpecRefused(
                 "toolspec_callable_digest_mismatch",
                 f"{tool_id}: the registered callable is not the one this spec "
@@ -665,7 +671,7 @@ class ToolSpecBundle:
     def verify_same_spec(self, tool_id: str, expected_hash: str) -> None:
         """The spec at dispatch must be the spec that was assessed."""
         spec = self.get(tool_id)
-        if not hmac.compare_digest(spec.toolspec_hash, expected_hash):
+        if not _same_text(spec.toolspec_hash, expected_hash):
             raise ToolSpecRefused(
                 "toolspec_changed_between_assess_and_dispatch",
                 f"{tool_id}: the spec changed after assessment; the action "
