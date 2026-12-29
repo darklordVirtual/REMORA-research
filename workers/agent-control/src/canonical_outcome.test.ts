@@ -69,8 +69,11 @@ describe("outcomes that are established", () => {
         detail: "token_already_consumed" }, effect: "refused" });
   });
 
-  it("not approved yet", async () => {
-    expect(await execute(conflict("review_conflict:not_approved"), "I"))
+  it.each([
+    ["not approved yet", "review_conflict:not_approved"],
+    ["approved by the first of two", "dual_control_second_approval_required"],
+  ])("%s", async (_name, detail) => {
+    expect(await execute(conflict(detail), "I"))
       .toMatchObject({ http: 402, output: { status: "CANONICAL_REVIEW_REQUIRED",
         review_item_id: "I" }, effect: "awaiting_canonical_review" });
   });

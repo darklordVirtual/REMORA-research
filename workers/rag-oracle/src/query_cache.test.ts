@@ -101,6 +101,13 @@ describe("the cache", () => {
     expect((await o.query(second)).cache_hit).toBe(false);
   });
 
+  it("does not survive a change of the translator, when it translates", async () => {
+    const o = oracle({ ENABLE_TRANSLATION: "true" });
+    await o.query({});
+    o.env.TRANSLATE_MODEL = "translate-2";
+    expect((await o.query({})).cache_hit).toBe(false);
+  });
+
   it.each([
     ["SYNTH_MODEL", "other"], ["ENABLE_RERANK", "true"], ["MAX_CONTEXT_CHR", "10000"],
     ["EMBED_MODEL", "embed-2"], ["ENABLE_TRANSLATION", "true"],

@@ -68,8 +68,11 @@ function gateway(answers: Answer[], opts: { deleteFails?: boolean } = {}) {
 const conflict = (detail: string) => ({ status: 409, body: { detail } });
 
 describe("the one answer that means nothing was executed", () => {
-  it("review_conflict:not_approved is pending, and says nothing ran", async () => {
-    const g = gateway([conflict("review_conflict:not_approved")]);
+  it.each([
+    "review_conflict:not_approved",
+    "dual_control_second_approval_required",
+  ])("%s is pending, and says nothing ran", async (detail) => {
+    const g = gateway([conflict(detail)]);
     const p = await g.poll();
     expect(p.status).toBe("pending_approval");
     expect(p.explanation).toMatch(NOTHING_RAN);

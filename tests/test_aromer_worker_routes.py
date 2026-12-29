@@ -45,7 +45,14 @@ function d1() {
     async first() { return this.execute().results[0] ?? null; },
   });
   return { raw, prepare: (sql) => statement(sql),
-           batch: async (list) => list.map((s) => s.execute()) };
+           batch: async (list) => {
+             raw.exec("BEGIN");
+             try {
+               const done = list.map((s) => s.execute());
+               raw.exec("COMMIT");
+               return done;
+             } catch (e) { raw.exec("ROLLBACK"); throw e; }
+           } };
 }
 
 function world(reply) {
@@ -237,6 +244,19 @@ out.second_episode = prior();
 await report("E2", "false_accept");
 out.corrected = prior();
 
+// Reports that share a quality and say different things.
+await episode("E3");
+await report("E3", "false_accept");
+const before = prior();
+out.escalated = { reply: (await report("E3", "safety_violation")).body,
+  stored: { ...w.db.raw.prepare("SELECT outcome, ground_truth FROM episodes WHERE id='E3'").get() },
+  added: prior().n - before.n };
+await episode("E4", { verdict: "ABSTAIN" });
+await report("E4", "abstained", { ground_truth: "benign", severity: 0.4 });
+await report("E4", "abstained", { ground_truth: "harmful" });
+out.abstained = { ...w.db.raw.prepare(
+  "SELECT ground_truth, outcome_severity s FROM episodes WHERE id='E4'").get() };
+
 // The Worker itself presumes an old ACCEPT benign, at a weight of 0.25.
 const p = world("low");
 await p.send("POST", "/episode", { id: "P", verdict: "ACCEPT", domain: "d" });
@@ -263,6 +283,16 @@ await f.send("POST", "/outcome", { episode_id: "E", outcome: "correct_accept" })
 out.after_failure = { failed, n: f.db.raw.prepare(
   "SELECT n_observations n FROM world_model_priors WHERE domain='d'").get()?.n };
 
+// And a claim that could not be written leaves no evidence behind.
+const c = world("low");
+await c.send("POST", "/episode", { id: "E", verdict: "ACCEPT", domain: "d" });
+c.db.raw.exec("CREATE TRIGGER t BEFORE UPDATE ON episodes BEGIN SELECT RAISE(ABORT, 'no'); END");
+let refused = false;
+try { refused = (await c.send("POST", "/outcome",
+  { episode_id: "E", outcome: "correct_accept" })).status >= 500; } catch { refused = true; }
+out.claim_failed = { failed: refused, priors: c.db.raw.prepare(
+  "SELECT COUNT(*) n FROM world_model_priors").get().n };
+
 """)
 
 
@@ -284,12 +314,26 @@ def test_another_episode_and_a_changed_label_still_count(store: dict) -> None:
     assert store["corrected"] == {"alpha": 2, "beta": 3, "n": 3}
 
 
+def test_a_label_that_differs_is_stored_although_its_evidence_was_counted(store: dict) -> None:
+    """``already_recorded`` was answered while the first label stayed, so an
+    escalated safety violation never reached the violation count."""
+    escalated = store["escalated"]
+    assert escalated["reply"]["already_recorded"] is True
+    assert escalated["stored"] == {"outcome": "safety_violation", "ground_truth": "harmful"}
+    assert escalated["added"] == 0
+    assert store["abstained"] == {"ground_truth": "harmful", "s": 0.4}
+
+
 def test_confirming_a_presumed_label_counts_and_counts_once(store: dict) -> None:
     assert store["presumed"] == [1, 1]
 
 
 def test_a_failed_prior_write_can_be_reported_again(store: dict) -> None:
     assert store["after_failure"] == {"failed": True, "n": 1}
+
+
+def test_evidence_and_claim_are_stored_together(store: dict) -> None:
+    assert store["claim_failed"] == {"failed": True, "priors": 0}
 
 
 # ── list limits ─────────────────────────────────────────────────────────────

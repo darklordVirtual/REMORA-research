@@ -740,6 +740,16 @@ export default {
           { status: admission.status },
         );
       }
+      // The same prerequisites as /mcp, or a deployment that is refused there
+      // would still take approvals here.
+      const readiness = productionReadiness(env);
+      if (readiness.problems.length > 0) {
+        return Response.json(
+          { error: "deployment_not_ready", profile: readiness.profile,
+            problems: readiness.problems },
+          { status: 503 },
+        );
+      }
       const auth = request.headers.get("Authorization");
       if (!auth) {
         return Response.json(

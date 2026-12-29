@@ -438,7 +438,7 @@ async function handleQuery(body: QueryRequest, env: Env): Promise<Response> {
     body.cache_partition ?? null,
     useMulti ? env.EMBED_MODEL_MULTI : env.EMBED_MODEL, env.SYNTH_MODEL, env.SYNTH_MODEL_STRONG,
     enableRerank ? [env.RERANKER_MODEL, env.RERANK_CANDIDATES] : null,
-    enableTranslation, env.MAX_CONTEXT_CHR,
+    enableTranslation, enableTranslation ? env.TRANSLATE_MODEL : null, env.MAX_CONTEXT_CHR,
   ]));
 
   if (use_cache && !bypass_cache) {

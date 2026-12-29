@@ -80,8 +80,19 @@ the entries that are left after the newest ones are deleted still link. The
 
 A head written before heads were signed reads `matches_unsigned` until the
 next signed entry. `signed_from_sequence` is then that entry, not 0: signing
-does not vouch for what came before it. Not detected: an older head put back
-together with the signature that was valid for it, by someone who kept a copy.
+does not vouch for what came before it.
+
+A signature that does not verify is not replaced by later entries, so
+`signature_invalid` stays until an operator has investigated and deleted the
+tenant's row in `envelope_chain_head_signature`. Changing
+`ENVELOPE_SIGNING_KEY`, or running without it for a while, gives the same
+answer.
+
+Not detected: an older head put back together with the signature that was
+valid for it, by someone who kept a copy. Someone who can write to D1 can also
+delete the signature row; that reads `matches_unsigned` until the next entry,
+and afterwards `signed_from_sequence` is no longer the value it was. Record
+that value elsewhere, and monitor `head`, not only `chain_valid`.
 
 ### 3. Initialise D1 tables
 

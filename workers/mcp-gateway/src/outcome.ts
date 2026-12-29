@@ -83,7 +83,8 @@ export function dispatchStatus(
 /**
  * Classify a poll that did not answer 200.
  *
- * Only `review_conflict:not_approved` states that nothing was executed. Older
+ * `review_conflict:not_approved`, and the first of two required approvals,
+ * state that nothing was executed. Older
  * servers answer a bare `review_conflict` both for an item nobody has approved
  * and for one an earlier poll already redeemed, so the bare form, and any
  * suffix this build does not know, is reported as either.
@@ -92,7 +93,8 @@ export function pollStatus(httpStatus: number, body: unknown): PollStatus {
   if (httpStatus !== 409) return dispatchStatus(httpStatus, null);
   const b = (body && typeof body === "object" ? body : {}) as Record<string, unknown>;
   const reason = String(b.detail ?? b.outcome ?? "");
-  if (reason === "review_conflict:not_approved" || reason === "not_approved") {
+  if (reason === "review_conflict:not_approved" || reason === "not_approved" ||
+      reason === "dual_control_second_approval_required") {
     return "pending_approval";
   }
   if (reason === "review_conflict:already_redeemed") return "already_redeemed";
@@ -114,7 +116,8 @@ export function pollExplanation(status: PollStatus): string {
   switch (status) {
     case "pending_approval":
       return "Still not approved, so nothing has been executed. Wait and poll " +
-        "again, or tell the user the call is waiting on their approval.";
+        "again, or tell the user the call is waiting on their approval. Some " +
+        "calls need a second person to approve as well.";
     case "already_redeemed":
       return "An earlier attempt already used this approval, and its answer " +
         "did not reach this poll. The change may have taken effect. Do not " +

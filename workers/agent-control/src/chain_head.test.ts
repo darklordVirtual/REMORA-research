@@ -128,12 +128,37 @@ describe("the signed head", () => {
     expect(v.note).toMatch(/before sequence 2/);
   });
 
-  it("nor does an append on a head whose signature does not verify", async () => {
+  it("later appends do not clear the break", async () => {
+    const d1 = testD1();
+    await append(d1, 4, KEY);
+    rewind(d1, 1);
+    // Past the sequence the stored signature was made for, and at it.
+    for (let i = 0; i < 4; i++) {
+      await append(d1, 1, KEY);
+      expect(await verify(d1, KEY)).toMatchObject({
+        chain_valid: false, head: { status: "signature_invalid" } });
+    }
+  });
+
+  it("nor when every entry and the head were removed", async () => {
+    const d1 = testD1();
+    await append(d1, 4, KEY);
+    d1.exec("DELETE FROM decision_envelopes");
+    d1.exec("DELETE FROM envelope_chain_head");
+    await append(d1, 1, KEY);
+    expect(await verify(d1, KEY)).toMatchObject({
+      chain_valid: false, records_checked: 1, head: { status: "signature_invalid" } });
+  });
+
+  it("an operator who deletes the signature starts it again from there", async () => {
     const d1 = testD1();
     await append(d1, 4, KEY);
     rewind(d1, 1);
     await append(d1, 1, KEY);
-    expect((await verify(d1, KEY)).head.signed_from_sequence).toBe(2);
+    d1.exec("DELETE FROM envelope_chain_head_signature");
+    await append(d1, 1, KEY);
+    expect((await verify(d1, KEY)).head).toMatchObject({
+      status: "matches_signed", signed_from_sequence: 3 });
   });
 
   it("the starting sequence cannot be edited", async () => {

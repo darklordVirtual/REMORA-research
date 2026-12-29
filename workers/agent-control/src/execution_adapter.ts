@@ -267,6 +267,8 @@ export async function redeemViaCanonicalService(
     // already been redeemed, whose effect may have happened.
     const detail = String(data.detail ?? "");
     if (/\bnot[ _]approved$/.test(detail)) return waiting(detail);
+    // The first of two required approvals is in; the item is still open.
+    if (detail === "dual_control_second_approval_required") return waiting(detail);
     if (detail === "review_conflict:already_redeemed") {
       return notRun("unknown", "canonical_already_redeemed", detail);
     }

@@ -323,9 +323,9 @@ export async function appendEnvelope(
     );
     const signature = opts.signingKey ? await hmacSha256Hex(opts.signingKey, entryHash) : "";
 
-    // The signature carries forward the sequence head signing began at, but
-    // only from a head that verifies. On any other head it starts again here,
-    // so signing never vouches for entries written, or removed, before it.
+    // The signature carries forward the sequence head signing began at. With no
+    // signature stored it starts here, so signing never vouches for entries
+    // written, or removed, before it.
     const headSignature = opts.signingKey
       ? await signedHeadStatement(db, opts.signingKey, opts.tenantId,
           head ? { hash: head.head_hash, sequence: head.head_sequence } : null,
@@ -434,25 +434,28 @@ async function headSignatureValid(
     && row.signature === await headSignature(key, tenantId, head, row.signed_from_sequence);
 }
 
+/** The write that signs the next head, or null to leave the stored row alone.
+ *
+ * A stored signature that does not verify for the current head is the only
+ * trace of entries removed together with the head. Overwriting it made the
+ * break last until the next call and no longer. It stays until an operator has
+ * looked and deleted it; appends go on meanwhile, and every verification says
+ * `signature_invalid`. */
 async function signedHeadStatement(
   db: D1Database, key: string, tenantId: string, current: Head | null, next: Head,
-): Promise<D1PreparedStatement> {
-  let signedFrom = next.sequence;
-  if (current) {
-    let row: HeadSignatureRow | null = null;
-    try {
-      row = await db
-        .prepare("SELECT head_sequence, signed_from_sequence, signature " +
-          "FROM envelope_chain_head_signature WHERE tenant_id = ?")
-        .bind(tenantId)
-        .first<HeadSignatureRow>();
-    } catch (e) {
-      if (!missingHeadSignatureTable(e)) throw e;
-    }
-    if (row && await headSignatureValid(key, tenantId, current, row)) {
-      signedFrom = row.signed_from_sequence;
-    }
+): Promise<D1PreparedStatement | null> {
+  let row: HeadSignatureRow | null = null;
+  try {
+    row = await db
+      .prepare("SELECT head_sequence, signed_from_sequence, signature " +
+        "FROM envelope_chain_head_signature WHERE tenant_id = ?")
+      .bind(tenantId)
+      .first<HeadSignatureRow>();
+  } catch (e) {
+    if (!missingHeadSignatureTable(e)) throw e;
   }
+  if (row && !(current && await headSignatureValid(key, tenantId, current, row))) return null;
+  const signedFrom = row ? row.signed_from_sequence : next.sequence;
   return db
     .prepare("INSERT OR REPLACE INTO envelope_chain_head_signature " +
       "(tenant_id, head_sequence, signed_from_sequence, signature) VALUES (?,?,?,?)")
