@@ -23,9 +23,26 @@ export interface CanonicalExecutionEnv {
   EXECUTION_API_TOKEN?: string;
 }
 
+/**
+ * What is known about the effect of a call sent to the canonical service.
+ *
+ * `not_executed` is a claim and needs the service to have made it. `unknown`
+ * is a dispatch whose result was lost or never stated; `pending` one that is
+ * queued or running; `not_approved_or_redeemed` an older service's bare
+ * `review_conflict`, which covers both.
+ */
+export type CanonicalState =
+  | "executed"
+  | "not_executed"
+  | "awaiting_review"
+  | "pending"
+  | "unknown"
+  | "not_approved_or_redeemed";
+
 export interface CanonicalOutcome {
   /** True only when the canonical service reports a real dispatch. */
   executed: boolean;
+  state: CanonicalState;
   /** accept | verify | abstain | escalate | error */
   decision: string;
   proposal_id?: string;
@@ -61,6 +78,43 @@ async function post(
   return { ok: resp.ok, status: resp.status, data };
 }
 
+type Answer = Awaited<ReturnType<typeof post>>;
+
+/** What an answer to execute / execute-accepted establishes about the effect.
+ *  The caller has already handled a 409 that is about the review item. */
+function dispatchOutcome(exec: Answer): Pick<CanonicalOutcome,
+  "executed" | "state" | "refusal_reason" | "result" | "detail"> {
+  if (exec.status === 202) {
+    return { executed: false, state: "pending", refusal_reason: "canonical_dispatch_pending" };
+  }
+  if (exec.status >= 500) {
+    // The service may have dispatched before it failed.
+    return { executed: false, state: "unknown",
+             refusal_reason: `canonical_execute_failed_state_unknown:${exec.status}` };
+  }
+  if (!exec.ok) {
+    return { executed: false, state: "not_executed",
+             refusal_reason: `canonical_execute_refused:${exec.status}`,
+             ...(exec.data?.detail ? { detail: String(exec.data.detail) } : {}) };
+  }
+  const run = exec.data?.tool_execution as Record<string, unknown> | undefined;
+  if (!run || typeof run !== "object") {
+    return { executed: false, state: "unknown",
+             refusal_reason: "canonical_answer_without_tool_execution" };
+  }
+  if (run.executed === true) return { executed: true, state: "executed", result: run.result };
+  // Refused means the dispatcher said so: it did not begin, or it named why
+  // it declined. A result that was lost is neither.
+  const refused = run.state_unknown !== true && run.dispatch_began !== true
+    && (run.dispatch_began === false || Boolean(run.refusal_reason));
+  return {
+    executed: false,
+    state: refused ? "not_executed" : "unknown",
+    refusal_reason: String(run.refusal_reason ?? "canonical_dispatch_refused"),
+    result: run.result,
+  };
+}
+
 /**
  * Run one write-effect tool call through the canonical execution service.
  *
@@ -86,6 +140,7 @@ export async function executeViaCanonicalService(
   } catch (e) {
     return {
       executed: false,
+      state: "not_executed",
       decision: "error",
       refusal_reason: "canonical_service_unreachable",
       detail: e instanceof Error ? e.message : String(e),
@@ -94,6 +149,7 @@ export async function executeViaCanonicalService(
   if (!assess.ok || !assess.data) {
     return {
       executed: false,
+      state: "not_executed",
       decision: "error",
       refusal_reason: `canonical_assess_failed:${assess.status}`,
     };
@@ -103,11 +159,13 @@ export async function executeViaCanonicalService(
   const proposalId = assess.data.proposal_id as string | undefined;
 
   if (decision !== "accept") {
+    const reviewItemId = assess.data.review_item_id as string | undefined;
     return {
       executed: false,
+      state: reviewItemId ? "awaiting_review" : "not_executed",
       decision: decision || "error",
       proposal_id: proposalId,
-      review_item_id: assess.data.review_item_id as string | undefined,
+      review_item_id: reviewItemId,
       refusal_reason:
         decision === "verify" || decision === "escalate"
           ? "canonical_review_required"
@@ -119,6 +177,7 @@ export async function executeViaCanonicalService(
   if (!token) {
     return {
       executed: false,
+      state: "not_executed",
       decision,
       proposal_id: proposalId,
       refusal_reason: "canonical_accept_without_token",
@@ -136,32 +195,14 @@ export async function executeViaCanonicalService(
     // unknown and MUST NOT be retried from here (the outbox owns it).
     return {
       executed: false,
+      state: "unknown",
       decision,
       proposal_id: proposalId,
       refusal_reason: "canonical_execute_unreachable_state_unknown",
       detail: e instanceof Error ? e.message : String(e),
     };
   }
-  if (!exec.ok || !exec.data) {
-    return {
-      executed: false,
-      decision,
-      proposal_id: proposalId,
-      refusal_reason: `canonical_execute_refused:${exec.status}`,
-    };
-  }
-
-  const toolExecution = (exec.data.tool_execution ?? {}) as Record<string, unknown>;
-  return {
-    executed: toolExecution.executed === true,
-    decision,
-    proposal_id: proposalId,
-    refusal_reason:
-      toolExecution.executed === true
-        ? undefined
-        : String(toolExecution.refusal_reason ?? "canonical_dispatch_refused"),
-    result: toolExecution.result,
-  };
+  return { decision, proposal_id: proposalId, ...dispatchOutcome(exec) };
 }
 
 /** Outcomes where the canonical service put the item back in its queue. */
@@ -200,6 +241,7 @@ export async function redeemViaCanonicalService(
   } catch (e) {
     return {
       executed: false,
+      state: "unknown",
       decision: "verify",
       review_item_id: reviewItemId,
       refusal_reason: "canonical_execute_unreachable_state_unknown",
@@ -208,45 +250,50 @@ export async function redeemViaCanonicalService(
   }
   const data = exec.data ?? {};
   const proposalId = data.proposal_id as string | undefined;
-  const waiting = (detail?: string): CanonicalOutcome => ({
+  const notRun = (state: CanonicalState, reason: string, detail?: string): CanonicalOutcome => ({
     executed: false,
+    state,
     decision: "verify",
     proposal_id: proposalId,
     review_item_id: reviewItemId,
-    refusal_reason: "canonical_review_required",
+    refusal_reason: reason,
     ...(detail ? { detail } : {}),
   });
-  // 409 is the service saying the item is not approved (yet).
-  if (exec.status === 409) return waiting(String(data.detail ?? "not approved"));
+  const waiting = (detail: string) =>
+    notRun("awaiting_review", "canonical_review_required", detail);
+  if (exec.status === 409) {
+    // Only an explicit "not approved" is awaiting review. Before the service
+    // named the case, a bare review_conflict also covered an item that had
+    // already been redeemed, whose effect may have happened.
+    const detail = String(data.detail ?? "");
+    if (/\bnot[ _]approved$/.test(detail)) return waiting(detail);
+    if (detail === "review_conflict:already_redeemed") {
+      return notRun("unknown", "canonical_already_redeemed", detail);
+    }
+    if (detail === "review_conflict:in_flight") {
+      return notRun("pending", "canonical_redemption_in_flight", detail);
+    }
+    if (!detail || detail === "review_conflict" || detail.startsWith("review_conflict:")) {
+      return notRun("not_approved_or_redeemed", "canonical_review_conflict", detail);
+    }
+  }
   if (!exec.ok) {
-    return {
-      executed: false,
-      decision: "error",
-      proposal_id: proposalId,
-      refusal_reason: `canonical_execute_refused:${exec.status}`,
-    };
+    return { decision: "error", proposal_id: proposalId, review_item_id: reviewItemId,
+             ...dispatchOutcome(exec) };
   }
   const outcome = String(data.outcome ?? "");
   if (LAPSED.has(outcome)) return waiting(outcome);
   if (outcome === "binding_refused") {
     return {
       executed: false,
+      state: "not_executed",
       decision: "verify",
       proposal_id: proposalId,
       refusal_reason: "canonical_binding_refused",
     };
   }
-  const toolExecution = (data.tool_execution ?? {}) as Record<string, unknown>;
-  return {
-    executed: toolExecution.executed === true,
-    decision: "verify",
-    proposal_id: proposalId,
-    refusal_reason:
-      toolExecution.executed === true
-        ? undefined
-        : String(toolExecution.refusal_reason ?? "canonical_dispatch_refused"),
-    result: toolExecution.result,
-  };
+  return { decision: "verify", proposal_id: proposalId, review_item_id: reviewItemId,
+           ...dispatchOutcome(exec) };
 }
 
 /** Redeem `reviewItemId` when the caller names one, otherwise assess. */

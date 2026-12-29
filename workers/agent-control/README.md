@@ -144,6 +144,15 @@ one; still unapproved, or approved and then lapsed, answers 402 with the same
 item. Until RMR-AUD-010 every re-submission opened a new review item, so an
 approved write could not run.
 
+The other answers, and the `effect_outcome` the DecisionEnvelope records:
+
+| HTTP | `output.status` | `effect_outcome` | Meaning |
+| --- | --- | --- | --- |
+| 409 | `REFUSED` | `refused` | the canonical service said the call did not run |
+| 409 | `OUTCOME_UNKNOWN` | `unknown` | dispatched, or possibly dispatched, and the result is lost: the tool raised, the connection dropped, a 5xx, or an approval that was already used. Do not submit it again; check the system of record |
+| 409 | `NOT_APPROVED_OR_ALREADY_REDEEMED` | `unknown` | a canonical service that answers a bare `review_conflict`, which covers both cases. Submitting again with the same `review_item_id` is safe |
+| 202 | `DISPATCH_PENDING` | `pending` | queued, or being redeemed by another request |
+
 ## Security Principles
 
 - Bounded egress: outbound calls go only to the statically-bound service

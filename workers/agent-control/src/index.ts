@@ -75,6 +75,7 @@ import {
 import { isHumanReviewer } from "./principal";
 import { resolveReadTenant } from "./tenant";
 import {
+  type CanonicalState,
   canonicalExecutionConfigured,
   runViaCanonicalService,
 } from "./execution_adapter";
@@ -579,7 +580,24 @@ async function recordEnvelope(
   return { entry_hash: result.entryHash, sequence_no: result.sequenceNo };
 }
 
-function envelopeFailureResponse(sessionId: string, tool: string, executed: boolean, e: unknown): Response {
+/** How each canonical state is recorded in the envelope and answered.
+ *  `executed` is null where it is not known. */
+const CANONICAL_REPORT: Record<CanonicalState,
+  { effect: string; status: string; http: number; executed: boolean | null }> = {
+  executed: { effect: "succeeded", status: "EXECUTED_VIA_CANONICAL", http: 200, executed: true },
+  not_executed: { effect: "refused", status: "REFUSED", http: 409, executed: false },
+  awaiting_review: {
+    effect: "awaiting_canonical_review", status: "CANONICAL_REVIEW_REQUIRED",
+    http: 402, executed: false },
+  pending: { effect: "pending", status: "DISPATCH_PENDING", http: 202, executed: null },
+  // 409 and not 5xx: a client that retries server errors must not retry these.
+  unknown: { effect: "unknown", status: "OUTCOME_UNKNOWN", http: 409, executed: null },
+  not_approved_or_redeemed: {
+    effect: "unknown", status: "NOT_APPROVED_OR_ALREADY_REDEEMED",
+    http: 409, executed: null },
+};
+
+function envelopeFailureResponse(sessionId: string, tool: string, executed: boolean | null, e: unknown): Response {
   console.error("decision envelope write failed:", e instanceof Error ? e.message : String(e));
   return json(
     {
@@ -718,6 +736,7 @@ async function handleExecute(req: Request, env: Env): Promise<Response> {
       env, body.tool, hashableInput, env.TARGET_ENVIRONMENT ?? "cloudflare_worker",
       reviewItemId,
     );
+    const report = CANONICAL_REPORT[canonical.state];
     try {
       await recordEnvelope(env, {
         requestId, tenantId, sessionId: body.session_id, actorIdentity,
@@ -729,12 +748,11 @@ async function handleExecute(req: Request, env: Env): Promise<Response> {
                          ...(canonical.refusal_reason ? [canonical.refusal_reason] : [])],
         approvalRequired: true,
         executed: canonical.executed,
-        effectOutcome: canonical.executed ? "succeeded"
-          : canonical.review_item_id ? "awaiting_canonical_review" : "refused",
+        effectOutcome: report.effect,
         auditId: pre_audit_id,
       });
     } catch (e) {
-      return envelopeFailureResponse(body.session_id, body.tool, canonical.executed, e);
+      return envelopeFailureResponse(body.session_id, body.tool, report.executed, e);
     }
     return json(
       {
@@ -743,7 +761,7 @@ async function handleExecute(req: Request, env: Env): Promise<Response> {
         output: canonical.executed
           ? { status: "EXECUTED_VIA_CANONICAL", proposal_id: canonical.proposal_id,
               result: canonical.result ?? null }
-          : { status: canonical.review_item_id ? "CANONICAL_REVIEW_REQUIRED" : "REFUSED",
+          : { status: report.status,
               proposal_id: canonical.proposal_id,
               review_item_id: canonical.review_item_id,
               refusal_reason: canonical.refusal_reason,
@@ -754,7 +772,7 @@ async function handleExecute(req: Request, env: Env): Promise<Response> {
         approval_required: true,
         canonical: true,
       },
-      canonical.executed ? 200 : canonical.review_item_id ? 402 : 409,
+      report.http,
     );
   }
 
