@@ -408,11 +408,25 @@ def test_an_unpaired_surrogate_is_refused_not_a_500(api, path, body):
     assert refused.json()["code"] == "json_unpaired_surrogate"
 
 
+@pytest.mark.parametrize("body,code", [
+    ('{"request_id":"request-1234","evidence_type":"log","payload":{"a":[NaN]}}', "json_non_finite_number"),
+    ('{"request_id":"request-1234","evidence_type":"log","payload":{"a":1e999}}', "json_non_finite_number"),
+    # The 422 for this one quoted NaN and could not be sent.
+    ('{"request_id":"request-1234","evidence_type":NaN,"payload":{}}', "json_non_finite_number"),
+    ('{"request_id":"request-1234","evidence_type":"log","payload":{"a":"\\u0000"}}', "json_null_character"),
+    ('{"request_id":"request-1234","evidence_type":"log","payload":{"\\u0000":1}}', "json_null_character"),
+])
+def test_a_value_no_record_can_hold_is_refused_not_a_500(api, body, code):
+    client = TestClient(api.app, raise_server_exceptions=False)
+    refused = client.post("/v1/evidence", content=body, headers={"Content-Type": "application/json"})
+    assert (refused.status_code, refused.json()["code"]) == (400, code)
+
+
 def test_the_governance_routes_admit_every_other_body_as_before(api):
     client = TestClient(api.app, raise_server_exceptions=False)
     done = client.post("/v1/assess", json={"question": "Close it?", "risk_tier": "low"})
     request_id = done.json()["request_id"]
-    for payload in ('{"a": "\\ud83d\\ude00"}', '{"a": 1, "a": 2}', '{"a": NaN}'):
+    for payload in ('{"a": "\\ud83d\\ude00"}', '{"a": 1, "a": 2}', '{"a": 1e300}'):
         sent = '{"request_id":"%s","evidence_type":"log","payload":%s}' % (request_id, payload)
         admitted = client.post("/v1/evidence", content=sent, headers={
             "Content-Type": "application/json", "X-Test-Caller": "admin"})

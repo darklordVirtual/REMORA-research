@@ -27,16 +27,25 @@ from remora.adapters.storage.control_plane import (
 )
 
 
-@pytest.fixture(params=["memory", "sqlite", "sqlite-two-processes", "postgres"])
+_DURABLE = ["sqlite", "sqlite-two-processes", "postgres",
+            "postgres-repeatable-read", "postgres-serializable"]
+
+
+@pytest.fixture(params=["memory", *_DURABLE])
 def stores(request, tmp_path):
     """The store as each worker sees it: one object, or one per process."""
     if request.param == "memory":
         store = InMemoryControlPlaneStore()
         return [store, store]
-    if request.param == "postgres":
+    if request.param.startswith("postgres"):
         dsn = os.environ.get("REMORA_PG_DSN", "").strip()
         if not dsn:
             pytest.skip("REMORA_PG_DSN not set")
+        level = request.param.partition("-")[2].replace("-", r"\ ")
+        if level:  # what a server or a role can have as its default
+            from psycopg2.extensions import make_dsn
+
+            dsn = make_dsn(dsn, options=f"-c default_transaction_isolation={level}")
         return [PostgresControlPlaneStore(dsn), PostgresControlPlaneStore(dsn)]
     path = str(tmp_path / "cp.db")
     if request.param == "sqlite":
@@ -83,9 +92,9 @@ def test_a_failed_append_writes_nothing_and_frees_the_chain(stores):
             stores[0].list_audit_records_for_tenant(tenant_id=tenant)] == ["first", "second"]
 
 
+# Not the in-memory store: it keeps no transaction, and is no audit store.
+@pytest.mark.parametrize("stores", _DURABLE, indirect=True)
 def test_a_durable_append_that_fails_after_the_insert_is_rolled_back(stores):
-    if not stores[0].durable:
-        return  # the in-memory store keeps no transaction, and is no audit store
     tenant = f"t-{uuid.uuid4().hex}"
     with pytest.raises(RuntimeError):
         with stores[0].chain_append(tenant_id=tenant):

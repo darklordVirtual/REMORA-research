@@ -57,7 +57,7 @@ from typing import Any
 
 STRICT_PATH_PREFIXES: tuple[str, ...] = ("/v1/execution/", "/v1/assess")
 #: Bodies on these paths are recorded, not hashed as a tool call, so they are
-#: held to :func:`refuse_unpaired_surrogates` only.
+#: held to :func:`refuse_unstorable_values` only.
 STORED_TEXT_PATH_PREFIXES: tuple[str, ...] = (
     "/v1/review", "/v1/follow-up", "/v1/evidence", "/v1/rerun")
 STRICT_METHODS: frozenset[bytes | str] = frozenset({"POST", "PUT", "PATCH"})
@@ -75,6 +75,7 @@ REFUSAL_CODES: tuple[str, ...] = (
     "json_unsafe_number",
     "json_unpaired_surrogate",
     "json_noncharacter",
+    "json_null_character",
     "json_malformed",
 )
 
@@ -281,12 +282,14 @@ def admit_strict_json(
     return value
 
 
-def refuse_unpaired_surrogates(raw: bytes) -> None:
-    """Refuse a body with a string that has no UTF-8 form; admit any other.
+def refuse_unstorable_values(raw: bytes) -> None:
+    """Refuse a body with a value a record cannot hold; admit any other.
 
-    Such a string can be neither stored nor sent: the write failed, and so did
-    the 422 that quoted it, so the caller got a 500. A body that does not parse
-    is left to the framework, which answers for it.
+    That is a string with no UTF-8 form, a string with U+0000 (PostgreSQL's
+    text and JSONB have none) and a number that is not finite (not JSON). The
+    write failed, or the 422 that quoted the value did, so the caller got a
+    500. A body that does not parse is left to the framework, which answers
+    for it.
     """
     try:
         pending: list[Any] = [json.loads(raw)]
@@ -301,6 +304,10 @@ def refuse_unpaired_surrogates(raw: bytes) -> None:
                 raise StrictJsonRefusal(
                     "json_unpaired_surrogate", "string contains an unpaired surrogate"
                 ) from exc
+            if "\0" in value:
+                raise StrictJsonRefusal("json_null_character", "string contains U+0000")
+        elif isinstance(value, float) and not math.isfinite(value):
+            raise StrictJsonRefusal("json_non_finite_number", "a number is not finite")
         elif isinstance(value, dict):
             pending.extend(value)
             pending.extend(value.values())
@@ -413,5 +420,5 @@ __all__ = [
     "admit_strict_json",
     "max_execution_json_bytes",
     "max_execution_json_depth",
-    "refuse_unpaired_surrogates",
+    "refuse_unstorable_values",
 ]

@@ -470,7 +470,12 @@ class PostgresControlPlaneStore:
     def _connect(self):
         import psycopg2  # type: ignore[import-not-found]
 
-        return psycopg2.connect(self._dsn)
+        conn = psycopg2.connect(self._dsn)
+        # Set, not assumed: a server, role or DSN can default to REPEATABLE
+        # READ. chain_append would then read the head from a snapshot taken
+        # before it waited for the lock, and fork the chain without an error.
+        conn.set_session(isolation_level="READ COMMITTED")
+        return conn
 
     @contextmanager
     def _session(self) -> Iterator[Any]:
@@ -490,7 +495,7 @@ class PostgresControlPlaneStore:
     def chain_append(self, *, tenant_id: str) -> Iterator[None]:
         # A row lock on the head cannot stop two first records, so the lock is
         # on the tenant's name. It is taken in a statement of its own: under
-        # READ COMMITTED the next statement then sees what the previous holder
+        # READ COMMITTED (see _connect) the next statement then sees what the previous holder
         # committed. Two names that hash alike wait for each other, no more.
         with self._session() as conn:
             with conn.cursor() as cur:

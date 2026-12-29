@@ -3879,12 +3879,12 @@ class _BodySizeLimitMiddleware:
 from servers.strict_json_ingress import (
     STORED_TEXT_PATH_PREFIXES,
     StrictJsonIngressMiddleware,
-    refuse_unpaired_surrogates,
+    refuse_unstorable_values,
 )
 
 app.add_middleware(StrictJsonIngressMiddleware)
 app.add_middleware(StrictJsonIngressMiddleware, prefixes=STORED_TEXT_PATH_PREFIXES,
-                   admit=refuse_unpaired_surrogates)
+                   admit=refuse_unstorable_values)
 app.add_middleware(_BodySizeLimitMiddleware)
 
 app.include_router(_execution_router)
