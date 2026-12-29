@@ -13,6 +13,8 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any, Callable, Protocol
 
+from remora.persistence.sqlite_path import refuse_memory_db
+
 
 @dataclass(frozen=True)
 class ReviewRecord:
@@ -245,6 +247,9 @@ class SQLiteControlPlaneStore:
     durable = True
 
     def __init__(self, db_path: str) -> None:
+        # Connections are per thread, so each worker thread would open its own
+        # empty in-memory database while the store calls itself durable.
+        refuse_memory_db(db_path, what="control-plane store")
         self._db_path = db_path
         self._local = threading.local()
         self._conn().executescript(_SQLITE_DDL)

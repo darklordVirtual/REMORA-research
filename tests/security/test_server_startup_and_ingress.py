@@ -301,3 +301,25 @@ def test_a_negative_rate_limit_does_not_disable_the_limiter(monkeypatch):
     # 0 is the documented way to switch it off.
     monkeypatch.setenv("REMORA_ASSESS_RATE_LIMIT_PER_MIN", "0")
     assert all(limiter.is_allowed("t", default=2) for _ in range(5))
+
+
+# ---------------------------------------------------------------------------
+# The control-plane store
+# ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize("settings", [
+    {"REMORA_CONTROL_PLANE_DB": ":memory:"},
+    {"REMORA_CONTROL_PLANE_DB": "file:cp?mode=memory&cache=shared"},
+    {"REMORA_CONTROL_PLANE_DSN": "sqlite:"},
+    {"REMORA_CONTROL_PLANE_DSN": "sqlite:///:memory:"},
+])
+def test_an_in_memory_control_plane_is_not_durable(tmp_path, settings):
+    production = _production(tmp_path)
+    del production["REMORA_CONTROL_PLANE_DB"]
+    refused = _start(tmp_path, **production, **settings)
+    assert refused.returncode != 0, refused.stdout
+    assert "in-memory" in refused.stderr
+    # Development keeps running, and says what it runs on.
+    dev = _python("import servers.api as a; print(a._CONTROL_PLANE_BACKEND, "
+                  "a._CONTROL_PLANE_DURABLE)", tmp_path, **settings)
+    assert dev.stdout.strip() == "in_memory_fallback False", dev.stderr[-1500:]
