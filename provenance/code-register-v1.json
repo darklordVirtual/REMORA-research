@@ -291,9 +291,9 @@
     },
     ".github/workflows/quality-gates.yml": {
       "concepts": [],
-      "git_blob": "b93e2d01a04237830db8cb9bf2cf631d306cd5a5",
+      "git_blob": "c4941f6b9d2c85154ef51c44a9901b8a3f57e3ff",
       "mode": "100644",
-      "sha256": "1ca28cf698beb7f035c39e894b9f49811c39813bdb5aa460765ca6663a7a45d9"
+      "sha256": "bd4b67a3fa3981b0f05ce9774f9b1a0928521966f80aaaab3f5460d82544f6af"
     },
     ".github/workflows/release.yml": {
       "concepts": [],
@@ -373,9 +373,9 @@
     },
     "CHANGELOG.md": {
       "concepts": [],
-      "git_blob": "a8bc8a6064981081acc9bb1680940bf9ebfe532b",
+      "git_blob": "81cc8fd37db9308aeb62d5191fe68155aab2c063",
       "mode": "100644",
-      "sha256": "dd3bbcab0154ebd76ea977912cc753ad6e70d3063d66225061a05fac192cd88e"
+      "sha256": "78d3403395f3a7d0f8714665d5dafaa573fbc811d5e74efcc690e415b17471fd"
     },
     "CITATION.cff": {
       "concepts": [],
@@ -8652,9 +8652,9 @@
     },
     "docs/integrations/mcp-gateway.md": {
       "concepts": [],
-      "git_blob": "bf4667390283b865205bfad40807093c691fc985",
+      "git_blob": "c0068f05f273e4d22003c867b9c6bd0334674f07",
       "mode": "100644",
-      "sha256": "a13b3481f1b7bf4dd6c2892e791659f280bb8c2d31f6f3f098674e7a216c62de"
+      "sha256": "c62085e32662a443751d0ebfd099d7e7b828d7ea0caea3395a9288044b8e9784"
     },
     "docs/integrations/mcp-integration.md": {
       "concepts": [],
@@ -11084,9 +11084,9 @@
     },
     "frontend/src/lib/api/execution.ts": {
       "concepts": [],
-      "git_blob": "c796e833aa3755e8cff5d4c388ee8e632bb9276b",
+      "git_blob": "0882617522243f07806143ca1f62838feb3506f5",
       "mode": "100644",
-      "sha256": "6b55f86c80f4cf79504b024923dcdaceb47f4195347a058613531b2b33900ab3"
+      "sha256": "3842fc72085454a63bc7e16d6b953a7e1a2c464dd4f6f88a928ec06ef39e9930"
     },
     "frontend/src/lib/app-access.server.ts": {
       "concepts": [],
@@ -11129,6 +11129,18 @@
       "git_blob": "1013cbe2bd917a9e63435dca97cc67fce672b677",
       "mode": "100644",
       "sha256": "347389632120964785bf82cbe0ade54fc8163ea24f51dd517bd8ce313be2ab1f"
+    },
+    "frontend/src/lib/refuse-public-token.test.ts": {
+      "concepts": [],
+      "git_blob": "3b448efeb89f96b9192b15d4a369744e5dbf3610",
+      "mode": "100644",
+      "sha256": "822a8d0db9edc0e7dee5cebccb2712833b048dfb2f939e1da5fee82926fb4e76"
+    },
+    "frontend/src/lib/refuse-public-token.ts": {
+      "concepts": [],
+      "git_blob": "10d27ee53a14b34ff01283ef0851d68c574c41de",
+      "mode": "100644",
+      "sha256": "910f9cb808e2e7f699b9c284ee3c6b596e2aa5df0e070484740a6a3e4e1e81f7"
     },
     "frontend/src/lib/remora-sim.ts": {
       "concepts": [],
@@ -11258,9 +11270,9 @@
     },
     "frontend/src/routes/executions.tsx": {
       "concepts": [],
-      "git_blob": "f22a4d58a826cdd81e1d44f6198c294833741674",
+      "git_blob": "1119612e8c69de584cbb8175cece1a8df3f785db",
       "mode": "100644",
-      "sha256": "a1efebb334b0d82e4f8f92aff2f1dd871bac0a9bc7fab5d5e9be7e50c6af636f"
+      "sha256": "460006bfee1e0cce30556f5d3c3b1e3aa59c2ff936c2172fe3ac8288ee4e6b7e"
     },
     "frontend/src/routes/eye.tsx": {
       "concepts": [],
@@ -11342,9 +11354,9 @@
     },
     "frontend/vite.config.ts": {
       "concepts": [],
-      "git_blob": "c93311c97f8527dbe04cb2ea7d67f35a664510e3",
+      "git_blob": "204a1c093f714804294555fe1e10188071226ecd",
       "mode": "100644",
-      "sha256": "12be9d02e80183ac1ba821fc6ad9dcce3b8dac2d0ac8f2698c6e4f0c534cbda0"
+      "sha256": "ce3b4ce370d64167ec3e2aec3206d8ca833d5a89fd8e7ae005349a564318160b"
     },
     "frontend/vite.pilot.config.ts": {
       "concepts": [],
@@ -17131,9 +17143,9 @@
     },
     "scripts/aromer_recorder_hook.py": {
       "concepts": [],
-      "git_blob": "7bfb642dd6b6814e1b7718ffdea010d0affe79e7",
+      "git_blob": "48e723cbea3da6996e3aaaf2b2798a2ce91b4b57",
       "mode": "100644",
-      "sha256": "c37eb51ba97a18ab39bdda0ef66b4d06509470bcb3a10f756098f82f21325782"
+      "sha256": "973eec3ed1113b0a83f4107adb6fd1f75c19323891c7d82be8eab5dd3059f87c"
     },
     "scripts/aromer_result_scanner_hook.py": {
       "concepts": [],
@@ -20035,6 +20047,12 @@
       "mode": "100644",
       "sha256": "a51789f3c1421bc77d5ef58c211845e3cbdfed143f8016dd6d73c27def180ec2"
     },
+    "tests/test_aromer_recorder_hook_fields.py": {
+      "concepts": [],
+      "git_blob": "57c7b2fa7f1282fe223745f9895e5716788d7840",
+      "mode": "100644",
+      "sha256": "899dbb7278f128bfbfd29f2e5cff67f8adbf190a4dd9f6946c372194d3494621"
+    },
     "tests/test_aromer_smoothing.py": {
       "concepts": [],
       "git_blob": "26e3998d201986ad7b7920ceec585ae042f325a6",
@@ -20052,6 +20070,12 @@
       "git_blob": "b36d6254ebd391eecfa1dcd8d2c4e90ff95a662e",
       "mode": "100644",
       "sha256": "3469720bb1cd0181088eb14bd3f373fe629593954dbbae73ed89b50faad70b59"
+    },
+    "tests/test_aromer_worker_routes.py": {
+      "concepts": [],
+      "git_blob": "ae4d6b1fb3c219a0e82237d17e0842c572338051",
+      "mode": "100644",
+      "sha256": "810c36adb3cb0f93d7ac6008a924abd558835746e618d4668581a88719e1b699"
     },
     "tests/test_artifact_path_separators.py": {
       "concepts": [],
@@ -24615,6 +24639,12 @@
       "mode": "100644",
       "sha256": "66ed6428f51433b488ca81e9af39a74d0ddac38fd38d21d1205a7d65862b67c1"
     },
+    "tests/test_worker_shared_secret_compare.py": {
+      "concepts": [],
+      "git_blob": "7e3195bf94c35896252c684d43daba0a39157f3d",
+      "mode": "100644",
+      "sha256": "987ab2e381935833540c385e916a8bf5bbbcb5fb894aef64279709935def798b"
+    },
     "tests/test_worker_unsafe_numbers.py": {
       "concepts": [],
       "git_blob": "14192bf9525ec09e9501d5a7e992810b249773cf",
@@ -24955,9 +24985,9 @@
     },
     "workers/agent-control/README.md": {
       "concepts": [],
-      "git_blob": "73bc29009cf8e250123030189babcdb99dc52ac8",
+      "git_blob": "0a0289104023e944701f1e621144f2b854eafb83",
       "mode": "100644",
-      "sha256": "5d311bc023b922c87131e9cb9a2b7b481a7d9ad3ef19fd9e9f8cd74549ed991a"
+      "sha256": "4b2b2554de518bf34e24a300893a72f1b982427eca66d5a038971505850fd26f"
     },
     "workers/agent-control/package-lock.json": {
       "concepts": [],
@@ -24973,9 +25003,9 @@
     },
     "workers/agent-control/schema.sql": {
       "concepts": [],
-      "git_blob": "ec359a7fbb1be087da2b19f881f4830817a6af84",
+      "git_blob": "b9db581feb85570af43bf1f45d4e13810f80f346",
       "mode": "100644",
-      "sha256": "ca1a46ac46b84c9049444803879ff9c8ed3b2174c1be13cd46de919ae5472332"
+      "sha256": "a5163c0d35139112d1de6a918dfdd2806b4022929a8ca449debfd172dd000206"
     },
     "workers/agent-control/scripts/build_codegraph_index.mjs": {
       "concepts": [],
@@ -25006,6 +25036,18 @@
       "git_blob": "7378fd1543c29745bb1b64c306cf8b9f2c317335",
       "mode": "100644",
       "sha256": "38b657a43bb756ed8475c61766741f98298d5b773779d8b1b13b71b34b1caecb"
+    },
+    "workers/agent-control/src/canonical_outcome.test.ts": {
+      "concepts": [],
+      "git_blob": "1fa87546ea5d634554339a940ae17df59c55d12c",
+      "mode": "100644",
+      "sha256": "b9442f5b56b99f8c050c64a3b0669bcd4b37109b27420761ba68404ff276b979"
+    },
+    "workers/agent-control/src/chain_head.test.ts": {
+      "concepts": [],
+      "git_blob": "761b26b23a20ab202f35332461b3fee54bdfdab0",
+      "mode": "100644",
+      "sha256": "d2e3a8b581f5280ac64d8c9801c957fb15f16357b9be5d5e3e18e82ad1bcee87"
     },
     "workers/agent-control/src/codegraph.chunk.test.ts": {
       "concepts": [],
@@ -25039,21 +25081,21 @@
     },
     "workers/agent-control/src/envelope.ts": {
       "concepts": [],
-      "git_blob": "747f381ae19d644f058f3276a1648dc6f9eb3926",
+      "git_blob": "114924d785e9ee6d3a28db0d50891d8f4acde687",
       "mode": "100644",
-      "sha256": "8c70bb29359f09f297bf396e4aa442449ac66dea46e19f28052f4e3a8f21d90e"
+      "sha256": "fd813ea510f71511fe5cab511aeda5e0bd115c13aeb5cac99975d110a2e8ad63"
     },
     "workers/agent-control/src/execution_adapter.ts": {
       "concepts": [],
-      "git_blob": "ea1ef2f9796a61848c7dc5936f27d5b62c4c7df2",
+      "git_blob": "8e1bf6151a6a7d33a561d30c7cf61f5de4ac6eb9",
       "mode": "100644",
-      "sha256": "5004f1e45ba293463c01053ba847faa324f98086cd70b92db76e51b1e76b6a86"
+      "sha256": "9cc28f3a6beb956d5a5d5c9ba648902de92fcbcaa39764577c41cbf5a0f2eac8"
     },
     "workers/agent-control/src/index.ts": {
       "concepts": [],
-      "git_blob": "6fd186bc4e4a6fd4d64a48db7083ca71819aadda",
+      "git_blob": "49a075cf82f33685d34d2b2f9021d47af9cc207c",
       "mode": "100644",
-      "sha256": "65d14979305aa39639805d1d65deb4bbc79985d78c9537c80c9780c97b96ace3"
+      "sha256": "da4ed092921c503eb07ec1c2d6b89a4c57092428d052152c46fc0d0fa6760089"
     },
     "workers/agent-control/src/json_numbers.ts": {
       "concepts": [],
@@ -25072,6 +25114,12 @@
       "git_blob": "c1dcdaee1cfae9932194b7f3e876df8b257e909d",
       "mode": "100644",
       "sha256": "ec9d00015f44e3784d616c6480defe210c54a556c97c315282c85c31667a3ccf"
+    },
+    "workers/agent-control/src/testing_d1.ts": {
+      "concepts": [],
+      "git_blob": "d0f6dc6b55f87adad38237d91a0c57025e215611",
+      "mode": "100644",
+      "sha256": "7562497e1a15f6e0a4f5a37c66d76d1acd48b5dd60ef4dec750be24c1b68ecdd"
     },
     "workers/agent-control/tsconfig.json": {
       "concepts": [],
@@ -25099,9 +25147,9 @@
     },
     "workers/aromer/src/index.ts": {
       "concepts": [],
-      "git_blob": "30e35d1b3513a84fc5bc67a123c0a59b248bec8e",
+      "git_blob": "3a6ff7e2eb6ae932462cecafa06097f9f585fd12",
       "mode": "100644",
-      "sha256": "e9034391bcaf3438a243fb1a525755df72d25c1c63c6f54a2c1cd826f249abd1"
+      "sha256": "4656e3e479cc3e038604677e3639e05456fadf083c26bc94ea29f84e3f3f3b1b"
     },
     "workers/aromer/src/schema.sql": {
       "concepts": [],
@@ -25183,21 +25231,21 @@
     },
     "workers/mcp-gateway/src/admission.ts": {
       "concepts": [],
-      "git_blob": "929b3632a34a937bbd0d00e62f35144c51c59e9c",
+      "git_blob": "2560e599f7b30e8a180ea518a0ff2cf8ab65faa9",
       "mode": "100644",
-      "sha256": "d4d479886ec03f713f71e5ff3f8f091ac29b231f2098f0627384f0285002bf29"
+      "sha256": "cc43340dd876d90354e1fc559c383afd470ce5ca1be590b72fc88767b654dcbf"
     },
     "workers/mcp-gateway/src/effect.ts": {
       "concepts": [],
-      "git_blob": "a9846412f4b36d37d6b13fe73bd350de3eb50ca9",
+      "git_blob": "a81e13713a25391005edc1d732ec16f6cceef577",
       "mode": "100644",
-      "sha256": "4b09adbc456016f2f02910de552da1f41f5d4e96e3a36a7a7ed7f7fae18a8549"
+      "sha256": "8dff6e8e9e40aebb20e86242fb123ad3ac0cc0e7d27367f865eb99ffb994b659"
     },
     "workers/mcp-gateway/src/index.ts": {
       "concepts": [],
-      "git_blob": "d591462148b0efa22f98c093b83bd0b00a625752",
+      "git_blob": "aab1078a4bd3a67f4a54fbaed6cbceaf7e89bd4a",
       "mode": "100644",
-      "sha256": "a4eb21bcc51af5203d1926b500a509952d14a825c89b5e94472a02b00f053903"
+      "sha256": "cf441bc64c41d7dbf648151cf56c28501ce951c1ed36e0f43bf32c9462f20244"
     },
     "workers/mcp-gateway/src/json_numbers.ts": {
       "concepts": [],
@@ -25207,15 +25255,15 @@
     },
     "workers/mcp-gateway/src/mcp.ts": {
       "concepts": [],
-      "git_blob": "a078f30b0e4caee4f6e965c4295a7de205efa69f",
+      "git_blob": "06b80abda4f3ce269707b97ac194e6e4222e6970",
       "mode": "100644",
-      "sha256": "75fe390c198476847efe2f5b84f8b29bd9c0ac44e93cbcb3074015a6d0c1a4d2"
+      "sha256": "fb86814d39a4e5ecda21a4b21f840381345549412b5d830a8859c0bb6118e226"
     },
     "workers/mcp-gateway/src/outcome.ts": {
       "concepts": [],
-      "git_blob": "505708e6db90295820297bc2f4d95a5a300de3a0",
+      "git_blob": "744193dea13c6f73a50b946a304c8fa550294781",
       "mode": "100644",
-      "sha256": "51cec9f6cdeb99dc21c63c11b81584a060d36838143e8710bf673f44577e3443"
+      "sha256": "5d2169df753a3c7b3422ee93f67ad39b84a9bb643dbdb82e12b9cdf253862a9d"
     },
     "workers/mcp-gateway/src/remora.ts": {
       "concepts": [],
@@ -25247,6 +25295,12 @@
       "mode": "100644",
       "sha256": "379af6d91041c20480ff89756f7053a7818bdc922a30d55d9d0df63ad699a4e9"
     },
+    "workers/mcp-gateway/test/approve_admission.test.ts": {
+      "concepts": [],
+      "git_blob": "7850ae7c5a92920bf564db145b2b64d701ae5305",
+      "mode": "100644",
+      "sha256": "ed2977a6b47e7dda545892b791b8cee6808d834e6dd5014cce43794412b5a511"
+    },
     "workers/mcp-gateway/test/custody.test.ts": {
       "concepts": [],
       "git_blob": "dbb620eab176e83054400fe04ed3be76f419ae82",
@@ -25258,6 +25312,12 @@
       "git_blob": "97ee85fa068e9a3686e1a3b78d2ff78785c655be",
       "mode": "100644",
       "sha256": "9a60faae957d1de589a0655f43565a730f7eba1c1b0fda83f39b230a8422fa72"
+    },
+    "workers/mcp-gateway/test/effect_reader.test.ts": {
+      "concepts": [],
+      "git_blob": "84cc518b2f455c90aa29868c8e3a913875207045",
+      "mode": "100644",
+      "sha256": "0b583c50096a5194fa2e398ac0f6c1d9e3a54dadd4363e57ee70ef2efd6c37d1"
     },
     "workers/mcp-gateway/test/json_numbers.test.ts": {
       "concepts": [],
@@ -25271,11 +25331,29 @@
       "mode": "100644",
       "sha256": "ef59f71a3563f55c8572099e44eb5670a7ab6a0cb9a9be47c1baade555b94c75"
     },
+    "workers/mcp-gateway/test/mcp_body.test.ts": {
+      "concepts": [],
+      "git_blob": "2e10c05ffdc3a2e6a13d128cafa2d697c2eb601e",
+      "mode": "100644",
+      "sha256": "d6fbf046b8ebfc410d1507eea86421cbc5bc9e5e8ae0f743fa59a141e583a7cd"
+    },
     "workers/mcp-gateway/test/outcome.test.ts": {
       "concepts": [],
       "git_blob": "521176f490f1f181fa6901425d72efaca36ae36f",
       "mode": "100644",
       "sha256": "2df568c854bc161bb641157ede4801dc00c3f8ea997ea05f65e99d74bc72322b"
+    },
+    "workers/mcp-gateway/test/poll_truth.test.ts": {
+      "concepts": [],
+      "git_blob": "977c2851a14276c15a2293561c165ae6d561a759",
+      "mode": "100644",
+      "sha256": "329ead995a9eeb52f4c68250d80a152d3ca9897a95c09502edd1a7d07a27efd2"
+    },
+    "workers/mcp-gateway/test/worker_harness.ts": {
+      "concepts": [],
+      "git_blob": "120e7a0b38a8b3beeac8efe5d470e2268d0a7010",
+      "mode": "100644",
+      "sha256": "7acab6ae085b99263ec79bb86ae22afa208ec2501544ce6cfbbe49ec94a087b0"
     },
     "workers/mcp-gateway/tsconfig.json": {
       "concepts": [],
@@ -25303,9 +25381,9 @@
     },
     "workers/rag-oracle/README.md": {
       "concepts": [],
-      "git_blob": "ef0dcd8b6b32539b15d65d250954ba730517e7d9",
+      "git_blob": "3fef21a22a8749ccbd0ded6d5775cc94083399d7",
       "mode": "100644",
-      "sha256": "2899bf62232cf14d710c413bb575ddc11e5ebe97aa6c0f1e903d5737e8024083"
+      "sha256": "54eac8ae75084a351c3e05220144489f1eb765e7ce3fcd3d45fff3dc015f0616"
     },
     "workers/rag-oracle/package-lock.json": {
       "concepts": [],
@@ -25325,6 +25403,12 @@
       "mode": "100644",
       "sha256": "f4c6d4420fd209d9593cfa0625fffd2ccb067ec58ff7ce494452fb1d9cc582fe"
     },
+    "workers/rag-oracle/src/dual_default.test.ts": {
+      "concepts": [],
+      "git_blob": "53d8b6ad083d73833919b664f94a28b7de135e68",
+      "mode": "100644",
+      "sha256": "ed51e1d019c7fcf22d67397b04423d7ecb17e7c6d09bb53855bab67a2ed71b25"
+    },
     "workers/rag-oracle/src/embedding_window.test.ts": {
       "concepts": [],
       "git_blob": "0678bc324cb778a2c5f458c22ad790bb98b10b42",
@@ -25333,9 +25417,15 @@
     },
     "workers/rag-oracle/src/index.ts": {
       "concepts": [],
-      "git_blob": "3840a1bf46e312e135f010954f1f5376d9e5eecf",
+      "git_blob": "1d6b80e03a39acb88d18abfd151801566428c70b",
       "mode": "100644",
-      "sha256": "6f296ed8f1d2f31766fc2e59bdff769246f0570607f8ec2ea9fbde6b93b40c55"
+      "sha256": "fc84b94e1656af1d3ca2b8781a5be1ffcb3dfc37f11b9118ebc8cf6f80c4bebc"
+    },
+    "workers/rag-oracle/src/query_cache.test.ts": {
+      "concepts": [],
+      "git_blob": "0a0af8ea6f16a4ec0cc0db41aa7518b68f7cf02d",
+      "mode": "100644",
+      "sha256": "f9e606953c0febb3609eb5e8722defb7dd5af0aea8841cdd28a0e85808b97c3e"
     },
     "workers/rag-oracle/src/search_auth.test.ts": {
       "concepts": [],
@@ -25360,10 +25450,16 @@
       "git_blob": "f7df859355a56ebb501bb384271414c488a5a48b",
       "mode": "100644",
       "sha256": "ee713d018d2110d83893f1ec28b6de2c70e3a16491099faa787cf91f62bf3c7d"
+    },
+    "workers/shared/secret_compare.ts": {
+      "concepts": [],
+      "git_blob": "3a926093f7cb83efab649b5ecc6f688e912e41f4",
+      "mode": "100644",
+      "sha256": "ff619210ce426629f670b52f17e8b92a186b85f723cb3f684b2636e70a8d9048"
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "68adad9efc9c98156116d75004a3ea1393b72b10632a2e0876f8649a2a461407",
+  "register_sha256": "06041011b1982aceab75f3a4502feb2607940067952b56fe42433a517b7ac199",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null
