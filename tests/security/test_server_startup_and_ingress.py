@@ -368,3 +368,17 @@ def test_a_rerun_replays_the_labels_the_first_run_had(rerun_api, labels):
     assert again.status_code == 200, again.text
     names = ("domain", "risk_tier", "action_type", "target_environment")
     assert [seen[1][n] for n in names] == [seen[0][n] for n in names]
+
+
+def test_a_rerun_draws_on_the_assess_budget(rerun_api, monkeypatch):
+    """It runs the same oracles, and had no limit at all."""
+    client, seen = rerun_api
+    monkeypatch.setenv("REMORA_ASSESS_RATE_LIMIT_PER_MIN", "3")
+    first = client.post("/v1/assess", json={"question": "Close it?", "risk_tier": "low"})
+    body = {"request_id": first.json()["request_id"]}
+    statuses = [client.post("/v1/rerun", json=body).status_code for _ in range(4)]
+    assert statuses == [200, 200, 429, 429]
+    assert len(seen) == 3
+    refused = client.post("/v1/assess", json={"question": "Close it?", "risk_tier": "low"})
+    assert refused.status_code == 429
+    assert refused.headers["Retry-After"] == "60"

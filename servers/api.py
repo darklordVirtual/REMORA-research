@@ -174,6 +174,23 @@ class _InMemoryRateLimiter:
 _rate_limiter = _InMemoryRateLimiter()
 
 
+def _enforce_assess_rate_limit(tenant_id: str) -> None:
+    """Per-tenant sliding window over the routes that run the oracles.
+
+    ``/v1/assess`` and ``/v1/rerun`` cost the same, so they share one budget:
+    a limit on the first alone is no limit on the oracle calls a tenant makes.
+    """
+    if not _rate_limiter.is_allowed(f"assess:{tenant_id}"):
+        raise HTTPException(
+            status_code=429,
+            detail=(
+                "Rate limit exceeded for /v1/assess and /v1/rerun. "
+                "Reduce request frequency or contact support to increase your quota."
+            ),
+            headers={"Retry-After": "60"},
+        )
+
+
 def _enforce_execution_rate_limit(tenant_id: str) -> None:
     """Per-tenant sliding window over the mutating /v1/execution/* routes.
 
@@ -2924,16 +2941,7 @@ def assess(req: AssessRequest, request: Request) -> AssessResponse | JSONRespons
     tenant_id, role = _authenticate(request)
     _require_tenant_capability(role, tenant_id, "assess")
 
-    # Rate limiting — per-tenant sliding window
-    if not _rate_limiter.is_allowed(f"assess:{tenant_id}"):
-        raise HTTPException(
-            status_code=429,
-            detail=(
-                "Rate limit exceeded for /v1/assess. "
-                "Reduce request frequency or contact support to increase your quota."
-            ),
-            headers={"Retry-After": "60"},
-        )
+    _enforce_assess_rate_limit(tenant_id)
 
     # Idempotent replay (issue #296): decided once, answered twice. Checked
     # after auth and rate limiting -- a replay still spends budget and still
@@ -3553,6 +3561,7 @@ def rerun(req: RerunRequest, request: Request) -> dict | JSONResponse:
     """Re-run governance assessment with the same persisted request context."""
     tenant_id, role = _authenticate(request)
     _require_tenant_capability(role, tenant_id, "rerun")
+    _enforce_assess_rate_limit(tenant_id)
     prior = _CONTROL_PLANE_STORE.get_envelope(request_id=req.request_id, tenant_id=tenant_id)
     if prior is None:
         raise HTTPException(status_code=404, detail="request not found")

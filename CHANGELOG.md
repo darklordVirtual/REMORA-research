@@ -16,6 +16,7 @@ This file lists externally relevant changes by release. Fine-grained development
 - **Behaviour change.** An in-memory SQLite control plane (`REMORA_CONTROL_PLANE_DB=:memory:`, `REMORA_CONTROL_PLANE_DSN=sqlite:`) refuses start-up in production and is reported as `in_memory_fallback`, not durable, in development. It was accepted and reported as durable, while every worker thread saw its own empty database.
 - Concurrent `/v1/assess` and `/v1/rerun` calls for one tenant sealed their envelopes onto the same chain head, and `/v1/audit/chain/verify` then reported the chain as broken with nobody having touched it. The head read, the seal and the insert are now one step in the control-plane store, also across processes on one SQLite file or one PostgreSQL database; the oracles run before it. **Who must act:** a control-plane store of your own needs the new `chain_append` method. A chain that already carries such a break keeps it, and workers still on the older version can add one during a rolling upgrade.
 - `/v1/rerun` answered 500 for an assessment made without a `risk_tier`, and passed the text `unspecified` to the engine for any other label that was absent. It now replays the labels the first run had.
+- **Behaviour change.** `/v1/rerun` draws on the tenant's `/v1/assess` budget (`REMORA_ASSESS_RATE_LIMIT_PER_MIN`, default 120) and answers 429 when it is spent. It runs the same oracles and had no limit.
 
 ### Security review of `dev` 0fc95bb0: seven repairs (2026-12-28)
 
