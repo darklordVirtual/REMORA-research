@@ -88,6 +88,23 @@ The agent gives the `approval_reference` to the user, then polls
 unapproved the poll reports `pending_approval` again; not an error, because
 waiting is not a failure.
 
+`pending_approval` is reported only when REMORA states that the item is not
+approved. The other answers that are not a completed dispatch have their own
+status, and none of them says that nothing was executed:
+
+| Poll answers | When |
+| --- | --- |
+| `already_redeemed` | an earlier attempt used the approval; its result is not known here |
+| `in_flight` | the approved call is being executed now |
+| `dispatch_pending` | REMORA accepted the call and queued it (HTTP 202) |
+| `not_approved_or_already_redeemed` | an older REMORA answered a bare `review_conflict`, which covers both |
+| `execution_failed` | any other non-200, such as 401, 404 or 5xx |
+| `unknown` | no answer arrived, or the dispatch's result was lost |
+
+The proposal is kept in all of these cases. Polling again is safe because
+REMORA redeems an approval at most once; proposing the same change again is
+not.
+
 Once a human with the approver role has approved it, the same poll executes
 the call and returns the result.
 

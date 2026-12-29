@@ -4,6 +4,10 @@ This file lists externally relevant changes by release. Fine-grained development
 
 ## Unreleased
 
+### Workers: outcomes, checks and cache answers say no more than was established (2026-12-29)
+
+- **mcp-gateway, behaviour change:** `remora_proposal_status` reported every non-200 answer as `pending_approval` with "nothing has been executed", including a queued dispatch (202), a 5xx, an expired credential and an approval an earlier poll had already used. Only `review_conflict:not_approved` is reported that way now. The new statuses are `already_redeemed`, `in_flight`, `dispatch_pending` and `not_approved_or_already_redeemed`; the last is what a server that answers a bare `review_conflict` gets. A connection lost after the request was sent is `unknown` with a warning against proposing the change again, on the poll and on the ACCEPT path. A client that matches on `pending_approval` against an older server must accept the new status.
+
 ### External scan: the instruction-override test inputs move to fixture files (2026-12-28)
 
 - `remora/cli.py`, `eval_pack/run_validation.py`: the three strings an AgentAvow scan reports as instruction-override phrases were inputs to the prompt-injection detector and the `remora try` demo of a blocked action. They now live in `remora/fixtures/try_adversarial_preset.json` and `eval_pack/fixtures/adversarial_inputs.json`. No behaviour changes: the preset is still stopped by the admission firewall and the harness still hands the same text to the detector.

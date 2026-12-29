@@ -5,7 +5,7 @@
  * tested without a Worker runtime, a container, or a network.
  */
 import type { EffectBinding, EffectReport } from "./effect";
-import { dispatchStatus, statusExplanation } from "./outcome";
+import { dispatchStatus, NO_ANSWER, pollExplanation, pollStatus, statusExplanation } from "./outcome";
 import { governedNames, toolsFor } from "./tools";
 import type { GovernedTool } from "./tools";
 import type {
@@ -260,6 +260,21 @@ function effectFields(report: EffectReport | null): {
 
 const nowSeconds = (deps: Deps) => Math.floor((deps.now ?? Date.now)() / 1000);
 
+/** Send a call that may take effect. A connection that fails here fails after
+ *  the request left, so it is an answer of its own and not a bare error. */
+async function redeem(
+  send: () => Promise<{ status: number; body: ExecuteResult }>,
+): Promise<{ status: number; body: ExecuteResult }> {
+  try {
+    return await send();
+  } catch (e) {
+    return {
+      status: NO_ANSWER,
+      body: { detail: String(e instanceof Error ? e.message : e) } as ExecuteResult,
+    };
+  }
+}
+
 async function callTool(
   name: string,
   args: Record<string, unknown>,
@@ -322,16 +337,22 @@ async function callTool(
 
   if (body.decision === "accept" && body.execution_token) {
     const dispatchedAt = nowSeconds(deps);
-    const run = await deps.remora.executeAccepted(body.execution_token, call);
+    const token = body.execution_token;
+    const run = await redeem(() => deps.remora.executeAccepted(token, call));
     const acceptStatus = dispatchStatus(run.status, run.body?.tool_execution);
     // Read back on the ACCEPT path as on the review path: it is the path
     // where nobody looked, so the effect is the only check after dispatch.
-    const effect = acceptStatus === "refused" || acceptStatus === "execution_failed"
+    const effect = acceptStatus === "refused" || run.status !== 200
       ? effectFields(null)
       : effectFields(await readBack(
           deps, call, run.body,
-          bindingFrom(body, run.body, body.execution_token.jti), dispatchedAt));
-    const acceptExplanation = [statusExplanation(acceptStatus), ...effect.notes]
+          bindingFrom(body, run.body, token.jti), dispatchedAt));
+    const acceptExplanation = [
+      statusExplanation(acceptStatus),
+      ...(run.status === NO_ANSWER || acceptStatus === "execution_failed"
+        ? ["Do not propose it again before the system of record has been checked."]
+        : []),
+      ...effect.notes]
       .filter(Boolean).join(" ");
     return textResult({
       decision: "accept",
@@ -387,24 +408,24 @@ async function statusTool(proposalId: string, deps: Deps): Promise<unknown> {
   }
 
   const dispatchedAt = nowSeconds(deps);
-  const { status, body } = await deps.remora.execute(
-    pending.review_item_id,
-    pending.call,
-  );
+  const { status, body } = await redeem(
+    () => deps.remora.execute(pending.review_item_id, pending.call));
 
   // The execution API refuses an unapproved item. That is the expected answer
   // while a human has not acted yet, so it is reported as "still waiting"
-  // rather than as an error the model should route around.
+  // rather than as an error the model should route around. Every other
+  // non-200 leaves open that the call ran, and says so. The proposal is kept:
+  // a later poll can still settle it.
   if (status !== 200) {
+    const waiting = pollStatus(status, body);
     return textResult({
-      status: "pending_approval",
+      status: waiting,
       proposal_id: proposalId,
       http_status: status,
       detail: body,
-      explanation:
-        "Still not approved, so nothing has been executed. Wait and poll " +
-        "again, or tell the user the call is waiting on their approval.",
-    });
+      explanation: pollExplanation(waiting),
+    }, waiting === "execution_failed" || waiting === "unknown"
+       || waiting === "already_redeemed");
   }
 
   const run = body as ExecuteResult;
@@ -441,10 +462,16 @@ async function statusTool(proposalId: string, deps: Deps): Promise<unknown> {
     }, true);
   }
 
-  await deps.store.delete(proposalId);
+  // The call has been answered. A proposal that could not be deleted must not
+  // turn that answer into a bare error; a later poll gets REMORA's 409.
+  try {
+    await deps.store.delete(proposalId);
+  } catch {
+    // Reported by the next poll, not here.
+  }
   const execution = run.tool_execution ?? {};
 
-  const pollStatus = dispatchStatus(status, execution);
+  const dispatched = dispatchStatus(status, execution);
 
   // Dispatching and the effect happening are different facts. The read-back
   // is what tells them apart, and its verdict is reported as it comes —
@@ -454,7 +481,7 @@ async function statusTool(proposalId: string, deps: Deps): Promise<unknown> {
   // record correctly shows no change, and reporting that as EFFECT_MISMATCH
   // would manufacture bad news out of a correct refusal. It IS attempted on an
   // unknown one, which is where a read-back is worth the most.
-  const effect = pollStatus === "refused"
+  const effect = dispatched === "refused"
     ? effectFields(null)
     : effectFields(await readBack(
         deps, pending.call, run, bindingFrom(pending, run, undefined),
@@ -464,17 +491,17 @@ async function statusTool(proposalId: string, deps: Deps): Promise<unknown> {
   // separate `explanation` entries in the same object literal would silently
   // keep the last one, and the one that got dropped would be the dispatch
   // status — the part the model most needs.
-  const explanation = [statusExplanation(pollStatus), ...effect.notes]
+  const explanation = [statusExplanation(dispatched), ...effect.notes]
     .filter(Boolean).join(" ");
 
   return textResult({
-    status: pollStatus,
+    status: dispatched,
     ...(explanation ? { explanation } : {}),
     proposal_id: proposalId,
     outcome: run.outcome,
     result: execution,
     ...effect.fields,
-  }, pollStatus !== "executed" || effect.mismatch);
+  }, dispatched !== "executed" || effect.mismatch);
 }
 
 /** Handle one JSON-RPC message. Returns null for notifications, which take no
