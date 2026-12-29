@@ -3874,9 +3874,15 @@ class _BodySizeLimitMiddleware:
 # on the wire, before the framework parser can collapse them. Registered
 # before the body-size limit so that limit stays outermost and bounds the
 # bytes this guard buffers. An admitted body is replayed unchanged.
-from servers.strict_json_ingress import StrictJsonIngressMiddleware
+from servers.strict_json_ingress import (
+    STORED_TEXT_PATH_PREFIXES,
+    StrictJsonIngressMiddleware,
+    refuse_unpaired_surrogates,
+)
 
 app.add_middleware(StrictJsonIngressMiddleware)
+app.add_middleware(StrictJsonIngressMiddleware, prefixes=STORED_TEXT_PATH_PREFIXES,
+                   admit=refuse_unpaired_surrogates)
 app.add_middleware(_BodySizeLimitMiddleware)
 
 app.include_router(_execution_router)

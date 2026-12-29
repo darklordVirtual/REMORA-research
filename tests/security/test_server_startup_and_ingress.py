@@ -382,3 +382,38 @@ def test_a_rerun_draws_on_the_assess_budget(rerun_api, monkeypatch):
     refused = client.post("/v1/assess", json={"question": "Close it?", "risk_tier": "low"})
     assert refused.status_code == 429
     assert refused.headers["Retry-After"] == "60"
+
+
+# ---------------------------------------------------------------------------
+# Text that cannot be encoded, on the governance routes
+# ---------------------------------------------------------------------------
+
+_LONE = "\\ud800"
+
+
+@pytest.mark.parametrize("path,body", [
+    ("/v1/review", '{"request_id":"ID","reviewer_id":"x","decision":"rejected","reason":"no %s"}'),
+    # The 422 for another member echoes the body, and could not be sent either.
+    ("/v1/review", '{"request_id":"ID","reviewer_id":"x","decision":"zz","reason":"no %s"}'),
+    ("/v1/evidence", '{"request_id":"ID","evidence_type":"%s","payload":{}}'),
+    ("/v1/evidence", '{"request_id":"ID","evidence_type":"log","payload":{"a":["%s"]}}'),
+    ("/v1/follow-up", '{"request_id":"ID","follow_up_type":"incident","payload":{"%s":1}}'),
+    ("/v1/rerun", '{"request_id":"ID-%s"}'),
+])
+def test_an_unpaired_surrogate_is_refused_not_a_500(api, path, body):
+    client = TestClient(api.app, raise_server_exceptions=False)
+    sent = body.replace("ID", "request-1234") % _LONE
+    refused = client.post(path, content=sent, headers={"Content-Type": "application/json"})
+    assert refused.status_code == 400, refused.text
+    assert refused.json()["code"] == "json_unpaired_surrogate"
+
+
+def test_the_governance_routes_admit_every_other_body_as_before(api):
+    client = TestClient(api.app, raise_server_exceptions=False)
+    done = client.post("/v1/assess", json={"question": "Close it?", "risk_tier": "low"})
+    request_id = done.json()["request_id"]
+    for payload in ('{"a": "\\ud83d\\ude00"}', '{"a": 1, "a": 2}', '{"a": NaN}'):
+        sent = '{"request_id":"%s","evidence_type":"log","payload":%s}' % (request_id, payload)
+        admitted = client.post("/v1/evidence", content=sent, headers={
+            "Content-Type": "application/json", "X-Test-Caller": "admin"})
+        assert admitted.status_code == 200, admitted.text

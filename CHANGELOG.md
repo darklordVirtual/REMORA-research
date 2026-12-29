@@ -17,6 +17,7 @@ This file lists externally relevant changes by release. Fine-grained development
 - Concurrent `/v1/assess` and `/v1/rerun` calls for one tenant sealed their envelopes onto the same chain head, and `/v1/audit/chain/verify` then reported the chain as broken with nobody having touched it. The head read, the seal and the insert are now one step in the control-plane store, also across processes on one SQLite file or one PostgreSQL database; the oracles run before it. **Who must act:** a control-plane store of your own needs the new `chain_append` method. A chain that already carries such a break keeps it, and workers still on the older version can add one during a rolling upgrade.
 - `/v1/rerun` answered 500 for an assessment made without a `risk_tier`, and passed the text `unspecified` to the engine for any other label that was absent. It now replays the labels the first run had.
 - **Behaviour change.** `/v1/rerun` draws on the tenant's `/v1/assess` budget (`REMORA_ASSESS_RATE_LIMIT_PER_MIN`, default 120) and answers 429 when it is spent. It runs the same oracles and had no limit.
+- A string with an unpaired surrogate (`"\ud800"`) in a body for `/v1/review`, `/v1/follow-up`, `/v1/evidence` or `/v1/rerun` is refused with 400 `json_unpaired_surrogate`. It gave a 500, or was stored inside an evidence payload.
 
 ### Security review of `dev` 0fc95bb0: seven repairs (2026-12-28)
 

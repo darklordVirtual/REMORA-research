@@ -51,11 +51,15 @@ from __future__ import annotations
 import json
 import math
 import os
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
 STRICT_PATH_PREFIXES: tuple[str, ...] = ("/v1/execution/", "/v1/assess")
+#: Bodies on these paths are recorded, not hashed as a tool call, so they are
+#: held to :func:`refuse_unpaired_surrogates` only.
+STORED_TEXT_PATH_PREFIXES: tuple[str, ...] = (
+    "/v1/review", "/v1/follow-up", "/v1/evidence", "/v1/rerun")
 STRICT_METHODS: frozenset[bytes | str] = frozenset({"POST", "PUT", "PATCH"})
 
 DEFAULT_MAX_BYTES = 1_048_576  # matches REMORA_MAX_REQUEST_BYTES' default
@@ -277,6 +281,33 @@ def admit_strict_json(
     return value
 
 
+def refuse_unpaired_surrogates(raw: bytes) -> None:
+    """Refuse a body with a string that has no UTF-8 form; admit any other.
+
+    Such a string can be neither stored nor sent: the write failed, and so did
+    the 422 that quoted it, so the caller got a 500. A body that does not parse
+    is left to the framework, which answers for it.
+    """
+    try:
+        pending: list[Any] = [json.loads(raw)]
+    except (ValueError, RecursionError):
+        return
+    while pending:
+        value = pending.pop()
+        if isinstance(value, str):
+            try:
+                value.encode("utf-8")
+            except UnicodeEncodeError as exc:
+                raise StrictJsonRefusal(
+                    "json_unpaired_surrogate", "string contains an unpaired surrogate"
+                ) from exc
+        elif isinstance(value, dict):
+            pending.extend(value)
+            pending.extend(value.values())
+        elif isinstance(value, list):
+            pending.extend(value)
+
+
 # ── ASGI middleware ─────────────────────────────────────────────────────────
 
 def _route_path(scope: Any) -> str:
@@ -309,8 +340,10 @@ class StrictJsonIngressMiddleware:
     through.
     """
 
-    def __init__(self, asgi_app: Any, prefixes: tuple[str, ...] = STRICT_PATH_PREFIXES) -> None:
+    def __init__(self, asgi_app: Any, prefixes: tuple[str, ...] = STRICT_PATH_PREFIXES,
+                 admit: Callable[[bytes], Any] | None = None) -> None:
         self.app = asgi_app
+        self.admit = admit or admit_strict_json
         self.prefixes = tuple(prefixes)
 
     async def __call__(self, scope: Any, receive: Any, send: Any) -> None:
@@ -335,7 +368,7 @@ class StrictJsonIngressMiddleware:
 
         if raw:
             try:
-                admit_strict_json(raw)
+                self.admit(raw)
             except StrictJsonRefusal as refusal:
                 await self._reject(send, refusal)
                 return
@@ -373,10 +406,12 @@ __all__ = [
     "DEFAULT_MAX_DEPTH",
     "REFUSAL_CODES",
     "STRICT_METHODS",
+    "STORED_TEXT_PATH_PREFIXES",
     "STRICT_PATH_PREFIXES",
     "StrictJsonIngressMiddleware",
     "StrictJsonRefusal",
     "admit_strict_json",
     "max_execution_json_bytes",
     "max_execution_json_depth",
+    "refuse_unpaired_surrogates",
 ]
