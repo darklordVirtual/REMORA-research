@@ -46,6 +46,7 @@ from remora.execution.ports import (
     audit_ref,
 )
 from remora.execution.request_ref import RequestRef, request_ref_of
+from remora.execution.review_service import not_executable_reason
 from remora.governance.audit_outbox import encode_key
 from remora.governance.delegation import delegated_executor_of
 from remora.governance.execution_identity import (
@@ -59,6 +60,7 @@ from remora.governance.proposal_lineage import derive_lineage, lineage_key_for
 from remora.governance.review_queue import (
     DualControlPending,
     ExecutionDecision,
+    ItemNotExecutable,
     approver_count,
 )
 from remora.governance.task_identity import TaskIdentity
@@ -1154,11 +1156,15 @@ def execute_approved_item(
             "mismatched": list(exc.mismatched),
         })
         raise
-    except DualControlPending as exc:
-        # A named refusal, so a caller can tell "a second approver is
-        # needed" from an item in any other unexecutable state.
+    except (DualControlPending, ItemNotExecutable) as exc:
+        # A named refusal, so a caller can tell "a second approver is needed",
+        # "nobody approved it" and "it already ran" apart. Raised inside the
+        # transaction, after the tenant and context checks: only a caller the
+        # item was approved for reads its state here.
+        refusal = (exc.reason if isinstance(exc, DualControlPending)
+                   else not_executable_reason(exc.status))
         try:
-            raised = conflict(str(exc), reason=exc.reason)  # type: ignore[call-arg]
+            raised = conflict(str(exc), reason=refusal)  # type: ignore[call-arg]
         except TypeError:
             raised = conflict(str(exc))
         raise raised from exc
