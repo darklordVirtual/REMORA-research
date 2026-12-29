@@ -107,6 +107,11 @@ that have been stranded past `REMORA_OUTBOX_STALE_SECONDS` (default 900):
   such a row provably produced no side effect; calling it `UNKNOWN` would
   overstate the uncertainty.
 
+The audit event is committed on the outbox row together with the settlement
+and appended to the chain once, keyed by the outbox id. A sweeper that dies in
+between, or that loses a row to another sweeper or a late worker, leaves the
+event to the next sweep.
+
 The API also runs it as a lazy sweep on every execution-path interaction,
 the same discipline REM-032 uses for review-queue TTL. Request traffic alone
 leaves an idle tenant unswept. For traffic-independent reconciliation, run:

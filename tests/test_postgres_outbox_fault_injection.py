@@ -294,3 +294,48 @@ def test_postgres_retried_intent_from_a_second_process_is_one_row(pg) -> None:
     reapproved = _intent(replica, tenant, attempt_no=2)
     assert reapproved.outbox_id != first.outbox_id
     assert len(outbox.pending(tenant)) == 2
+
+
+# ── sweepers in several processes ───────────────────────────────────────────
+
+
+@pg_dsn
+def test_postgres_concurrent_sweeps_record_every_settlement_once(pg, monkeypatch) -> None:
+    """Rows settled by one sweeper were left without an audit event when
+    another won a row between its scan and its lock."""
+    pytest.importorskip("fastapi")
+    import servers.execution_api as exec_mod
+    from remora.governance.tenant_chain import PostgresTenantChain
+
+    outbox, tenant, dsn = pg
+    chain = PostgresTenantChain(dsn)
+    monkeypatch.setattr(exec_mod, "_OUTBOX", outbox)
+    monkeypatch.setattr(exec_mod, "_CHAIN", chain)
+    monkeypatch.delenv("REMORA_OUTBOX_STALE_SECONDS", raising=False)
+    old = datetime.now(UTC) - timedelta(hours=1)
+    for n in range(16):
+        row = _intent(outbox, tenant, item_id=f"item-{n}", attempt_no=n + 1)
+        with outbox._psycopg.connect(dsn) as conn:
+            conn.execute("UPDATE execution_outbox SET created_at = %s WHERE outbox_id = %s",
+                         (old.isoformat(), row.outbox_id))
+        if n % 2:
+            outbox.claim(row.outbox_id, worker_id="crashed", now=old)
+    workers = 4
+    barrier = threading.Barrier(workers)
+
+    def sweep() -> None:
+        barrier.wait(30)
+        exec_mod.reconcile_stale_dispatches(tenant)
+
+    threads = [threading.Thread(target=sweep) for _ in range(workers)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join(60)
+    exec_mod.reconcile_stale_dispatches(tenant)
+    states = {r.outbox_id: r.state for r in outbox.rows_for_proposal(tenant, PROPOSAL)}
+    recorded = [(e.payload["outbox_id"], e.payload["event"]) for e in chain.entries(tenant)]
+    assert sorted(recorded) == sorted(
+        (oid, "dispatch_unknown" if state is OutboxState.UNKNOWN
+         else "dispatch_never_dispatched") for oid, state in states.items())
+    assert len(recorded) == 16

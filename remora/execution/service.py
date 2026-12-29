@@ -1556,6 +1556,10 @@ def project_terminal_intent(
       sweeps run;
     * only then is the row marked projected.
 
+    A row the reconciler settled carries the audit event of that settlement
+    instead (``dispatch_unknown`` or ``dispatch_never_dispatched``); it is
+    appended the same way, keyed on the outbox id.
+
     Terminal rows WITHOUT a payload (pre-#416 rows) are marked projected
     with nothing to replay — their downstream state is whatever the
     original process managed, and inventing records for them would be
@@ -1568,6 +1572,18 @@ def project_terminal_intent(
         return {"outbox_id": row.outbox_id, "replayed": False,
                 "reason": "no_projection_payload"}
     p = json.loads(row.projection_json)
+    if p.get("reconciled_event"):
+        # Settled by the reconciler: the row owes the chain this one event.
+        # Nobody reported an outcome, so there is none to replay on the queue.
+        entry = chain.append_once(tenant, f"dispatch-reconciled:{row.outbox_id}", {
+            "event": p["reconciled_event"],
+            **{k: p.get(k) for k in ("proposal_id", "outbox_id", "item_id", "tool_name",
+                                     "tool_call_hash", "claimed_by", "detail")},
+        })
+        outbox().mark_projected(row.outbox_id)
+        return {"outbox_id": row.outbox_id, "replayed": True,
+                "queue_outcome_written": False,
+                "chain_record_written": entry is not None}
     queue_replayed = False
     try:
         with transaction(tenant) as q:
