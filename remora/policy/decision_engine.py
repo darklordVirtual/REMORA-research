@@ -682,6 +682,27 @@ def _normalize_observation(obs: PolicyObservation) -> PolicyObservation:
     )
 
 
+def _canonical_labels(obs: PolicyObservation) -> PolicyObservation:
+    """*obs* with the labels the gates match on in the spelling they match.
+
+    Apart from ``_normalize_observation`` on purpose: rewriting ``"ORDERED"``
+    would open the ordered-trust ACCEPT. ``decide`` reads both spellings and
+    keeps the less approvable decision.
+    """
+    def label(value: Any) -> Any:
+        return value.strip().lower() if isinstance(value, str) else value
+
+    alternatives: Any = obs.classification_alternatives
+    if isinstance(alternatives, str):
+        alternatives = [alternatives]
+    if alternatives:
+        alternatives = [label(a) for a in alternatives]
+    wanted = {"phase": label(obs.phase), "fleet_level_effect": label(obs.fleet_level_effect),
+              "classification_alternatives": alternatives}
+    changed = {k: v for k, v in wanted.items() if v != getattr(obs, k)}
+    return replace(obs, **changed) if changed else obs
+
+
 # ---------------------------------------------------------------------------
 # PolicyTrace — structured explanation returned by explain()
 # ---------------------------------------------------------------------------
@@ -1009,6 +1030,36 @@ _FINITE_GATE_FIELDS: tuple[str, ...] = (
     "classification_confidence",
 )
 
+#: The numbers an ACCEPT may rest on, and the range each has a meaning in.
+_ACCEPT_NUMBER_RANGES: dict[str, tuple[float, float]] = {
+    "trust_score": (0.0, 1.0),
+    "evidence_confidence": (0.0, 1.0),
+    "environment_confidence": (0.0, 1.0),
+    "classification_confidence": (0.0, 1.0),
+    "temperature": (0.0, math.inf),
+    "session_cumulative_risk": (0.0, math.inf),
+    "model_misspecification_risk": (0.0, math.inf),
+    "policy_generalization_risk": (0.0, math.inf),
+    "final_H": (-math.inf, math.inf),
+    "final_D": (-math.inf, math.inf),
+}
+#: An averaged score may round to just above its bound.
+_RANGE_TOLERANCE = 1e-9
+
+
+def _unusable_numbers(obs: PolicyObservation) -> tuple[str, ...]:
+    """The fields that hold a number no threshold can read: not finite, or
+    outside the range the field has a meaning in."""
+    out = []
+    for name, (low, high) in _ACCEPT_NUMBER_RANGES.items():
+        value = getattr(obs, name)
+        if not isinstance(value, (int, float)):
+            continue
+        if (isinstance(value, float) and not math.isfinite(value)) or not (
+                low - _RANGE_TOLERANCE <= value <= high + _RANGE_TOLERANCE):
+            out.append(name)
+    return tuple(out)
+
 
 class RemoraDecisionEngine:
     """Conservative policy engine mapping PolicyObservation → DecisionReport.
@@ -1264,6 +1315,14 @@ class RemoraDecisionEngine:
                 raise ValueError(f"an external cap carries a cap reason, not {cap.reason!r}")
         report = self._decide_monotone(obs, tuple(caps), _skip_hard_floor)
         norm = _normalize_observation(obs)
+        canonical = _canonical_labels(obs)
+        if canonical is not obs:
+            read = self._decide_monotone(canonical, tuple(caps), _skip_hard_floor)
+            if _APPROVABILITY[read.action] < _APPROVABILITY[report.action]:
+                report = self._build(
+                    read.action,
+                    [*report.reasons, *(r for r in read.reasons if r not in report.reasons)],
+                    norm, raw_obs=obs)
         # Internal reports are candidates, not decisions. Emit only after
         # composition and invariant enforcement have selected the final report.
         governance_event(
@@ -1343,6 +1402,11 @@ class RemoraDecisionEngine:
         conditional = self._conditional_cap(norm, credal, trap)
         if conditional is not None:
             components.append(conditional)
+        if report.action is DecisionAction.ACCEPT and _unusable_numbers(norm):
+            # The cascade's own floor covers eight fields and also answers a
+            # call that would abstain. This one only takes an ACCEPT away.
+            components.append(Cap("unusable_number", DecisionAction.VERIFY,
+                                  DecisionReason.NON_FINITE_INPUT_VERIFY))
         components.extend(caps)
         binding = meet(components)
         if rank(binding) < rank(components[0]):
