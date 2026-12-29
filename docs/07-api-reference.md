@@ -277,7 +277,9 @@ Selected fields by group:
 
 Construct from a dict with `PolicyObservation.from_json_record(record)`
 (unknown keys are ignored, misspelled safety flags therefore silently default
-to their permissive value; validate producer-side).
+to their permissive value; validate producer-side). A record that states an
+adverse fact the loader does not read, such as `tool_forbidden: true` or
+`schema_valid: false`, raises `ValueError`; build the observation directly.
 
 ---
 
