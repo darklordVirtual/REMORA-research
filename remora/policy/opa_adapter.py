@@ -45,9 +45,9 @@ for a runnable example.
 """
 from __future__ import annotations
 
+import http.client
 import json
 import logging
-import urllib.error
 import urllib.request
 from collections.abc import Mapping
 from dataclasses import asdict, dataclass
@@ -59,6 +59,11 @@ from remora.observability.events import governance_event
 from remora.policy.composition import NON_APPROVABLE_REASONS
 from remora.policy.observation import PolicyObservation
 from remora.policy.report import DecisionAction, DecisionReason, DecisionReport
+
+#: Every way OPA can fail to answer. A truncated response or a bad status line
+#: is an ``HTTPException``, which is not an ``OSError``.
+_NO_ANSWER = (OSError, http.client.HTTPException, KeyError, ValueError, RecursionError)
+
 
 # PolicyObservation fields that are deliberately NOT exported to OPA.
 # These are audit/correlation metadata with no role in policy evaluation.
@@ -360,16 +365,26 @@ class OPAAdapter:
                 raise ValueError(f"OPA result is not an object: {type(result).__name__}")
             report = self._opa_result_to_report(result, obs)
             return self._apply_decision_floor(report, norm_obs, raw_obs=obs), False
-        except (urllib.error.URLError, OSError, KeyError, ValueError):
+        except _NO_ANSWER:
             pass
+
+        from dataclasses import replace as _replace
 
         from remora.policy.decision_engine import _normalize_risk_tier
         if _normalize_risk_tier(obs.risk_tier) in self._fail_closed_risk_tiers:
-            return self._fail_closed_on_opa_outage(obs), True
+            # The outage answer meets the floor an OPA answer meets. Without
+            # it a hard refusal became an approvable VERIFY while OPA was down.
+            outage = self._fail_closed_on_opa_outage(obs)
+            floored = self._apply_decision_floor(outage, norm_obs, raw_obs=obs)
+            if floored is not outage:
+                floored = _replace(floored, explanation=(
+                    f"OPA unavailable; the decision floor requires "
+                    f"'{floored.action.value}' "
+                    f"({', '.join(r.value for r in floored.reasons)})."))
+            return floored, True
 
         report = self._python_fallback(obs)
         # Stamp fallback_used on the report so audit consumers can see it.
-        from dataclasses import replace as _replace
         return _replace(report, fallback_used=True), True
 
     # Severity ordering for decision monotonicity (REM-003 extended to
@@ -661,6 +676,8 @@ def query_opa_policy(
         )
         with urllib.request.urlopen(req, timeout=timeout_seconds) as resp:
             body = json.loads(resp.read().decode("utf-8"))
+        if not isinstance(body, dict):
+            return "DENY"
         result = body.get("result") or {}
         if isinstance(result, dict):
             allow = result.get("allow", result.get("action"))
@@ -679,5 +696,5 @@ def query_opa_policy(
         if result is True:
             return "ALLOW"
         return "DENY"  # fail-closed: non-dict, non-True result is not an explicit allow
-    except (urllib.error.URLError, OSError, KeyError, ValueError):
+    except _NO_ANSWER:
         return "DENY"  # fail-closed: OPA server unreachable
