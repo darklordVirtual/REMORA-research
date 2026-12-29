@@ -128,6 +128,12 @@ becomes `null`. The gateway refuses such a body with JSON-RPC error
 `-32602` (`unsafe_number:<reason>`) instead of forwarding the changed value
 (RMR-CR-013). Send such values as strings.
 
+### A body is refused whole
+
+A body that is not valid UTF-8, or starts with a byte order mark, is refused
+with `-32700`. A batch that is empty or holds anything other than objects with
+a `method` is refused with `-32600`. In both cases nothing in the body runs.
+
 ## Roles
 
 The gateway holds an **operator** token. It can propose and it can execute an

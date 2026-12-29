@@ -628,6 +628,12 @@ function storeFor(env: Env, session: string): ProposalStore {
   };
 }
 
+/** A JSON object that names a method, which is what handleRpc needs. */
+function isRpcMessage(m: unknown): boolean {
+  return typeof m === "object" && m !== null && !Array.isArray(m)
+    && typeof (m as { method?: unknown }).method === "string";
+}
+
 /** Builds of this gateway, named in every receipt so a verdict's producer can
  *  be identified. */
 const VERIFIER_VERSION = "remora-mcp-gateway/0.10.0";
@@ -807,7 +813,11 @@ export default {
     try {
       // RMR-CR-013: refuse a number this Worker would change before REMORA
       // binds the call, rather than binding the changed value.
-      body = parseJsonStrict(new TextDecoder().decode(bytes)) as
+      // Bytes that are not UTF-8 are refused, not replaced: a replaced
+      // argument would be bound and executed as if the caller had sent it.
+      // A byte order mark is kept, so JSON.parse refuses it.
+      body = parseJsonStrict(
+        new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes)) as
         JsonRpcRequest | JsonRpcRequest[];
     } catch (e) {
       // A repeated member name is refused like an unsafe number: the Worker
@@ -822,6 +832,18 @@ export default {
       }
       return Response.json(
         { jsonrpc: "2.0", id: null, error: { code: -32700, message: "parse error" } },
+        { status: 400 },
+      );
+    }
+
+    // Every message is checked before the first one runs. A malformed message
+    // later in the batch used to throw after earlier calls had executed, and
+    // the caller got a server error for changes that had been made.
+    const messages = Array.isArray(body) ? body : [body];
+    if (messages.length === 0 || !messages.every(isRpcMessage)) {
+      return Response.json(
+        { jsonrpc: "2.0", id: null, error: { code: -32600,
+          message: "invalid request: nothing in this body was run" } },
         { status: 400 },
       );
     }
@@ -881,7 +903,6 @@ export default {
         : undefined,
     };
 
-    const messages = Array.isArray(body) ? body : [body];
     const replies = [];
     for (const m of messages) {
       const r = await handleRpc(m, deps);
