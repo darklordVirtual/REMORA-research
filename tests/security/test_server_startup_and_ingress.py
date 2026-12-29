@@ -190,3 +190,43 @@ def test_a_strict_profile_refuses_a_token_table_that_names_no_credential(tmp_pat
     refused = _python(code, tmp_path / "second", EMPTY="1")
     assert refused.returncode != 0, refused.stdout
     assert "names no credential" in refused.stderr
+
+
+_GOOD = '{"tenant": "acme", "role": "operator", "actor_id": "alice"}'
+
+
+@pytest.mark.parametrize("table,field", [
+    ('{"t": {"tenant": null, "role": "operator"}}', "'tenant'"),
+    ('{"t": {"tenant": ["acme"], "role": "operator"}}', "'tenant'"),
+    ('{"t": {"tenant": 7, "role": "operator"}}', "'tenant'"),
+    ('{"t": {"role": "operator"}}', "'tenant'"),
+    ('{"t": {"tenant": "acme", "role": null}}', "'role'"),
+    ('{"t": {"tenant": "acme", "role": "operator", "actor_id": null}}', "'actor_id'"),
+    ('{"t": {"tenant": "acme", "role": "operator", "actor_id": 12}}', "'actor_id'"),
+    ('{"t": {"tenant": "acme", "role": "operator", "actor_id": "  "}}', "'actor_id'"),
+    # A misspelt member was ignored, and with it the identity separation of
+    # duties compares.
+    ('{"t": {"tenant": "acme", "role": "operator", "actorId": "alice"}}', "other than"),
+    # The last of two members won, silently.
+    ('{"t": ' + _GOOD + ', "t": {"tenant": "other", "role": "admin"}}', "more than once"),
+    ('{"t": {"tenant": "acme", "tenant": "other", "role": "operator"}}', "more than once"),
+])
+def test_a_token_table_entry_of_the_wrong_shape_refuses_startup(monkeypatch, table, field):
+    import servers.api as api_mod
+
+    monkeypatch.setattr(api_mod, "_TOKEN_ACTOR_IDS", {})
+    monkeypatch.setenv("REMORA_API_TOKENS", table)
+    with pytest.raises(RuntimeError, match="REMORA_API_TOKENS") as refused:
+        api_mod._load_token_table()
+    assert field in str(refused.value)
+
+
+def test_a_documented_token_table_still_loads(monkeypatch):
+    import servers.api as api_mod
+
+    monkeypatch.setattr(api_mod, "_TOKEN_ACTOR_IDS", {})
+    monkeypatch.setenv("REMORA_API_TOKENS", json.dumps({
+        "a": {"tenant": " acme ", "role": "Operator", "actor_id": " alice "},
+        "b": {"tenant": "other", "role": "viewer"}}))
+    assert api_mod._load_token_table() == {"a": ("acme", "operator"), "b": ("other", "viewer")}
+    assert api_mod._TOKEN_ACTOR_IDS == {"a": "alice"}

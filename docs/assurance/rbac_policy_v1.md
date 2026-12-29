@@ -102,7 +102,10 @@ auth mode, and the two modes are not equivalent, see section 3.3.
 ### 3.3 API Bearer Tokens
 
 - Format (multi-tenant, the mode with real role separation):
-  `REMORA_API_TOKENS={"<token>": {"tenant": "<id>", "role": "<role>"}}`. The
+  `REMORA_API_TOKENS={"<token>": {"tenant": "<id>", "role": "<role>", "actor_id": "<who>"}}`.
+  `actor_id` is optional; give it to every credential one person holds, since
+  separation of duties compares it. An empty table, an unknown or repeated
+  member, and a value that is not a non-empty string refuse start-up. The
   token maps to a fixed `(tenant, role)` pair; callers cannot forge either via
   headers. Roles outside the matrix in section 2 do not authenticate.
 - Format (single-token): `REMORA_API_BEARER_TOKEN=<secret>` validates the

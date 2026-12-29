@@ -2352,10 +2352,38 @@ def _make_engine() -> Remora:
     )
 
 
+#: What an entry of REMORA_API_TOKENS may hold.
+_TOKEN_ENTRY_MEMBERS: frozenset[str] = frozenset({"tenant", "role", "actor_id"})
+
+
+def _unique_members(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    """Refuse a repeated JSON member; ``json.loads`` keeps the last one."""
+    out = dict(pairs)
+    if len(out) != len(pairs):
+        # The repeated name is not quoted: it can be a token.
+        raise ValueError("a token or a member is given more than once")
+    return out
+
+
+def _token_entry_text(entry: dict[str, Any], name: str, position: int) -> str:
+    """A member of a token entry as text, never a rendering of something else.
+
+    ``str(None)`` is ``"None"``: two entries with a null tenant shared one
+    tenant, and an entry with a null ``actor_id`` acted as a principal "None".
+    """
+    value = entry.get(name)
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(f"entry {position}: {name!r} must be a non-empty string")
+    return value.strip()
+
+
 def _load_token_table() -> dict[str, tuple[str, str]]:
     """Load per-token tenant+role bindings from REMORA_API_TOKENS env var.
 
-    Format: JSON object mapping opaque token -> {"tenant": "...", "role": "..."}
+    Format: JSON object mapping opaque token -> {"tenant": "...", "role": "..."},
+    with an optional "actor_id". Every value is a non-empty string; any other
+    member, and a repeated one, refuses start-up. A misspelt "actor_id" was
+    ignored, and separation of duties compares exactly that identity.
     Example: export REMORA_API_TOKENS='{"tok_abc":{"tenant":"acme","role":"operator"}}'
 
     Falls back to single-token mode (REMORA_API_BEARER_TOKEN) for dev/single-tenant.
@@ -2369,7 +2397,7 @@ def _load_token_table() -> dict[str, tuple[str, str]]:
     # (review finding: parser/matrix drift, incl. a permissionless "auditor").
     _VALID_ROLES_SET = frozenset(_BUILTIN_ROLE_PERMISSIONS)
     try:
-        table = json.loads(raw)
+        table = json.loads(raw, object_pairs_hook=_unique_members)
         if not isinstance(table, dict):
             raise ValueError("REMORA_API_TOKENS must be a JSON object")
         if not table:
@@ -2387,13 +2415,13 @@ def _load_token_table() -> dict[str, tuple[str, str]]:
                 raise ValueError(f"entry {position}: the token must be a non-empty string")
             if not isinstance(v, dict):
                 raise ValueError(f"entry {position}: must be an object with 'tenant' and 'role'")
-            tenant = str(v.get("tenant", "")).strip()
-            role   = str(v.get("role",   "")).strip().lower()
-            actor  = str(v.get("actor_id", "")).strip()
-            if actor:
-                _TOKEN_ACTOR_IDS[token] = actor
-            if not tenant:
-                raise ValueError(f"entry {position}: 'tenant' must be non-empty")
+            if set(v) - _TOKEN_ENTRY_MEMBERS:
+                raise ValueError(f"entry {position}: holds a member other than 'tenant', "
+                                 "'role' and 'actor_id'")
+            tenant = _token_entry_text(v, "tenant", position)
+            role = _token_entry_text(v, "role", position).lower()
+            if "actor_id" in v:
+                _TOKEN_ACTOR_IDS[token] = _token_entry_text(v, "actor_id", position)
             if role not in _VALID_ROLES_SET:
                 raise ValueError(f"entry {position}: 'role' must be one of "
                                  f"{', '.join(sorted(_VALID_ROLES_SET))}")
