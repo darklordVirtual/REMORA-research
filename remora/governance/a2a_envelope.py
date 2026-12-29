@@ -1075,7 +1075,7 @@ def _drop_absent_task(data: dict) -> None:
         if isinstance(link, dict):
             if not link.get("conditions"):
                 link.pop("conditions", None)
-            for key in ("context_id", "task_id", "parent_digest"):
+            for key in ("context_id", "task_id", "parent_digest", "not_before"):
                 if link.get(key) is None:
                     link.pop(key, None)
 
