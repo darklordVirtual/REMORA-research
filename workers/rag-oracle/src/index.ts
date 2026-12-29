@@ -430,10 +430,22 @@ async function handleQuery(body: QueryRequest, env: Env): Promise<Response> {
   const enableDual    = dual_consensus ?? env.ENABLE_DUAL_CONSENSUS === 'true';
   const enableTranslation = env.ENABLE_TRANSLATION === 'true';
 
-  // Cache key includes all routing dimensions + access partition (prevents cross-user leakage)
-  const cacheKey = await sha256hex(
-    `v2::${useMulti}::${domain ?? ''}::${complexity}::${query}${body.cache_partition ? '::' + body.cache_partition : ''}`,
-  );
+  // Everything the answer depends on, so a cached verdict is served only to a
+  // request that would have produced it. As a JSON array, because joined text
+  // let one field's value read as the next field. The access scope comes from
+  // the request itself: cache_partition is optional and set by the caller.
+  const cacheKey = await sha256hex(JSON.stringify(['v3',
+    query, useMulti, domain ?? null, complexity, finalTopK, enableDual, body.use_case ?? null,
+    body.access ? [
+      body.access.tenant_id ?? null,
+      [...(body.access.clearance_levels ?? [])].sort(),
+      [...(body.access.acl_groups ?? [])].sort(),
+    ] : null,
+    body.cache_partition ?? null,
+    useMulti ? env.EMBED_MODEL_MULTI : env.EMBED_MODEL, env.SYNTH_MODEL, env.SYNTH_MODEL_STRONG,
+    enableRerank ? [env.RERANKER_MODEL, env.RERANK_CANDIDATES] : null,
+    enableTranslation, env.MAX_CONTEXT_CHR,
+  ]));
 
   if (use_cache && !bypass_cache) {
     const cached = await env.CACHE.get(cacheKey);
