@@ -25,8 +25,12 @@ docker compose -f deploy/reference/docker-compose.yml up --build
 
 Production (`REMORA_ENV=production`) refuses to start without real signing
 keys (`REMORA_PDP_SIGNING_KEY`, `REMORA_LEASE_SIGNING_KEY`,
-`REMORA_ENVELOPE_SIGNING_KEY`) and a durable DSN; the compose placeholders
-are for development only.
+`REMORA_ENVELOPE_SIGNING_KEY`), `REMORA_API_TOKENS`,
+`REMORA_API_BEARER_TOKEN` and a durable DSN; the compose placeholders are for
+development only. The compose file passes these on from `.env` and points both
+the execution state and the DecisionEnvelopes at its Postgres service. Set
+`REMORA_ENABLED_SURFACES=execution`, or name an oracle backend for the assess
+surface. `deploy/reference/.env.example` lists what to fill in.
 
 ## Reproducibility
 

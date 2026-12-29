@@ -417,3 +417,51 @@ def test_the_governance_routes_admit_every_other_body_as_before(api):
         admitted = client.post("/v1/evidence", content=sent, headers={
             "Content-Type": "application/json", "X-Test-Caller": "admin"})
         assert admitted.status_code == 200, admitted.text
+
+
+# ---------------------------------------------------------------------------
+# The reference deployment
+# ---------------------------------------------------------------------------
+
+def _reference_api_environment(dotenv: dict[str, str]) -> dict[str, str]:
+    """What the api container gets: compose passes on what it names, no more."""
+    import re
+
+    yaml = pytest.importorskip("yaml")
+    compose = yaml.safe_load((_REPO / "deploy/reference/docker-compose.yml").read_text())
+    return {name: re.sub(r"\$\{(\w+):-([^}]*)\}",
+                         lambda m: dotenv.get(m[1]) or m[2], str(value))
+            for name, value in compose["services"]["api"]["environment"].items()}
+
+
+def _on_sqlite(environment: dict[str, str], tmp_path: Path) -> dict[str, str]:
+    """The same settings on files: these tests have no database server."""
+    assert environment["REMORA_PG_DSN"].startswith("postgresql://")
+    assert environment["REMORA_CONTROL_PLANE_DSN"] == environment["REMORA_PG_DSN"]
+    return {**environment, "REMORA_PG_DSN": "", "REMORA_CHAIN_DB": str(tmp_path / "chain.db"),
+            "REMORA_ACCEPT_EPHEMERAL_STATE": "grants-become-replayable",
+            "REMORA_CONTROL_PLANE_DSN": f"sqlite:{tmp_path / 'cp.db'}"}
+
+
+_REPORT = ("import servers.api as a; print(a._get_env_mode(), a._CONTROL_PLANE_BACKEND, "
+           "a._CONTROL_PLANE_DURABLE, *sorted(a.enabled_surfaces()))")
+
+
+def test_the_reference_compose_can_run_in_production(tmp_path):
+    """It named neither the bearer token, the control plane, the surfaces nor
+    the oracle backend, so no .env could satisfy the production check."""
+    dotenv = {k: v for k, v in _production(tmp_path).items()
+              if k not in ("REMORA_CONTROL_PLANE_DB", "REMORA_CHAIN_DB")}
+    settings = _on_sqlite(_reference_api_environment(dotenv), tmp_path)
+    started = _python(_REPORT, tmp_path, **settings)
+    assert started.stdout.split() == ["production", "sqlite", "True", "execution"], \
+        started.stderr[-1500:]
+    # The assess surface needs a real backend, and .env can name one.
+    assert _reference_api_environment({"REMORA_ORACLE_BACKEND": "groq"})[
+        "REMORA_ORACLE_BACKEND"] == "groq"
+
+
+def test_the_reference_compose_keeps_envelopes_by_default(tmp_path):
+    settings = _on_sqlite(_reference_api_environment({}), tmp_path)
+    started = _python(_REPORT, tmp_path, **settings)
+    assert started.stdout.split()[:3] == ["development", "sqlite", "True"], started.stderr[-1500:]

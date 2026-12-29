@@ -19,6 +19,7 @@ This file lists externally relevant changes by release. Fine-grained development
 - **Behaviour change.** `/v1/rerun` draws on the tenant's `/v1/assess` budget (`REMORA_ASSESS_RATE_LIMIT_PER_MIN`, default 120) and answers 429 when it is spent. It runs the same oracles and had no limit.
 - A string with an unpaired surrogate (`"\ud800"`) in a body for `/v1/review`, `/v1/follow-up`, `/v1/evidence` or `/v1/rerun` is refused with 400 `json_unpaired_surrogate`. It gave a 500, or was stored inside an evidence payload.
 - `remora/adapters/identity`: a signed token whose roles are not names is refused (`validate` returns None; `JWTAdapter` raised `TypeError`), and a claim that is null is left out of `Identity.claims` instead of becoming the text `None`, which gave every token with `tid: null` the same tenant.
+- `deploy/reference/docker-compose.yml` could not run with `REMORA_ENV=production`: it did not pass on `REMORA_API_BEARER_TOKEN`, a control-plane store, `REMORA_ENABLED_SURFACES` or `REMORA_ORACLE_BACKEND`, whatever `.env` held. It does now. **Behaviour change:** DecisionEnvelopes go to the Postgres service by default; they were kept in process memory.
 
 ### Security review of `dev` 0fc95bb0: seven repairs (2026-12-28)
 
