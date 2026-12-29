@@ -271,3 +271,37 @@ class TestNestedOperands:
             for value in (self.DENIED, {"recipients": []}, [["a"]], None):
                 assert self._bound(condition).check_arguments("invoice.update", {"v": value}) == (
                     evaluate_constraint(direct, {"v": value}, None))
+
+
+class TestUnknownKeys:
+    """A misspelt key used to be dropped, which left the tool unconstrained."""
+
+    @pytest.mark.parametrize("spec", [
+        {"condition": [{"argument": "amount", "lte": 5}]},
+        {"allowed_field": ["note"]},
+        {"conditions": [], "allowed_fields": ["note"], "max": 5},
+        {"conditions": [{"argument": "amount", "lte": 5, "gtee": 1}]},
+        {"conditions": [{"argument": "amount", "lte": 5, "sate": "invoice.status"}]},
+    ])
+    def test_a_policy_with_an_unknown_key_does_not_load(self, spec):
+        with pytest.raises(ValueError, match="unknown"):
+            CapabilityPolicy.from_dict({**RAW_POLICY, "constraints": {"invoice.update": spec}})
+
+    def test_a_serialised_set_with_an_unknown_key_does_not_load(self):
+        built = dataclasses.replace(_set(), constraints={"invoice.update": {"allowed_field": ["note"]}})
+        with pytest.raises(ValueError, match="unknown"):
+            type(built).from_dict(built.to_dict())
+
+    def test_a_delegation_with_an_unknown_key_is_denied(self):
+        from remora.capabilities import DelegationDenied, delegate
+
+        with pytest.raises(DelegationDenied, match="unknown"):
+            delegate(_set(), delegatee="helper", tools=["invoice.update"], purpose="p",
+                     now=datetime.now(UTC), extra_constraints={"invoice.update": {"allowed_field": ["note"]}})
+
+    def test_the_known_keys_still_load_and_round_trip(self):
+        for spec in (PAY, UPDATE):
+            parsed = ToolConstraint.from_dict(spec)
+            assert ToolConstraint.from_dict(parsed.canonical()) == parsed
+        built = _set()
+        assert type(built).from_dict(built.to_dict()) == built

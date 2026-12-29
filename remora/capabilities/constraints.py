@@ -89,6 +89,13 @@ def _loose(a: Any, b: Any) -> bool:
     return _same(a, b) or bool(a == b) or bool(_json_form(a) == _json_form(b))
 
 
+def _refuse_unknown(data: Mapping[str, Any], known: set[str], what: str) -> None:
+    """A misspelt key would otherwise be dropped and leave the call unconstrained."""
+    unknown = sorted(str(k) for k in data if k not in known)
+    if unknown:
+        raise ValueError(f"unknown {what} key(s): {', '.join(unknown)}")
+
+
 @dataclass(frozen=True)
 class Condition:
     """One comparison. Exactly one of ``argument`` or ``state`` names the subject."""
@@ -142,6 +149,7 @@ class Condition:
         ops = [k for k in data if k in _OPERATORS]
         if len(ops) != 1:
             raise ValueError(f"a condition names exactly one operator, got {sorted(ops)}")
+        _refuse_unknown(data, {ops[0], "argument", "state"}, "condition")
         operand = data[ops[0]]
         return cls(operator=ops[0], operand=list(operand) if isinstance(operand, tuple) else operand,
                    argument=data.get("argument"), state=data.get("state"))
@@ -162,6 +170,7 @@ class ToolConstraint:
 
     @classmethod
     def from_dict(cls, data: Mapping[str, Any]) -> "ToolConstraint":
+        _refuse_unknown(data, {"allowed_fields", "conditions"}, "tool constraint")
         fields_ = data.get("allowed_fields")
         return cls(
             allowed_fields=tuple(sorted(fields_)) if fields_ is not None else None,

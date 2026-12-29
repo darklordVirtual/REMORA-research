@@ -973,7 +973,8 @@ arguments)` function of the module named by
 `capability_argument_mismatch`, and a violated state condition is
 `capability_scope_violation`. A condition that needs state no reader can
 supply is `capability_state_unverifiable`. The same checks run at `/assess`,
-at the execution pre-check and in the dispatcher.
+at the execution pre-check and in the dispatcher. A key other than these is
+refused when the policy or a serialised set loads.
 With `REMORA_CAPABILITY_EPOCH_MODULE` naming a module with
 `current(tenant_id, principal_id)` and `revoked(capability_set_id)` (Q8.6),
 each set is issued under the current principal, tenant, policy and ToolSpec

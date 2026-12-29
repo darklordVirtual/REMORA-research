@@ -41,6 +41,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from datetime import datetime, timedelta
 from typing import Any
 
+from remora.capabilities.constraints import ToolConstraint
 from remora.capabilities.model import CapabilityRefusal, EffectiveCapabilitySet, _parse
 from remora.errors import RemoraError
 
@@ -103,6 +104,11 @@ def delegate(parent: EffectiveCapabilitySet, *, delegatee: str, tools: Iterable[
     unknown = set(extra) - set(wanted)
     if unknown:
         raise DelegationDenied(f"constraints for tools not delegated: {sorted(unknown)}")
+    for spec in extra.values():
+        try:
+            ToolConstraint.from_dict(spec)
+        except ValueError as exc:
+            raise DelegationDenied(f"invalid extra constraint: {exc}") from exc
     constraints: dict[str, Any] = {}
     for tool in wanted:
         merged = _narrowed(parent.constraints.get(tool), extra.get(tool))

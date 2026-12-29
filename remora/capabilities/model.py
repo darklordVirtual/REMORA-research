@@ -194,6 +194,8 @@ class EffectiveCapabilitySet:
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "EffectiveCapabilitySet":
         """Rebuild a set and refuse one whose content does not match its digest."""
+        from remora.capabilities.constraints import ToolConstraint
+
         epochs = data.get("epochs") or {}
         built = cls(
             capability_set_id=str(data["capability_set_id"]),
@@ -218,6 +220,9 @@ class EffectiveCapabilitySet:
         claimed = data.get("digest")
         if claimed is not None and claimed != built.digest:
             raise ValueError(CapabilityRefusal.DIGEST_MISMATCH.value)
+        # A constraint the check could not read is refused when the set loads.
+        for raw in built.constraints.values():
+            ToolConstraint.from_dict(raw)
         return built
 
     def check(self, tool_name: str, *, principal_id: str, tenant_id: str,
