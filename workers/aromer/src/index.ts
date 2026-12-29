@@ -160,6 +160,13 @@ function numberInRange(
   return value;
 }
 
+/** A row count from the query string, from 1 to `max`. SQLite reads a negative
+ *  LIMIT as no limit, and refuses the NaN an unreadable number becomes. */
+function countParam(url: URL, name: string, fallback: number, max: number): number {
+  const n = parseInt(url.searchParams.get(name) ?? '', 10);
+  return Math.min(Math.max(Number.isNaN(n) ? fallback : n, 1), max);
+}
+
 function uuid(): string {
   return crypto.randomUUID();
 }
@@ -1755,7 +1762,7 @@ async function handleLog(env: Env, url: URL): Promise<Response> {
 }
 
 async function _handleLogImpl(env: Env, url: URL): Promise<Response> {
-  const limit = Math.min(parseInt(url.searchParams.get('limit') ?? '20', 10), 100);
+  const limit = countParam(url, 'limit', 20, 100);
   const fmt   = url.searchParams.get('format') ?? 'json';
 
   // ── Core queries ────────────────────────────────────────────────────────────
@@ -2664,8 +2671,7 @@ async function handleWorld(env: Env): Promise<Response> {
 }
 
 async function handleIntelligence(env: Env, url: URL): Promise<Response> {
-  const historyHours = parseInt(url.searchParams.get('history') ?? '24', 10);
-  const limit = Math.min(Math.max(historyHours, 1), 168); // 1h – 7 days
+  const limit = countParam(url, 'history', 24, 168);
 
   // Current (latest) score
   const { results: latest } = await env.AROMER_DB.prepare(`

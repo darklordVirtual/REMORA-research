@@ -290,3 +290,32 @@ def test_confirming_a_presumed_label_counts_and_counts_once(store: dict) -> None
 
 def test_a_failed_prior_write_can_be_reported_again(store: dict) -> None:
     assert store["after_failure"] == {"failed": True, "n": 1}
+
+
+# ── list limits ─────────────────────────────────────────────────────────────
+
+
+@pytest.fixture(scope="module")
+def limits(run) -> dict:
+    return run("""
+const w = world("low");
+for (let i = 1; i <= 300; i++) {
+  await w.send("POST", "/episode", { id: "E" + i, verdict: "ACCEPT" });
+}
+out.log = {};
+for (const limit of ["10", "500", "0", "-1", "abc", ""]) {
+  const res = await w.send("GET", "/log?limit=" + limit);
+  out.log[limit] = { status: res.status,
+    rows: new Set(JSON.stringify(res.body).match(/"E\\d+"/g) ?? []).size };
+}
+out.history = (await w.send("GET", "/intelligence?history=abc")).status;
+""")
+
+
+def test_the_log_limit_has_a_floor(limits: dict) -> None:
+    widest = limits["log"]["500"]["rows"]
+    assert 0 < widest <= 100
+    for limit in ("0", "-1", "abc", ""):
+        assert limits["log"][limit]["status"] == 200, limit
+        assert limits["log"][limit]["rows"] <= widest, limit
+    assert limits["history"] == 200
