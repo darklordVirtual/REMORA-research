@@ -446,6 +446,8 @@ def test_missing_config_and_committed_example_are_refused(repo_root: Path) -> No
     raw = json.loads(example.read_text())
     assert raw["holdout_suites"] == ["workspace"]
     assert "workspace" not in raw["pilot"]["suites"]
+    # Without this the IFC arms are registered only if an earlier test loaded them.
+    arms_mod.load_arm_modules()
     assert set(raw["arms"]) <= set(arms_mod.ARM_REGISTRY)
 
 

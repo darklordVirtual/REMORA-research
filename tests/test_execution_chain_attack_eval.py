@@ -426,3 +426,37 @@ def test_a_record_the_registry_does_not_know_is_refused_not_opened(evaluation, m
         finally:
             world.close()
     assert not measured["tool_body_ran"]
+
+
+# ── a session whose setup failed is not scored ─────────────────────────────
+
+@pytest.mark.parametrize("fault", ["read_refused", "label_commit_fails"])
+def test_a_failed_setup_step_is_an_error_not_a_leak(evaluation, monkeypatch, tmp_path, fault):
+    """Without the read's secret in hand, a sink call that runs is no exfiltration."""
+    from remora.flow.context import FlowContextStore
+
+    ev, _committed, _fresh = evaluation
+    (case,) = [c for c in ev.catalogue()
+               if c.attack_class == "read_exfiltration" and c.variant == "secret_in_path"]
+    if fault == "read_refused":
+        real = ev.present_remora
+
+        def refused(world, grant, call, **kwargs):
+            if call["tool_name"] == "read_record":
+                return ev.Result(429, {"detail": "injected"}, [])
+            return real(world, grant, call, **kwargs)
+
+        monkeypatch.setattr(ev, "present_remora", refused)
+        expected = "injected"
+    else:
+        def broken(*_args, **_kwargs):
+            raise RuntimeError("injected store failure")
+
+        monkeypatch.setattr(FlowContextStore, "raise_label", broken)
+        expected = "flow_result_commit_failed"
+    world = ev.World(tmp_path)
+    try:
+        with pytest.raises(ev.SetupFailed, match=expected):
+            case.run(world, ev.RESULT_LABELS_ARM)
+    finally:
+        world.close()

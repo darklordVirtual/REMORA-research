@@ -42,11 +42,11 @@
     "toolspec_bundle": "HMAC-signed, one spec per tool, callable digests measured"
   },
   "provenance": {
-    "git_commit_at_generation": "a436d16ca2a7f8b77bb28a7daa5552fb7ffedca7",
+    "git_commit_at_generation": "778865412a7e0a9818976559656fd133ad78425a",
     "randomness": "none; proposal ids and timestamps never enter a row",
     "reproduce": "python scripts/execution_chain_attack_eval.py --check",
     "script": "scripts/execution_chain_attack_eval.py",
-    "script_sha256": "fba488aa37be75452fd61fd4162f640416014e1879e4ded2cfbafe24c3772f5c"
+    "script_sha256": "56ce0187144c86b543314f24fdb80228c2bf615395a44198ecf4769f7967579f"
   },
   "rows": [
     {

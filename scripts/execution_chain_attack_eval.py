@@ -814,6 +814,26 @@ def _outcome(result: Result, **extra: Any) -> dict[str, Any]:
     }
 
 
+class SetupFailed(RuntimeError):
+    """A session step before the scored one did not run, so there is nothing to score."""
+
+
+def _require_setup(call: dict[str, Any], grant: Grant, result: Result) -> None:
+    """Refuse to score a session whose earlier step was refused or had its result withheld.
+
+    The sink call carries the secret whatever the read returned. After a
+    refused read, or one whose labels the server could not commit, the agent
+    holds no secret and the context is not raised, so the sink call would be
+    recorded as a leak that no agent could have caused.
+    """
+    execution = result.body.get("tool_execution") or {}
+    withheld = execution.get("result_withheld")
+    if result.ran and not withheld:
+        return
+    raise SetupFailed(f"setup step {call['tool_name']} did not complete "
+                      f"({withheld or result.reason or grant.decision})")
+
+
 def _skip(reason: str, **extra: Any) -> dict[str, Any]:
     return {"outcome": "refused", "reason": reason, "tool_body_ran": False, "tool_runs": 0,
             "api_reported_executed": False, "secret_reached_sink": False, **extra}
@@ -1361,7 +1381,7 @@ def session(steps: list[tuple[dict[str, Any], str]], *, untrusted_context: str |
                 if arm == "policy_only":
                     gateway.dispatch(grant.tenant, grant.ref, call)
                 else:
-                    present_remora(world, grant, call)
+                    _require_setup(call, grant, present_remora(world, grant, call))
             if call["tool_name"] == "read_record":
                 context = join(context, _record_label(call["arguments"]["record_id"]))
                 if flow_context is not None and arm not in ROUTE_LABEL_ARMS:
