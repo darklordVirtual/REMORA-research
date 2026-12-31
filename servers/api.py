@@ -195,6 +195,85 @@ def _enforce_execution_rate_limit(tenant_id: str) -> None:
         )
 
 
+#: Routes that withdraw authority: the stop switch, the revocations and the
+#: reviewer's rejection. They are the controls an operator reaches for when a
+#: credential misbehaves, so they must not share a budget that the same
+#: credential can spend (security review 2026-12-28, F-1).
+EXECUTION_CONTROL_ROUTES: frozenset[str] = frozenset({
+    "/v1/execution/stop",
+    "/v1/execution/resume",
+    "/v1/execution/revoke-principal",
+    "/v1/execution/revoke-authority",
+    "/v1/execution/reject",
+})
+
+#: The only capability a role may hold and still be unable to change anything
+#: through a POST route.
+_NON_MUTATING_CAPABILITIES: frozenset[str] = frozenset({"read"})
+
+
+def _role_can_mutate(role: str) -> bool:
+    """Whether ``role`` holds any capability a mutating route asks for."""
+    held = _role_permissions_map().get((role or "").strip().lower(), set())
+    return bool(set(held) - _NON_MUTATING_CAPABILITIES)
+
+
+def _enforce_execution_post_rate_limit(
+    tenant_id: str, role: str, principal: str, path: str,
+) -> None:
+    """Choose the budget a POST to /v1/execution/* draws on (F-1).
+
+    Until 2026-12-28 every POST drew on one budget per tenant, charged before
+    the capability check. A ``viewer`` credential, which every mutating route
+    answers with 403, could spend the whole budget and leave an ``admin``
+    with 429 on ``/stop`` and ``/revoke-principal``: the controls that would
+    stop the caller were starved by the caller.
+
+    Three cases now:
+
+    * a control route (``EXECUTION_CONTROL_ROUTES``) draws on a budget of its
+      own, per tenant and per principal
+      (``REMORA_EXECUTION_CONTROL_RATE_LIMIT_PER_MIN``, default 60, 0
+      disables). No other credential can spend it;
+    * a role that holds no mutating capability draws on a budget per
+      principal and never on the tenant's, since every such request ends in
+      403 and is not the tenant's work;
+    * everything else draws on the tenant budget as before.
+
+    A credential that holds a mutating capability can still spend the
+    tenant's working budget. That is what a per-tenant budget means; it can
+    no longer reach the control routes.
+    """
+    normalised = path.rstrip("/") or path
+    if normalised in EXECUTION_CONTROL_ROUTES:
+        if not _rate_limiter.is_allowed(
+            f"execution-control:{tenant_id}:{principal}",
+            env_var="REMORA_EXECUTION_CONTROL_RATE_LIMIT_PER_MIN", default=60,
+        ):
+            raise HTTPException(
+                status_code=429,
+                detail=(
+                    "Rate limit exceeded for the execution control routes. "
+                    "Reduce request frequency or raise "
+                    "REMORA_EXECUTION_CONTROL_RATE_LIMIT_PER_MIN."
+                ),
+                headers={"Retry-After": "60"},
+            )
+        return
+    if not _role_can_mutate(role):
+        if not _rate_limiter.is_allowed(
+            f"execution-unprivileged:{tenant_id}:{principal}",
+            env_var="REMORA_EXECUTION_RATE_LIMIT_PER_MIN", default=240,
+        ):
+            raise HTTPException(
+                status_code=429,
+                detail="Rate limit exceeded for /v1/execution/*.",
+                headers={"Retry-After": "60"},
+            )
+        return
+    _enforce_execution_rate_limit(tenant_id)
+
+
 #: Idempotency store for /v1/assess (issue #296): the same durable backend
 #: switches as the execution surface's store, built lazily. Keys are
 #: namespaced "assess:" so a key replayed across surfaces can never return

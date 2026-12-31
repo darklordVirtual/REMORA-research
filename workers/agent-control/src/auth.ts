@@ -18,6 +18,7 @@
  */
 
 import { type AccessConfig, verifyAccessJwt } from "../../shared/access_jwt";
+import { bearerMatches } from "../../shared/secret_compare";
 import { type AuthContext, ROLE_REVIEWER } from "./principal";
 
 export interface HumanIdentity {
@@ -59,7 +60,8 @@ export async function authenticate(
 
   if (auth.startsWith("Bearer ")) {
     if (!env.CONTROL_SECRET) return null; // fail closed on misconfiguration
-    if (auth === `Bearer ${env.CONTROL_SECRET}`) {
+    // Constant time in the secret (W-1): see workers/shared/secret_compare.ts.
+    if (bearerMatches(auth, env.CONTROL_SECRET)) {
       return {
         tenantId,
         principalId: "control_secret_bearer",

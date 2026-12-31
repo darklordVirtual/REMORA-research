@@ -103,7 +103,15 @@ Before any production deployment, confirm all items below. Source:
   in-process. `POST /v1/assess` at 120 requests per 60-second window
   (`REMORA_ASSESS_RATE_LIMIT_PER_MIN`); the mutating `/v1/execution/*` routes
   at 240 (`REMORA_EXECUTION_RATE_LIMIT_PER_MIN`). Separate budgets, so one
-  cannot starve the other. `0` disables either. The limiter is per-process.
+  cannot starve the other. `0` disables either. Since 2026-12-28 the routes
+  that withdraw authority draw on a third budget, per tenant and principal,
+  at 60 (`REMORA_EXECUTION_CONTROL_RATE_LIMIT_PER_MIN`). They are `/stop`,
+  `/resume`, `/revoke-principal`, `/revoke-authority` and `/reject`. A role
+  that holds only `read` draws on a budget per principal. Before that a
+  `viewer` credential could spend the tenant budget and leave an `admin`
+  with 429 on `/stop` (NEGATIVE_RESULTS §110, F-1). A credential that holds a
+  mutating capability can still spend the tenant's working budget. The
+  limiter is per-process.
   With N replicas the effective per-tenant ceiling is N times the configured
   value, and there is no global tenant cap. It does not cover the workers, so
   edge/IP rate limiting is still required against DoS and cost amplification

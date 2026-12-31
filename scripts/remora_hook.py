@@ -276,7 +276,9 @@ def main() -> None:
         # the G4 ladder (resilience_plan_v1.md) refuses mutating actions
         # during a control-plane partition — that refusal lives in the
         # remote stage below and must stay reachable for real writes.
-        tracker.record(tool_name, "VERIFIED", 0.95, drift_score=0.0)
+        # Recorded as what it is. This exit consulted no verifier, and until
+        # 2026-12-28 it was written to the trajectory as "VERIFIED" (H-1).
+        tracker.record(tool_name, "LOCAL_LOW_RISK", 0.95, drift_score=0.0)
         sys.exit(0)
 
     anchor = IntentAnchor()

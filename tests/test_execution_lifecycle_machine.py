@@ -1140,6 +1140,37 @@ def test_r3_surface_ast_mutation_sweep() -> None:
         with pytest.raises(ReceiptRefused) as exc:
             fn(ev_accept, {"grant_jti": "", "tool_call_hash": "h1"})
         assert exc.value.reason == "dispatch_not_authorized"
+        # 9. Order (security review 2026-12-28, R-1): ``before`` is where the
+        # result stands, and the path must stand in front of it.
+        assert fn(ev_accept, res, before=2)["grant_jti"] == "j1"
+        assert fn(ev_verify, res, before=3)["grant_jti"] == "j1"
+        with pytest.raises(ReceiptRefused) as exc:
+            fn(ev_accept, res, before=1)        # authorized after the result
+        assert exc.value.reason == "dispatch_not_authorized"
+        with pytest.raises(ReceiptRefused) as exc:
+            fn(ev_verify, res, before=1)        # approved and authorized after it
+        assert exc.value.reason == "dispatched_without_approval"
+        with pytest.raises(ReceiptRefused) as exc:
+            fn(ev_accept, res, before=0)        # nothing in front of the result
+        assert exc.value.reason == "assessment_decision_unknown"
+        # 10. Every assessment counts, not the first.
+        accept = {"event": "assessed", "payload": {"event": "assessed", "decision": "accept"}}
+        deny = {"event": "assessed", "payload": {"event": "assessed", "decision": "deny"}}
+        verify = {"event": "assessed", "payload": {"event": "assessed", "decision": "verify"}}
+        with pytest.raises(ReceiptRefused) as exc:
+            fn([accept, deny, auth_ev], res)
+        assert exc.value.reason == "dispatched_after_deny"
+        with pytest.raises(ReceiptRefused) as exc:
+            fn([accept, verify, auth_ev], res)  # a later verify still needs approval
+        assert exc.value.reason == "dispatched_without_approval"
+        assert "verify" in str(exc.value)
+        with pytest.raises(ReceiptRefused) as exc:
+            fn([accept, {"event": "assessed", "payload": {"decision": "unknown"}}, auth_ev], res)
+        assert exc.value.reason == "assessment_decision_unknown"
+        # A rejection recorded after the result still refuses.
+        with pytest.raises(ReceiptRefused) as exc:
+            fn([*ev_accept, {"event": "rejected", "payload": {}}], res, before=2)
+        assert exc.value.reason == "dispatched_after_deny"
 
     def check_flow_check(fn) -> None:
         user = "user://acme/alice"
@@ -1296,8 +1327,8 @@ def test_r3_surface_ast_mutation_sweep() -> None:
                     unexpected_survivors.append(mid)
 
     assert compile_errors == [], f"compile/import errors in AST mutants: {compile_errors}"
-    assert total_mutants == 132, f"expected 132 scoped AST mutants across 9 functions, got {total_mutants}"
-    assert len(semantic_kills) == 132
+    assert total_mutants == 135, f"expected 135 scoped AST mutants across 9 functions, got {total_mutants}"
+    assert len(semantic_kills) == 135
     assert unexpected_survivors == [], (
         f"unkilled non-equivalent R3 AST mutants ({len(unexpected_survivors)}/{total_mutants}): "
         f"{unexpected_survivors}"
