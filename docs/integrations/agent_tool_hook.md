@@ -101,6 +101,13 @@ The hook works without live API calls. In offline mode:
 
 When `AGENT_CONTROL_SECRET` is configured, the hook can call the optional
 agent-control service for REMORA claim verification before high-risk actions.
+An answered verification decides the call:
+
+- HIGH-risk runs only on `VERIFIED` with a confidence at or above
+  `REMORA_HOOK_MEDIUM_BLOCK_THRESHOLD` (0.35).
+- MEDIUM runs on `VERIFIED` or `UNCERTAIN` at or above the same floor.
+  `CONTRADICTED` and `SUSPICIOUS` block at any confidence.
+- An answer without one of these verdicts counts as an unavailable verifier.
 
 Strict high-risk behaviour is the default. To relax it; for local
 development only, never on a machine with production credentials:

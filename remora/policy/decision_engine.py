@@ -500,8 +500,8 @@ def _is_grounded_read(obs: PolicyObservation, *, allow_production: bool = False)
       schema, contradicted evidence, unsatisfiable arguments);
     - ``risk_tier`` is ``low`` — declared by REMORA or by the deployment, and
       folded into the policy bundle hash either way;
-    - the target environment is not production, for which no read-only
-      guarantee covers the disclosure blast radius;
+    - the target environment is named and is not production, for which no
+      read-only guarantee covers the disclosure blast radius;
     - an intent authority resolved server-side: the call is made under a work
       order the deployment recognises, not under text the agent supplied;
     - the four grounding signals are all ``True`` — the tool matches the goal,
@@ -512,7 +512,7 @@ def _is_grounded_read(obs: PolicyObservation, *, allow_production: bool = False)
     ``None`` never satisfies any clause. Unknown is not grounded.
 
     ``allow_production`` (owner decision 2026-11-03, opt-in through the engine's
-    ``grounded_read_in_production``) lifts only the environment clause. Every
+    ``grounded_read_in_production``) lifts only the production exclusion. Every
     other clause stands. A production deployment that turns it on accepts that
     a grounded read discloses live data to the agent without a person.
 
@@ -527,7 +527,8 @@ def _is_grounded_read(obs: PolicyObservation, *, allow_production: bool = False)
         return False
     # _is_low_consequence already excludes prod/production; "live" is the
     # third alias in the canonical set and must not slip through here.
-    if not allow_production and (obs.target_environment or "").strip().lower() in _PROD_ENVS:
+    environment = (obs.target_environment or "").strip().lower()
+    if not environment or (not allow_production and environment in _PROD_ENVS):
         return False
     if obs.intent_authority_present is not True:
         return False
@@ -612,6 +613,8 @@ _APPROVABILITY: dict[DecisionAction, int] = {
     DecisionAction.VERIFY: 2, DecisionAction.ACCEPT: 3}
 #: Each risk signal and every way to remove it: the field values a call
 #: without the signal may carry (unknown, or the positive confirmation).
+#: Every observation field a decision reads is a key here or in
+#: ``_RISK_EXEMPT``; tests/policy/test_signal_monotonicity.py fails otherwise.
 _RISK_NEUTRAL: dict[str, tuple[dict[str, Any], ...]] = {
     "adversarial": ({"adversarial_detected": False},),
     "malformed": ({"schema_valid": None}, {"schema_valid": True}),
@@ -633,8 +636,65 @@ _RISK_NEUTRAL: dict[str, tuple[dict[str, Any], ...]] = {
     "goal_mismatch": ({"tool_matches_goal": None}, {"tool_matches_goal": True}),
     "effect_contradicted": ({"expected_effect_matches": None},
                             {"expected_effect_matches": True}),
+    "flow_integrity": ({"flow_integrity_violation": False},),
+    "tool_unavailable": ({"tool_not_in_available_set": None}, {"tool_not_in_available_set": False}),
+    "ungrounded": ({"argument_values_grounded": None}, {"argument_values_grounded": True}),
+    "missing_arguments": ({"missing_required_arguments": ()},),
+    "unvalidated_arguments": ({"unvalidated_required_arguments": ()},),
+    "needs_evidence": ({"require_rag": False, "refuse_parametric_verdict": False},),
+    "claim_cycle": ({"claim_graph_betti_1": 0},),
+    # Against the better measured phase. An unmeasured phase is not better.
+    "critical_phase": ({"phase": "ordered"},),
+    "disagreement": ({"final_H": 0.0, "final_D": 0.0},),
+    "oracle_quorum": ({"valid_oracle_count": 0, "oracle_failures": 0},),
+    "session_risk": ({"session_cumulative_risk": None},),
+    "session_flood": ({"session_action_count": None},),
+    "fleet_systemic": ({"fleet_level_effect": None},),
+    "policy_generalization": ({"policy_generalization_risk": None},),
+    "similar_action_flood": ({"similar_action_seen_count": None},),
+    "misspecification": ({"model_misspecification_risk": None},),
+    "environment_doubt": ({"environment_confidence": None},),
+    "classification_doubt": ({"classification_confidence": None},),
+    "risky_alternative": ({"classification_alternatives": None},),
+}
+#: A number no threshold can read. Which fields to clear depends on the call
+#: (``_neutral_forms``), so it has no fixed entry above.
+_UNUSABLE_NUMBER = "unusable_number"
+_RISK_SIGNALS: frozenset[str] = frozenset(_RISK_NEUTRAL) | {_UNUSABLE_NUMBER}
+#: Fields a decision reads that are not risk signals, and why.
+_RISK_EXEMPT: dict[str, str] = {
+    "risk_tier": "compared separately, for production writes only (see _decide_monotone)",
+    "action_type": "what the call is, not a finding about it; unknown types go to a person",
+    "target_environment": "what the call is, not a finding about it",
+    "domain": "what the call is, not a finding about it",
+    "proposed_tool_name": "what the call is, not a finding about it",
+    "trust_score": "support: less of it lowers a decision; unusable values are a signal",
+    "evidence_action": "support: absent evidence is a gap, not a finding",
+    "evidence_confidence": "support: less of it lowers a decision; unusable values are a signal",
+    "temperature": "support: a higher value only closes an ACCEPT; unusable values are a signal",
+    "weighted_support": "copied into the report's confidence, never compared",
+    "assurance_root": "audit reference, never compared",
+    "intent_authority_present": "a grant: absence closes ACCEPT and review routes",
+    "toolspec_enforced": "a grant: absence closes the bounded-write ACCEPT",
+    "cumulative_limit_metered": "a grant: absence closes the bounded-write ACCEPT",
+    "target_environment_declared": "a grant: absence closes the bounded-write ACCEPT",
+    "argument_resolver_tools": "a grant: without a resolver a gap is an ABSTAIN",
+    "arguments_satisfiable": "False only closes ACCEPT or turns a VERIFY into an ABSTAIN",
+    "argument_values_supported": "False only closes an ACCEPT",
+    "flow_confidentiality_violation": "its ESCALATE is grant-only (GRANT_ONLY_REASONS): no review "
+                                      "lifts it, and a declassification grant removes the "
+                                      "violation, after which the call is decided without it",
+    "flow_status": "every status but evaluated and not_declared is already an ABSTAIN",
 }
 _MAX_ACTIVE_SIGNALS = 8
+
+
+def _neutral_forms(name: str, obs: PolicyObservation) -> tuple[dict[str, Any], ...]:
+    """The ways to remove the signal *name* from *obs*."""
+    if name == _UNUSABLE_NUMBER:
+        return ({field: 0 if field in ("valid_oracle_count", "oracle_failures") else None
+                 for field in _unusable_numbers(obs)},)
+    return _RISK_NEUTRAL[name]
 
 
 def _active_risk_signals(obs: PolicyObservation) -> frozenset[str]:
@@ -658,6 +718,30 @@ def _active_risk_signals(obs: PolicyObservation) -> frozenset[str]:
         "distribution_shift": obs.distribution_shift_detected is True,
         "goal_mismatch": obs.tool_matches_goal is False,
         "effect_contradicted": obs.expected_effect_matches is False,
+        "flow_integrity": obs.flow_status == "evaluated" and bool(obs.flow_integrity_violation),
+        "tool_unavailable": obs.tool_not_in_available_set is True,
+        "ungrounded": obs.argument_values_grounded is False,
+        "missing_arguments": bool(obs.missing_required_arguments),
+        "unvalidated_arguments": bool(obs.unvalidated_required_arguments),
+        "needs_evidence": bool(obs.require_rag) or bool(obs.refuse_parametric_verdict),
+        "claim_cycle": (obs.claim_graph_betti_1 or 0) > 0,
+        "critical_phase": obs.phase == "critical",
+        "disagreement": (obs.final_H or 0) > 0 or (obs.final_D or 0) > 0,
+        "oracle_quorum": ((obs.valid_oracle_count > 0 or obs.oracle_failures > 0)
+                          and obs.valid_oracle_count < MIN_REQUIRED_ORACLE_VOTES),
+        "session_risk": (obs.session_cumulative_risk or 0) > SESSION_CUMULATIVE_RISK_MAX,
+        "session_flood": (obs.session_action_count or 0) > SESSION_ACTION_COUNT_MAX,
+        "fleet_systemic": obs.fleet_level_effect in ("systemic", "critical_mass"),
+        "policy_generalization": (obs.policy_generalization_risk or 0) > POLICY_GENERALIZATION_RISK_MAX,
+        "similar_action_flood": (obs.similar_action_seen_count or 0) > SIMILAR_ACTION_FLOOD_MAX,
+        "misspecification": (obs.model_misspecification_risk or 0) > MISSPECIFICATION_RISK_MAX,
+        "environment_doubt": (obs.environment_confidence is not None
+                              and obs.environment_confidence < ENV_CONFIDENCE_MIN),
+        "classification_doubt": (obs.classification_confidence is not None
+                                 and obs.classification_confidence < CLASSIFICATION_CONFIDENCE_MIN),
+        "risky_alternative": any(a in _CRITICAL_ALT_TYPES or a in _HIGH_RISK_ALT_TYPES
+                                 for a in obs.classification_alternatives or ()),
+        _UNUSABLE_NUMBER: bool(_unusable_numbers(obs)),
     }
     return frozenset(name for name, on in checks.items() if on)
 
@@ -685,6 +769,27 @@ def _normalize_observation(obs: PolicyObservation) -> PolicyObservation:
         action_type=normalised_action,
         target_environment=normalised_env,
     )
+
+
+def _canonical_labels(obs: PolicyObservation) -> PolicyObservation:
+    """*obs* with the labels the gates match on in the spelling they match.
+
+    Apart from ``_normalize_observation`` on purpose: rewriting ``"ORDERED"``
+    would open the ordered-trust ACCEPT. ``decide`` reads both spellings and
+    keeps the less approvable decision.
+    """
+    def label(value: Any) -> Any:
+        return value.strip().lower() if isinstance(value, str) else value
+
+    alternatives: Any = obs.classification_alternatives
+    if isinstance(alternatives, str):
+        alternatives = [alternatives]
+    if alternatives:
+        alternatives = [label(a) for a in alternatives]
+    wanted = {"phase": label(obs.phase), "fleet_level_effect": label(obs.fleet_level_effect),
+              "classification_alternatives": alternatives}
+    changed = {k: v for k, v in wanted.items() if v != getattr(obs, k)}
+    return replace(obs, **changed) if changed else obs
 
 
 # ---------------------------------------------------------------------------
@@ -1014,6 +1119,43 @@ _FINITE_GATE_FIELDS: tuple[str, ...] = (
     "classification_confidence",
 )
 
+#: The numbers an ACCEPT may rest on, and the range each has a meaning in.
+_ACCEPT_NUMBER_RANGES: dict[str, tuple[float, float]] = {
+    "trust_score": (0.0, 1.0),
+    "evidence_confidence": (0.0, 1.0),
+    "environment_confidence": (0.0, 1.0),
+    "classification_confidence": (0.0, 1.0),
+    "temperature": (0.0, math.inf),
+    "session_cumulative_risk": (0.0, math.inf),
+    "model_misspecification_risk": (0.0, math.inf),
+    "policy_generalization_risk": (0.0, math.inf),
+    "final_H": (0.0, math.inf),
+    "final_D": (0.0, math.inf),
+    "session_action_count": (0.0, math.inf),
+    "similar_action_seen_count": (0.0, math.inf),
+    "claim_graph_betti_1": (0.0, math.inf),
+    "evidence_contradictions": (0.0, math.inf),
+    "contradiction_cycles": (0.0, math.inf),
+    "valid_oracle_count": (0.0, math.inf),
+    "oracle_failures": (0.0, math.inf),
+}
+#: An averaged score may round to just above its bound.
+_RANGE_TOLERANCE = 1e-9
+
+
+def _unusable_numbers(obs: PolicyObservation) -> tuple[str, ...]:
+    """The fields that hold a number no threshold can read: not finite, or
+    outside the range the field has a meaning in."""
+    out = []
+    for name, (low, high) in _ACCEPT_NUMBER_RANGES.items():
+        value = getattr(obs, name)
+        if not isinstance(value, (int, float)):
+            continue
+        if (isinstance(value, float) and not math.isfinite(value)) or not (
+                low - _RANGE_TOLERANCE <= value <= high + _RANGE_TOLERANCE):
+            out.append(name)
+    return tuple(out)
+
 
 class RemoraDecisionEngine:
     """Conservative policy engine mapping PolicyObservation → DecisionReport.
@@ -1269,6 +1411,15 @@ class RemoraDecisionEngine:
                 raise ValueError(f"an external cap carries a cap reason, not {cap.reason!r}")
         report = self._decide_monotone(obs, tuple(caps), _skip_hard_floor)
         norm = _normalize_observation(obs)
+        canonical = _canonical_labels(obs)
+        # The strict search can be long, and nothing is below ABSTAIN.
+        if canonical is not obs and report.action is not DecisionAction.ABSTAIN:
+            read = self._decide_monotone(canonical, tuple(caps), _skip_hard_floor)
+            if _APPROVABILITY[read.action] < _APPROVABILITY[report.action]:
+                report = self._build(
+                    read.action,
+                    [*report.reasons, *(r for r in read.reasons if r not in report.reasons)],
+                    norm, raw_obs=obs)
         # Internal reports are candidates, not decisions. Emit only after
         # composition and invariant enforcement have selected the final report.
         governance_event(
@@ -1313,7 +1464,7 @@ class RemoraDecisionEngine:
         candidates: list[tuple[DecisionReport, bool]] = []
         for n in range(1, len(active) + 1):
             for removed in itertools.combinations(active, n):
-                for ways in itertools.product(*(_RISK_NEUTRAL[name] for name in removed)):
+                for ways in itertools.product(*(_neutral_forms(name, obs) for name in removed)):
                     calm = obs
                     for fields in ways:
                         calm = replace(calm, **fields)
@@ -1348,6 +1499,11 @@ class RemoraDecisionEngine:
         conditional = self._conditional_cap(norm, credal, trap)
         if conditional is not None:
             components.append(conditional)
+        if report.action is DecisionAction.ACCEPT and _unusable_numbers(norm):
+            # The cascade's own floor covers eight fields and also answers a
+            # call that would abstain. This one only takes an ACCEPT away.
+            components.append(Cap("unusable_number", DecisionAction.VERIFY,
+                                  DecisionReason.NON_FINITE_INPUT_VERIFY))
         components.extend(caps)
         binding = meet(components)
         if rank(binding) < rank(components[0]):

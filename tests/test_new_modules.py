@@ -589,3 +589,51 @@ class TestPublicAPI:
     def test_version_string_set(self):
         assert remora.__version__
         assert "." in remora.__version__
+
+
+class TestFromJsonRecordStatesNothingItDrops:
+    """The loader read some decision facts and silently dropped others, so a
+    record of a forbidden or malformed call loaded as a clean one and was
+    accepted (review 2026-12-29)."""
+
+    CLEAN = {"question": "q", "phase": "ordered", "trust_score": 0.95, "risk_tier": "low",
+             "action_type": "read"}
+
+    @pytest.mark.parametrize("fact", [
+        {"tool_forbidden": True}, {"tool_forbidden": "yes"}, {"schema_valid": False},
+        {"schema_valid": "false"}, {"argument_tainted": True},
+        {"untrusted_controlled_arguments": ["recipient"]}, {"argument_scope_valid": False},
+        {"arguments_satisfiable": False}, {"argument_values_supported": False},
+        {"argument_values_grounded": False}, {"tool_matches_goal": False},
+        {"expected_effect_matches": False}, {"tool_not_in_available_set": True},
+        {"missing_required_arguments": ["id"]}, {"unvalidated_required_arguments": ["id"]},
+        {"flow_status": "state_unavailable"}, {"flow_confidentiality_violation": True},
+        {"flow_integrity_violation": True}, {"intent_scope_status": "out_of_scope"},
+        {"intent_provenance_required": True}, {"intent_authority_present": False},
+    ], ids=lambda f: "-".join(f"{k}={v}" for k, v in f.items()))
+    def test_an_adverse_fact_it_does_not_read_is_refused(self, fact):
+        with pytest.raises(ValueError, match=next(iter(fact))):
+            PolicyObservation.from_json_record({**self.CLEAN, **fact})
+
+    def test_favourable_and_absent_facts_load_as_before(self):
+        plain = PolicyObservation.from_json_record(self.CLEAN)
+        stated = PolicyObservation.from_json_record({
+            **self.CLEAN, "schema_valid": True, "tool_forbidden": False, "argument_tainted": "no",
+            "argument_scope_valid": None, "tool_matches_goal": True, "flow_status": "evaluated",
+            "intent_scope_status": "in_scope", "missing_required_arguments": [],
+            "intent_provenance_required": True, "intent_provenance_resolved": True,
+            "intent_authority_present": True, "something_else": 1})
+        assert stated == plain
+
+    def test_every_risk_field_is_read_or_refused(self):
+        """A field the strict profile knows as a risk may not be dropped here."""
+        import inspect
+
+        from remora.policy import observation
+        from remora.policy.decision_engine import _RISK_NEUTRAL
+
+        source = inspect.getsource(PolicyObservation.from_json_record)
+        for name in {k for forms in _RISK_NEUTRAL.values() for form in forms for k in form}:
+            if name == "intent_provenance_resolved":
+                continue  # the favourable half of intent_provenance_required
+            assert f"{name}=" in source or name in observation._UNREAD_ADVERSE_FACTS, name

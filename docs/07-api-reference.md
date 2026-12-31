@@ -278,7 +278,9 @@ Selected fields by group:
 
 Construct from a dict with `PolicyObservation.from_json_record(record)`
 (unknown keys are ignored, misspelled safety flags therefore silently default
-to their permissive value; validate producer-side).
+to their permissive value; validate producer-side). A record that states an
+adverse fact the loader does not read, such as `tool_forbidden: true` or
+`schema_valid: false`, raises `ValueError`; build the observation directly.
 
 ---
 
@@ -976,14 +978,17 @@ arguments)` function of the module named by
 `capability_argument_mismatch`, and a violated state condition is
 `capability_scope_violation`. A condition that needs state no reader can
 supply is `capability_state_unverifiable`. The same checks run at `/assess`,
-at the execution pre-check and in the dispatcher.
+at the execution pre-check and in the dispatcher. A key other than these is
+refused when the policy or a serialised set loads.
 With `REMORA_CAPABILITY_EPOCH_MODULE` naming a module with
 `current(tenant_id, principal_id)` and `revoked(capability_set_id)` (Q8.6),
 each set is issued under the current principal, tenant, policy and ToolSpec
 epochs, and the dispatcher reads them again. A set issued under an older
 epoch refuses as `capability_stale`, and a revoked one as
 `capability_revoked`. A source that cannot answer refuses as
-`capability_epoch_unverifiable`.
+`capability_epoch_unverifiable`. For a delegated set the principal epoch of
+every set above it is read too. A delegated set serialised before it named
+those principals refuses as `capability_epoch_unverifiable`.
 The evidence export carries a `capability_decision` section with every
 capability check recorded for the proposal (Q8.7). Its `evidence_coverage`
 section adds the contract `success_established_v1`. That contract is complete

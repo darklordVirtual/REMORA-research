@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
 
 from remora.agent_hook.lyapunov_tracker import AutonomyLevel, LyapunovTracker
 
@@ -127,3 +128,31 @@ class TestAutonomyLevelDegradation:
         summary = tracker.summary()
         assert "tool_calls" in summary
         assert summary["tool_calls"] == 1
+
+
+class TestAutonomyIsNotFullOnABadLastCall:
+    """A confident bad verdict has low entropy, so V alone read it as stable,
+    and NaN confidence was clamped to 0.999 (review 2026-12-29)."""
+
+    @pytest.mark.parametrize("verdict", ["CONTRADICTED", "SUSPICIOUS", "BLOCKED"])
+    @pytest.mark.parametrize("confidence", [0.0, 0.5, 0.9, 0.99, 1.0])
+    def test_a_bad_verdict_is_never_full(self, tmp_path, verdict, confidence):
+        tracker = LyapunovTracker(session_dir=tmp_path)
+        for _ in range(10):
+            tracker.record("Bash", verdict, confidence)
+            assert tracker.autonomy_level() != AutonomyLevel.FULL
+        assert LyapunovTracker(session_dir=tmp_path).autonomy_level() != AutonomyLevel.FULL
+
+    @pytest.mark.parametrize("bad", [float("nan"), float("inf"), float("-inf")])
+    def test_a_non_finite_input_is_never_full(self, tmp_path, bad):
+        for i, (confidence, drift) in enumerate([(bad, 0.0), (0.99, bad), (bad, bad)]):
+            tracker = LyapunovTracker(session_dir=tmp_path / str(i))
+            tracker.record("Bash", "VERIFIED", confidence, drift_score=drift)
+            assert tracker.autonomy_level() != AutonomyLevel.FULL
+            assert LyapunovTracker(session_dir=tmp_path / str(i)).autonomy_level() != AutonomyLevel.FULL
+
+    def test_a_verified_call_reads_full_again(self, tmp_path):
+        tracker = LyapunovTracker(session_dir=tmp_path)
+        tracker.record("Bash", "BLOCKED", 0.99)
+        tracker.record("Bash", "VERIFIED", 0.99)
+        assert tracker.autonomy_level() == AutonomyLevel.FULL

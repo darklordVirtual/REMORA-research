@@ -120,3 +120,16 @@ def test_the_api_reads_the_opt_in_from_the_environment_and_defaults_off(monkeypa
     for value in ("0", "false", "", "off"):
         monkeypatch.setenv("REMORA_GROUNDED_READ_IN_PRODUCTION", value)
         assert execution_api._engine_from_env().grounded_read_in_production is False, value
+
+
+@pytest.mark.parametrize("env", [None, "", "   "])
+def test_a_read_whose_environment_is_not_named_is_not_grounded(env) -> None:
+    """The path lifts or keeps the production exclusion, so it needs to know
+    the environment. An unnamed one passed as "not production"."""
+    from remora.policy.decision_engine import _is_grounded_read
+
+    for allow in (False, True):
+        assert _is_grounded_read(_grounded(target_environment=env), allow_production=allow) is False
+        engine = _engine(grounded_read_in_production=allow)
+        assert engine.decide(_grounded(target_environment=env)).action is not DecisionAction.ACCEPT
+        assert engine.decide(_grounded(target_environment="staging")).action is DecisionAction.ACCEPT

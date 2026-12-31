@@ -572,7 +572,7 @@ class A2AGovernanceEnvelope:
             failures.append("no_verification_key")
         else:
             expected = hmac.new(key, self._signable_payload(), hashlib.sha256).hexdigest()
-            if not hmac.compare_digest(expected, self.signature):
+            if not _same_text(expected, self.signature):
                 failures.append("signature_mismatch")
 
         # 2. Protocol pin.
@@ -623,7 +623,7 @@ class A2AGovernanceEnvelope:
         if expected_tool_call_hash is not None:
             if self.tool_call_hash is None:
                 failures.append("missing_tool_call_binding")
-            elif not hmac.compare_digest(self.tool_call_hash, expected_tool_call_hash):
+            elif not _same_text(self.tool_call_hash, expected_tool_call_hash):
                 failures.append("tool_call_binding_mismatch")
 
         # 7b. Task binding.
@@ -742,7 +742,7 @@ class A2AGovernanceEnvelope:
                 # The delegator signed which link it delegated under.
                 if i == 0:
                     failures.append("parent_digest_on_root_link")
-                elif not isinstance(link.parent_digest, str) or not hmac.compare_digest(
+                elif not isinstance(link.parent_digest, str) or not _same_text(
                         link.parent_digest, link_digest(self.delegation_chain[i - 1])):
                     failures.append(f"parent_mismatch_at_link:{i}")
             if link_keys is not None:
@@ -1053,7 +1053,7 @@ def _link_signature_ok(link: DelegationLink, registered: RegisteredKey) -> bool:
     if link.signature.startswith(ED25519_PREFIX):
         return False
     expected = hmac.new(registered.key, unsigned.signable_payload(), hashlib.sha256).hexdigest()
-    return hmac.compare_digest(expected, link.signature)
+    return _same_text(expected, link.signature)
 
 
 def bound_task_or_none(envelope: A2AGovernanceEnvelope) -> TaskIdentity | None:
@@ -1062,6 +1062,12 @@ def bound_task_or_none(envelope: A2AGovernanceEnvelope) -> TaskIdentity | None:
         return envelope.task_identity()
     except (TypeError, ValueError):
         return None
+
+
+def _same_text(a: str, b: str) -> bool:
+    """Constant-time equality for any text. ``compare_digest`` raises on a
+    ``str`` that is not ASCII, and these values arrive from outside."""
+    return hmac.compare_digest(a.encode("utf-8", "surrogatepass"), b.encode("utf-8", "surrogatepass"))
 
 
 def _drop_absent_task(data: dict) -> None:
@@ -1075,7 +1081,7 @@ def _drop_absent_task(data: dict) -> None:
         if isinstance(link, dict):
             if not link.get("conditions"):
                 link.pop("conditions", None)
-            for key in ("context_id", "task_id", "parent_digest"):
+            for key in ("context_id", "task_id", "parent_digest", "not_before"):
                 if link.get(key) is None:
                     link.pop(key, None)
 

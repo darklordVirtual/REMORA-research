@@ -42,6 +42,9 @@ def canonical_resource(raw: str) -> str:
     scheme, sep, rest = raw.partition("://")
     if not sep:
         raise ResourceRefused("a resource is <scheme>://<authority>/<path>")
+    if not scheme.isascii() or not rest.partition("/")[0].isascii():
+        # Checked before lower-casing: U+212A KELVIN SIGN lower-cases to "k".
+        raise ResourceRefused("scheme and authority are ASCII")
     scheme = scheme.lower()
     if not _SCHEME.match(scheme):
         raise ResourceRefused(f"invalid scheme {scheme!r}")

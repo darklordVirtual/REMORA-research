@@ -301,3 +301,21 @@ def test_specs_are_immutable() -> None:
     spec = _load().get("store_artifact")
     with pytest.raises(Exception):
         spec.version = 99  # type: ignore[misc]
+
+
+@pytest.mark.parametrize("text", ["\u00e9" * 64, "\ud800"])
+def test_non_ascii_digests_and_signatures_are_refused_not_raised(text) -> None:
+    """compare_digest raises TypeError on non-ASCII text, which is neither the
+    documented refusal nor its reason code."""
+    bundle = _bundle()
+    bundle["registry_signature"] = {**bundle["registry_signature"], "signature": text}
+    with pytest.raises(ToolSpecRefused) as exc:
+        _load(bundle)
+    assert exc.value.reason_code == "toolspec_signature_invalid"
+    loaded = _load()
+    with pytest.raises(ToolSpecRefused) as exc:
+        loaded.verify_callable("store_artifact", text)
+    assert exc.value.reason_code == "toolspec_callable_digest_mismatch"
+    with pytest.raises(ToolSpecRefused) as exc:
+        loaded.verify_same_spec("store_artifact", text)
+    assert exc.value.reason_code == "toolspec_changed_between_assess_and_dispatch"
