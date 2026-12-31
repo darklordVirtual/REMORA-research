@@ -193,3 +193,75 @@ def test_without_durable_state_there_is_no_stop(rig):
                          ("get", "/v1/execution/stop")):
         r = getattr(rig.client, method)(path, **({"json": {}} if method == "post" else {}))
         assert r.status_code == 409, (path, r.text)
+
+
+# ── the stop is reachable while tools hold every other thread ───────────────
+
+
+def _with_the_shared_pool_full(rig, method: str, path: str, body: dict | None):
+    """One request while every thread of the framework's own pool is held, as
+    slow tools hold them. The pool is made one thread wide, which is enough to
+    fill it, and the wait for an answer is bounded."""
+    import asyncio
+    import threading
+
+    import anyio.to_thread
+    import httpx
+
+    import servers.api as api_mod
+
+    async def scenario():
+        anyio.to_thread.current_default_thread_limiter().total_tokens = 1
+        started, release = threading.Event(), threading.Event()
+
+        def slow_tool() -> None:
+            started.set()
+            release.wait(30)
+
+        holder = asyncio.create_task(anyio.to_thread.run_sync(slow_tool))
+        while not started.is_set():
+            await asyncio.sleep(0.01)
+        transport = httpx.ASGITransport(app=api_mod.app)
+        try:
+            async with httpx.AsyncClient(transport=transport, base_url="http://t") as client:
+                return await asyncio.wait_for(client.request(method, path, json=body), 10)
+        finally:
+            release.set()
+            await holder
+
+    return asyncio.run(scenario())
+
+
+@pytest.mark.parametrize("method,path,body,status", [
+    ("POST", "/v1/execution/stop", {"reason": "runaway"}, 200),
+    ("GET", "/v1/execution/stop", None, 200),
+    ("POST", "/v1/execution/resume", {"reason": "done"}, 200),
+    ("POST", "/v1/execution/revoke-principal", {"principal": "mallory"}, 200),
+    ("POST", "/v1/execution/revoke-authority", {"subject_key": "source:x"}, 409),
+    ("POST", "/v1/execution/reject", {"item_id": "no-such-item", "reason": "not wanted"}, 404),
+])
+def test_a_control_route_answers_while_tools_hold_every_thread(rig, method, path, body, status):
+    """With 45 slow tools running in one process, ``/stop`` there waited 11
+    seconds for one of them to end."""
+    answer = _with_the_shared_pool_full(rig, method, path, body)
+    assert answer.status_code == status, answer.text
+
+
+def test_the_stop_set_while_the_pool_is_full_is_the_real_one(rig):
+    assert _with_the_shared_pool_full(rig, "POST", "/v1/execution/stop", {}).json()["stopped"] is True
+    assert rig.client.get("/v1/execution/stop").json()["stopped"] is True
+    refused = rig.client.post("/v1/execution/assess", json=CALL)
+    assert (refused.status_code, refused.json()["detail"]) == (409, "execution_stopped")
+
+
+def test_every_control_route_has_its_own_threads(rig):
+    """A control route added later must not land in the shared pool."""
+    import inspect
+
+    from servers.api import EXECUTION_CONTROL_ROUTES
+
+    routes = {r.path: r.endpoint for r in rig.exec_mod.router.routes
+              if r.path in EXECUTION_CONTROL_ROUTES}
+    assert set(routes) == set(EXECUTION_CONTROL_ROUTES)
+    assert [path for path, endpoint in routes.items()
+            if not inspect.iscoroutinefunction(endpoint)] == []
