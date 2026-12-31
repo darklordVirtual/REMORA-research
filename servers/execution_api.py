@@ -30,11 +30,15 @@ rather than assumed away.
 """
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+import asyncio
+import contextvars
+import functools
+from collections.abc import Awaitable, Callable, Sequence
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import AbstractContextManager
 from datetime import datetime, timedelta
 from types import SimpleNamespace
-from typing import Any
+from typing import Any, ParamSpec
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse
@@ -287,10 +291,21 @@ def _enforce_execution_domain(request: Request) -> None:
         detail="not served by the execution domain")
 
 
+async def _execution_domain_enforced(request: Request) -> None:
+    """:func:`_enforce_execution_domain` as the routers depend on it.
+
+    A coroutine, because the framework runs a plain dependency in the thread
+    pool the tools hold, and every route waits for its dependencies: the
+    control routes would wait there too. It reads the environment and the
+    matched path, so it blocks nothing.
+    """
+    _enforce_execution_domain(request)
+
+
 router = APIRouter(
     prefix="/v1/execution",
     tags=["execution"],
-    dependencies=[Depends(_enforce_execution_domain)],
+    dependencies=[Depends(_execution_domain_enforced)],
 )
 
 PEP_AUDIENCE = "pep://remora-execution"
@@ -3517,7 +3532,7 @@ def loop_safety_state(context_id: str, request: Request) -> dict[str, Any]:
 contexts_router = APIRouter(
     prefix="/v1/contexts",
     tags=["flow"],
-    dependencies=[Depends(_enforce_execution_domain)],
+    dependencies=[Depends(_execution_domain_enforced)],
 )
 
 
@@ -3732,6 +3747,32 @@ def limits_resolve(req: LimitResolveRequest, request: Request) -> dict[str, Any]
             "audit_recorded": req.operation_id not in unrecorded}
 
 
+#: Threads for the routes that withdraw authority. The framework runs every
+#: other route in one shared pool, and a tool holds its thread for as long as it
+#: runs: enough slow tools in one process kept ``/stop`` waiting until one of
+#: them ended. These routes only write a flag or a refusal, so a few suffice.
+_CONTROL_THREADS = ThreadPoolExecutor(max_workers=8, thread_name_prefix="remora-control")
+
+_P = ParamSpec("_P")
+
+
+def _on_control_threads(
+    route: Callable[_P, dict[str, Any]],
+) -> Callable[_P, Awaitable[dict[str, Any]]]:
+    """Run ``route`` in ``_CONTROL_THREADS`` instead of the shared pool.
+
+    The route keeps its signature, which is what the framework reads. It is a
+    coroutine to the framework, so its answer is not serialised in the shared
+    pool either.
+    """
+    @functools.wraps(route)
+    async def on_control_thread(*args: _P.args, **kwargs: _P.kwargs) -> dict[str, Any]:
+        call = functools.partial(contextvars.copy_context().run, route, *args, **kwargs)
+        return await asyncio.get_running_loop().run_in_executor(_CONTROL_THREADS, call)
+
+    return on_control_thread
+
+
 @router.post("/revoke-principal", responses={
     200: {"description": "Revocation recorded; pending executions approved "
                          "by this principal will be refused at the re-gate, and "
@@ -3748,6 +3789,7 @@ def limits_resolve(req: LimitResolveRequest, request: Request) -> dict[str, Any]
           "description": "The caller is revoked (principal_revoked), or named "
                          "themself."},
 })
+@_on_control_threads
 def revoke_principal(req: RevokePrincipalRequest, request: Request) -> dict[str, Any]:
     """Withdraw a principal's authority after the fact (property B).
 
@@ -3812,6 +3854,7 @@ def revoke_principal(req: RevokePrincipalRequest, request: Request) -> dict[str,
           "description": "The authority store did not answer; the flag did "
                          "NOT change."},
 })
+@_on_control_threads
 def stop_execution(req: ExecutionStopRequest, request: Request) -> dict[str, Any]:
     """The operator's stop switch (SDD unified capability execution v1.1, P0
     item 7; gate G10).
@@ -3843,6 +3886,7 @@ def stop_execution(req: ExecutionStopRequest, request: Request) -> dict[str, Any
           "description": "The authority store did not answer; the flag did "
                          "NOT change."},
 })
+@_on_control_threads
 def resume_execution(req: ExecutionStopRequest, request: Request) -> dict[str, Any]:
     """Lift the stop. Recorded as ``execution_resumed`` with the operator.
 
@@ -3859,6 +3903,7 @@ def resume_execution(req: ExecutionStopRequest, request: Request) -> dict[str, A
     **_AUTH_RESPONSES,
     409: {"model": ErrorDetail, "description": "No durable authority state."},
 })
+@_on_control_threads
 def execution_stop_status(request: Request) -> dict[str, Any]:
     """Read the stop switch. The read capability, like the audit reader."""
     from remora.governance.authority_epochs import EXECUTION_STOP_SUBJECT
@@ -3966,6 +4011,7 @@ def _set_execution_stop(req: ExecutionStopRequest, request: Request, *,
           "description": "Atomic admission is not enabled, or the subject is "
                          "not an evidence source."},
 })
+@_on_control_threads
 def revoke_authority(req: RevokeAuthorityRequest, request: Request) -> dict[str, Any]:
     """Revoke or reinstate an evidence source for WS1-M4 admission.
 
@@ -4877,6 +4923,7 @@ def dispatch_leased(req: DispatchLeasedRequest, request: Request) -> dict[str, A
                          "may not revoke this item's approval."},
     409: {"model": ErrorDetail, "description": "Item is neither pending nor approved and unexecuted."},
 })
+@_on_control_threads
 def reject(req: RejectRequest, request: Request) -> dict[str, Any]:
     """Refuse a review item, terminally: a pending one, or an approved one before it runs.
 

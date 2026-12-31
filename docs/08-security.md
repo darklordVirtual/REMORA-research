@@ -112,7 +112,9 @@ Before any production deployment, confirm all items below. Source:
   `viewer` credential could spend the tenant budget and leave an `admin`
   with 429 on `/stop` (NEGATIVE_RESULTS §110, F-1). A credential that holds a
   mutating capability can still spend the tenant's working budget. The
-  limiter is per-process.
+  limiter is per-process. Since 2026-12-31 the same routes, and the read of the
+  stop flag, also run on threads of their own, so tools that hold every other
+  thread of a process do not keep them waiting.
   With N replicas the effective per-tenant ceiling is N times the configured
   value, and there is no global tenant cap. It does not cover the workers, so
   edge/IP rate limiting is still required against DoS and cost amplification

@@ -4,6 +4,13 @@ This file lists externally relevant changes by release. Fine-grained development
 
 ## Unreleased
 
+### Execution API: the stop switch has its own threads (2026-12-31)
+
+- `/v1/execution/stop` (POST and GET), `/resume`, `/revoke-principal`, `/revoke-authority` and `/reject` run on eight threads of their own. They shared the framework's pool with the tools, and a tool holds its thread while it runs, so a process full of slow tools could not be stopped until one of them ended. Measured with two servers on one PostgreSQL database and 45 approved calls of 12 seconds in one process: `/stop` there answered after 13.0 seconds before and 1.8 after, and 44 of the 45 tools ran before and 28 after.
+- The routers' execution-domain check runs on the event loop instead of in that pool, where every route waited for it.
+- Not changed: a call already past its nonce finishes; other routes, `/approve` included, still share the pool with the tools; one tenant's control calls share the eight threads with another's.
+- Tests: `tests/test_execution_stop.py`.
+
 ### Workers: outcomes, checks and cache answers say no more than was established (2026-12-29)
 
 - **mcp-gateway, behaviour change:** `remora_proposal_status` reported every non-200 answer as `pending_approval` with "nothing has been executed", including a queued dispatch (202), a 5xx, an expired credential and an approval an earlier poll had already used. Only `review_conflict:not_approved` and `dual_control_second_approval_required` (the first of two approvals is in) are reported that way now. The new statuses are `already_redeemed`, `in_flight`, `dispatch_pending` and `not_approved_or_already_redeemed`; the last is what a server that answers a bare `review_conflict` gets. A connection lost after the request was sent is `unknown` with a warning against proposing the change again, on the poll and on the ACCEPT path. A client that matches on `pending_approval` against an older server must accept the new status. **Who must act:** upgrade the REMORA server first. The server names the three cases from the same release on; until then every wait for approval reads `not_approved_or_already_redeemed`, and in agent-control `NOT_APPROVED_OR_ALREADY_REDEEMED` in place of 402.
