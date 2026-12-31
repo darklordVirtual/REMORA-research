@@ -41,6 +41,7 @@ def _bounded(**overrides) -> PolicyObservation:
         domain="building_automation", target_environment="staging",
         rollback_available=True, schema_valid=True,
         toolspec_enforced=True, cumulative_limit_metered=True,
+        target_environment_declared=True,
         intent_authority_present=True, proposed_tool_name="run_fan_minutes",
     )
     base.update(overrides)
@@ -91,6 +92,8 @@ REFUSALS: dict[str, tuple[dict, dict]] = {
     "production_alias": ({}, {"target_environment": "production"}),
     "live_target": ({}, {"target_environment": "live"}),
     "unknown_target": ({}, {"target_environment": None}),
+    "target_named_by_the_caller": ({}, {"target_environment_declared": False}),
+    "target_origin_unknown": ({}, {"target_environment_declared": None}),
     "toolspec_not_enforced": ({}, {"toolspec_enforced": False}),
     "toolspec_unknown": ({}, {"toolspec_enforced": None}),
     "no_meter": ({}, {"cumulative_limit_metered": False}),

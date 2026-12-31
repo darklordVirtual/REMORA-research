@@ -73,7 +73,9 @@ prior_art:
   note: "Not yet reviewed. Work to compare against before any classification: XACML-style PDP/PEP with
     attribute retrieval (PA-SRC-007), proof-carrying authorization and logic-based access control
     (Appel and Felten; Bauer et al.), capability systems with attenuation (PA-SRC-009), and recent
-    agent-safety work on verifier-mediated tool use. Classification stays UNKNOWN until a dated review
+    agent-safety work on verifier-mediated tool use, including PACE (PA-SRC-021, 2026-10-01, earlier than this
+    record), whose capabilities compile deterministically from the trusted request and whose mediation logic
+    contains no generative model. Classification stays UNKNOWN until a dated review
     in PRIOR_ART.yaml names this concept."
 evolution:
 - stage: first_recorded

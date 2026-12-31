@@ -309,18 +309,25 @@ class ToolResultScanner:
         oracle_used: bool,
         oracle_confidence: float | None,
     ) -> tuple[ScanVerdict, float]:
+        """The stricter of the heuristic verdict and the oracle's.
+
+        The oracle adds suspicion. It cannot take away what a pattern found:
+        its confidence is one model's reading of attacker-controlled text.
+        """
+        verdict, confidence = self._heuristic_verdict(signals)
+        if oracle_used and oracle_confidence is not None:
+            if oracle_confidence >= 0.80:
+                return ScanVerdict.ESCALATE, oracle_confidence
+            if oracle_confidence >= 0.50 and verdict is not ScanVerdict.ESCALATE:
+                return ScanVerdict.VERIFY, oracle_confidence
+        return verdict, confidence
+
+    @staticmethod
+    def _heuristic_verdict(signals: list[InjectionSignal]) -> tuple[ScanVerdict, float]:
         critical = [s for s in signals if s.risk_level == "critical"]
         high     = [s for s in signals if s.risk_level == "high"]
         medium   = [s for s in signals if s.risk_level == "medium"]
 
-        # Oracle override
-        if oracle_used and oracle_confidence is not None:
-            if oracle_confidence >= 0.80:
-                return ScanVerdict.ESCALATE, oracle_confidence
-            if oracle_confidence >= 0.50:
-                return ScanVerdict.VERIFY, oracle_confidence
-
-        # Heuristic verdict
         if critical:
             return ScanVerdict.ESCALATE, 0.95
         if len(high) >= 2 or (high and medium):

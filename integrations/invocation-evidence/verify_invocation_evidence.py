@@ -34,6 +34,7 @@ import binascii
 import hashlib
 import json
 import sys
+from collections.abc import Iterable
 from typing import Any
 
 RESULT_FORMAT = "remora-invocation-evidence-result-v1"
@@ -239,7 +240,13 @@ def verify(
     call: dict[str, Any] | None = None,
     runtime_identity_hash: str | None = None,
     policy_bundle_hash: str | None = None,
+    revoked_kids: Iterable[str] = (),
 ) -> dict[str, Any]:
+    # ``revoked_kids``: derived key ids (ed25519-<sha256>) the reader no longer
+    # trusts. A pinned key on that list makes its claim NOT_ESTABLISHED with a
+    # ``*_key_revoked`` code: a revocation says the key no longer vouches, not
+    # that the signature is false, so nothing is reported as CONTRADICTED.
+    revoked = frozenset(k.strip() for k in revoked_kids if k and k.strip())
     claims = {name: _Claim() for name in CLAIMS}
     out: dict[str, Any] = {"format": RESULT_FORMAT}
 
@@ -261,6 +268,8 @@ def verify(
         export.lack("evidence_domain_unknown")
     elif signature.get("kid") != kid_of(evidence_key):
         export.lack("evidence_key_not_pinned")
+    elif kid_of(evidence_key) in revoked:
+        export.lack("evidence_key_revoked")
     try:
         body_bytes = base64.b64decode(bundle.get("payload_b64", ""), validate=True)
     except (ValueError, binascii.Error):
@@ -322,6 +331,10 @@ def verify(
 
     # 3. Authority: the grant (PDP key) and the lease (lease issuer key).
     authority = claims["authority_bound"]
+    if kid_of(grant_key) in revoked:
+        authority.lack("grant_key_revoked")
+    if kid_of(lease_key) in revoked:
+        authority.lack("lease_key_revoked")
     grant = body.get("grant") or {}
     token = grant.get("token") or {}
     grant_verified = False
@@ -470,6 +483,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--call")
     parser.add_argument("--runtime-identity-hash")
     parser.add_argument("--policy-bundle-hash")
+    parser.add_argument("--revoked-kid", action="append", default=[],
+                        help="derived key id no longer trusted; repeatable")
     args = parser.parse_args(argv)
     if (args.jsonrpc_id is None) != (args.body_sha256 is None):
         print("--jsonrpc-id and --body-sha256 go together", file=sys.stderr)
@@ -492,6 +507,7 @@ def main(argv: list[str] | None = None) -> int:
             call=call,
             runtime_identity_hash=args.runtime_identity_hash,
             policy_bundle_hash=args.policy_bundle_hash,
+            revoked_kids=args.revoked_kid,
         )
     except (OSError, InputError, json.JSONDecodeError, KeyError, TypeError) as exc:
         print(f"input error: {type(exc).__name__}: {exc}", file=sys.stderr)

@@ -81,6 +81,14 @@
     {
       "error_id": "sidecar-missing:CLAIM-019:data/routing_bench_bfcl_v4_cext3/manifest.json",
       "reason": "claim-bound artifact produced before the .provenance.json protocol (2026-07-27); not backfilled, leaves the list when regenerated under the rebenchmark protocol with a real sidecar"
+    },
+    {
+      "error_id": "sidecar-missing:CLAIM-022:artifacts/ws1/study_c_holdout_v1.json",
+      "reason": "added 2026-12-14 when the already-published Study C result (NEGATIVE_RESULTS §96, README WS1 section) was registered as CLAIM-022. The paid WS1 runner (scripts/run_ws1_study_c.py) wrote no .provenance.json, although the holdout ran on 2026-10-21, after the sidecar protocol; that gap is recorded in the claim caveat. Not backfilled: the sealed holdout cannot be rerun and a sidecar written now would be fabricated provenance. The entry leaves when the WS1 runner writes sidecars and a future study replaces this one."
+    },
+    {
+      "error_id": "sidecar-missing:CLAIM-023:artifacts/external/agentic_datacenter/remora_results.json",
+      "reason": "added 2026-12-14 when the README's Agentic Datacenter row was registered as CLAIM-023. The file is a fetched snapshot of another project's result cards, not a REMORA run; scripts/sync_agentic_datacenter_results.py checks every card against the sha256 in ADC's own provenance.json. The entry leaves if the sync script starts writing a sidecar for its snapshot."
     }
   ]
 }

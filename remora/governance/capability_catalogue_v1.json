@@ -82,13 +82,13 @@
    "hook": "POLICY",
    "id": "CAP-014",
    "name": "Declared-effect consistency (expected_effect_matches tri-state authority)",
-   "status": "IMPLEMENTED_LIBRARY"
+   "status": "WIRED_API_PATH"
   },
   {
    "hook": "POLICY",
    "id": "CAP-015",
    "name": "Runtime invariant enforcement (CORE_INVARIANTS evaluated on every decision)",
-   "status": "IMPLEMENTED_LIBRARY"
+   "status": "WIRED_API_PATH"
   },
   {
    "hook": "OPS",

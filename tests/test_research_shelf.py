@@ -81,8 +81,11 @@ def test_unverified_sources_are_never_adopted(shelf: dict) -> None:
 
 def test_gate_rejects_adopting_an_unverified_source(shelf: dict) -> None:
     broken = copy.deepcopy(shelf)
+    # Any source the shelf has not retrieved; SHELF-004 was used until it was
+    # retrieved on 2026-12-16, so pick one that is still UNVERIFIED.
+    target = next(c["id"] for c in broken["components"] if c["source"].get("verification") == "UNVERIFIED")
     for component in broken["components"]:
-        if component["id"] == "SHELF-004":
+        if component["id"] == target:
             component["adoption"] = "ADOPTED"
             component["remora_evidence"] = ["remora/policy/decision_engine.py"]
     problems = _violations(broken)

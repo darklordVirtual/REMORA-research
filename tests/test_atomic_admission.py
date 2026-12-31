@@ -26,7 +26,7 @@ from typing import Any
 import pytest
 
 from remora.enforcement.gate import EnforcementGate
-from remora.enforcement.outbox import PostgresExecutionOutbox, SQLiteExecutionOutbox
+from remora.enforcement.outbox import OutboxState, PostgresExecutionOutbox, SQLiteExecutionOutbox
 from remora.enforcement.token import PolicyDecisionToken
 from remora.execution import admission as admission_mod
 from remora.execution.admission import AdmissionRefused, AtomicAdmission, ClaimLost
@@ -432,6 +432,15 @@ def test_a_claim_admission_claims_and_spends_together(rig):
 def test_a_lost_claim_spends_nothing(rig):
     row, token = _pending_row(rig), _token()
     assert rig.outbox.claim(row.outbox_id, worker_id="other") is not None
+    with pytest.raises(ClaimLost):
+        _admit_claim(rig, token, row, "w-1")
+    assert not rig.spent(token)
+
+
+def test_a_terminal_claim_is_a_lost_claim_and_spends_nothing(rig):
+    row, token = _pending_row(rig), _token()
+    assert rig.outbox.claim(row.outbox_id, worker_id="other") is not None
+    rig.outbox.settle(row.outbox_id, OutboxState.SUCCEEDED)
     with pytest.raises(ClaimLost):
         _admit_claim(rig, token, row, "w-1")
     assert not rig.spent(token)

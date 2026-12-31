@@ -193,6 +193,30 @@ def test_controlled_pilot_requires_signed_mandatory_limits(monkeypatch, missing)
         validate_runtime_profile_prerequisites()
 
 
+@pytest.mark.parametrize("value", ["0", "false", "no", "off", "ture", "2"])
+@pytest.mark.parametrize("name", ["REMORA_REQUIRE_LIMITS", "REMORA_REQUIRE_IDEMPOTENCY"])
+def test_controlled_pilot_requires_the_limit_flags_on_not_merely_set(
+    monkeypatch, name, value
+) -> None:
+    """The check asked whether the flag was set, so ``=0`` met it."""
+    _clear(monkeypatch)
+    _configure_strict(monkeypatch, "controlled_pilot")
+    monkeypatch.setenv("REMORA_ENV", "production")
+    monkeypatch.setenv(name, value)
+    with pytest.raises(RuntimeProfileError, match=name):
+        validate_runtime_profile_prerequisites()
+
+
+@pytest.mark.parametrize("value", ["1", "true", "YES", " on "])
+def test_controlled_pilot_accepts_every_spelling_of_on(monkeypatch, value) -> None:
+    _clear(monkeypatch)
+    _configure_strict(monkeypatch, "controlled_pilot")
+    monkeypatch.setenv("REMORA_ENV", "production")
+    monkeypatch.setenv("REMORA_REQUIRE_LIMITS", value)
+    monkeypatch.setenv("REMORA_REQUIRE_IDEMPOTENCY", value)
+    assert validate_runtime_profile_prerequisites() == "controlled_pilot"
+
+
 def test_review_does_not_require_limits(monkeypatch) -> None:
     """The handoff profile reviews the path; only the write pilot must run with a budget."""
     _clear(monkeypatch)

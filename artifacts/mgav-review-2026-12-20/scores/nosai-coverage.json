@@ -1,0 +1,37 @@
+{
+ "nosai:attestation_binding": {
+  "cases": 256,
+  "decision_match": 184,
+  "full_match": 79,
+  "not_representable": 72
+ },
+ "nosai:cascade_revocation": {
+  "cases": 256,
+  "decision_match": 214,
+  "full_match": 214,
+  "not_representable": 42
+ },
+ "nosai:caveat_attenuation": {
+  "cases": 256,
+  "decision_match": 6,
+  "full_match": 6,
+  "not_representable": 250
+ },
+ "nosai:lineage_fork": {
+  "cases": 256,
+  "decision_match": 256,
+  "full_match": 118
+ },
+ "nosai:refusal_authority": {
+  "cases": 256,
+  "decision_match": 256,
+  "full_match": 256
+ },
+ "nosai:reservation_lifecycle": {
+  "cases": 256,
+  "reserve_match": 614,
+  "reserve_ops": 673,
+  "stricter": 7,
+  "unsafe_permit": 52
+ }
+}

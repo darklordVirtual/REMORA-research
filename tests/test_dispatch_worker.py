@@ -49,8 +49,8 @@ def client(monkeypatch, tmp_path):
                         lambda request: "employee-1")
     monkeypatch.setattr(api_mod, "_require_tenant_capability",
                         lambda role, tenant, cap: None)
-    monkeypatch.setattr(api_mod, "_enforce_review_approval_role",
-                        lambda **kwargs: None)
+    from tests.approval_policy import reviewer_approves
+    reviewer_approves(monkeypatch)
     exec_mod._QUEUES.clear()
     exec_mod._ITEM_TENANT.clear()
     exec_mod._CHAIN = TenantAuditChain()
@@ -175,14 +175,20 @@ def test_racing_workers_consume_exactly_one_grant(client, monkeypatch) -> None:
     monkeypatch.setattr(outbox, "claim", racing_claim)
 
     results: dict[str, object] = {}
+    errors: dict[str, Exception] = {}
 
     def run(wid: str) -> None:
-        results[wid] = exec_mod.dispatch_pending_intents("acme", worker_id=wid)
+        try:
+            results[wid] = exec_mod.dispatch_pending_intents("acme", worker_id=wid)
+        except Exception as exc:
+            errors[wid] = exc
 
     t1 = threading.Thread(target=run, args=("w-1",))
     t2 = threading.Thread(target=run, args=("w-2",))
     t1.start(); t2.start(); t1.join(); t2.join()
 
+    assert not errors
+    assert len(results) == 2
     dispatched = [r for r in results.values() if r]
     assert len(dispatched) == 1, "exactly one worker dispatches"
 

@@ -52,6 +52,7 @@ from typing import Any
 from remora.capabilities.ceiling import DownstreamCeiling
 from remora.capabilities.delegation import DelegationDenied
 from remora.capabilities.model import CapabilityRefusal, EffectiveCapabilitySet, _parse
+from remora.capabilities.revocation import issue_epoch
 from remora.enforcement.capability_mediator import (
     MAX_NESTED_EFFECTS,
     CapabilityMediator,
@@ -252,7 +253,10 @@ class EffectDomain:
         try:
             authority = derive_effect_authority(capability_set, tool_name=lease.tool_name,
                                                 ceiling=ceiling, now=now,
-                                                ttl_seconds=min(ttl, EFFECT_TTL_SECONDS))
+                                                ttl_seconds=min(ttl, EFFECT_TTL_SECONDS),
+                                                tool_epoch=issue_epoch(
+                                                    self._epochs, capability_set.tenant_id,
+                                                    lease.tool_name))
         except DelegationDenied:
             return CapabilityRefusal.DELEGATION_DENIED.value
         context = ExecutionContext.for_dispatch(

@@ -28,6 +28,10 @@ non-transitive by default
 chained
     the child's digest covers the parent's digest, so the chain cannot be
     rewritten after the fact.
+revocable with every ancestor
+    the child names the principal and epoch of each set above it, and the
+    revocation check reads them all (:mod:`remora.capabilities.revocation`).
+    Its own principal epoch is the delegatee's, never the parent's.
 
 The child is an ordinary ``EffectiveCapabilitySet`` for the delegatee, so the
 lease binding, the dispatcher checks and the constraints of Q8.2 to Q8.4
@@ -38,9 +42,11 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import replace
 from datetime import datetime, timedelta
 from typing import Any
 
+from remora.capabilities.constraints import ToolConstraint
 from remora.capabilities.model import CapabilityRefusal, EffectiveCapabilitySet, _parse
 from remora.errors import RemoraError
 
@@ -80,8 +86,15 @@ def _narrowed(parent: Mapping[str, Any] | None, extra: Mapping[str, Any] | None)
 def delegate(parent: EffectiveCapabilitySet, *, delegatee: str, tools: Iterable[str],
              purpose: str, now: datetime, ttl_seconds: int = 60,
              extra_constraints: Mapping[str, Mapping[str, Any]] | None = None,
-             transitive: bool = False) -> EffectiveCapabilitySet:
-    """A child set for ``delegatee``, or ``DelegationDenied``."""
+             transitive: bool = False, delegatee_epoch: int = 0) -> EffectiveCapabilitySet:
+    """A child set for ``delegatee``, or ``DelegationDenied``.
+
+    ``delegatee_epoch`` is the delegatee's current principal epoch, read by the
+    caller from its epoch source. Left at 0, a set for a principal whose epoch
+    has moved is stale from the start.
+    """
+    if type(delegatee_epoch) is not int or delegatee_epoch < 0:
+        raise DelegationDenied("the delegatee epoch is a non-negative integer")
     wanted: Sequence[str] = tuple(sorted(set(tools)))
     if not purpose.strip():
         raise DelegationDenied("a delegation must name its purpose")
@@ -103,6 +116,13 @@ def delegate(parent: EffectiveCapabilitySet, *, delegatee: str, tools: Iterable[
     unknown = set(extra) - set(wanted)
     if unknown:
         raise DelegationDenied(f"constraints for tools not delegated: {sorted(unknown)}")
+    for spec in extra.values():
+        if spec is None:  # no further constraint for this tool
+            continue
+        try:
+            ToolConstraint.from_dict(spec)
+        except (TypeError, ValueError) as exc:
+            raise DelegationDenied(f"invalid extra constraint: {exc}") from exc
     constraints: dict[str, Any] = {}
     for tool in wanted:
         merged = _narrowed(parent.constraints.get(tool), extra.get(tool))
@@ -119,11 +139,13 @@ def delegate(parent: EffectiveCapabilitySet, *, delegatee: str, tools: Iterable[
         registry_version=parent.registry_version,
         issued_at=now.isoformat(),
         expires_at=expires.isoformat(),
-        epochs=parent.epochs,
+        epochs=replace(parent.epochs, principal=delegatee_epoch),
         constraints=constraints,
         parent_digest=parent.digest,
         purpose=purpose,
         delegation_depth=parent.delegation_depth + 1,
         transitive=transitive,
         ancestor_ids=(*parent.ancestor_ids, parent.capability_set_id),
+        ancestor_principals=(*parent.ancestor_principals,
+                             (parent.principal_id, parent.epochs.principal)),
     )

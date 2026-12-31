@@ -127,13 +127,18 @@ class TrustCalibrator:
             return self.temperature
         best_t = 1.0
         best_loss = float("inf")
+        best_i = -1
+        second_loss = float("inf")
         for i in range(t_steps + 1):
             t = t_min + (t_max - t_min) * (i / max(1, t_steps))
             scaled = apply_temperature_scaling(probabilities, t)
             loss = log_loss(scaled, labels)
+            if i == 1:
+                second_loss = loss
             if loss < best_loss:
                 best_loss = loss
                 best_t = t
+                best_i = i
         self.temperature = best_t
         # Warn when the best temperature is within boundary_tolerance of the
         # search ceiling — this indicates structural overconfidence in the raw
@@ -144,6 +149,26 @@ class TrustCalibrator:
                 f"TrustCalibrator: best_t={best_t:.3f} is at the t_max={t_max:.1f} "
                 "ceiling. Trust scores may be bimodal or structurally overconfident. "
                 "Consider extending t_max or inspecting raw score distribution.",
+                stacklevel=2,
+            )
+        # The floor is the same kind of answer from the other side: the loss was
+        # still falling when the grid ended, so the grid chose the temperature
+        # and the data did not. The ceiling had a warning and the floor had
+        # none, so a fit decided by the floor looked like any other fit.
+        #
+        # The test is the lowest grid point being strictly better than the one
+        # above it, and not a distance from t_min. A distance scaled by t_max,
+        # as the ceiling uses, is 2 % of the bound up there and 64 % of it down
+        # here with the defaults: it would report every fit below 0.41, most of
+        # which the data chose. A flat loss (every score one half) and a grid
+        # of one point say nothing about the bound and are not reported.
+        elif best_i == 0 and t_steps >= 1 and best_loss < second_loss:
+            import warnings
+            warnings.warn(
+                f"TrustCalibrator: best_t={best_t:.3f} is at the t_min={t_min:.2f} "
+                "floor. The search bound decided the temperature, not the data: "
+                "trust scores may be structurally under-confident. "
+                "Consider lowering t_min or inspecting raw score distribution.",
                 stacklevel=2,
             )
         return self.temperature

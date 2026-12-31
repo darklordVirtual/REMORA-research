@@ -247,14 +247,17 @@ def verify_signed_receipt(
     registry: VerifierKeyRegistry,
     *,
     tenant: str,
+    revoked: Iterable[str] = (),
 ) -> VerifierKeyRecord:
     """The registry record of the key that signed this receipt, or a refusal.
 
     The verifier is whoever holds the registered key. Nothing in the receipt
     body names it, so a body cannot claim another verifier's standing.
+    A key id in ``revoked`` is refused as ``receipt_signature_key_revoked``
+    while it is still registered.
     """
     result = verify(RECEIPT_DOMAIN, receipt.canonical_bytes(), signature,
-                    registry.verification_keys())
+                    registry.verification_keys(), revoked=revoked)
     if not result.ok:
         reason = result.reason.removeprefix("signature_")
         raise ReceiptRefused(

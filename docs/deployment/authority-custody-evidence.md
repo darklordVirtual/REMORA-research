@@ -410,6 +410,16 @@ an approver credential is available.
   remain symmetric; their verifiers can still mint. `REMORA_PDP_SIGNING_KEY`,
   `REMORA_AUDIT_SIGNING_KEY` and `REMORA_ENVELOPE_SIGNING_KEY` are still
   supplied to both containers.
+  *Note 2026-12-14:* the code has since gained an asymmetric token format,
+  `PolicyDecisionToken` v3: Ed25519 over `REMORA/POLICY-GRANT/v3`.
+  Code: `remora/crypto/grant_payload.py`, `remora/enforcement/token.py`.
+  Keys: `REMORA_PDP_SIGNING_KEY_ED25519_PRIVATE`, `REMORA_PDP_VERIFY_KEYS_ED25519`.
+  Tests: `tests/test_token_v3_custody.py`. Vector: `vectors/v3/policy_grant.json`.
+  Once Ed25519 grant material is configured, v1/v2 HMAC grants are refused
+  unless `REMORA_PDP_ACCEPT_HMAC` is set. The deployment recorded here was not
+  re-run with v3. There is no deployment evidence for v3. The sentence above
+  remains the record of what was deployed. The A2A envelope is still symmetric
+  in code.
 - **Not** that Postgres or SQLite durable nonce storage is deployment-proven.
   D1 is; the other two are library-level.
 

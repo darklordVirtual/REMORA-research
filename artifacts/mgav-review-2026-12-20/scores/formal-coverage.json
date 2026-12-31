@@ -1,0 +1,21 @@
+{
+ "formal:capability_chain": {
+  "cases": 256,
+  "decision_match": 186,
+  "full_match": 116,
+  "not_representable": 49,
+  "unsafe:DENY/EXPIRY_WIDENED": 10,
+  "unsafe:DENY/TOO_DEEP": 11,
+  "unsafe_permit": 21
+ },
+ "formal:cedar_authorization": {
+  "cases": 256,
+  "decision_match": 233,
+  "full_match": 233,
+  "other:INDETERMINATE<-DENY": 12,
+  "stricter": 11,
+  "stricter:ALLOW/1": 7,
+  "stricter:ALLOW/2": 1,
+  "stricter:ALLOW/3": 3
+ }
+}

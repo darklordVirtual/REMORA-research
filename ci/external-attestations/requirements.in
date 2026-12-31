@@ -1,0 +1,3 @@
+# Verifier for .github/workflows/external-attestations.yml.
+pypi-attestations==0.0.32
+pyyaml

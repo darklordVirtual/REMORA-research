@@ -13,6 +13,7 @@ Three gaps a declared limit left open, pinned here:
 """
 from __future__ import annotations
 
+import time
 import json
 
 import pytest
@@ -270,7 +271,7 @@ def test_the_dispatcher_refuses_once_the_deployed_policy_moved(monkeypatch, tmp_
     assert guard.governs("read_air_temperature")      # unmetered before: refused now
     assert guard.reserve(tenant="acme", principal="employee-1", tool_name="transfer_payment",
                          arguments=pay("B")["arguments"], operation_id="lease:x",
-                         request_hash="h") == cl.POLICY_CHANGED
+                         request_hash="h", expires_at=time.time() + 3600) == cl.POLICY_CHANGED
     assert guard.fence("lease:x") == cl.POLICY_CHANGED
     assert guard.compare("transfer_payment", {}, {}) == cl.POLICY_CHANGED
 

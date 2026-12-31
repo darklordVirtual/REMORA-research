@@ -171,6 +171,10 @@ visible rather than implied:
 
 - `PolicyDecisionToken` remains HMAC. Its verifier can still mint. The gate is
   a separate object with a separate migration.
+  *Note 2026-12-14:* that migration exists in code as token format v3
+  (Ed25519 over `REMORA/POLICY-GRANT/v3`, `tests/test_token_v3_custody.py`).
+  It has no deployment evidence; see the note in
+  `authority-custody-evidence.md` §8.
 - The audit and envelope signing keys stay symmetric. Their threat model is
   tamper-evidence against an operator, which asymmetric signing alone does not
   solve; that is external anchoring (ADR-E), not a key swap.

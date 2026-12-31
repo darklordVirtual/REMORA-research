@@ -235,4 +235,4 @@ def test_a_new_route_is_covered_without_being_listed():
     import servers.execution_api as ex
 
     names = [d.dependency.__name__ for d in ex.router.dependencies]
-    assert "_enforce_execution_domain" in names
+    assert "_execution_domain_enforced" in names

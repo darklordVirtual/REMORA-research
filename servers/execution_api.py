@@ -30,11 +30,15 @@ rather than assumed away.
 """
 from __future__ import annotations
 
-from collections.abc import Callable
+import asyncio
+import contextvars
+import functools
+from collections.abc import Awaitable, Callable, Sequence
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import AbstractContextManager
 from datetime import datetime, timedelta
 from types import SimpleNamespace
-from typing import Any
+from typing import Any, ParamSpec
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse
@@ -91,6 +95,7 @@ from remora.governance.tenant_chain import TenantAuditChain
 from remora.policy.decision_engine import RemoraDecisionEngine
 from remora.policy.observation import PolicyObservation, canonical_tool_call_hash
 from remora.policy.report import DecisionAction
+from remora.profiles import flag_on, gate_required
 from remora.timebase import utc_now as _utc_now
 from remora.toolcall.deployment_registry import resolve_tool_metadata
 from remora.toolcall.intent_scope import (
@@ -139,6 +144,7 @@ from servers.execution_contracts import (  # noqa: F401
     LoopSafetyResetRequest,
     PepResult,
     RejectRequest,
+    ResolveEvidenceRequest,
     RevokeAuthorityRequest,
     RevokePrincipalRequest,
     SemanticAssessment,
@@ -189,6 +195,8 @@ MEDIATION_NO_TOOL_RESULT = frozenset({
     ("GET", "/v1/execution/stop"),
     ("GET", "/v1/execution/limits/unresolved"),
     ("POST", "/v1/execution/limits/resolve"),
+    # X-23: records evidence resolution; runs no tool and serves no tool result
+    ("POST", "/v1/execution/resolve-evidence"),
     ("GET", "/v1/execution/loop-safety/{context_id}"),
     ("POST", "/v1/execution/loop-safety/reset"),
     # the effect domain's own routes: the effect credential, not the tool callable
@@ -238,6 +246,18 @@ def _execution_domain() -> str:
     return _DOMAIN_AUTHORITY
 
 
+def _matched_path(request: Request) -> str:
+    """The matched route's own path, for comparison with a set of routes.
+
+    Not ``request.url.path``: that carries the ASGI root_path, so behind a
+    proxy mounted at a prefix every lookup missed. The domain split did not
+    apply (review of RMR-SEC-0001's fix), and the control routes drew on the
+    tenant's working budget instead of their own (F-1).
+    """
+    route = request.scope.get("route")
+    return getattr(route, "path", None) or request.url.path
+
+
 def _enforce_execution_domain(request: Request) -> None:
     """Refuse authority routes when this process is the executor.
 
@@ -246,12 +266,7 @@ def _enforce_execution_domain(request: Request) -> None:
     an authority route quietly reachable from the execution domain.
     """
     role = _execution_domain()
-    # The matched route's own path, not request.url.path: the URL path carries
-    # the ASGI root_path, so behind a proxy mounted at a prefix every set
-    # lookup below missed and the domain split did not apply
-    # (review of RMR-SEC-0001's fix).
-    route = request.scope.get("route")
-    path = getattr(route, "path", None) or request.url.path
+    path = _matched_path(request)
     if role == _DOMAIN_EFFECT:
         if path in _EFFECT_PATHS:
             return
@@ -276,10 +291,21 @@ def _enforce_execution_domain(request: Request) -> None:
         detail="not served by the execution domain")
 
 
+async def _execution_domain_enforced(request: Request) -> None:
+    """:func:`_enforce_execution_domain` as the routers depend on it.
+
+    A coroutine, because the framework runs a plain dependency in the thread
+    pool the tools hold, and every route waits for its dependencies: the
+    control routes would wait there too. It reads the environment and the
+    matched path, so it blocks nothing.
+    """
+    _enforce_execution_domain(request)
+
+
 router = APIRouter(
     prefix="/v1/execution",
     tags=["execution"],
-    dependencies=[Depends(_enforce_execution_domain)],
+    dependencies=[Depends(_execution_domain_enforced)],
 )
 
 PEP_AUDIENCE = "pep://remora-execution"
@@ -400,6 +426,61 @@ def _idempotency_claim(tenant: str, principal: str, key: str,
         return _idempotency_store().claim(tenant, scoped, fingerprint)
     except IdempotencyConflict as exc:
         raise HTTPException(status_code=409, detail=f"idempotency_key {exc.reason}") from exc
+
+
+#: Response header naming the chain entry of a refused attempt.
+CORRELATION_HEADER = "X-Remora-Correlation-Id"
+
+
+def _require_tenant_capability_audited(role: str, tenant: str, capability: str, *,
+                                       route: str, tool_name: str | None = None) -> None:
+    """Refuse a role without ``capability`` and record the refused attempt.
+
+    The role check runs before any proposal exists, so a refusal here left no
+    trace in the tenant chain: a principal could probe the routes that create
+    or exercise authority without anything recording it. On a 403 the chain
+    gets an ``attempt_refused`` event naming the authenticated principal, the
+    role, the capability, the route and the reason ``forbidden``; the 403 is
+    unchanged and carries the event's correlation ID in a response header.
+
+    Only a principal that has authenticated and is inside the tenant's rate
+    limit reaches this check, so an unauthenticated caller writes nothing and
+    an authenticated one cannot write faster than the limiter allows. If the
+    chain cannot record the refusal the answer is 503: the attempt is still
+    refused, and a refusal that should be on record is not reported as one
+    that is.
+    """
+    from servers import api as api_mod
+
+    try:
+        api_mod._require_tenant_capability(role, tenant, capability)
+    except HTTPException as exc:
+        if exc.status_code != 403:
+            raise
+        from uuid import uuid4
+
+        correlation_id = str(uuid4())
+        try:
+            _CHAIN.append(tenant, {
+                "event": "attempt_refused",
+                "proposal_id": correlation_id,
+                "correlation_id": correlation_id,
+                "principal": _FLOW_PRINCIPAL.get(),
+                "role": role,
+                "capability": capability,
+                "route": route,
+                "tool_name": tool_name,
+                "reason": "forbidden",
+                "detail": str(exc.detail),
+            })
+        except Exception as audit_exc:  # any chain failure
+            raise HTTPException(
+                status_code=503,
+                detail="attempt refused; the refusal could not be recorded",
+            ) from audit_exc
+        raise HTTPException(status_code=403, detail=exc.detail,
+                            headers={CORRELATION_HEADER: correlation_id}) from exc
+
 
 TOOL_REGISTRY: dict[str, dict[str, Any]] = {
     "delete_production_database": {
@@ -608,6 +689,15 @@ _OUTBOX = _build_outbox()
 DEFAULT_OUTBOX_STALE_SECONDS = 900
 
 
+def _outbox_stale_seconds() -> int:
+    """``REMORA_OUTBOX_STALE_SECONDS``: the age at which a dispatch counts as orphaned."""
+    raw = _os.environ.get("REMORA_OUTBOX_STALE_SECONDS", "").strip()
+    try:
+        return int(raw) if raw else DEFAULT_OUTBOX_STALE_SECONDS
+    except ValueError:
+        return DEFAULT_OUTBOX_STALE_SECONDS
+
+
 
 def chain_append_transactional(
     tenant: str, payload: dict[str, Any], *, key: str
@@ -645,9 +735,9 @@ def drain_audit_outbox(tenant: str | None = None) -> int:
         return 0
     try:
         if dsn:
-            import psycopg  # type: ignore
+            from remora.persistence import pg_schema
 
-            with psycopg.connect(dsn) as conn:
+            with pg_schema.connect(dsn) as conn:
                 return _audit_outbox.drain(conn, _CHAIN, tenant=tenant)
         import sqlite3
 
@@ -656,7 +746,46 @@ def drain_audit_outbox(tenant: str | None = None) -> int:
     except Exception:
         # Recovery that raises would turn a durable, recoverable gap into a
         # failed request. The row stays pending and the next sweep retries.
+        # Said out loud, because a row that never projects holds back every
+        # later one; /audit/verify reports it too.
+        _LOGGER.exception("audit outbox drain failed; committed audit events "
+                          "are not on the chain yet")
         return 0
+
+
+def _pending_audit_keys(tenant: str) -> frozenset[str]:
+    """Keys of this tenant's committed events that are not on the chain."""
+    dsn = _os.environ.get("REMORA_PG_DSN", "").strip()
+    db_path = _os.environ.get("REMORA_CHAIN_DB", "").strip()
+    if dsn:
+        import psycopg  # type: ignore
+
+        with psycopg.connect(dsn) as conn:
+            return frozenset(row[0] for row in _audit_outbox.pending(conn, tenant=tenant))
+    if db_path:
+        import sqlite3
+        from contextlib import closing
+
+        with closing(sqlite3.connect(db_path)) as conn:
+            return frozenset(row[0] for row in _audit_outbox.pending(conn, tenant=tenant))
+    return frozenset()
+
+
+def _stuck_audit_events(tenant: str) -> int | None:
+    """Committed events a drain did not project, or None when unreadable.
+
+    Only a key pending both before and after the drain counts, so an event
+    another request commits meanwhile is not reported as stuck.
+    """
+    try:
+        before = _pending_audit_keys(tenant)
+        if not before:
+            return 0
+        drain_audit_outbox(tenant)
+        return len(before & _pending_audit_keys(tenant))
+    except Exception:
+        _LOGGER.exception("audit outbox could not be read")
+        return None
 
 
 def reconcile_stale_dispatches(
@@ -670,7 +799,9 @@ def reconcile_stale_dispatches(
     a call that may already have taken effect is the one move the execution
     layer must never make — and each reconciliation is appended to the
     tenant audit chain so an undeterminable outcome is visible rather than
-    silently absorbed.
+    silently absorbed. The event commits with the settlement, on the row, and
+    is projected to the chain once: a crash or a lost race in between delays
+    it to the next sweep.
 
     Threshold: ``REMORA_OUTBOX_STALE_SECONDS`` (default 900). Called as a
     lazy sweep on every execution-path interaction, exactly like REM-032's
@@ -683,42 +814,25 @@ def reconcile_stale_dispatches(
     # REM-047 recovery on the same sweep: an audit event whose transaction
     # committed before it reached the chain is projected here.
     drain_audit_outbox(tenant)
-    raw = _os.environ.get("REMORA_OUTBOX_STALE_SECONDS", "").strip()
-    try:
-        seconds = int(raw) if raw else DEFAULT_OUTBOX_STALE_SECONDS
-    except ValueError:
-        seconds = DEFAULT_OUTBOX_STALE_SECONDS
-    try:
-        window = timedelta(seconds=seconds)
-        settled = _outbox().reconcile_stale(tenant, older_than=window, now=now)
-        # Crash matrix row 2: an intent committed by the authorize
-        # transaction but never claimed. The claim strictly precedes the
-        # tool invocation, so nothing was dispatched and FAILED is
-        # provable — UNKNOWN would overstate the uncertainty.
-        settled = settled + _outbox().reconcile_unclaimed(
-            tenant, older_than=window, now=now
-        )
-    except Exception:
-        # Reconciliation is a background courtesy on the request path: it
-        # must never turn a healthy assess/execute into a 500. The rows
-        # stay DISPATCHING and the next sweep retries them.
-        _LOGGER.exception("outbox reconciliation failed for tenant %s", tenant)
-        return []
-    for row in settled:
-        _CHAIN.append(tenant, {
-            "event": ("dispatch_never_dispatched"
-                      if row.state.value == "FAILED" else "dispatch_unknown"),
-            "proposal_id": row.proposal_id,
-            "outbox_id": row.outbox_id,
-            "item_id": row.item_id,
-            "tool_name": row.tool_name,
-            "tool_call_hash": row.tool_call_hash,
-            "claimed_by": row.worker_id,
-            "detail": row.detail,
-        })
+    window = timedelta(seconds=_outbox_stale_seconds())
+    settled: list[Any] = []
+    # Crash matrix row 2 is the second sweep: an intent committed by the
+    # authorize transaction but never claimed. The claim strictly precedes the
+    # tool invocation, so nothing was dispatched and FAILED is provable;
+    # UNKNOWN would overstate the uncertainty.
+    for sweep in ("reconcile_stale", "reconcile_unclaimed"):
+        try:
+            settled += getattr(_outbox(), sweep)(tenant, older_than=window, now=now)
+        except Exception:
+            # Reconciliation is a background courtesy on the request path: it
+            # must never turn a healthy assess/execute into a 500. A row that
+            # was settled before the failure carries its audit event, which
+            # the projection below appends; the others wait for the next sweep.
+            _LOGGER.exception("outbox %s failed for tenant %s", sweep, tenant)
     # Crash-matrix row 5 (issue #416): finish the downstream projection of
-    # terminal rows the settling process never completed. Idempotent, and a
-    # background courtesy exactly like the sweep above.
+    # terminal rows the settling process never completed, and append the audit
+    # event of each row settled above. Idempotent, and a background courtesy
+    # exactly like the sweep above.
     try:
         project_terminal_intents(tenant)
     except Exception:
@@ -787,8 +901,10 @@ from remora.execution.dispatch import (
 )
 from remora.execution.review_service import (
     ApprovalAuthority,
+    ApprovalRoleRefused,
     ReviewConflict,
     ReviewNotFound,
+    RevocationRefused,
     SeparationOfDutiesRefused,
 )
 from remora.execution.review_service import (
@@ -863,6 +979,7 @@ def dispatch_pending_intents(tenant: str, *, worker_id: str) -> list[dict[str, A
             limits_policy_hash=_limits_policy_hash,
             rebuild_call=_rebuild_tool_call,
             assessed_record=_assessed_record,
+            evidence_gate=_evidence_gate_for(tenant),
             require_execution_context=context_required(),
             approval_policy=_approval_policy_for(tenant),
             ws1_gate=_ws1_gate(),
@@ -972,8 +1089,11 @@ def _auth(request: Request) -> tuple[str, str, str]:
         # Issue #296: the per-tenant limiter guards BOTH surfaces' mutating
         # routes. Applied at the shared auth choke point rather than
         # per-route, so a new POST route cannot forget it; reads stay
-        # unlimited.
-        api_mod._enforce_execution_rate_limit(tenant)
+        # unlimited. Which budget is drawn on depends on the route and the
+        # role (F-1): see _enforce_execution_post_rate_limit.
+        api_mod._enforce_execution_post_rate_limit(
+            tenant, role, api_mod._authenticated_principal(request),
+            _matched_path(request))
     principal = api_mod._authenticated_principal(request)
     _FLOW_PRINCIPAL.set(principal)
     return tenant, role, principal
@@ -1259,6 +1379,7 @@ def _limit_guard() -> Any:
         import yaml
 
         from remora.enforcement.cumulative_limits import (
+            STARTED_STALE_SECONDS,
             LimitGuard,
             LimitLedger,
             LimitPolicy,
@@ -1287,11 +1408,10 @@ def _limit_guard() -> Any:
                                    observer=_limit_observer(),
                                    in_force=lambda: _limit_policy_in_force(settings, digest),
                                    evidence=_limit_evidence_checker(),
-                                   require_keys=require_keys))
+                                   require_keys=require_keys,
+                                   started_stale_seconds=max(
+                                       STARTED_STALE_SECONDS, _outbox_stale_seconds())))
     return _LIMIT_GUARD[1]
-
-
-_ON = frozenset({"1", "true", "yes", "on"})
 
 
 def _limit_settings() -> tuple[str, str, str, bool, bool, str]:
@@ -1305,8 +1425,9 @@ def _limit_settings() -> tuple[str, str, str, bool, bool, str]:
     return (_os.environ.get("REMORA_LIMITS_FILE", "").strip(),
             _os.environ.get("REMORA_LIMITS_LEDGER", "").strip(),
             _os.environ.get("REMORA_LIMITS_TRUSTED_KEYS", "").strip(),
-            _os.environ.get("REMORA_REQUIRE_LIMITS", "").strip().lower() in _ON,
-            _os.environ.get("REMORA_REQUIRE_IDEMPOTENCY", "").strip().lower() in _ON,
+            flag_on(_os.environ.get("REMORA_REQUIRE_LIMITS", ""), "REMORA_REQUIRE_LIMITS"),
+            flag_on(_os.environ.get("REMORA_REQUIRE_IDEMPOTENCY", ""),
+                    "REMORA_REQUIRE_IDEMPOTENCY"),
             _os.environ.get("REMORA_LIMITS_EVIDENCE_MODULE", "").strip())
 
 
@@ -1337,7 +1458,7 @@ def _verified_limit_policy(document: Any, required: bool) -> Any:
     them, a signed envelope refuses (it cannot be checked) and a plain policy
     is accepted only when ``REMORA_REQUIRE_LIMITS`` is off.
     """
-    from remora.crypto import SignatureDomain, VerificationKey
+    from remora.crypto import SignatureDomain, VerificationKey, revoked_kids_from_text
     from remora.enforcement.cumulative_limits import SIGNED_SCHEMA, verify_signed_policy
 
     raw_keys = [k for k in _os.environ.get("REMORA_LIMITS_TRUSTED_KEYS", "").split(",")
@@ -1352,7 +1473,11 @@ def _verified_limit_policy(document: Any, required: bool) -> Any:
                              "unset, so its signature cannot be checked")
         return document
     keys = [VerificationKey.from_text(k, {SignatureDomain.LIMIT_POLICY}) for k in raw_keys]
-    policy, _kid = verify_signed_policy(document, keys)
+    # A key id in REMORA_LIMITS_REVOKED_KIDS is refused while it is still a
+    # trusted key, so a compromised limit authority can be cut off at once.
+    policy, _kid = verify_signed_policy(
+        document, keys,
+        revoked=revoked_kids_from_text(_os.environ.get("REMORA_LIMITS_REVOKED_KIDS")))
     return policy
 
 
@@ -1585,6 +1710,17 @@ def _proposer_of_item(tenant: str, item_id: str) -> str | None:
     return str(actor) if actor else None
 
 
+def _acting_for_item(tenant: str, item_id: str, executor: str) -> str:
+    """The proposer *executor* acts for as the item's named delegate, or ""."""
+    from remora.execution.service import _acting_for, _assessed_payload
+
+    try:
+        _toolspec_hash, proposal_id = _assessed_record(tenant, item_id)
+        return _acting_for(_assessed_payload(_CHAIN, tenant, proposal_id), executor)
+    except Exception:
+        return ""
+
+
 def _with_flow_principal(principal: str | None, run: Callable[[], Any]) -> Any:
     """Run *run* with the flow principal set to *principal*.
 
@@ -1637,10 +1773,10 @@ def _with_flow(obs: PolicyObservation, req: ToolCallRequest, tenant: str) -> Pol
 
 
 def _with_bounded_write_facts(obs: PolicyObservation, req: ToolCallRequest) -> PolicyObservation:
-    """Add the two facts the bounded-write path needs (issue #1233).
+    """Add the three facts the bounded-write path needs (issue #1233).
 
-    The only writer of ``toolspec_enforced`` and ``cumulative_limit_metered``;
-    no request field can set either. With the path off the observation is
+    The only writer of ``toolspec_enforced``, ``cumulative_limit_metered`` and
+    ``target_environment_declared``; no request field can set any of them. With the path off the observation is
     returned unchanged, so nothing else sees a difference.
 
     ``toolspec_enforced`` is True only when a signed bundle is configured, it
@@ -1649,20 +1785,28 @@ def _with_bounded_write_facts(obs: PolicyObservation, req: ToolCallRequest) -> P
     make it bounded (the startup cross-check refuses that file too).
     ``cumulative_limit_metered`` is True only when the limit policy in force
     names a meter for this tool, so the reservation at dispatch charges it.
+    ``target_environment_declared`` is True only when the deployment says where
+    the tool operates: in the tool's metadata, or by a signed spec that allows
+    no production target. Otherwise the environment is the caller's word.
     """
     if not getattr(_ENGINE, "bounded_write_accept", False):
         return obs
     enforced = False
+    entry, _classified = resolve_tool_metadata(req.tool_name)
+    declared = bool(str(entry.get("target_environment") or "").strip())
     bundle = _toolspec_bundle()
     if bundle is not None and req.tool_name in bundle:
         spec = bundle.get(req.tool_name)
         enforced = (
             spec.action_type.strip().lower() == (obs.action_type or "").strip().lower()
             and spec.risk_tier.strip().lower() == (obs.risk_tier or "").strip().lower())
+        targets = {str(t).strip().lower() for t in spec.allowed_targets}
+        declared = declared or bool(targets and not targets & _PRODUCTION_ENVIRONMENTS)
     guard = _limit_guard()
     metered = guard is not None and req.tool_name in guard.policy.meters
     return dataclasses.replace(obs, toolspec_enforced=enforced,
-                               cumulative_limit_metered=metered)
+                               cumulative_limit_metered=metered,
+                               target_environment_declared=declared)
 
 
 def _flow_spec(tool_name: str) -> Any:
@@ -1908,14 +2052,55 @@ def _stop_or_refuse(tenant: str) -> None:
         raise HTTPException(status_code=409, detail="execution_stopped")
 
 
+def _revoked_or_refuse(tenant: str, principals: Sequence[str]) -> None:
+    """Refuse a call whose caller, or the proposer a named delegate acts
+    for, has been revoked, before an approval or a token is spent (F-011).
+
+    409 ``principal_revoked``, or 503 ``revocation_store_unavailable`` when
+    the store cannot answer. The token or approval stays unspent, so nothing
+    is consumed by a refusal. A revocation written after this read is caught
+    by atomic admission where it is configured; without it the window is
+    one request, as for the stop switch.
+    """
+    from remora.execution.service import (
+        REVOCATION_STORE_UNAVAILABLE,
+        revoked_principal_refusal,
+    )
+
+    refusal = revoked_principal_refusal(db_transaction_state, tenant, principals)
+    if refusal == REVOCATION_STORE_UNAVAILABLE:
+        raise HTTPException(status_code=503, detail=refusal)
+    if refusal is not None:
+        raise HTTPException(status_code=409, detail=refusal)
+
+
+def _revoked_reviewer_or_refuse(tenant: str, principal: str) -> None:
+    """Refuse a ``review``-capability call from a revoked principal.
+
+    Until 2026-12-21 revocation was read at assess, execute and
+    execute-accepted only. A revoked reviewer kept every review power:
+    approving and rejecting items, revoking other principals (including
+    whoever revoked them), setting and lifting the execution stop, revoking
+    authority epochs, resolving limits and resetting loop counters. Each of
+    those is an exercise of authority, so each reads revocation first, on the
+    same terms as ``_revoked_or_refuse``: 409 ``principal_revoked``, or 503
+    ``revocation_store_unavailable`` when the store cannot answer.
+
+    The stop switch is included in both directions. A stop is the safe
+    direction for the plant and a denial of service for the tenant, and a
+    revoked credential is not a party that gets to choose.
+    """
+    _revoked_or_refuse(tenant, (principal,))
+
+
 def _require_capability_set() -> bool:
     """Refuse any lease without a capability digest: when the BindingPolicy
     marks capability_set REQUIRED, or ``REMORA_REQUIRE_CAPABILITY_SET`` is set."""
     policy = _binding_policy()
     if policy is not None and policy.required("capability_set"):
         return True
-    return _os.environ.get("REMORA_REQUIRE_CAPABILITY_SET", "").strip().lower() in {
-        "1", "true", "yes", "on"}
+    return flag_on(_os.environ.get("REMORA_REQUIRE_CAPABILITY_SET", ""),
+                   "REMORA_REQUIRE_CAPABILITY_SET")
 
 
 #: Opt-in outside the strict profiles, where separation of duties is always on.
@@ -1938,8 +2123,8 @@ def _distinct_approver_required() -> bool:
 
     if current_runtime_profile() in STRICT_PROFILES or api_mod._is_production_mode():
         return True
-    return _os.environ.get(_ENV_REQUIRE_DISTINCT_APPROVER, "").strip().lower() in {
-        "1", "true", "yes", "on"}
+    return flag_on(_os.environ.get(_ENV_REQUIRE_DISTINCT_APPROVER, ""),
+                   _ENV_REQUIRE_DISTINCT_APPROVER)
 
 
 _BINDING_POLICY_CACHE: tuple[str, Any] | None = None
@@ -1974,8 +2159,8 @@ def _require_task_identity() -> bool:
     policy = _binding_policy()
     if policy is not None and policy.required("task_identity"):
         return True
-    return _os.environ.get("REMORA_REQUIRE_TASK_IDENTITY", "").strip().lower() in {
-        "1", "true", "yes", "on"}
+    return flag_on(_os.environ.get("REMORA_REQUIRE_TASK_IDENTITY", ""),
+                   "REMORA_REQUIRE_TASK_IDENTITY")
 
 
 def _presented_capability_set(raw: Any) -> Any:
@@ -2162,6 +2347,11 @@ def _tool_dispatcher() -> GovernedToolDispatcher | None:
                 # can make the store unreachable.
                 if _stop_epochs() is not None:
                     dispatcher.bind_stop_source(lambda tenant: _execution_stopped(tenant))
+                # A lease outlives the route that minted it: its actor may
+                # have been revoked since. Read from this process's own store,
+                # so a split executor sees it only when it shares that store.
+                dispatcher.bind_revocation_source(
+                    lambda tenant, principal: _queue(tenant).is_revoked(principal))
                 # ADR-UE-03 item 5: a lease is checked against the manifest
                 # this process runs under. Bound always, so a lease minted
                 # under a manifest refuses where none is loaded.
@@ -2710,9 +2900,30 @@ def _effective_target_environment(
     """
     declared_norm = (declared or "").strip().lower()
     requested_norm = (requested or "").strip().lower()
-    if requested_norm in _PRODUCTION_ENVIRONMENTS:
+    if (requested_norm in _PRODUCTION_ENVIRONMENTS
+            and declared_norm not in _PRODUCTION_ENVIRONMENTS):
         return requested_norm
     return declared_norm or requested_norm
+
+
+def _bind_target_environment(tool_call: Any) -> Any:
+    """``tool_call`` carrying the environment the decision is made on.
+
+    The decision and the call hash used the effective environment while the
+    capability check, the ToolSpec target, the lease and the ``assessed``
+    event used the caller's word. A caller refused under the declared
+    environment could therefore name another one and pass the capability
+    check. Every route binds once, before its first check, so all of them
+    judge, sign and record the same value.
+    """
+    entry, _classified = resolve_tool_metadata(tool_call.tool_name)
+    effective = _effective_target_environment(
+        entry.get("target_environment"), tool_call.target_environment)
+    if effective == tool_call.target_environment:
+        return tool_call
+    if isinstance(tool_call, SimpleNamespace):  # the worker's untyped rebuild
+        return SimpleNamespace(**{**vars(tool_call), "target_environment": effective})
+    return tool_call.model_copy(update={"target_environment": effective})
 
 
 def _downgrade_only_bool(registry_value: bool | None, request_value: bool | None) -> bool | None:
@@ -2732,6 +2943,16 @@ def _downgrade_only_bool(registry_value: bool | None, request_value: bool | None
     200: {"model": ExecutionAssessResponse,
           "description": "Governance decision; conditional keys are absent, never null."},
     **_AUTH_RESPONSES,
+    409: {"model": ErrorDetail,
+          "description": "The caller, or the proposer a named delegate acts for, "
+                         "has been revoked (principal_revoked), or execution is "
+                         "stopped for the tenant (execution_stopped); nothing "
+                         "was assessed and no grant was minted."},
+    503: {"model": ErrorDetail,
+          "description": "The revocation store could not answer "
+                         "(revocation_store_unavailable), or the stop switch "
+                         "could not be read (execution_stop_unverifiable); "
+                         "nothing was assessed."},
 })
 def assess(req: ToolCallRequest, request: Request) -> dict[str, Any]:
     """Assess a proposed tool call — nothing executes here.
@@ -2750,16 +2971,31 @@ def assess(req: ToolCallRequest, request: Request) -> dict[str, Any]:
     # The permission and request checks come before any stored answer: a
     # cached response is still an assess response (code review of 898758f,
     # finding 4).
-    api_mod._require_tenant_capability(role, tenant, "assess")
+    _require_tenant_capability_audited(role, tenant, "assess", route="/v1/execution/assess",
+                                       tool_name=req.tool_name)
+    _revoked_or_refuse(tenant, (principal,))
+    # F-2 (security review 2026-12-28): an ACCEPT here mints a signed
+    # single-use grant. While the operator's stop is set the authority mints
+    # nothing, so the assessment is refused before it can. Until this check a
+    # grant minted during a stop was redeemable after /resume. Read before
+    # the idempotency claim: a stored answer may carry a grant too.
+    _stop_or_refuse(tenant)
     _task_or_refuse(req)
     _delegation_or_refuse(req, tenant, principal)
+    # The idempotency key stays bound to the request as sent.
+    sent, req = req, _bind_target_environment(req)
     dual_control = _limits_or_refuse(req, tenant, principal) or ()
     claim = None
     if req.idempotency_key:
-        claim = _idempotency_claim(tenant, principal, req.idempotency_key, req)
+        claim = _idempotency_claim(tenant, principal, req.idempotency_key, sent)
         if claim.response is not None:
             return claim.response
     try:
+        # The signed ToolSpec must allow the environment as asked, not only the
+        # one bound above: binding alone would accept a request whose own word
+        # the spec does not list, because the declared one replaced it.
+        if sent.target_environment != req.target_environment:
+            _resolve_toolspec(sent.tool_name, sent.arguments, sent.target_environment)
         # FT-02 lazy sweep (same discipline as REM-032's TTL sweep): a dispatch
         # whose worker never reported back is settled as UNKNOWN before new
         # work is considered, so a stranded intent cannot linger unnoticed.
@@ -2826,6 +3062,36 @@ from servers.semantic_shadow import (
     build_semantic_shadow_from_env,
 )
 
+
+def _refuse_unreadable_security_settings() -> None:
+    """Refuse start-up on a requirement whose value cannot be read.
+
+    Each reader refuses such a value as well, but some are reached only on a
+    request, and some not at all when a profile or the BindingPolicy already
+    answers. A typo must stop the process, not one call in it.
+    """
+    # Documented as ``1`` only, so ``true`` is refused, not turned on.
+    flag_on(_os.environ.get("REMORA_FLOW_CONTROL", ""), "REMORA_FLOW_CONTROL",
+            on=frozenset({"1"}))
+    for name, value in (
+        ("REMORA_REQUIRE_CAPABILITY_SET", _os.environ.get("REMORA_REQUIRE_CAPABILITY_SET", "")),
+        ("REMORA_REQUIRE_DISTINCT_APPROVER",
+         _os.environ.get("REMORA_REQUIRE_DISTINCT_APPROVER", "")),
+        ("REMORA_REQUIRE_EXECUTION_CONTEXT",
+         _os.environ.get("REMORA_REQUIRE_EXECUTION_CONTEXT", "")),
+        ("REMORA_REQUIRE_TASK_IDENTITY", _os.environ.get("REMORA_REQUIRE_TASK_IDENTITY", "")),
+        ("REMORA_ENVELOPE_V3_REQUIRED", _os.environ.get("REMORA_ENVELOPE_V3_REQUIRED", "")),
+    ):
+        flag_on(value, name)
+    for name, value in (
+        ("REMORA_EVIDENCE_RESOLUTION", _os.environ.get("REMORA_EVIDENCE_RESOLUTION", "")),
+        ("REMORA_AUTHORITY_DEPENDENCIES", _os.environ.get("REMORA_AUTHORITY_DEPENDENCIES", "")),
+    ):
+        gate_required(value, name)
+
+
+_refuse_unreadable_security_settings()
+
 # Refused at startup when REMORA_WS1_MODE is set without a usable deployment,
 # and when REMORA_WS1_ADMISSION=atomic lacks a transactional backend or a skew.
 _ws1_gate()
@@ -2866,6 +3132,250 @@ def _assess_proposal_with_loop_state(
     )
 
 
+# ---------------------------------------------------------------------------
+# Evidence resolution (X-23). Opt-in: REMORA_EVIDENCE_RESOLUTION=required. Off, none of
+# this runs and no behaviour changes. Resolving unresolved safety evidence is a separate act and a
+# separate capability (evidence_resolve, held by the evidence_verifier role, not inherited by admin)
+# from approving the call; a resolution never lifts a non-waivable invariant.
+# ---------------------------------------------------------------------------
+
+def _evidence_resolution_enabled() -> bool:
+    return gate_required(_os.environ.get("REMORA_EVIDENCE_RESOLUTION", ""),
+                         "REMORA_EVIDENCE_RESOLUTION")
+
+
+def _evidence_now() -> Any:
+    return _dt.datetime.now(_dt.UTC)
+
+
+def _evidence_register() -> Any:
+    """The append-only register, in the same SQLite database as the audit chain. Fail closed:
+    without a SQLite database (or with a PostgreSQL DSN, which this slice does not implement)
+    the feature cannot be used, and an approval that needs a resolution is refused."""
+    from remora.execution.evidence_register import SQLiteEvidenceRegister
+    path = _os.environ.get("REMORA_CHAIN_DB", "").strip()
+    if not path or _os.environ.get("REMORA_PG_DSN", "").strip():
+        raise HTTPException(status_code=409, detail="evidence_register_unavailable")
+    return SQLiteEvidenceRegister(path)
+
+
+def _evidence_gate_for(tenant: str) -> Any:
+    """The gate handed to approve and execute, or None when the feature is off."""
+    if not _evidence_resolution_enabled():
+        return None
+    from remora.execution.evidence_resolution import resolution_refusal
+    from remora.execution.review_service import proposer_of
+    from remora.governance.execution_identity import observation_binding
+    from remora.policy.decision_engine import unresolved_safety_signals
+
+    def gate(obs: Any, *, approver: str | None,
+             proposal_id: str | None = None) -> tuple[str | None, dict[str, str] | None]:
+        signals = unresolved_safety_signals(obs)
+        if not signals:
+            return None, None
+        if proposal_id:
+            # At execute the observation is built afresh; the call's identity is the ASSESSED proposal.
+            obs = dataclasses.replace(obs, proposal_id=proposal_id)
+        proposer = proposer_of(_CHAIN, tenant, str(getattr(obs, "proposal_id", "") or ""))
+        if proposer is None:
+            return "evidence_proposer_unknown", None
+        try:
+            register = _evidence_register()
+        except HTTPException:
+            return "evidence_register_unavailable", None
+        obs_hash = observation_binding(obs)
+        now, policy = _evidence_now(), _current_policy_bundle_hash()
+        first: str | None = None
+        for record, digest in reversed(register.for_observation(tenant, obs_hash)):
+            refusal = resolution_refusal(
+                record, observation_hash=obs_hash, policy_version=policy, required_signals=signals,
+                now=now, proposer=proposer, approver=approver)
+            if refusal is None:
+                return None, {"record_id": record.record_id, "digest": digest}
+            first = first or refusal
+        return ("evidence_" + first) if first else "evidence_unresolved", None
+
+    return gate
+
+
+# ---------------------------------------------------------------------------
+# Authority dependencies (X-22). Opt-in: REMORA_AUTHORITY_DEPENDENCIES=required. Off, none of
+# this runs. On, the requirement a call rests on is derived here from server-side facts, bound to the
+# approval, and each dependency is read again from its authoritative source before the effect.
+# A proposer is a dependency only for tools named in REMORA_PROPOSER_MANDATE_TOOLS ("*" for all): that
+# declaration is the deployment's assertion, not something REMORA verifies.
+# ---------------------------------------------------------------------------
+
+def _authority_dependencies_enabled() -> bool:
+    return gate_required(_os.environ.get("REMORA_AUTHORITY_DEPENDENCIES", ""),
+                         "REMORA_AUTHORITY_DEPENDENCIES")
+
+
+def _mandate_tools() -> frozenset[str]:
+    raw = _os.environ.get("REMORA_PROPOSER_MANDATE_TOOLS", "")
+    return frozenset(part.strip() for part in raw.split(",") if part.strip())
+
+
+def _authority_binder_for(tenant: str) -> Any:
+    """The binder handed to approve, or None when the feature is off."""
+    if not _authority_dependencies_enabled():
+        return None
+    from remora.execution.dependency_binding import (
+        bound_requirement,
+        derive_requirement,
+    )
+    from remora.execution.review_service import proposer_of
+
+    def binder(obs: Any, *, proposer: str | None, approvers: tuple[str, ...],
+               evidence_binding: dict[str, str] | None) -> dict[str, Any]:
+        # approve_item does not establish the proposer unless distinct approvers are required; the
+        # requirement must not depend on that, so it is read from the chain as the gate reads it.
+        proposer = proposer or proposer_of(_CHAIN, tenant, str(getattr(obs, "proposal_id", "") or ""))
+        return bound_requirement(derive_requirement(
+            tool_name=str(getattr(obs, "proposed_tool_name", "") or ""), proposer=proposer,
+            approver=approvers, evidence_binding=evidence_binding,
+            policy_hash=_current_policy_bundle_hash(), mandate_tools=_mandate_tools()))
+
+    return binder
+
+
+def _authority_gate_for(tenant: str) -> Any:
+    """The gate handed to execute and redeem, or None when the feature is off. Returns a refusal
+    reason or None. It fails closed: an unknown proposer, an unreadable store or an approval that
+    carries no binding is a refusal, never a pass."""
+    if not _authority_dependencies_enabled():
+        return None
+    from remora.execution.dependency_binding import (
+        ALTERED,
+        UNMET,
+        dependency_refusal,
+        derive_requirement,
+    )
+    from remora.execution.review_service import proposer_of
+    from remora.policy.authority_dependencies import DepKind
+
+    def gate(obs: Any, *, proposal_id: str) -> str | None:
+        proposer = proposer_of(_CHAIN, tenant, str(proposal_id or ""))
+        if proposer is None:
+            return UNMET
+        approved = [e.payload for e in _CHAIN.entries(tenant)
+                    if e.payload.get("proposal_id") == proposal_id and e.payload.get("event") == "approved"]
+        approvers: tuple[str, ...] = ()
+        evidence = None
+        bound: str | None = None
+        if approved:  # the item path: what was bound at approval must be what holds now
+            last = approved[-1]
+            approvers = tuple(last.get("approvers") or [last.get("actor")])
+            evidence = last.get("evidence_resolution")
+            bound = str((last.get("authority_requirement") or {}).get("digest") or "")
+            if not bound:
+                return ALTERED  # approved before the requirement was bound: approve again
+        policy_now = _current_policy_bundle_hash()
+        req = derive_requirement(
+            tool_name=str(getattr(obs, "proposed_tool_name", "") or ""), proposer=proposer,
+            approver=approvers, evidence_binding=evidence, policy_hash=policy_now,
+            mandate_tools=_mandate_tools())
+
+        def is_valid(dep: Any) -> bool:
+            try:
+                if dep.kind is DepKind.AUTHORITY:
+                    with db_transaction_state(tenant) as q:
+                        return not q.is_revoked(dep.ref.removeprefix("principal:"))
+                if dep.kind is DepKind.POLICY:
+                    return dep.version == policy_now
+                if dep.kind is DepKind.EVIDENCE and evidence:
+                    from remora.governance.execution_identity import observation_binding
+                    now = _evidence_now()
+                    return any(rec.record_id == evidence["record_id"] and digest == evidence["digest"]
+                               and rec.expires_at > now
+                               for rec, digest in _evidence_register().for_observation(
+                                   tenant, observation_binding(obs)))
+            except Exception:  # an unreadable authoritative source is not a pass
+                return False
+            return False
+
+        return dependency_refusal(req, is_valid, bound_digest=bound)
+
+    return gate
+
+
+@router.post("/resolve-evidence", responses={
+    200: {"description": "The unresolved safety signals of the item are resolved, within the record's "
+                         "validity. The record is appended to the evidence register."},
+    **_AUTH_RESPONSES,
+    404: {"model": ErrorDetail, "description": "Review item not found for this tenant."},
+    409: {"model": ErrorDetail, "description": "Feature off, item not pending, nothing to resolve, "
+                                               "a non-waivable invariant holds, or the record is invalid."},
+})
+def resolve_evidence(req: ResolveEvidenceRequest, request: Request) -> dict[str, Any]:
+    """Resolve the unresolved safety signals of a pending item (X-23, opt-in).
+
+    Requires the separate ``evidence_resolve`` capability. The verifier is the authenticated
+    principal; it cannot be the proposer. The record is bound to the item's observation, the
+    signals that fired and the policy bundle in force, expires, and leaves the observation
+    untouched. It does not approve the call and never lifts a non-waivable invariant.
+    """
+    tenant, role, principal = _auth(request)
+    from servers import api as api_mod
+
+    api_mod._require_tenant_capability(role, tenant, "evidence_resolve")
+    if not _evidence_resolution_enabled():
+        raise HTTPException(status_code=409, detail="evidence_resolution_disabled")
+    from datetime import timedelta
+    from uuid import uuid4
+
+    from remora.execution.evidence_resolution import (
+        EvidenceResolutionRecord,
+        resolution_refusal,
+    )
+    from remora.execution.review_service import proposer_of
+    from remora.governance.execution_identity import observation_binding
+    from remora.policy.decision_engine import (
+        non_waivable_reasons_fired,
+        unresolved_safety_signals,
+    )
+
+    try:
+        with db_transaction_state(tenant) as q:
+            if _ITEM_TENANT.get(req.item_id) != tenant:
+                raise KeyError(req.item_id)
+            item = q.item(req.item_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="review item not found") from exc
+    if getattr(item.status, "value", item.status) != "pending":
+        raise HTTPException(status_code=409, detail="item_not_pending")
+    obs = item.observation
+    if non_waivable_reasons_fired(obs):
+        raise HTTPException(status_code=409, detail="non_waivable_not_resolvable")
+    signals = unresolved_safety_signals(obs)
+    if not signals:
+        raise HTTPException(status_code=409, detail="no_unresolved_signal")
+    proposal_id = getattr(obs, "proposal_id", None)
+    proposer = proposer_of(_CHAIN, tenant, str(proposal_id or ""))
+    if proposer is None:
+        raise HTTPException(status_code=409, detail="proposer_unknown")
+    now, policy, obs_hash = _evidence_now(), _current_policy_bundle_hash(), observation_binding(obs)
+    record = EvidenceResolutionRecord(
+        record_id=str(uuid4()), observation_hash=obs_hash, signal_ids=signals,
+        evidence_ref=req.evidence_ref, evidence_digest=req.evidence_digest,
+        policy_version=policy, verifier=principal, reason=req.reason,
+        issued_at=now, expires_at=now + timedelta(seconds=req.ttl_seconds))
+    refusal = resolution_refusal(
+        record, observation_hash=obs_hash, policy_version=policy, required_signals=signals,
+        now=now, proposer=proposer, approver=None)
+    if refusal:
+        raise HTTPException(status_code=409, detail=refusal)
+    digest = _evidence_register().append(tenant, record)
+    _CHAIN.append(tenant, {
+        "event": "evidence_resolved", "proposal_id": proposal_id, "actor": principal,
+        "item_id": req.item_id, "record_id": record.record_id, "digest": digest,
+        "signal_ids": list(signals), "policy_version": policy,
+        "expires_at": record.expires_at.isoformat(),
+    })
+    return {"record_id": record.record_id, "digest": digest, "signal_ids": list(signals),
+            "expires_at": record.expires_at.isoformat(), "item_id": req.item_id}
+
+
 @router.post("/approve", responses={
     200: {"model": ExecutionApproveResponse},
     **_AUTH_RESPONSES,
@@ -2887,6 +3397,7 @@ def approve(req: ApproveRequest, request: Request) -> dict[str, Any]:
     from servers import api as api_mod
 
     api_mod._require_tenant_capability(role, tenant, "review")
+    _revoked_reviewer_or_refuse(tenant, principal)
 
     def _authorize_approval(item: Any) -> ApprovalAuthority:
         # Profile-specific approval role (review-8 finding): a generic
@@ -2924,12 +3435,16 @@ def approve(req: ApproveRequest, request: Request) -> dict[str, Any]:
             transactional_append=chain_append_transactional,
             require_execution_context=context_required(),
             require_distinct_approver=_distinct_approver_required(),
+            evidence_gate=_evidence_gate_for(tenant),
+            authority_binder=_authority_binder_for(tenant),
         )
     except ExecutionContextRefused as exc:
         raise HTTPException(status_code=409, detail=exc.reason) from exc
     except ReviewNotFound as exc:
         raise HTTPException(status_code=404, detail="review item not found") from exc
     except SeparationOfDutiesRefused as exc:
+        raise HTTPException(status_code=403, detail=exc.reason) from exc
+    except ApprovalRoleRefused as exc:
         raise HTTPException(status_code=403, detail=exc.reason) from exc
     except ReviewConflict as exc:
         raise HTTPException(status_code=409, detail=exc.reason) from exc
@@ -2991,10 +3506,11 @@ def capability_projection(request: Request, task_type: str = "",
 })
 def loop_safety_state(context_id: str, request: Request) -> dict[str, Any]:
     """Read a context's loop safety state (Q7.2). Reviewer capability."""
-    tenant, role, _principal = _auth(request)
+    tenant, role, principal = _auth(request)
     from servers import api as api_mod
 
     api_mod._require_tenant_capability(role, tenant, "review")
+    _revoked_reviewer_or_refuse(tenant, principal)
     try:
         verdict = _loop_safety_monitor().assess(tenant, context_id)
     except LoopSafetyStoreUnavailable as exc:
@@ -3016,7 +3532,7 @@ def loop_safety_state(context_id: str, request: Request) -> dict[str, Any]:
 contexts_router = APIRouter(
     prefix="/v1/contexts",
     tags=["flow"],
-    dependencies=[Depends(_enforce_execution_domain)],
+    dependencies=[Depends(_execution_domain_enforced)],
 )
 
 
@@ -3096,6 +3612,7 @@ def loop_safety_reset(req: LoopSafetyResetRequest, request: Request) -> dict[str
     from servers import api as api_mod
 
     api_mod._require_tenant_capability(role, tenant, "review")
+    _revoked_reviewer_or_refuse(tenant, reviewer)
     try:
         _loop_safety_monitor().reset(tenant, req.context_id,
                                      policy_ref=req.policy_ref, reason=req.reason)
@@ -3171,10 +3688,11 @@ def limits_unresolved(request: Request) -> dict[str, Any]:
     Each holds budget until a reviewer resolves it against the rail or plant
     (``POST /limits/resolve``). Reviewer capability, as for resolving.
     """
-    tenant, role, _ = _auth(request)
+    tenant, role, principal = _auth(request)
     from servers import api as api_mod
 
     api_mod._require_tenant_capability(role, tenant, "review")
+    _revoked_reviewer_or_refuse(tenant, principal)
     guard = _limits_or_404()
     _record_limit_resolutions(guard, tenant)
     return {"operations": guard.unresolved(tenant)}
@@ -3212,6 +3730,7 @@ def limits_resolve(req: LimitResolveRequest, request: Request) -> dict[str, Any]
     from servers import api as api_mod
 
     api_mod._require_tenant_capability(role, tenant, "review")
+    _revoked_reviewer_or_refuse(tenant, reviewer)
     guard = _limits_or_404()
     refusal = guard.resolve(tenant=tenant, operation_id=req.operation_id,
                             executed=req.executed, resolved_by=reviewer,
@@ -3228,11 +3747,49 @@ def limits_resolve(req: LimitResolveRequest, request: Request) -> dict[str, Any]
             "audit_recorded": req.operation_id not in unrecorded}
 
 
+#: Threads for the routes that withdraw authority. The framework runs every
+#: other route in one shared pool, and a tool holds its thread for as long as it
+#: runs: enough slow tools in one process kept ``/stop`` waiting until one of
+#: them ended. These routes only write a flag or a refusal, so a few suffice.
+_CONTROL_THREADS = ThreadPoolExecutor(max_workers=8, thread_name_prefix="remora-control")
+
+_P = ParamSpec("_P")
+
+
+def _on_control_threads(
+    route: Callable[_P, dict[str, Any]],
+) -> Callable[_P, Awaitable[dict[str, Any]]]:
+    """Run ``route`` in ``_CONTROL_THREADS`` instead of the shared pool.
+
+    The route keeps its signature, which is what the framework reads. It is a
+    coroutine to the framework, so its answer is not serialised in the shared
+    pool either.
+    """
+    @functools.wraps(route)
+    async def on_control_thread(*args: _P.args, **kwargs: _P.kwargs) -> dict[str, Any]:
+        call = functools.partial(contextvars.copy_context().run, route, *args, **kwargs)
+        return await asyncio.get_running_loop().run_in_executor(_CONTROL_THREADS, call)
+
+    return on_control_thread
+
+
 @router.post("/revoke-principal", responses={
     200: {"description": "Revocation recorded; pending executions approved "
-                         "by this principal will be refused at the re-gate."},
+                         "by this principal will be refused at the re-gate, and "
+                         "the principal's own pending items and ACCEPT tokens "
+                         "are refused as principal_revoked."},
     **_AUTH_RESPONSES,
+    403: {"model": ErrorDetail,
+          "description": "Role lacks the review capability for this tenant, or "
+                         "the named principal outranks the caller among review "
+                         "holders (revocation_outranked): admin stands above "
+                         "senior_authority, which stands above every other "
+                         "review role. Equals may revoke each other."},
+    409: {"model": ErrorDetail,
+          "description": "The caller is revoked (principal_revoked), or named "
+                         "themself."},
 })
+@_on_control_threads
 def revoke_principal(req: RevokePrincipalRequest, request: Request) -> dict[str, Any]:
     """Withdraw a principal's authority after the fact (property B).
 
@@ -3245,8 +3802,14 @@ def revoke_principal(req: RevokePrincipalRequest, request: Request) -> dict[str,
     from servers import api as api_mod
 
     api_mod._require_tenant_capability(role, tenant, "review")
+    _revoked_reviewer_or_refuse(tenant, revoker)
     if req.principal == revoker:
         raise HTTPException(status_code=409, detail="a principal cannot revoke themself")
+    # Standing among review holders: a principal is revoked by an equal or a
+    # superior, never from below. The target's standing is read from the
+    # token table, not from the request.
+    if api_mod._principal_review_standing(tenant, req.principal) > api_mod._review_standing(role):
+        raise HTTPException(status_code=403, detail="revocation_outranked")
     # REM-047: the revocation and the record of it commit together. This was
     # the plainest case of the defect — the revocation committed inside the
     # transaction and ``principal_revoked`` was appended after it, so a crash
@@ -3291,6 +3854,7 @@ def revoke_principal(req: RevokePrincipalRequest, request: Request) -> dict[str,
           "description": "The authority store did not answer; the flag did "
                          "NOT change."},
 })
+@_on_control_threads
 def stop_execution(req: ExecutionStopRequest, request: Request) -> dict[str, Any]:
     """The operator's stop switch (SDD unified capability execution v1.1, P0
     item 7; gate G10).
@@ -3311,13 +3875,25 @@ def stop_execution(req: ExecutionStopRequest, request: Request) -> dict[str, Any
 @router.post("/resume", responses={
     200: {"description": "Execution for the tenant resumes."},
     **_AUTH_RESPONSES,
-    409: {"model": ErrorDetail, "description": "No durable authority state."},
+    403: {"model": ErrorDetail,
+          "description": "Role lacks the review capability for this tenant, or "
+                         "the stop is held at a standing above the caller's "
+                         "(stop_outranked); the flag did NOT change."},
+    409: {"model": ErrorDetail,
+          "description": "No durable authority state, or the caller is revoked "
+                         "(principal_revoked)."},
     503: {"model": ErrorDetail,
           "description": "The authority store did not answer; the flag did "
                          "NOT change."},
 })
+@_on_control_threads
 def resume_execution(req: ExecutionStopRequest, request: Request) -> dict[str, Any]:
-    """Lift the stop. Recorded as ``execution_resumed`` with the operator."""
+    """Lift the stop. Recorded as ``execution_resumed`` with the operator.
+
+    Any review holder may stop; lifting needs standing. A stop is held at
+    the highest standing of those who set it, and only an equal or a
+    superior lifts it (403 ``stop_outranked`` otherwise).
+    """
     return _set_execution_stop(req, request, stopped=False)
 
 
@@ -3327,6 +3903,7 @@ def resume_execution(req: ExecutionStopRequest, request: Request) -> dict[str, A
     **_AUTH_RESPONSES,
     409: {"model": ErrorDetail, "description": "No durable authority state."},
 })
+@_on_control_threads
 def execution_stop_status(request: Request) -> dict[str, Any]:
     """Read the stop switch. The read capability, like the audit reader."""
     from remora.governance.authority_epochs import EXECUTION_STOP_SUBJECT
@@ -3351,6 +3928,17 @@ _NO_STOP_STORE = ("execution stop needs durable authority state (REMORA_PG_DSN o
                   "REMORA_CHAIN_DB); nothing an executor could read exists here")
 
 
+def _stop_hold_subject(standing: int) -> str:
+    """The authority-epoch subject that says a stop is held at ``standing``."""
+    from remora.governance.authority_epochs import EXECUTION_STOP_SUBJECT
+
+    return f"{EXECUTION_STOP_SUBJECT}:held:{int(standing)}"
+
+
+class _StopOutranked(Exception):
+    """A resume from below the standing the stop is held at."""
+
+
 def _set_execution_stop(req: ExecutionStopRequest, request: Request, *,
                         stopped: bool) -> dict[str, Any]:
     from uuid import uuid4
@@ -3361,6 +3949,7 @@ def _set_execution_stop(req: ExecutionStopRequest, request: Request, *,
     from servers import api as api_mod
 
     api_mod._require_tenant_capability(role, tenant, "review")
+    _revoked_reviewer_or_refuse(tenant, operator)
     store = _stop_epochs()
     if store is None:
         raise HTTPException(status_code=409, detail=_NO_STOP_STORE)
@@ -3368,13 +3957,37 @@ def _set_execution_stop(req: ExecutionStopRequest, request: Request, *,
     # One key per change: every call moves the epoch, so no two are the same event.
     key = _audit_outbox.encode_key(
         tenant, event, EXECUTION_STOP_SUBJECT, operator, req.reason or "", uuid4().hex)
+    # Standing among review holders. Stopping is open to every holder: the
+    # brake must not need rank. Lifting is not: a stop is held at the standing
+    # of whoever set it, in the same store and transaction as the flag, and
+    # only an equal or a superior lifts it. A stop set before holds existed
+    # carries none and is lifted as before.
+    standing = api_mod._review_standing(role)
+    holds = {level: _stop_hold_subject(level)
+             for level in range(1, api_mod._MAX_REVIEW_STANDING + 1)}
     try:
         with db_transaction_state(tenant):
+            held = store.read(holds.values(), tenant_id=tenant, lock=True)
+            held_at = max((level for level, subject in holds.items() if held[subject][1]),
+                          default=0)
+            if not stopped and held_at > standing:
+                raise _StopOutranked(held_at)
             epoch = store.advance(EXECUTION_STOP_SUBJECT, tenant_id=tenant, revoked=stopped)
+            if stopped:
+                if standing in holds and not held[holds[standing]][1]:
+                    store.advance(holds[standing], tenant_id=tenant, revoked=True)
+            else:
+                for subject in holds.values():
+                    if held[subject][1]:
+                        store.advance(subject, tenant_id=tenant, revoked=False)
+            held_now = max(held_at, standing) if stopped else 0
             chain_append_transactional(tenant, {
                 "event": event, "epoch": epoch, "stopped_by": operator,
                 "reason": req.reason or "",
+                "role": role, "standing": standing, "held_at_standing": held_now,
             }, key=key)
+    except _StopOutranked as exc:
+        raise HTTPException(status_code=403, detail="stop_outranked") from exc
     except Exception as exc:
         raise HTTPException(
             status_code=503,
@@ -3386,7 +3999,8 @@ def _set_execution_stop(req: ExecutionStopRequest, request: Request, *,
         # Committed and enqueued: the next drain projects the event.
         _LOGGER.warning("audit outbox drain after an execution stop change failed "
                         "for tenant %s", tenant, exc_info=True)
-    return {"stopped": stopped, "epoch": epoch, "stopped_by": operator}
+    return {"stopped": stopped, "epoch": epoch, "stopped_by": operator,
+            "held_at_standing": held_now}
 
 
 @router.post("/revoke-authority", responses={
@@ -3397,6 +4011,7 @@ def _set_execution_stop(req: ExecutionStopRequest, request: Request, *,
           "description": "Atomic admission is not enabled, or the subject is "
                          "not an evidence source."},
 })
+@_on_control_threads
 def revoke_authority(req: RevokeAuthorityRequest, request: Request) -> dict[str, Any]:
     """Revoke or reinstate an evidence source for WS1-M4 admission.
 
@@ -3411,6 +4026,7 @@ def revoke_authority(req: RevokeAuthorityRequest, request: Request) -> dict[str,
     from servers import api as api_mod
 
     api_mod._require_tenant_capability(role, tenant, "review")
+    _revoked_reviewer_or_refuse(tenant, revoker)
     admission = _admission()
     if admission is None:
         raise HTTPException(status_code=409,
@@ -3652,6 +4268,10 @@ def _flow_at_dispatch(tenant: str, tool_call: ToolCallRequest, expected: tuple[i
     return None, commit, resolved, release, approved
 
 
+# Set during application startup by the trusted deployment, never by a request.
+site_review_provider: Any = None
+
+
 def _dispatch_under_lease(
     *,
     tenant: str,
@@ -3684,6 +4304,9 @@ def _dispatch_under_lease(
     so a trace joins the audit chain on the same key everything else uses.
     """
     if presented_lease is None:
+        # Already bound by the routes; a queued intent written before they
+        # did reaches the worker with the caller's word.
+        tool_call = _bind_target_environment(tool_call)
         # P0 item 7: the authority mints nothing while the operator has
         # stopped execution; a presented lease is judged by the dispatcher.
         try:
@@ -3694,6 +4317,32 @@ def _dispatch_under_lease(
         if stopped:
             return {"executed": False, "refusal_reason": "execution_stopped",
                     "proposal_id": proposal_id}
+    # Normalised as REMORA_ASYNC_DISPATCH is; any other value still refuses.
+    site_mode = (_os.getenv("REMORA_SITE_REVIEW") or "off").strip().lower()
+    if site_mode != "off":
+        site_refusal: str | None = "site_review_unavailable"
+        if site_mode == "required" and site_review_provider is not None:
+            try:
+                from remora.governance.site_review import ReviewSubject
+                from remora.governance.site_review import assess as review_site
+                from remora.policy.observation import canonical_tool_call_hash
+
+                call_hash = canonical_tool_call_hash(
+                    name=tool_call.tool_name, arguments=tool_call.arguments, tenant=tenant,
+                    target=tool_call.target_environment,
+                )
+                # The proposer, not whoever dispatches: on the review path the
+                # executing reviewer, in the worker the requester and on the
+                # lease route the lease actor would otherwise stand in, and a
+                # proposer's own vote would count toward the site quorum.
+                # _with_flow_principal sets the proposer on every path.
+                proposer = _FLOW_PRINCIPAL.get() or principal
+                subject = ReviewSubject(tenant, proposer, proposal_id, tool_call.tool_name, call_hash)
+                site_refusal = review_site(subject, now, site_review_provider)
+            except Exception:
+                site_refusal = "site_review_unavailable"
+        if site_refusal is not None:
+            return {"executed": False, "refusal_reason": site_refusal, "proposal_id": proposal_id}
     if presented_lease is None:
         # Q8.2, the fresh check of SDD §15: resolved again at the moment the
         # lease is minted, and signed into it.
@@ -3860,11 +4509,18 @@ def _dispatch_under_lease_fenced(
                          "Poll the proposal lifecycle for the outcome."},
     **_AUTH_RESPONSES,
     404: {"model": ErrorDetail, "description": "Review item not found for this tenant."},
-    409: {"model": ErrorDetail, "description": "Item not in an executable state, or "
-                                               "execution is stopped (execution_stopped); "
-                                               "a stopped item stays approved."},
-    503: {"model": ErrorDetail, "description": "The stop flag could not be read "
-                                               "(execution_stop_unverifiable); nothing "
+    409: {"model": ErrorDetail, "description": "Item not in an executable state "
+                                               "(review_conflict, with :not_approved, "
+                                               ":in_flight or :already_redeemed when it is "
+                                               "one of those), "
+                                               "execution is stopped (execution_stopped), "
+                                               "or the caller or the proposer it acts for "
+                                               "is revoked (principal_revoked); a stop or a "
+                                               "revocation leaves the item approved."},
+    503: {"model": ErrorDetail, "description": "The stop flag or the revocation store "
+                                               "could not be read "
+                                               "(execution_stop_unverifiable, "
+                                               "revocation_store_unavailable); nothing "
                                                "was spent."},
 })
 def execute(req: ExecuteRequest, request: Request) -> dict[str, Any] | JSONResponse:
@@ -3881,10 +4537,13 @@ def execute(req: ExecuteRequest, request: Request) -> dict[str, Any] | JSONRespo
     tenant, role, principal = _auth(request)
     from servers import api as api_mod
 
-    api_mod._require_tenant_capability(role, tenant, "execute")
+    _require_tenant_capability_audited(role, tenant, "execute", route="/v1/execution/execute",
+                                       tool_name=req.tool_call.tool_name)
     _task_or_refuse(req.tool_call)
-    _capability_or_refuse(req.tool_call, principal, tenant)
+    tool_call = _bind_target_environment(req.tool_call)
+    _capability_or_refuse(tool_call, principal, tenant)
     _stop_or_refuse(tenant)
+    _revoked_or_refuse(tenant, (principal, _acting_for_item(tenant, req.item_id, principal)))
     reconcile_stale_dispatches(tenant)  # FT-02 lazy sweep (see assess)
     # Issue #82: async mode answers 202 after durable authorization; the
     # dispatch half belongs to the standalone worker
@@ -3896,7 +4555,7 @@ def execute(req: ExecuteRequest, request: Request) -> dict[str, Any] | JSONRespo
     try:
         response = _with_flow_principal(_proposer_of_item(tenant, req.item_id), lambda: _execute_approved_item(
             tenant=tenant, principal=principal, item_id=req.item_id,
-            tool_call=req.tool_call,
+            tool_call=tool_call,
             transaction=db_transaction_state, item_tenant=_ITEM_TENANT,
             chain=_CHAIN, gate=_GATE, outbox=_outbox,
             worker_id=f"api:{_os.getpid()}",
@@ -3920,6 +4579,8 @@ def execute(req: ExecuteRequest, request: Request) -> dict[str, Any] | JSONRespo
             ws1_gate=_ws1_gate(),
             ws1_capability=_ws1_capability(tenant),
             admission=_admission(),
+            evidence_gate=_evidence_gate_for(tenant),
+            authority_gate=_authority_gate_for(tenant),
         ))
     except ExecutionContextRefused as exc:
         raise HTTPException(status_code=409, detail=exc.reason) from exc
@@ -3955,11 +4616,13 @@ def execute(req: ExecuteRequest, request: Request) -> dict[str, Any] | JSONRespo
     409: {"model": ErrorDetail,
           "description": "Token refused: replayed/consumed, payload binding "
                          "mismatch, expired, wrong audience, or not an ACCEPT; "
-                         "or execution is stopped (execution_stopped), with the "
-                         "token unspent."},
+                         "or execution is stopped (execution_stopped), or the "
+                         "caller or the proposer it acts for is revoked "
+                         "(principal_revoked), with the token unspent."},
     503: {"model": ErrorDetail,
-          "description": "The stop flag could not be read "
-                         "(execution_stop_unverifiable); the token is unspent."},
+          "description": "The stop flag or the revocation store could not be "
+                         "read (execution_stop_unverifiable, "
+                         "revocation_store_unavailable); the token is unspent."},
 })
 def execute_accepted(req: ExecuteAcceptedRequest, request: Request) -> dict[str, Any]:
     """Execute a directly-ACCEPTed proposal under its single-use token.
@@ -3986,62 +4649,89 @@ def execute_accepted(req: ExecuteAcceptedRequest, request: Request) -> dict[str,
     tenant, role, principal = _auth(request)
     from servers import api as api_mod
 
-    api_mod._require_tenant_capability(role, tenant, "execute")
+    _require_tenant_capability_audited(role, tenant, "execute",
+                                       route="/v1/execution/execute-accepted",
+                                       tool_name=req.tool_call.tool_name)
     _task_or_refuse(req.tool_call)
-    _capability_or_refuse(req.tool_call, principal, tenant)
+    tool_call = _bind_target_environment(req.tool_call)
+    _capability_or_refuse(tool_call, principal, tenant)
     _stop_or_refuse(tenant)
     reconcile_stale_dispatches(tenant)
 
+    # Reserved after the permission checks and before the token is read, so
+    # a key answers only a request this principal may make, and one key runs
+    # one redemption. The key space is this route's own.
+    claim = None
+    if req.idempotency_key:
+        claim = _idempotency_claim(
+            tenant, principal, f"execute-accepted:{req.idempotency_key}", req)
+        if claim.response is not None:
+            return claim.response
     try:
-        token = PolicyDecisionToken.from_dict(req.execution_token)
-    except (KeyError, TypeError, ValueError) as exc:
-        raise HTTPException(
-            status_code=409, detail=f"malformed execution token: {exc}"
-        ) from exc
+        try:
+            token = PolicyDecisionToken.from_dict(req.execution_token)
+        except (KeyError, TypeError, ValueError) as exc:
+            raise HTTPException(
+                status_code=409, detail=f"malformed execution token: {exc}"
+            ) from exc
 
-    # Flow contexts belong to the proposer. A delegate the proposal named
-    # (and only that delegate) redeems in the proposer's context, as the
-    # review path and the worker do; anyone else reads its own context and,
-    # if it is not the proposer, is refused later as context_mismatch.
-    from remora.execution.service import _acting_for, _assessed_payload
+        # Flow contexts belong to the proposer. A delegate the proposal named
+        # (and only that delegate) redeems in the proposer's context, as the
+        # review path and the worker do; anyone else reads its own context and,
+        # if it is not the proposer, is refused later as context_mismatch.
+        from remora.execution.service import _acting_for, _assessed_payload
 
-    flow_principal = _acting_for(
-        _assessed_payload(_CHAIN, tenant, str(token.request_id or "")), principal) or principal
+        flow_principal = _acting_for(
+            _assessed_payload(_CHAIN, tenant, str(token.request_id or "")), principal) or principal
+        # F-011: a token outlives neither its redeemer's revocation nor that of
+        # the proposer a delegate redeems for. Inside the reservation, so a
+        # refusal gives the idempotency key back.
+        _revoked_or_refuse(tenant, (principal, flow_principal))
 
-    # Orchestration lives in remora.execution.service (issue #241, slice 9);
-    # this route binds the module's ambient state and maps domain errors.
-    try:
-        response = _with_flow_principal(flow_principal, lambda: _redeem_accept_token(
-            tenant=tenant, principal=principal, token=token,
-            tool_call=req.tool_call,
-            chain=_CHAIN, gate=_GATE, outbox=_outbox,
-            worker_id=f"api:{_os.getpid()}",
-            build_observation=_observation_with_context,
-            record_dispatch_intent=_record_dispatch_intent,
-            dispatch_under_lease=_dispatch_under_lease,
-            lifecycle_guard=_lifecycle_guard,
-            note_proposal_id=_note_proposal_id,
-            resolve_toolspec=_resolve_toolspec,
-            assessed_toolspec=_assessed_toolspec_for_proposal,
-            policy_bundle_hash=_current_policy_bundle_hash,
-            require_execution_context=context_required(),
-            ws1_gate=_ws1_gate(),
-            ws1_capability=_ws1_capability(tenant),
-            admission=_admission(),
-        ))
-    except ExecutionContextRefused as exc:
-        raise HTTPException(status_code=409, detail=exc.reason) from exc
-    except ToolSpecChanged as exc:
-        api_mod.record_execution_execute(executed=False, refusal=exc.reason)
-        raise HTTPException(status_code=409, detail=exc.reason) from exc
-    except TokenRefused as exc:
-        api_mod.record_execution_execute(executed=False, refusal=exc.refusal)
-        raise HTTPException(status_code=409, detail=exc.refusal) from exc
-    tool_execution = response["tool_execution"]
-    api_mod.record_execution_execute(
-        executed=bool(tool_execution["executed"]),
-        refusal=tool_execution.get("refusal_reason"),
-    )
+        # Orchestration lives in remora.execution.service (issue #241, slice 9);
+        # this route binds the module's ambient state and maps domain errors.
+        try:
+            response = _with_flow_principal(flow_principal, lambda: _redeem_accept_token(
+                tenant=tenant, principal=principal, token=token,
+                tool_call=tool_call,
+                chain=_CHAIN, gate=_GATE, outbox=_outbox,
+                worker_id=f"api:{_os.getpid()}",
+                build_observation=_observation_with_context,
+                record_dispatch_intent=_record_dispatch_intent,
+                dispatch_under_lease=_dispatch_under_lease,
+                lifecycle_guard=_lifecycle_guard,
+                note_proposal_id=_note_proposal_id,
+                resolve_toolspec=_resolve_toolspec,
+                assessed_toolspec=_assessed_toolspec_for_proposal,
+                policy_bundle_hash=_current_policy_bundle_hash,
+                require_execution_context=context_required(),
+                ws1_gate=_ws1_gate(),
+                ws1_capability=_ws1_capability(tenant),
+                admission=_admission(),
+                authority_gate=_authority_gate_for(tenant),
+            ))
+        except ExecutionContextRefused as exc:
+            raise HTTPException(status_code=409, detail=exc.reason) from exc
+        except ToolSpecChanged as exc:
+            api_mod.record_execution_execute(executed=False, refusal=exc.reason)
+            raise HTTPException(status_code=409, detail=exc.reason) from exc
+        except TokenRefused as exc:
+            api_mod.record_execution_execute(executed=False, refusal=exc.refusal)
+            raise HTTPException(status_code=409, detail=exc.refusal) from exc
+        tool_execution = response["tool_execution"]
+        api_mod.record_execution_execute(
+            executed=bool(tool_execution["executed"]),
+            refusal=tool_execution.get("refusal_reason"),
+        )
+    except BaseException:
+        if claim is not None:
+            _idempotency_store().release(claim)
+        raise
+    if claim is not None:
+        # False only after a stale takeover (a redemption that ran longer than
+        # the reservation). The token is single-use, so the other request is
+        # refused as consumed and this answer is still the only execution.
+        _idempotency_store().complete(claim, response)
     return response
 
 
@@ -4228,21 +4918,31 @@ def dispatch_leased(req: DispatchLeasedRequest, request: Request) -> dict[str, A
     200: {"description": "The refusal was recorded; the item is terminal."},
     **_AUTH_RESPONSES,
     404: {"model": ErrorDetail, "description": "Review item not found for this tenant."},
-    409: {"model": ErrorDetail, "description": "Item is not pending."},
+    403: {"model": ErrorDetail,
+          "description": "Role lacks the required capability for this tenant, or the caller "
+                         "may not revoke this item's approval."},
+    409: {"model": ErrorDetail, "description": "Item is neither pending nor approved and unexecuted."},
 })
+@_on_control_threads
 def reject(req: RejectRequest, request: Request) -> dict[str, Any]:
-    """Refuse a pending review item, terminally.
+    """Refuse a review item, terminally: a pending one, or an approved one before it runs.
 
     The counterpart to :func:`approve`, and subject to the same identity
     rule: the recorded reviewer is the authenticated principal, never a
     value from the body. A rejected item can never be approved or executed
     afterwards — the queue refuses any later transition, so a refusal
     cannot be worked around by calling approve again.
+
+    An item already approved and not yet authorized for dispatch is revoked:
+    only by one of its approvers, or by a caller whose role the approval's
+    requirement names (403 otherwise). Running the action afterwards needs a
+    new proposal and a new approval.
     """
     tenant, role, principal = _auth(request)
     from servers import api as api_mod
 
     api_mod._require_tenant_capability(role, tenant, "review")
+    _revoked_reviewer_or_refuse(tenant, principal)
     try:
         return _reject_item(
             tenant=tenant, principal=principal, item_id=req.item_id,
@@ -4251,9 +4951,12 @@ def reject(req: RejectRequest, request: Request) -> dict[str, Any]:
             chain=_CHAIN, lifecycle_guard=_lifecycle_guard,
             note_proposal_id=_note_proposal_id,
             transactional_append=chain_append_transactional,
+            revoker_role=(role or "").strip().lower(),
         )
     except ReviewNotFound as exc:
         raise HTTPException(status_code=404, detail="review item not found") from exc
+    except RevocationRefused as exc:
+        raise HTTPException(status_code=403, detail=exc.reason) from exc
     except ReviewConflict as exc:
         raise HTTPException(status_code=409, detail=exc.reason) from exc
 
@@ -5060,7 +5763,7 @@ def record_signed_effect_receipt(proposal_id: str, req: SignedEffectReceiptReque
             status_code=503,
             detail=("effect receipt audit store unavailable: production "
                     "requires REMORA_PG_DSN or REMORA_CHAIN_DB"))
-    from remora.crypto import Signature
+    from remora.crypto import Signature, revoked_kids_from_text
     from remora.governance.effect_receipt import resolve_lineage
     from remora.governance.effect_receipt_signing import (
         EffectReceipt,
@@ -5084,7 +5787,9 @@ def record_signed_effect_receipt(proposal_id: str, req: SignedEffectReceiptReque
         receipt = EffectReceipt.from_dict(req.receipt)
         record = verify_signed_receipt(
             receipt, Signature.from_dict(req.signature.model_dump()), registry,
-            tenant=tenant)
+            tenant=tenant,
+            revoked=revoked_kids_from_text(
+                _os.environ.get("REMORA_EFFECT_VERIFIER_REVOKED_KIDS")))
         lineage = resolve_lineage(events)
     except ReceiptRefused as exc:
         raise _receipt_refused(exc) from exc
@@ -5391,13 +6096,19 @@ def audit_verify(request: Request) -> dict[str, Any]:
     DecisionEnvelope chain in the control-plane store: this chain records
     the execution lifecycle (assessed → approved → execution_authorized →
     execution_result). Reports how many records were checked; an empty
-    chain is trivially valid and is flagged as such.
+    chain is trivially valid and is flagged as such. An event that is
+    committed but cannot be projected makes the answer invalid: the chain is
+    intact, and it is not the whole history.
     """
     tenant, role, _principal = _auth(request)
     from servers import api as api_mod
 
     api_mod._require_tenant_capability(role, tenant, "read")
+    unprojected = _stuck_audit_events(tenant)
     ok, problems = _CHAIN.verify(tenant)
+    projection_problems = (
+        ["audit_projection_unverifiable"] if unprojected is None
+        else [f"audit_projection_pending:{unprojected}"] if unprojected else [])
     entries = _CHAIN.entries(tenant)
     records_checked = len(entries)
     from remora.governance.tenant_chain import (
@@ -5409,8 +6120,9 @@ def audit_verify(request: Request) -> dict[str, Any]:
     anchored = getattr(_CHAIN, "_anchor", None) is not None
     return {
         "tenant": tenant,
-        "valid": ok,
-        "problems": problems,
+        "valid": ok and not projection_problems,
+        "problems": [*problems, *projection_problems],
+        "unprojected_events": unprojected,
         # An empty chain is trivially valid; auditors and the evidence bundle
         # must be able to tell "verified history" from "nothing to verify".
         "records_checked": records_checked,

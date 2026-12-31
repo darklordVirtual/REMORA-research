@@ -1,0 +1,361 @@
+{
+  "byte_matches": [
+    {
+      "git_blob": "0a8705c10fb0803872c300c49493f93601b87cc7",
+      "id": "ADC-GRANT-BOUND",
+      "local_path": "tests/governance/vectors/mandate-vectors-grant-bound.json",
+      "maintainer_overlap": true,
+      "scope": "Git blob match at the recorded revisions, not independent verification or proof of first publication.",
+      "sha256": "67a935a0b58e476159b076bc8a17a3e59298666d2068491b659bb72b55bd1620",
+      "upstream_path": "docs/reference/mandate-vectors-grant-bound.json",
+      "upstream_repo": "agentic-datacenter/agentic-datacenter",
+      "upstream_revision": "3fa54117e23e91d2cd05d96bb6836a4e7c7195cc",
+      "upstream_tag": "benchmark-v1.7"
+    }
+  ],
+  "external_attribution": [
+    {
+      "claim": "The author explicitly credits Stian Skogbrott for decision-to-effect relations and associated tests, the REMORA research re-expressed in four candidate cases, and the token exchange attenuation invariant. Revision 06 is an individual informational Internet-Draft; attribution is not IETF endorsement or independently verified implementation.",
+      "id": "EXT-APS-06",
+      "published_at": "2026-12-11",
+      "remora_revision": "b0e0cbee7a2d4b557b64fbe785ebfbfcfc73d4cf",
+      "sections": [
+        "9",
+        "9.1",
+        "11.4.4",
+        "Appendix D",
+        "Appendix F",
+        "Acknowledgments"
+      ],
+      "source_author": "Tymofii Pidlisnyi",
+      "title": "APS Internet-Draft revision 06",
+      "url": "https://datatracker.ietf.org/doc/html/draft-pidlisnyi-aps-06"
+    }
+  ],
+  "observed_at": "2026-12-15",
+  "outbound_status": [
+    {
+      "id": "OUT-0001",
+      "merge_commit": "6912fe44d86c67da2d3f413c65f9f5d84fd8bcb9",
+      "status": "merged",
+      "url": "https://github.com/Agent-Authority-Conformance/aps-conformance-suite/pull/41"
+    },
+    {
+      "id": "OUT-0002",
+      "merge_commit": "28ce126827fd30426d602a2c4ef30a77ca75c304",
+      "status": "merged",
+      "url": "https://github.com/darklordVirtual/agent-authority-conformance/pull/15"
+    },
+    {
+      "id": "OUT-0003",
+      "merge_commit": "089c1cfcb75c0f318fe3e964027dada623e1aa86",
+      "merged_at": "2026-11-08T03:48:13Z",
+      "status": "merged",
+      "url": "https://github.com/NOSAI-Federation/agent-governance-vocabulary/pull/232"
+    }
+  ],
+  "related_work": [
+    {
+      "id": "RW-001",
+      "relationship": "Conformal thresholding; exchangeability-dependent.",
+      "section": "2",
+      "title": "Angelopoulos et al. (2022), Conformal Risk Control",
+      "url": "https://arxiv.org/abs/2208.02814"
+    },
+    {
+      "id": "RW-002",
+      "relationship": "Offline confidence-sequence monitoring under stated assumptions.",
+      "section": "2",
+      "title": "Howard et al. (2021), Time-uniform, nonparametric, nonasymptotic confidence sequences",
+      "url": "https://doi.org/10.1214/20-AOS1991"
+    },
+    {
+      "id": "RW-003",
+      "relationship": "Sequential monitoring background; exact bibliographic pointer not established here.",
+      "section": "2",
+      "title": "Ramdas et al. (2023), anytime-valid sequential inference",
+      "url": null
+    },
+    {
+      "id": "RW-004",
+      "relationship": "Planning surface comparator; original authors’ metrics not REMORA results.",
+      "section": "4a",
+      "title": "Patel, Sen, Lumer & Subbiah (2026), The Bitter Lesson of Tool Calling",
+      "url": "https://arxiv.org/abs/2608.06370"
+    },
+    {
+      "id": "RW-005",
+      "relationship": "Path-policy comparator, not claimed implemented.",
+      "section": "4b",
+      "title": "Kaptein, Khan & Podstavnychy (2026), Runtime Governance for AI Agents: Policies on Paths",
+      "url": "https://arxiv.org/abs/2603.16586"
+    },
+    {
+      "id": "RW-006",
+      "relationship": "Trace specification comparator.",
+      "section": "4b",
+      "title": "Li, Chen, Wen, Zhang, Liu et al. (2026), VIGIL: Runtime Enforcement of Behavioral Specifications in AI Agent Skills",
+      "url": "https://arxiv.org/abs/2606.26524"
+    },
+    {
+      "id": "RW-007",
+      "relationship": "Broader runtime governance comparator.",
+      "section": "4b",
+      "title": "Microsoft (2026), Agent Governance Toolkit",
+      "url": null
+    },
+    {
+      "id": "RW-008",
+      "relationship": "Design inspiration, no claim of implementing Hope.",
+      "section": "7",
+      "title": "Behrouz, Razaviyayn, Zhong & Mirrokni, Nested Learning: The Illusion of Deep Learning Architecture",
+      "url": "https://abehrouz.github.io/files/NL.pdf"
+    },
+    {
+      "id": "RW-009",
+      "relationship": "Related design background.",
+      "section": "7",
+      "title": "Google Research (2025-11-07), Introducing Nested Learning",
+      "url": null
+    },
+    {
+      "id": "RW-010",
+      "relationship": "Causal concept-based XAI; NTNU publication listing checked, thesis bytes not retrieved.",
+      "section": "9",
+      "title": "Anna Rodum Bjøru (2026), Causal Post-hoc Explainable AI (doctoral thesis)",
+      "url": "https://www.ntnu.edu/employees/anna.r.bjoru"
+    },
+    {
+      "id": "RW-011",
+      "relationship": "Probability of sufficiency and necessity foundations.",
+      "section": "9",
+      "title": "Pearl (2009), Causality, chapter 9",
+      "url": null
+    },
+    {
+      "id": "RW-012",
+      "relationship": "Causal explanation research; exact edition not established.",
+      "section": "9",
+      "title": "Galhotra, Pradhan & Salimi (SIGMOD 2021)",
+      "url": null
+    },
+    {
+      "id": "RW-013",
+      "relationship": "Related SDLC approach.",
+      "section": "10",
+      "title": "Nguyen & Nguyen (2026), SDAD: Spec-Driven Agentic Development for the AI-Native SDLC",
+      "url": "https://arxiv.org/abs/2608.20341v1"
+    },
+    {
+      "id": "RW-014",
+      "relationship": "Named comparator or methodological background; exact bibliographic identity and lineage not independently established.",
+      "section": "see cited document",
+      "title": "Yan (2026)",
+      "url": null
+    },
+    {
+      "id": "RW-015",
+      "relationship": "Named comparator or methodological background; exact bibliographic identity and lineage not independently established.",
+      "section": "see cited document",
+      "title": "Wu et al. (2026)",
+      "url": null
+    },
+    {
+      "id": "RW-016",
+      "relationship": "Named comparator or methodological background; exact bibliographic identity and lineage not independently established.",
+      "section": "see cited document",
+      "title": "Zhang, Kweon and Han (2026)",
+      "url": null
+    },
+    {
+      "id": "RW-017",
+      "relationship": "Named comparator or methodological background; exact bibliographic identity and lineage not independently established.",
+      "section": "see cited document",
+      "title": "Iyer (2026)",
+      "url": null
+    },
+    {
+      "id": "RW-018",
+      "relationship": "Named comparator or methodological background; exact bibliographic identity and lineage not independently established.",
+      "section": "see cited document",
+      "title": "Chen, Wang and Brinton (2026)",
+      "url": null
+    },
+    {
+      "id": "RW-019",
+      "relationship": "Named comparator or methodological background; exact bibliographic identity and lineage not independently established.",
+      "section": "see cited document",
+      "title": "Singh, Kumar, Agarwal et al. (2026)",
+      "url": null
+    },
+    {
+      "id": "RW-020",
+      "relationship": "Named comparator or methodological background; exact bibliographic identity and lineage not independently established.",
+      "section": "see cited document",
+      "title": "Xiao and Nuzzo (2026)",
+      "url": null
+    },
+    {
+      "id": "RW-021",
+      "relationship": "Named comparator or methodological background; exact bibliographic identity and lineage not independently established.",
+      "section": "see cited document",
+      "title": "Mantilla-Ramos, Tikeng Notsawo et al. (2026)",
+      "url": null
+    },
+    {
+      "id": "RW-022",
+      "relationship": "Named comparator or methodological background; exact bibliographic identity and lineage not independently established.",
+      "section": "see cited document",
+      "title": "Debenedetti et al. (2025), Defeating Prompt Injections by Design (CaMeL)",
+      "url": null
+    },
+    {
+      "id": "RW-023",
+      "relationship": "Named comparator or methodological background; exact bibliographic identity and lineage not independently established.",
+      "section": "see cited document",
+      "title": "DeMillo, Lipton and Sayward (1978)",
+      "url": null
+    },
+    {
+      "id": "RW-024",
+      "relationship": "Named comparator or methodological background; exact bibliographic identity and lineage not independently established.",
+      "section": "see cited document",
+      "title": "Angluin (1982)",
+      "url": null
+    },
+    {
+      "id": "RW-025",
+      "relationship": "Named comparator or methodological background; exact bibliographic identity and lineage not independently established.",
+      "section": "see cited document",
+      "title": "Just et al. (2014)",
+      "url": null
+    },
+    {
+      "id": "RW-026",
+      "relationship": "Named comparator or methodological background; exact bibliographic identity and lineage not independently established.",
+      "section": "see cited document",
+      "title": "Papadakis et al. (2018)",
+      "url": null
+    },
+    {
+      "id": "RW-027",
+      "relationship": "Named comparator or methodological background; exact bibliographic identity and lineage not independently established.",
+      "section": "see cited document",
+      "title": "Labiche (2005)",
+      "url": null
+    },
+    {
+      "id": "RW-028",
+      "relationship": "Named comparator or methodological background; exact bibliographic identity and lineage not independently established.",
+      "section": "see cited document",
+      "title": "Chen, Cheung and Yiu (1998)",
+      "url": null
+    },
+    {
+      "id": "RW-029",
+      "relationship": "Named comparator or methodological background; exact bibliographic identity and lineage not independently established.",
+      "section": "see cited document",
+      "title": "Segura et al. (2016)",
+      "url": null
+    },
+    {
+      "id": "RW-030",
+      "relationship": "Named comparator or methodological background; exact bibliographic identity and lineage not independently established.",
+      "section": "see cited document",
+      "title": "Chen et al. (2018)",
+      "url": null
+    },
+    {
+      "id": "RW-031",
+      "relationship": "Named comparator or methodological background; exact bibliographic identity and lineage not independently established.",
+      "section": "see cited document",
+      "title": "Barr et al. (2015)",
+      "url": null
+    },
+    {
+      "id": "RW-032",
+      "relationship": "Named comparator or methodological background; exact bibliographic identity and lineage not independently established.",
+      "section": "see cited document",
+      "title": "Claessen and Hughes (2000)",
+      "url": null
+    },
+    {
+      "id": "RW-033",
+      "relationship": "Named comparator or methodological background; exact bibliographic identity and lineage not independently established.",
+      "section": "see cited document",
+      "title": "MacIver et al. (2019)",
+      "url": null
+    },
+    {
+      "id": "RW-034",
+      "relationship": "Named comparator or methodological background; exact bibliographic identity and lineage not independently established.",
+      "section": "see cited document",
+      "title": "McKeeman (1998)",
+      "url": null
+    },
+    {
+      "id": "RW-035",
+      "relationship": "Named comparator or methodological background; exact bibliographic identity and lineage not independently established.",
+      "section": "see cited document",
+      "title": "Jia and Harman (2009)",
+      "url": null
+    },
+    {
+      "id": "RW-036",
+      "relationship": "Named comparator or methodological background; exact bibliographic identity and lineage not independently established.",
+      "section": "see cited document",
+      "title": "Zhu, Hall and May (1997)",
+      "url": null
+    },
+    {
+      "id": "RW-037",
+      "relationship": "Named comparator or methodological background; exact bibliographic identity and lineage not independently established.",
+      "section": "see cited document",
+      "title": "Inozemtseva and Holmes (2014)",
+      "url": null
+    },
+    {
+      "id": "RW-038",
+      "relationship": "Named comparator or methodological background; exact bibliographic identity and lineage not independently established.",
+      "section": "see cited document",
+      "title": "Kurtz et al. (2016)",
+      "url": null
+    },
+    {
+      "id": "RW-039",
+      "relationship": "Named comparator or methodological background; exact bibliographic identity and lineage not independently established.",
+      "section": "see cited document",
+      "title": "Hardy (1988)",
+      "url": null
+    },
+    {
+      "id": "RW-040",
+      "relationship": "Named comparator or methodological background; exact bibliographic identity and lineage not independently established.",
+      "section": "see cited document",
+      "title": "Miller (2006)",
+      "url": null
+    },
+    {
+      "id": "RW-041",
+      "relationship": "Named comparator or methodological background; exact bibliographic identity and lineage not independently established.",
+      "section": "see cited document",
+      "title": "O’Neil (1986)",
+      "url": null
+    },
+    {
+      "id": "RW-042",
+      "relationship": "Named comparator or methodological background; exact bibliographic identity and lineage not independently established.",
+      "section": "see cited document",
+      "title": "Saltzer and Schroeder (1975)",
+      "url": null
+    },
+    {
+      "id": "RW-043",
+      "relationship": "Named comparator or methodological background; exact bibliographic identity and lineage not independently established.",
+      "section": "see cited document",
+      "title": "Birgisson et al. (2014)",
+      "url": null
+    }
+  ],
+  "schema_version": "remora-attribution-observations-v1"
+}

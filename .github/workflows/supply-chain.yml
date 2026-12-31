@@ -159,7 +159,7 @@ jobs:
         # SBOM complete for the tree that actually installs.
         run: |
           npm ci
-          npx --yes @cyclonedx/cyclonedx-npm --ignore-npm-errors --output-format JSON --output-file ../sbom-frontend.cdx.json
+          npx --yes @cyclonedx/cyclonedx-npm@7.0.1 --ignore-npm-errors --output-format JSON --output-file ../sbom-frontend.cdx.json
 
       - name: Generate the mcp-gateway SBOM from the lockfile
         working-directory: workers/mcp-gateway
@@ -171,7 +171,7 @@ jobs:
         #
         run: |
           npm ci
-          npx --yes @cyclonedx/cyclonedx-npm --ignore-npm-errors --output-format JSON --output-file ../../sbom-mcp-gateway.cdx.json
+          npx --yes @cyclonedx/cyclonedx-npm@7.0.1 --ignore-npm-errors --output-format JSON --output-file ../../sbom-mcp-gateway.cdx.json
 
       - name: Generate SBOMs for the remaining four Workers (issue #426)
         # RMR-CR-011: every deployable Worker gets a CycloneDX file. The
@@ -183,7 +183,7 @@ jobs:
           for w in agent-control aromer law-search rag-oracle; do
             ( cd "workers/$w" \
               && npm ci \
-              && npx --yes @cyclonedx/cyclonedx-npm --ignore-npm-errors \
+              && npx --yes @cyclonedx/cyclonedx-npm@7.0.1 --ignore-npm-errors \
                    --output-format JSON \
                    --output-file "../../sbom-worker-$w.cdx.json" )
           done

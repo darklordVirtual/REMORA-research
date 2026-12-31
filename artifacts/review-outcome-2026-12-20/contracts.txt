@@ -1,0 +1,17 @@
+============================= test session starts ==============================
+platform linux -- Python 3.14.2, pytest-9.2.0, pluggy-1.7.0
+rootdir: /workspaces/REMORA-research
+configfile: pyproject.toml
+plugins: platformdirs-4.14.0, anyio-4.15.1, cov-7.1.0, hypothesis-6.177.1
+collected 137 items
+
+tests/test_remora_boundary_declaration.py .....................          [ 15%]
+tests/test_federation_interop_contract.py .............................. [ 37%]
+..................                                                       [ 50%]
+tests/test_invocation_evidence_export.py ............................... [ 72%]
+..................                                                       [ 86%]
+tests/test_review_identity_exp_sub.py .....                              [ 89%]
+tests/test_silent_fallback_events.py .........                           [ 96%]
+tests/test_tracing_structural.py .....                                   [100%]
+
+============================= 137 passed in 24.92s =============================

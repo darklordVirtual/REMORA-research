@@ -145,14 +145,18 @@ class _InMemoryRateLimiter:
         """Return True if the request is within the rate limit for *key*.
 
         ``env_var`` names the surface's budget (issue #296: the limiter now
-        guards both surfaces, and each keeps its own limit).
+        guards both surfaces, and each keeps its own limit). 0 disables it, as
+        documented; a value that is no limit (text, a negative number) leaves
+        the default in force.
         """
         limit_raw = os.getenv(env_var, str(default))
         try:
             limit = int(limit_raw)
         except ValueError:
             limit = default
-        if limit <= 0:
+        if limit < 0:
+            limit = default
+        if limit == 0:
             return True  # disabled
 
         window_s = 60.0
@@ -168,6 +172,23 @@ class _InMemoryRateLimiter:
 
 
 _rate_limiter = _InMemoryRateLimiter()
+
+
+def _enforce_assess_rate_limit(tenant_id: str) -> None:
+    """Per-tenant sliding window over the routes that run the oracles.
+
+    ``/v1/assess`` and ``/v1/rerun`` cost the same, so they share one budget:
+    a limit on the first alone is no limit on the oracle calls a tenant makes.
+    """
+    if not _rate_limiter.is_allowed(f"assess:{tenant_id}"):
+        raise HTTPException(
+            status_code=429,
+            detail=(
+                "Rate limit exceeded for /v1/assess and /v1/rerun. "
+                "Reduce request frequency or contact support to increase your quota."
+            ),
+            headers={"Retry-After": "60"},
+        )
 
 
 def _enforce_execution_rate_limit(tenant_id: str) -> None:
@@ -193,6 +214,85 @@ def _enforce_execution_rate_limit(tenant_id: str) -> None:
             ),
             headers={"Retry-After": "60"},
         )
+
+
+#: Routes that withdraw authority: the stop switch, the revocations and the
+#: reviewer's rejection. They are the controls an operator reaches for when a
+#: credential misbehaves, so they must not share a budget that the same
+#: credential can spend (security review 2026-12-28, F-1).
+EXECUTION_CONTROL_ROUTES: frozenset[str] = frozenset({
+    "/v1/execution/stop",
+    "/v1/execution/resume",
+    "/v1/execution/revoke-principal",
+    "/v1/execution/revoke-authority",
+    "/v1/execution/reject",
+})
+
+#: The only capability a role may hold and still be unable to change anything
+#: through a POST route.
+_NON_MUTATING_CAPABILITIES: frozenset[str] = frozenset({"read"})
+
+
+def _role_can_mutate(role: str) -> bool:
+    """Whether ``role`` holds any capability a mutating route asks for."""
+    held = _role_permissions_map().get((role or "").strip().lower(), set())
+    return bool(set(held) - _NON_MUTATING_CAPABILITIES)
+
+
+def _enforce_execution_post_rate_limit(
+    tenant_id: str, role: str, principal: str, path: str,
+) -> None:
+    """Choose the budget a POST to /v1/execution/* draws on (F-1).
+
+    Until 2026-12-28 every POST drew on one budget per tenant, charged before
+    the capability check. A ``viewer`` credential, which every mutating route
+    answers with 403, could spend the whole budget and leave an ``admin``
+    with 429 on ``/stop`` and ``/revoke-principal``: the controls that would
+    stop the caller were starved by the caller.
+
+    Three cases now:
+
+    * a control route (``EXECUTION_CONTROL_ROUTES``) draws on a budget of its
+      own, per tenant and per principal
+      (``REMORA_EXECUTION_CONTROL_RATE_LIMIT_PER_MIN``, default 60, 0
+      disables). No other credential can spend it;
+    * a role that holds no mutating capability draws on a budget per
+      principal and never on the tenant's, since every such request ends in
+      403 and is not the tenant's work;
+    * everything else draws on the tenant budget as before.
+
+    A credential that holds a mutating capability can still spend the
+    tenant's working budget. That is what a per-tenant budget means; it can
+    no longer reach the control routes.
+    """
+    normalised = path.rstrip("/") or path
+    if normalised in EXECUTION_CONTROL_ROUTES:
+        if not _rate_limiter.is_allowed(
+            f"execution-control:{tenant_id}:{principal}",
+            env_var="REMORA_EXECUTION_CONTROL_RATE_LIMIT_PER_MIN", default=60,
+        ):
+            raise HTTPException(
+                status_code=429,
+                detail=(
+                    "Rate limit exceeded for the execution control routes. "
+                    "Reduce request frequency or raise "
+                    "REMORA_EXECUTION_CONTROL_RATE_LIMIT_PER_MIN."
+                ),
+                headers={"Retry-After": "60"},
+            )
+        return
+    if not _role_can_mutate(role):
+        if not _rate_limiter.is_allowed(
+            f"execution-unprivileged:{tenant_id}:{principal}",
+            env_var="REMORA_EXECUTION_RATE_LIMIT_PER_MIN", default=240,
+        ):
+            raise HTTPException(
+                status_code=429,
+                detail="Rate limit exceeded for /v1/execution/*.",
+                headers={"Retry-After": "60"},
+            )
+        return
+    _enforce_execution_rate_limit(tenant_id)
 
 
 #: Idempotency store for /v1/assess (issue #296): the same durable backend
@@ -280,6 +380,7 @@ from remora.genome import Genome
 from remora.observability import get_remora_tracer
 from remora.oracles.mock import MockOracle
 from remora.policy.report import DecisionReport
+from remora.profiles import flag_on
 
 # ---------------------------------------------------------------------------
 # App definition
@@ -314,7 +415,7 @@ app = FastAPI(
         "**Authenticating here:** press *Authorize* and paste a bearer token. "
         "In the shipped OT pilot the tokens are generated by `deploy/ot-pilot/"
         "init_tokens.py` into `deploy/ot-pilot/.env` (agent = operator, approver "
-        "and supervisor = admin, viewer = read-only) — try approving with the "
+        "= senior_authority, supervisor = admin, viewer = read-only) — try approving with the "
         "agent token to watch role separation refuse it. **Demo profile only:** "
         "those tokens exist for the localhost-bound pilot and must never be exposed "
         "outside it; a real deployment mints its own token table (or fronts an IdP)."
@@ -546,6 +647,10 @@ _BUILTIN_ROLE_PERMISSIONS: dict[str, set[str]] = {
     "legal_counsel": {"review", "read"},
     "viewer": {"read"},
     "effect_verifier": {"verify_effect", "read"},
+    # X-23 (opt-in evidence resolution): resolving an unresolved safety signal is a different act
+    # from approving a call. Held by this role alone; admin enumerates _ALL_CAPABILITIES, which
+    # does not list it, so admin does not inherit it.
+    "evidence_verifier": {"evidence_resolve", "read"},
     # The authority -> executor hop credential (REMORA_EXECUTION_TOKEN on the
     # authority side). It can present leases and nothing else.
     "dispatch_hop": {"dispatch"},
@@ -924,7 +1029,7 @@ def _refuse_ephemeral_execution_state(missing: list[str]) -> None:
     # someone has said so in a way that cannot be mistaken for a default. The
     # required value names the consequence rather than being a bare truthy
     # flag, so it cannot be copied into a real deployment without reading what
-    # it says. It is recorded in the startup log and reported at /v1/health.
+    # it says. It is recorded in the startup log.
     if os.getenv(EPHEMERAL_ACK_ENV, "").strip() == EPHEMERAL_ACK_VALUE:
         logger.warning(
             "%s: execution state is on a %s filesystem at %s and will not "
@@ -982,8 +1087,10 @@ def _execution_state_backend() -> str:
 def _sqlite_path_from_dsn(dsn: str) -> str | None:
     """Return the file path for a SQLite DSN, or None if it is not one.
 
-    Accepts ``sqlite:///abs/path.db``, ``sqlite://relative.db`` and the bare
-    ``sqlite:path.db`` form, mirroring how the tenant chain is configured via
+    What follows ``sqlite:``, ``sqlite://`` or ``sqlite:///`` is the path, so
+    ``sqlite:///cp.db`` is relative to the working directory and an absolute
+    path takes a fourth slash (``sqlite:////var/remora/cp.db``), as in
+    SQLAlchemy. This mirrors how the tenant chain is configured via
     REMORA_CHAIN_DB. Everything else (postgres://, postgresql://, ...) is not
     a SQLite DSN.
     """
@@ -1879,11 +1986,23 @@ def _resolve_tenant_policy_profile(tenant_id: str, risk_tier: str | None) -> tup
     return str(base_name), merged
 
 
+def _approval_roles(value: Any) -> str | None:
+    """A profile's ``approval_role`` as one canonical string.
+
+    One role, or a list of roles each of which may approve; written lowercase,
+    sorted and comma-separated, so the same set always gives the same
+    requirement and the same requirement hash.
+    """
+    names = value if isinstance(value, list | tuple) else str(value or "").split(",")
+    roles = sorted({str(n).strip().lower() for n in names if str(n).strip()})
+    return ",".join(roles) or None
+
+
 def _extract_review_requirements(profile: dict[str, Any]) -> dict[str, Any]:
     action = profile.get("action", {}) if isinstance(profile, dict) else {}
     return {
         "require_human_approval": bool(action.get("require_human_approval", False)),
-        "approval_role": action.get("approval_role"),
+        "approval_role": _approval_roles(action.get("approval_role")),
         "enforce_human_in_the_loop": bool(action.get("enforce_human_in_the_loop", False)),
     }
 
@@ -1899,6 +2018,47 @@ def _role_permissions_map() -> dict[str, set[str]]:
         if isinstance(role, str) and isinstance(caps, list):
             out[role.strip().lower()] = {str(c).strip().lower() for c in caps}
     return out or _BUILTIN_ROLE_PERMISSIONS
+
+
+#: Standing among holders of the ``review`` capability, highest first. Until
+#: 2026-12-21 every holder was equal: a ``reviewer`` could revoke an ``admin``
+#: and lift a stop an ``admin`` had set. A role that holds ``review`` and is
+#: not named here stands at 1; a role without ``review`` stands at 0, so a
+#: reviewer can still withdraw an agent's or an operator's authority.
+#: Equal standing is enough to act: two admins must be able to revoke each
+#: other, or a compromised admin could not be removed.
+_REVIEW_STANDING: dict[str, int] = {"admin": 3, "senior_authority": 2}
+_MAX_REVIEW_STANDING = max(_REVIEW_STANDING.values())
+
+
+def _review_standing(role: str) -> int:
+    """Standing of ``role`` among review holders; 0 when it cannot review."""
+    key = (role or "").strip().lower()
+    if "review" not in _role_permissions_map().get(key, set()):
+        return 0
+    return _REVIEW_STANDING.get(key, 1)
+
+
+def _principal_review_standing(tenant_id: str, principal: str) -> int:
+    """Highest review standing any credential of ``principal`` holds in the tenant.
+
+    Read from the token table, the only place a principal is bound to a role.
+    A principal the table does not name (an agent, a delegate, anyone in
+    single-token development mode, where the role is asserted per request)
+    stands at 0: nothing here can show it outranks the caller.
+    """
+    import hashlib as _hashlib
+
+    wanted = (principal or "").strip()
+    best = 0
+    for token, (tenant, role) in _TOKEN_TABLE.items():
+        if tenant != tenant_id:
+            continue
+        name = _TOKEN_ACTOR_IDS.get(token) or (
+            "cred-" + _hashlib.sha256(token.encode("utf-8")).hexdigest()[:12])
+        if name == wanted:
+            best = max(best, _review_standing(role))
+    return best
 
 
 def _validate_service_only_capabilities() -> None:
@@ -1987,11 +2147,14 @@ def _enforce_review_approval_role(
     if reviewer_role_set and role not in reviewer_role_set:
         raise HTTPException(status_code=403, detail="role is not allowed to approve reviews for this tenant")
 
-    required_role_raw = review_requirements.get("approval_role")
-    if not required_role_raw:
+    # Exact membership in the roles the profile names. No role stands in for
+    # another: ``admin`` approves only where the profile names it.
+    required_role = _approval_roles(review_requirements.get("approval_role"))
+    if not required_role:
         return
-    required_role = str(required_role_raw).strip().lower()
-    if role not in {required_role, "admin"}:
+    from remora.governance.review_queue import role_authorized
+
+    if not role_authorized(role, required_role):
         raise HTTPException(
             status_code=403,
             detail=f"approval requires role {required_role}",
@@ -2213,10 +2376,38 @@ def _make_engine() -> Remora:
     )
 
 
+#: What an entry of REMORA_API_TOKENS may hold.
+_TOKEN_ENTRY_MEMBERS: frozenset[str] = frozenset({"tenant", "role", "actor_id"})
+
+
+def _unique_members(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    """Refuse a repeated JSON member; ``json.loads`` keeps the last one."""
+    out = dict(pairs)
+    if len(out) != len(pairs):
+        # The repeated name is not quoted: it can be a token.
+        raise ValueError("a token or a member is given more than once")
+    return out
+
+
+def _token_entry_text(entry: dict[str, Any], name: str, position: int) -> str:
+    """A member of a token entry as text, never a rendering of something else.
+
+    ``str(None)`` is ``"None"``: two entries with a null tenant shared one
+    tenant, and an entry with a null ``actor_id`` acted as a principal "None".
+    """
+    value = entry.get(name)
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(f"entry {position}: {name!r} must be a non-empty string")
+    return value.strip()
+
+
 def _load_token_table() -> dict[str, tuple[str, str]]:
     """Load per-token tenant+role bindings from REMORA_API_TOKENS env var.
 
-    Format: JSON object mapping opaque token -> {"tenant": "...", "role": "..."}
+    Format: JSON object mapping opaque token -> {"tenant": "...", "role": "..."},
+    with an optional "actor_id". Every value is a non-empty string; any other
+    member, and a repeated one, refuses start-up. A misspelt "actor_id" was
+    ignored, and separation of duties compares exactly that identity.
     Example: export REMORA_API_TOKENS='{"tok_abc":{"tenant":"acme","role":"operator"}}'
 
     Falls back to single-token mode (REMORA_API_BEARER_TOKEN) for dev/single-tenant.
@@ -2230,24 +2421,34 @@ def _load_token_table() -> dict[str, tuple[str, str]]:
     # (review finding: parser/matrix drift, incl. a permissionless "auditor").
     _VALID_ROLES_SET = frozenset(_BUILTIN_ROLE_PERMISSIONS)
     try:
-        table = json.loads(raw)
+        table = json.loads(raw, object_pairs_hook=_unique_members)
         if not isinstance(table, dict):
             raise ValueError("REMORA_API_TOKENS must be a JSON object")
+        if not table:
+            # Every reader takes an empty table for "no table configured" and
+            # falls back to single-token mode, where the tenant and the role
+            # come from request headers. The production and strict-profile
+            # checks only ask that the variable is set.
+            raise ValueError("the table names no credential")
         result: dict[str, tuple[str, str]] = {}
-        for token, v in table.items():
+        # An entry is named by its position. Its key is a live credential, and
+        # a start-up error goes to the log of whatever supervises the process;
+        # a value can hold the credential too when the two were swapped.
+        for position, (token, v) in enumerate(table.items(), start=1):
             if not token or not isinstance(token, str):
-                raise ValueError(f"token key must be a non-empty string, got {token!r}")
+                raise ValueError(f"entry {position}: the token must be a non-empty string")
             if not isinstance(v, dict):
-                raise ValueError(f"token entry must be an object, got {v!r}")
-            tenant = str(v.get("tenant", "")).strip()
-            role   = str(v.get("role",   "")).strip().lower()
-            actor  = str(v.get("actor_id", "")).strip()
-            if actor:
-                _TOKEN_ACTOR_IDS[token] = actor
-            if not tenant:
-                raise ValueError(f"token {token!r}: 'tenant' must be non-empty")
+                raise ValueError(f"entry {position}: must be an object with 'tenant' and 'role'")
+            if set(v) - _TOKEN_ENTRY_MEMBERS:
+                raise ValueError(f"entry {position}: holds a member other than 'tenant', "
+                                 "'role' and 'actor_id'")
+            tenant = _token_entry_text(v, "tenant", position)
+            role = _token_entry_text(v, "role", position).lower()
+            if "actor_id" in v:
+                _TOKEN_ACTOR_IDS[token] = _token_entry_text(v, "actor_id", position)
             if role not in _VALID_ROLES_SET:
-                raise ValueError(f"token {token!r}: role {role!r} not in {_VALID_ROLES_SET}")
+                raise ValueError(f"entry {position}: 'role' must be one of "
+                                 f"{', '.join(sorted(_VALID_ROLES_SET))}")
             result[token] = (tenant, role)
         return result
     except Exception as exc:
@@ -2282,6 +2483,17 @@ def _authenticated_principal(request: Request) -> str:
     if bearer:
         return "cred-" + _hashlib.sha256(bearer.encode("utf-8")).hexdigest()[:12]
     return "dev-anonymous"
+
+
+def _refuse_revoked_caller(tenant_id: str, request: Request) -> None:
+    """Refuse a caller whose authority was withdrawn (``/revoke-principal``).
+
+    The check of the execution routes, on the same terms: 409
+    ``principal_revoked``, or 503 ``revocation_store_unavailable`` when the
+    store cannot answer.
+    """
+    from servers.execution_api import _revoked_or_refuse
+    _revoked_or_refuse(tenant_id, (_authenticated_principal(request),))
 
 
 def _authenticate(request: Request) -> tuple[str, str]:
@@ -2742,16 +2954,8 @@ def assess(req: AssessRequest, request: Request) -> AssessResponse | JSONRespons
     tenant_id, role = _authenticate(request)
     _require_tenant_capability(role, tenant_id, "assess")
 
-    # Rate limiting — per-tenant sliding window
-    if not _rate_limiter.is_allowed(f"assess:{tenant_id}"):
-        raise HTTPException(
-            status_code=429,
-            detail=(
-                "Rate limit exceeded for /v1/assess. "
-                "Reduce request frequency or contact support to increase your quota."
-            ),
-            headers={"Retry-After": "60"},
-        )
+    _enforce_assess_rate_limit(tenant_id)
+    _refuse_revoked_caller(tenant_id, request)
 
     # Idempotent replay (issue #296): decided once, answered twice. Checked
     # after auth and rate limiting -- a replay still spends budget and still
@@ -2889,21 +3093,23 @@ def _assess_decide(req: AssessRequest, request: Request, *, t0: float, tenant_id
         else None
     )
 
-    _seal_envelope_audit(
-        envelope_payload=envelope_payload,
-        tenant_id=tenant_id,
-    )
-
-    _record_artifacts(
-        request_id=request_id,
-        tenant_id=tenant_id,
-        question_hash=q_hash,
-        req=req,
-        elapsed_ms=elapsed_ms,
-        report=report,
-        envelope_payload=envelope_payload,
-        labels=labels,
-    )
+    # One step: the head this envelope is sealed onto must still be the head
+    # when the record is inserted. The oracles have run by now.
+    with _CONTROL_PLANE_STORE.chain_append(tenant_id=tenant_id):
+        _seal_envelope_audit(
+            envelope_payload=envelope_payload,
+            tenant_id=tenant_id,
+        )
+        _record_artifacts(
+            request_id=request_id,
+            tenant_id=tenant_id,
+            question_hash=q_hash,
+            req=req,
+            elapsed_ms=elapsed_ms,
+            report=report,
+            envelope_payload=envelope_payload,
+            labels=labels,
+        )
     _record_metrics(
         decision_action=pd["action"],
         elapsed_ms=elapsed_ms,
@@ -3058,7 +3264,8 @@ def verify_audit_chain(request: Request, mode: str = "links") -> dict:
         # write order is a downgrade — relabelling a tampered v3 envelope as
         # v2 would otherwise skip the recompute. REMORA_ENVELOPE_V3_REQUIRED
         # refuses every v2 record, for trails written entirely after v3.
-        require_v3 = _env_flag("REMORA_ENVELOPE_V3_REQUIRED")
+        require_v3 = flag_on(
+            os.getenv("REMORA_ENVELOPE_V3_REQUIRED", ""), "REMORA_ENVELOPE_V3_REQUIRED")
         seen_v3 = False
         downgraded: list[str] = []
         for record in records:
@@ -3130,6 +3337,7 @@ def review(req: ReviewRequest, request: Request) -> dict:
     """Submit a human review decision for a previously assessed request."""
     tenant_id, role = _authenticate(request)
     _require_tenant_capability(role, tenant_id, "review")
+    _refuse_revoked_caller(tenant_id, request)
     envelope = _CONTROL_PLANE_STORE.get_envelope(request_id=req.request_id, tenant_id=tenant_id)
     if envelope is None:
         raise HTTPException(status_code=404, detail="request not found")
@@ -3178,6 +3386,7 @@ def follow_up(req: FollowUpRequest, request: Request) -> dict:
     """Submit follow-up actions tied to an assessed request."""
     tenant_id, role = _authenticate(request)
     _require_tenant_capability(role, tenant_id, "follow_up")
+    _refuse_revoked_caller(tenant_id, request)
     if _CONTROL_PLANE_STORE.get_envelope(request_id=req.request_id, tenant_id=tenant_id) is None:
         raise HTTPException(status_code=404, detail="request not found")
 
@@ -3329,6 +3538,7 @@ def evidence(req: EvidenceRequest, request: Request) -> dict:
     """Attach external evidence payloads to a tenant-scoped request record."""
     tenant_id, role = _authenticate(request)
     _require_tenant_capability(role, tenant_id, "evidence")
+    _refuse_revoked_caller(tenant_id, request)
     if _CONTROL_PLANE_STORE.get_envelope(request_id=req.request_id, tenant_id=tenant_id) is None:
         raise HTTPException(status_code=404, detail="request not found")
 
@@ -3355,11 +3565,21 @@ def evidence(req: EvidenceRequest, request: Request) -> dict:
     }
 
 
+def _stored_label(request_block: dict[str, Any], name: str) -> str | None:
+    """A label as the first run got it. The envelope writes an absent one as
+    ``unspecified`` (remora/reporting.py), which is not a label to decide on
+    and not a risk tier the request model accepts."""
+    value = str(request_block.get(name) or "")
+    return None if value in {"", "unspecified"} else value
+
+
 @app.post("/v1/rerun", response_model=dict, tags=["governance"])
 def rerun(req: RerunRequest, request: Request) -> dict | JSONResponse:
     """Re-run governance assessment with the same persisted request context."""
     tenant_id, role = _authenticate(request)
     _require_tenant_capability(role, tenant_id, "rerun")
+    _enforce_assess_rate_limit(tenant_id)
+    _refuse_revoked_caller(tenant_id, request)
     prior = _CONTROL_PLANE_STORE.get_envelope(request_id=req.request_id, tenant_id=tenant_id)
     if prior is None:
         raise HTTPException(status_code=404, detail="request not found")
@@ -3375,10 +3595,10 @@ def rerun(req: RerunRequest, request: Request) -> dict | JSONResponse:
     replay_request = AssessRequest(
         question=str(req_block.get("proposed_action", "")),
         context=evidence_context or None,
-        domain=(str(req_block.get("domain", "")) or None),
-        risk_tier=(str(req_block.get("risk_tier", "")) or None),
-        action_type=(str(req_block.get("action_type", "")) or None),
-        target_environment=(str(req_block.get("target_environment", "")) or None),
+        domain=_stored_label(req_block, "domain"),
+        risk_tier=_stored_label(req_block, "risk_tier"),
+        action_type=_stored_label(req_block, "action_type"),
+        target_environment=_stored_label(req_block, "target_environment"),
         # A rerun is a fresh decision by definition; replaying the original
         # call's idempotency key here would return the stored answer instead
         # of re-deciding, which is the opposite of what /v1/rerun exists for.
@@ -3440,23 +3660,23 @@ def rerun(req: RerunRequest, request: Request) -> dict | JSONResponse:
         _cap_assess_accept(rerun_pd, envelope_payload, rerun_labels.cap, None)
         rerun_label_cap = rerun_labels.cap
 
-    _finalize_envelope_audit(
-        envelope_payload=envelope_payload,
-        tenant_id=tenant_id,
-        fallback_hash=report.get("state_hash"),
-        actor_identity=_authenticated_principal(request),
-    )
-
-    _record_artifacts(
-        request_id=rerun_request_id,
-        tenant_id=tenant_id,
-        question_hash=q_hash,
-        req=replay_request,
-        elapsed_ms=elapsed_ms,
-        report=report,
-        envelope_payload=envelope_payload,
-        labels=rerun_labels,
-    )
+    with _CONTROL_PLANE_STORE.chain_append(tenant_id=tenant_id):  # as in /v1/assess
+        _finalize_envelope_audit(
+            envelope_payload=envelope_payload,
+            tenant_id=tenant_id,
+            fallback_hash=report.get("state_hash"),
+            actor_identity=_authenticated_principal(request),
+        )
+        _record_artifacts(
+            request_id=rerun_request_id,
+            tenant_id=tenant_id,
+            question_hash=q_hash,
+            req=replay_request,
+            elapsed_ms=elapsed_ms,
+            report=report,
+            envelope_payload=envelope_payload,
+            labels=rerun_labels,
+        )
     pd = report["policy_decision"]
     _record_metrics(
         decision_action=pd["action"],
@@ -3672,9 +3892,15 @@ class _BodySizeLimitMiddleware:
 # on the wire, before the framework parser can collapse them. Registered
 # before the body-size limit so that limit stays outermost and bounds the
 # bytes this guard buffers. An admitted body is replayed unchanged.
-from servers.strict_json_ingress import StrictJsonIngressMiddleware
+from servers.strict_json_ingress import (
+    STORED_TEXT_PATH_PREFIXES,
+    StrictJsonIngressMiddleware,
+    refuse_unstorable_values,
+)
 
 app.add_middleware(StrictJsonIngressMiddleware)
+app.add_middleware(StrictJsonIngressMiddleware, prefixes=STORED_TEXT_PATH_PREFIXES,
+                   admit=refuse_unstorable_values)
 app.add_middleware(_BodySizeLimitMiddleware)
 
 app.include_router(_execution_router)

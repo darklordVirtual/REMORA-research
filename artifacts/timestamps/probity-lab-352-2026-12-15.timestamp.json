@@ -1,0 +1,38 @@
+{
+  "schema_version": "remora-external-timestamp-record-v1",
+  "source_commit": "ca50dda8204646d0693b1dfdc385e5115dbde70d",
+  "workflow_commit": "ef64450ccbab339222b12c4c3b42b3839dc1997f",
+  "workflow_run": "https://github.com/darklordVirtual/REMORA-research/actions/runs/49664076518",
+  "job_id": 152970257952,
+  "client": "opentimestamps-client==0.7.2",
+  "calendar_submission_observed_at": "2026-12-15T22:32:05Z",
+  "calendars": [
+    "https://finney.calendar.eternitywall.com",
+    "https://btc.calendar.catallaxy.com",
+    "https://bob.btc.calendar.opentimestamps.org",
+    "https://alice.btc.calendar.opentimestamps.org"
+  ],
+  "verification": "Successful stamp job and ots info show four pending calendar attestations per proof. Detached header SHA-256 independently checked against code register. Bitcoin inclusion is not yet established; upgrade and verify later. Timestamp only establishes existence at anchoring, not historical authorship or original publication dates.",
+  "records": [
+    {
+      "source": "provenance/evidence/probity-open-evidence-lab-352-2026-12-15.json",
+      "source_sha256": "50455c17d9cd38def73c8b151a71b2547d5d0e61d13ee9d578ddd9cbc0cff709",
+      "proof": "artifacts/timestamps/probity-open-evidence-lab-352-2026-12-15.json.ots",
+      "proof_sha256": "cd637f38bf8e7830b8e2f003e7a0df1564d95d7a845bcebea519d88d680148cc",
+      "proof_git_blob": "d48120912af9d6e74b0150ba8a747a8856984e7a",
+      "proof_bytes": 700,
+      "runner_log_time": "2026-12-15T22:32:07.2731694Z",
+      "status": "calendar_pending_bitcoin_confirmation"
+    },
+    {
+      "source": "provenance/manifests/provenance-manifest-2026-12-15.json",
+      "source_sha256": "f6c9f0ee9f4467827cc9eb77266a9d616a0fd21c8aa85e477c7625725e911e9e",
+      "proof": "artifacts/timestamps/provenance-manifest-2026-12-15.json.ots",
+      "proof_sha256": "022d4e00cbae9b1e95f352aa05b4a5530fb283f299b6990573cdad0afa0f26c3",
+      "proof_git_blob": "2f9f1ffbd43058ea59b7df4b0b97ba69bc5ff221",
+      "proof_bytes": 700,
+      "runner_log_time": "2026-12-15T22:32:07.4065831Z",
+      "status": "calendar_pending_bitcoin_confirmation"
+    }
+  ]
+}

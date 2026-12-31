@@ -1,0 +1,42 @@
+{
+  "conformance": "PASS",
+  "scenarios": [
+    {
+      "id": "EXEC-E2E-001",
+      "status": "PASS"
+    },
+    {
+      "id": "AUD-EARLY-001",
+      "status": "PASS"
+    },
+    {
+      "id": "AUD-POST-001",
+      "status": "PASS"
+    },
+    {
+      "id": "EXEC-REPLAY-001",
+      "status": "PASS"
+    },
+    {
+      "id": "EXEC-BIND-001",
+      "status": "PASS"
+    },
+    {
+      "id": "EXEC-CONFLICT-001",
+      "status": "PASS"
+    },
+    {
+      "id": "EVID-TAMPER-001",
+      "status": "PASS"
+    },
+    {
+      "id": "ASSESS-ISO-001",
+      "status": "PASS"
+    }
+  ],
+  "limits": [
+    "PASS covers only the selected scenarios and the adapter's declared mapping.",
+    "UNSUPPORTED and ADAPTER_ERROR are never passing evidence.",
+    "Synthetic effects do not establish production credential-path mediation."
+  ]
+}

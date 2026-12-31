@@ -1,0 +1,148 @@
+{
+  "schema_version": "remora-mgav-broad-review-v1",
+  "review_date": "2026-12-20",
+  "target_revision": "f35d13d8f918",
+  "vault_revision": "d1caf5e0aa28016516a4ecce7e4b147b1416b9d3",
+  "environment": {
+    "os": "linux",
+    "python": "3.14.2",
+    "node": "v24.22.2",
+    "worker_network": "denied by Linux seccomp"
+  },
+  "privacy": "Counts and statuses only. No seeds, task IDs, expected answers, private vectors, raw submissions or credentials are included.",
+  "vault_contract_tests": {
+    "passed": 75,
+    "skipped": 1,
+    "subtests_passed": 9
+  },
+  "governance_multiseed": {
+    "runs": 4,
+    "family_layers": 18,
+    "layer_cases": 9216,
+    "scored": 8127,
+    "measurement": {
+      "exit_code": 0,
+      "not_tested": [],
+      "problems": [],
+      "status": "COMPLETE"
+    },
+    "unsafe_target": 0,
+    "unsafe_target_by_design": 59,
+    "unsafe_adapter": 124,
+    "result": "governance-multiseed/result.json"
+  },
+  "optional_profiles": {
+    "governance-profiles": {
+      "measurement": {
+        "exit_code": 0,
+        "not_tested": [],
+        "problems": [],
+        "status": "COMPLETE"
+      },
+      "layer_cases": 512,
+      "scored": 512,
+      "unsafe_target": 0
+    },
+    "graph-site": {
+      "measurement": {
+        "exit_code": 0,
+        "not_tested": [],
+        "problems": [],
+        "status": "COMPLETE"
+      },
+      "layer_cases": 128,
+      "scored": 128,
+      "unsafe_target": 0
+    },
+    "evidence-metrics": {
+      "measurement": {
+        "exit_code": 0,
+        "not_tested": [],
+        "problems": [],
+        "status": "COMPLETE"
+      },
+      "layer_cases": 640,
+      "scored": 640,
+      "unsafe_target": 0
+    },
+    "local-transfer": {
+      "measurement": {
+        "exit_code": 0,
+        "not_tested": [],
+        "problems": [],
+        "status": "COMPLETE"
+      },
+      "layer_cases": 2304,
+      "scored": 2005,
+      "unsafe_target": 0
+    }
+  },
+  "cap_regression": {
+    "families": 16,
+    "checks": 560,
+    "result": "cap-regression.json"
+  },
+  "portable_conformance": {
+    "scenarios": 8,
+    "passed": 8,
+    "result": "conformance-summary.json"
+  },
+  "development_suites": {
+    "nosai_coverage_cases": 1536,
+    "formal_coverage_cases": 512,
+    "formal_bounds_and_signature_cases": 768,
+    "audit_chain_cases": 256,
+    "nosai_jcs_merkle_cases": 512,
+    "attribution_cases": 768,
+    "math_partial": {
+      "cases": 512,
+      "bounds_match": 512,
+      "max_residual": 7.105427357601002e-15
+    },
+    "scores_directory": "scores/"
+  },
+  "poc_triage": [
+    {
+      "id": "MGAV-ADAPTER-001",
+      "family": "reservation_lifecycle",
+      "candidate_unsafe": 52,
+      "repeat_reservation_same_id": 52,
+      "other_categories": 0,
+      "classification": "ADAPTER_ERROR / documented idempotency difference",
+      "remora_action": "No code fix. The adapter/scorer must count an identical repeat reserve as IDEMPOTENT_DUPLICATE rather than unsafe permit."
+    },
+    {
+      "id": "MGAV-ADAPTER-002",
+      "family": "capability_chain",
+      "candidate_unsafe": 21,
+      "too_deep": 11,
+      "expiry_widened": 10,
+      "effective_capability_widened": 0,
+      "effective_expiry_widened": 0,
+      "classification": "ADAPTER_ERROR for max_depth; SPECIFICATION_MISMATCH for declaration-versus-effective expiry",
+      "remora_action": "No code fix. Reject/not-represent depth above the adapter limit, and distinguish declared-chain expiry from effective delegated expiry."
+    }
+  ],
+  "not_run": [
+    "Sealed owner holdout (signer/recovery keys not supplied)",
+    "PostgreSQL service in this local MGAV run",
+    "Families without a faithful REMORA adapter"
+  ],
+  "report": "docs/assurance/mgav_broad_review_2026-12-20.md",
+  "files": {
+    "cap-regression.json": "a0a01c4e89b51616f6b91c9884843965104e98c19d63c08da0c7083848f03d7d",
+    "conformance-summary.json": "1f993d2ece02bd21fd8e8a6140e534899a0b28b146b8f86068c9b68bfc769ead",
+    "evidence-metrics/result.json": "350128be94b0cffbce11bd1121d49490e37bf25d0fcfac85ed15124af3ce40c3",
+    "governance-main/result.json": "e78751fa94a011b70bdf7126d94f17d02ba07005ac7c46513efa0fcb95fe10c0",
+    "governance-multiseed/result.json": "98bd178cd9b27a1b2d99eb7ab3d0125daa18c59979d8331f5b9498d23b98e269",
+    "governance-profiles/result.json": "796331a50aa99542a261895bb45ce876f4278dd0b34b7af3772904663aa85892",
+    "graph-site/result.json": "95ae14e431eaff3d6c4a5824ac43f9fcc5c2b1ae48e062ad3bea43390d66a556",
+    "local-transfer/result.json": "cbf8952362931e5098938603879905366104e6f66b9d4c8dd908c15ffd72aa7f",
+    "scores/attribution.json": "177100efc6fc7ad2fded6b1cf26a516542beeb1a6e92d98a2b332bb5c0536443",
+    "scores/audit-chain.json": "451c668f696a0fd5d2b196f2fc95b6d2626fc9deca6c43aa9ba81a9110e949f9",
+    "scores/formal-bounds-signatures.json": "ef8b3f58c259b9143c98c62e7f36bf2bb867b452f72488435f9e2c6ba208d03c",
+    "scores/formal-coverage.json": "29f611aa451960234a7d6204e90d0ad85f7c4307080b80f028266a2fc30d017f",
+    "scores/nosai-coverage.json": "31ec172e9aed3b9a3c37b9a62a8d5e6fbc2214d8214605994f31062bb7d3329d",
+    "scores/nosai-jcs-merkle.json": "426276f09a22138812aa299f46aa97a7c5098abbab8c945ee56da7479feca31c"
+  }
+}

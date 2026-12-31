@@ -51,8 +51,8 @@ def client(monkeypatch, tmp_path):
                         lambda request: "employee-1")
     monkeypatch.setattr(api_mod, "_require_tenant_capability",
                         lambda role, tenant, cap: None)
-    monkeypatch.setattr(api_mod, "_enforce_review_approval_role",
-                        lambda **kwargs: None)
+    from tests.approval_policy import reviewer_approves
+    reviewer_approves(monkeypatch)
     exec_mod._QUEUES.clear()
     exec_mod._ITEM_TENANT.clear()
     exec_mod._CHAIN = TenantAuditChain()
@@ -376,3 +376,70 @@ def test_refused_worker_payload_also_terminalises_the_review_item(
     item = queue.item(item_id)
     assert "REFUSED" in str(getattr(item, "status", "")).upper() or \
         "REFUSED" in str(getattr(item, "state", "")).upper()
+
+
+# ── another process projects between the settlement and the queue write ─────
+
+
+def _project_right_after_settling(monkeypatch) -> list[str]:
+    """Every settlement is followed at once by another process's sweep."""
+    import remora.execution.service as service
+
+    real, swept = service._settle_reported, []
+
+    def settle_then_sweep(outbox, outbox_id, *args, **kwargs):
+        answer = real(outbox, outbox_id, *args, **kwargs)
+        _mod().project_terminal_intents("acme")
+        swept.append(outbox_id)
+        return answer
+
+    monkeypatch.setattr(service, "_settle_reported", settle_then_sweep)
+    return swept
+
+
+@pytest.mark.parametrize("raises", [False, True])
+def test_a_sweep_that_projects_first_does_not_fail_the_call(client, monkeypatch, raises) -> None:
+    """The tool has run. Finding its outcome already on the item answered 500,
+    and the caller never got the result."""
+    item = _approved_item(client)
+    if raises:
+        import servers.tool_registry_research as registry
+
+        def broken(_arguments):
+            raise RuntimeError("the tool failed half way")
+
+        monkeypatch.setattr(registry, "store_artifact", broken)
+        _mod()._reset_tool_dispatcher()
+    swept = _project_right_after_settling(monkeypatch)
+    answer = client.post("/v1/execution/execute", json={"item_id": item, "tool_call": CALL})
+    assert answer.status_code == 200, answer.text
+    execution = answer.json()["tool_execution"]
+    assert execution["executed"] is not raises
+    assert bool(execution.get("state_unknown")) is raises
+    assert len(swept) == 1
+    assert _events().count("execution_result") == 1
+    from remora.governance.review_queue import ItemStatus
+    status = _mod()._QUEUES["acme"].item(item).status
+    assert status is (ItemStatus.DISPATCH_UNKNOWN if raises else ItemStatus.EXECUTED)
+
+
+def test_the_worker_too_accepts_an_outcome_that_was_projected_first(client, monkeypatch) -> None:
+    item = _approved_item(client)
+    monkeypatch.setenv("REMORA_ASYNC_DISPATCH", "1")
+    queued = client.post("/v1/execution/execute", json={"item_id": item, "tool_call": CALL})
+    assert queued.status_code == 202, queued.text
+    swept = _project_right_after_settling(monkeypatch)
+    (result,) = _mod().dispatch_pending_intents("acme", worker_id="w-1")
+    assert result["tool_execution"]["executed"] is True
+    assert len(swept) == 1
+    assert _events().count("execution_result") == 1
+
+
+def test_an_item_in_another_state_still_refuses_an_outcome(client) -> None:
+    from remora.execution.outcome import DispatchOutcome
+    from remora.execution.service import _record_reported_outcome
+
+    item = _approved_item(client)
+    with _mod().db_transaction_state("acme") as queue:
+        with pytest.raises(ValueError, match="requires prior authorization"):
+            _record_reported_outcome(queue, item, DispatchOutcome.SUCCEEDED, None)

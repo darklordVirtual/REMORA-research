@@ -63,6 +63,7 @@ from remora.governance.activation_manifest import (
     LoadedManifest,
     ManifestError,
 )
+from remora.profiles import flag_on
 
 __all__ = [
     "AUTHORIZING_MODES",
@@ -163,6 +164,15 @@ def _postgres_limits_ledger() -> bool:
         "host=" in value and "dbname=" in value)
 
 
+def _limits_required() -> bool:
+    return flag_on(os.environ.get("REMORA_REQUIRE_LIMITS", ""), "REMORA_REQUIRE_LIMITS")
+
+
+def _idempotency_required() -> bool:
+    return flag_on(os.environ.get("REMORA_REQUIRE_IDEMPOTENCY", ""),
+                   "REMORA_REQUIRE_IDEMPOTENCY")
+
+
 def _flow_control() -> bool:
     return os.environ.get("REMORA_FLOW_CONTROL", "").strip() == "1"
 
@@ -196,15 +206,15 @@ PREMISES: dict[str, Premise] = {p.id: p for p in (
             "signature is verified when the execution API loads it",
             lambda: _setting("REMORA_LIMITS_FILE") and _setting("REMORA_LIMITS_TRUSTED_KEYS")),
     Premise("mandatory_limits",
-            "REMORA_REQUIRE_LIMITS is set, so startup refuses without a signed all_writes policy",
-            lambda: _setting("REMORA_REQUIRE_LIMITS")),
+            "REMORA_REQUIRE_LIMITS is on, so startup refuses without a signed all_writes policy",
+            _limits_required),
     Premise("shared_atomic_ledger",
             "REMORA_LIMITS_LEDGER names a PostgreSQL database, which several workers share",
             _postgres_limits_ledger),
     Premise("idempotency_contract_for_mutating_tools",
-            "REMORA_REQUIRE_IDEMPOTENCY is set, so a metered write tool without an idempotency "
+            "REMORA_REQUIRE_IDEMPOTENCY is on, so a metered write tool without an idempotency "
             "key refuses",
-            lambda: _setting("REMORA_REQUIRE_IDEMPOTENCY")),
+            _idempotency_required),
     Premise("flow_control",
             "REMORA_FLOW_CONTROL=1: the flow check runs at assess and at dispatch",
             _flow_control),
@@ -225,7 +235,7 @@ class FlagAgreement:
 
 #: The flags migrated so far, one per change (ADR-UE-03 slice 5).
 FLAG_AGREEMENTS: tuple[FlagAgreement, ...] = (
-    FlagAgreement("CAP-031", "REMORA_REQUIRE_LIMITS", lambda: _setting("REMORA_REQUIRE_LIMITS")),
+    FlagAgreement("CAP-031", "REMORA_REQUIRE_LIMITS", _limits_required),
 )
 
 
@@ -358,7 +368,8 @@ def validate_activation_at_startup(*, catalogue_path: Path = CATALOGUE_PATH,
     from remora.governance.activation_manifest import load_manifest_from_env
     from remora.profiles import RuntimeProfileError
 
-    required = os.environ.get("REMORA_CAM_REQUIRED", "").strip() == "1"
+    required = flag_on(os.environ.get("REMORA_CAM_REQUIRED", ""), "REMORA_CAM_REQUIRED",
+                       on=frozenset({"1"}))
     strict = _strict_profile()
 
     def refuse(reason: str) -> None:

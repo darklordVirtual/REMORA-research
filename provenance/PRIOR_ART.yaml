@@ -18,7 +18,7 @@ sources:
   - id: PA-SRC-003
     kind: external_specification
     locator: https://github.com/Agent-Authority-Conformance/aps-conformance-suite
-    covers: "Agent Passport System conformance vocabulary and fixtures; the A to G property model REMORA was assessed against"
+    covers: "Agent Passport System conformance vocabulary and fixtures, used as an external comparator in the 2026-10-04 review; the A to G property model is REMORA's own Agent Authority Conformance v0.1 (docs/benchmarks/agent-authority-conformance-v0.1.md), not part of this suite"
     note: an external vocabulary, not a REMORA artifact; relevant to PROV-03, PROV-05, PROV-06, PROV-13
   # Canonical pre-2026 literature used by the 2026-10-04 review round
   # (PA-REV-001 to PA-REV-017). Identifiers below are standards documents
@@ -26,7 +26,7 @@ sources:
   # in the concept records.
   - id: PA-SRC-004
     kind: publication
-    locator: "Schneier & Kelsey (1999), Secure Audit Logs to Withstand Computer Break-ins, ACM TISSEC 2(2); https://www.schneier.com/academic/paperfiles/paper-auditlogs.pdf"
+    locator: "Schneier & Kelsey (1999), Secure Audit Logs to Support Computer Forensics, ACM TISSEC 2(2):159-176 (per Crossref; the author's page says 1(3)); doi:10.1145/317087.317089; https://www.schneier.com/academic/paperfiles/paper-auditlogs.pdf"
     covers: "hash-chained, authenticated audit logs that survive a compromised writer; relevant to PROV-01"
   - id: PA-SRC-005
     kind: external_specification
@@ -46,7 +46,7 @@ sources:
     covers: "JSON Web Token: signed, expiring, audience-restricted claims; relevant to PROV-05, PROV-06"
   - id: PA-SRC-009
     kind: publication
-    locator: "Birgisson et al. (2014), Macaroons: Cookies with Contextual Caveats, USENIX Security; https://research.google/pubs/macaroons-cookies-with-contextual-caveats/"
+    locator: "Birgisson et al. (2014), Macaroons: Cookies with Contextual Caveats for Decentralized Authorization in the Cloud, NDSS 2014; doi:10.14722/ndss.2014.23212; https://research.google/pubs/macaroons-cookies-with-contextual-caveats/"
     covers: "bearer tokens with contextual caveats attenuating exact operations; relevant to PROV-03, PROV-06, PROV-16"
   - id: PA-SRC-010
     kind: publication
@@ -95,8 +95,24 @@ sources:
   - id: PA-SRC-021
     kind: publication
     locator: https://arxiv.org/abs/2610.01349
-    covers: "PACE: provenance-aware capability enforcement immediately before tool execution, with effect verification; abstract retrieved 2026-10-04; relevant to PROV-07, PROV-17"
-    note: "dated 2026-10-01, after every REMORA first_recorded commit it resembles; recorded as independent convergence, not as prior art"
+    covers: "Li, Wang, Hu, Li, Liu, Wu, Zhou and Wang, PACE: Provenance-Aware Capability Enforcement for Tool-Using LLM Agents, arXiv:2610.01349v1 (2026-10-01); abstract retrieved 2026-10-04; full text including appendices B to E reviewed 2026-12-14 in PA-REV-018 and PA-REV-019; relevant to PROV-03 to PROV-08, PROV-12 to PROV-14, PROV-17, PROV-18 and PROV-19"
+    note: >-
+      Dated 2026-10-01, after every REMORA first_recorded commit from PROV-01 to
+      PROV-17; recorded there as independent convergence, not as prior art. It
+      predates PROV-18 (2026-11-03), PROV-19 (2026-10-19) and the derived
+      information-flow control in remora/flow/ (first committed 2026-10-17), and
+      is earlier work for any review of those. Full-text findings (2026-12-14,
+      AI-assisted, human review pending): PACE's "effect verification" is a
+      pre-dispatch check that schema-declared effect atoms are covered by
+      request-derived capabilities, not an observation of the effect after
+      execution. Durable reservation, one-shot token spending and crash
+      reconciliation are specified in Appendix C.3 and stated to lie outside the
+      evaluated artifact. Its token is a MAC under a key shared by the verifier
+      and the executor, and binds no task identity. PACE contributes what REMORA
+      does not: an admission-time impossibility result, a provenance-graph
+      minimum cut bound to executor hooks, proofs, and an evaluation on eight
+      agent-security benchmarks. The anonymized supplementary code was not
+      reviewed.
   - id: PA-SRC-022
     kind: publication
     locator: "Shafer (1976), A Mathematical Theory of Evidence, Princeton University Press"
@@ -113,6 +129,137 @@ sources:
     kind: external_specification
     locator: https://modelcontextprotocol.io
     covers: "MCP tool descriptions: server-supplied, unsigned tool metadata; the contrast case for PROV-02"
+
+  # Identified 2026-12-14 from PACE's related work (PA-SRC-021, Appendix B.2).
+  # Abstracts and dates checked against arXiv; full texts not yet reviewed.
+  # Each predates first_recorded commits it may overlap, so a review naming the
+  # affected concepts is owed before any classification is relied on.
+  - id: PA-SRC-029
+    kind: publication
+    locator: https://arxiv.org/abs/2605.11039
+    covers: "Fan, Li, Tian, Wang, Li and Wang, The Granularity Mismatch in Agent Security: Argument-Level Provenance Solves Enforcement and Isolates the LLM Reasoning Bottleneck (PACT, Provenance-Aware Capability Contracts), arXiv:2605.11039v1 (2026-05-11); argument roles, cross-step value provenance and per-argument trust contracts; relevant to PROV-03, PROV-13 and the derived information-flow control in remora/flow/"
+    note: "Abstract only, checked 2026-12-14. Dated before every REMORA first_recorded commit (PROV-01 to PROV-20). Not yet reviewed; no classification relies on it."
+  - id: PA-SRC-030
+    kind: publication
+    locator: https://arxiv.org/abs/2605.26497
+    covers: "Wang, Li and Tian, Aligning Provenance with Authorization: A Dual-Graph Defense for LLM Agents (AuthGraph), arXiv:2605.26497v1 (2026-05-26); compares a request-derived authorization graph with execution provenance at the parameter-source level; relevant to PROV-03, PROV-05 and PROV-16"
+    note: "Abstract only, checked 2026-12-14. Dated before every REMORA first_recorded commit (PROV-01 to PROV-20). Not yet reviewed; no classification relies on it."
+  - id: PA-SRC-031
+    kind: publication
+    locator: https://arxiv.org/abs/2607.06000
+    covers: "Santos-Grueiro, Context-to-Execution Integrity for LLM Agents (CXI), arXiv:2607.06000v1 (2026-07-07); a deterministic execution-boundary gate that admits a call only when field authority, exact-effect authorization and invocation authority bind to the same action manifest, with lease-bound execution; relevant to PROV-03, PROV-04, PROV-06, PROV-07, PROV-08, PROV-14 and PROV-17"
+    note: >-
+      Abstract only, checked 2026-12-14. Highest-priority open review: the
+      abstract describes exact-effect authorization bound to one action
+      manifest and lease-bound execution. v1 is dated 2026-07-07, before the
+      first_recorded commits of PROV-02 to PROV-04, PROV-06 to PROV-12 and
+      PROV-14 to PROV-17; PROV-01, PROV-05 and PROV-13 are earlier. Not yet
+      reviewed; no classification relies on it, and none is changed by
+      registering it here.
+
+  # Later related work, not prior art against the cited REMORA records.
+  # Source registration only: no change to classifications or adoption claims.
+  - id: PA-SRC-026
+    kind: external_specification
+    locator: https://datatracker.ietf.org/doc/draft-wright-verdict-record/05/
+    covers: "Darren Wright, Verdict Records: Results on Claims that Cite Receipts as Evidence; revision 05 dated 2026-12-01; sections 3, 4.3-4.5, 5 and 6; relevant to PROV-11 and PROV-17."
+    note: >-
+      Reviewed 2026-12-14 (AI-assisted, human review pending).
+      Initial revision 00 dated 2026-10-28:
+      https://datatracker.ietf.org/doc/draft-wright-verdict-record/00/.
+      Related work on evidence verification, reproducible rule evaluation,
+      missing evidence and bounded conclusions. Wright specifies a receipt-based
+      record checker, not REMORA's live policy gate or authority-to-effect chain.
+      REMORA's PROV-11 record identifies commit
+      https://github.com/darklordVirtual/REMORA-research/commit/f10ca2a493755f64df9225a8ccb5636aa344a43a
+      (2026-09-10); PROV-17 identifies
+      https://github.com/darklordVirtual/REMORA-research/commit/26888d623422b94f45cb0e0a4b300cc510444d99
+      (2026-07-20) and decision-to-effect conformance publication
+      https://github.com/darklordVirtual/REMORA-research/commit/52ef4af83b97c18d13706ead39cf96f40ad7fb1e
+      (2026-09-01), as recorded in the corresponding concept files.
+      These dates establish the recorded chronology, not invention, influence,
+      public availability at the exact commit time, or exclusive rights.
+  - id: PA-SRC-027
+    kind: external_specification
+    locator: https://datatracker.ietf.org/doc/draft-wright-agent-authority-record/00/
+    covers: "Darren Wright, Agent Authority at the Moment of Action: a Verdict Record Profile; revision 00 dated 2026-12-09; section 5.6 and security considerations (section 7); relevant to PROV-04, PROV-11 and PROV-17."
+    note: >-
+      Reviewed 2026-12-14 (AI-assisted, human review pending).
+      The profile assesses cited evidence of grant authority, revocation,
+      event ordering and the point of no return. This is related to REMORA's
+      execution-time authority checks and distinction between authorization
+      and effect; a retrospective evidence judgment is not equivalent to
+      pre-dispatch enforcement or a one-time execution lease.
+      PROV-04 identifies
+      https://github.com/darklordVirtual/REMORA-research/commit/5741508ba36068257cf66048db53af38db41f59b
+      (2026-07-18); PROV-11 and PROV-17 chronology is in PA-SRC-026.
+      Both Wright documents are individual Internet-Drafts, not adopted RFCs.
+      No attribution to REMORA or Stian Skogbrott was identified in the reviewed
+      revisions. The Verdict Records revision 05 predates the documented
+      December correspondence; no inference about the preparation or influence
+      of the authority profile follows from its publication date alone.
+      Direct research contact is documented separately in PA-SRC-028.
+      Absence of citation and thematic overlap do not establish derivation,
+      copying, plagiarism or a license violation.
+  - id: PA-SRC-028
+    kind: external_corpus
+    locator: https://github.com/diggertydog/verdict-record-test-vectors/tree/bfc9ffef482536815467b2c73e29672f30704878
+    covers: "Limited source comparison, 2026-12-14; reference checker and expected-answer commitments; related work, not an external adoption event."
+    note: >-
+      REMORA snapshot b0e0cbee7a2d4b557b64fbe785ebfbfcfc73d4cf
+      (https://github.com/darklordVirtual/REMORA-research/tree/b0e0cbee7a2d4b557b64fbe785ebfbfcfc73d4cf):
+      remora/policy/decision_engine.py (Git blob 1c8be50e401ce03a5f9925cbd09687e1a4962fb7),
+      remora/provenance.py, remora/policy/invariants.py.
+      Wright snapshot bfc9ffef482536815467b2c73e29672f30704878:
+      vrcheck.py (Git blob 2eb1614d378adb4d5db1b558804690a15862ec28),
+      tools/answer_seal.py (Git blob 85a42921c6f3a42fdeff062643bc73ee5e40ca1d),
+      blind-checker.py. Method: split each file on newline, trim lines,
+      discard empty lines and lines beginning with a hash character,
+      collect distinct four-consecutive-retained-line blocks of at least
+      80 characters including separators, and intersect sets for each
+      of the nine cross-project file pairs. Observed zero matches in all
+      nine pairs. No REMORA imports identified in the inspected Wright
+      reference checker or answer commitment module. The latter commits
+      expected answers with salted SHA-256; this is a related test
+      methodology, not proof of common origin. GitHub issue searches
+      for REMORA in the Wright repository and for the respective account
+      comments returned no results; search coverage is incomplete.
+      This is a limited exact-text comparison, not a whole-repository,
+      semantic, test-vector, dependency, or historical clone analysis.
+      No conclusion on independent creation or reuse is warranted.
+      No copying has been demonstrated; no allegation is made and existing
+      concept classifications remain unchanged. Subsequent review of the
+      maintainer's correspondence establishes direct research contact and
+      an acknowledged contribution, not evidence of earlier derivation.
+      On 2026-12-08 at 21:32:36 UTC, Stian Skogbrott submitted a mapping of
+      REMORA DecisionEnvelope to verdict-record/1 and eight cases with
+      reported results. The submission referenced vrcheck.py at the Wright
+      snapshot above and pinned the REMORA implementation at
+      https://github.com/darklordVirtual/REMORA-research/tree/87b99477e0b75a90465d692221f9a7d1d57ba526.
+      The contribution identified a distinction between verification of cited
+      evidence and assurance that the evidence actually informed the gate's
+      decision (case m05). All eight expected outcomes were reported as met;
+      the attachment and execution results were not independently re-run
+      during this review. On 2026-12-09 at 12:25:25 UTC, Wright acknowledged
+      the finding, noted another independently reported route to the same
+      issue, indicated intent to address it in revision 06, and committed to
+      crediting Skogbrott. At 12:58:32 UTC, Skogbrott confirmed permission
+      limited to publication of the shared field mapping and eight cases,
+      with attribution to Stian Skogbrott (Luftfiber / REMORA) and reference
+      to the original commit. REMORA implementation and other research assets
+      retain their existing license terms; no general code license or
+      redistribution permission is implied. These statements are a maintainer
+      record based on dated private correspondence reviewed 2026-12-14;
+      original messages and attachment remain in the maintainer's archive,
+      not reproduced here. Public status checked 2026-12-14: Verdict Records
+      revision 05 remains latest; revision 06 and its attribution are pending.
+      The external repository main tree at
+      https://github.com/diggertydog/verdict-record-test-vectors/tree/61c4828c7bb01fb58f8dbf0e609ee8732ffc96df
+      had no REMORA/Skogbrott/mapping path matches and no REMORA, Skogbrott
+      or Luftfiber mentions in its README. This limited check does not prove
+      absence throughout the repository. Publication and external adoption
+      are not yet verified; do not register an external adoption event until
+      a public version or commit demonstrates it.
 
 # First review round: 2026-10-04, one review per concept. Reviewer is an
 # AI-assisted pass directed by the maintainer; per docs/AI_USE.md the text is
@@ -433,3 +580,33 @@ reviews:
     outcome:
       classification: REMORA_COMPOSITION
       claimed_contribution_limited_to: "The integrated, tested chain from agent proposal to verified effect under deployment-owned authority, as one governance artifact; each link in the chain is established practice, and no link is claimed novel."
+
+# Second review round: 2026-12-14, PACE full text (PA-SRC-021). It re-examines
+# the two concepts whose 2026-10-04 reviews compared PACE on its abstract only.
+# Those reviews stand as dated records; these add to them. Same reviewer basis
+# as the first round: AI-assisted, directed by the maintainer, human review
+# pending. PA-SRC-029 to PA-SRC-031 are registered but not compared here.
+  - id: PA-REV-018
+    date: "2026-12-14"
+    reviewer: "AI-assisted review (Claude Code), directed by the maintainer; human review pending"
+    concepts: [PROV-17]
+    works:
+      - title: "PACE (arXiv:2610.01349v1, full text reviewed 2026-12-14)"
+        locator: PA-SRC-021
+        overlap: "Mediation of every tool call at the last boundary before an effect. Appendix C.3 specifies a one-shot token bound to frozen call bytes, resource versions, manifest, state version and policy epoch; a policy epoch that cancels a stale attempt when schemas or adapter code change; write-ahead dispatch records with an UNKNOWN outcome after a dispatch without receipt; and log and token keys held by different component pairs."
+        difference: "PACE's effect verification is pre-dispatch authorization of schema-declared effects, not observation of the effect after execution; its durable one-shot protocol is specified but stated to lie outside the evaluated artifact; its token key is shared by verifier and executor, so the executor is not barred from minting authority; no task identity is bound. PACE postdates the PROV-17 record (2026-07-20) and remains independent convergence. PACE in turn has a provenance-graph cut, proofs and a benchmark evaluation that REMORA does not match."
+    outcome:
+      classification: REMORA_COMPOSITION
+      claimed_contribution_limited_to: "Unchanged from PA-REV-017: the integrated, tested chain from agent proposal to verified effect under deployment-owned authority, as one governance artifact. The full text narrows what distinguishes it from PACE to implementation and three properties: durable multi-process one-time consumption, an executor that cannot sign its own authority, and observation of the declared effect after execution. No link is claimed novel, and CXI (PA-SRC-031) is still to be compared."
+  - id: PA-REV-019
+    date: "2026-12-14"
+    reviewer: "AI-assisted review (Claude Code), directed by the maintainer; human review pending"
+    concepts: [PROV-07]
+    works:
+      - title: "PACE (arXiv:2610.01349v1, full text reviewed 2026-12-14)"
+        locator: PA-SRC-021
+        overlap: "An executor at the tool boundary consumes the decision before invoking the tool, rechecks proposal, state and policy epoch, and dispatches only the certified bytes (Sections 4.3 and C.3, assumption A8)."
+        difference: "PACE assumes complete mediation (condition H2) and does not state that the agent never holds the callable or its credential; the recheck is process-local in the evaluated artifact. PACE postdates PROV-07's first record (2026-07-20)."
+    outcome:
+      classification: RELATED_PRIOR_ART
+      claimed_contribution_limited_to: "Unchanged from PA-REV-007: the dispatcher custody arrangement for LLM-agent tools, in which the agent never holds the callable or its credential, and the dispatcher re-verifies the full binding and burns the nonce."

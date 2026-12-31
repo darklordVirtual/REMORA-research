@@ -221,3 +221,86 @@ class TestTheNestedCallIsEnforced:
         result, _ = self._nested(self._live_child(), "email.send",
                                  {"to": "user@acme", "body": "b"}, actor="other.tool")
         assert result.refusal_reason == "capability_principal_mismatch"
+
+
+class TestEveryAncestorPrincipalIsChecked:
+    """Advancing a principal's epoch withdraws its sets, so it must withdraw
+    what the principal delegated too. Only the delegatee was looked up."""
+
+    @staticmethod
+    def _source(**principals):
+        from remora.capabilities import StaticEpochSource
+
+        return StaticEpochSource(principals={k.replace("_", "-"): v for k, v in principals.items()})
+
+    @staticmethod
+    def _at(epoch):
+        from remora.capabilities import CapabilityEpochs
+
+        return CapabilityResolver(POLICY).resolve(
+            principal_id="agent-42", tenant_id="acme", environment="prod",
+            task_type="monthly_report", now=NOW, epochs=CapabilityEpochs(principal=epoch))
+
+    @staticmethod
+    def _refusal(s, source):
+        from remora.capabilities import revocation_refusal
+
+        return revocation_refusal(s, source)
+
+    def _chain(self, epoch=1, **over):
+        child = _child(parent=self._at(epoch), delegatee="bob", transitive=True, **over)
+        return child, delegate(child, delegatee="carol", tools=["email.send"], purpose="relay",
+                               now=NOW + timedelta(seconds=2))
+
+    def test_a_chain_at_the_current_epochs_is_current(self):
+        for s in self._chain():
+            assert self._refusal(s, self._source(agent_42=1)) is None
+
+    def test_suspending_the_delegator_withdraws_the_whole_chain(self):
+        for s in (self._at(1), *self._chain()):
+            assert self._refusal(s, self._source(agent_42=2)) is CapabilityRefusal.STALE
+
+    def test_suspending_the_middle_principal_withdraws_what_it_delegated(self):
+        child, grandchild = self._chain()
+        for s in (child, grandchild):
+            assert self._refusal(s, self._source(agent_42=1, bob=1)) is CapabilityRefusal.STALE
+
+    def test_a_parent_epoch_does_not_hide_the_delegatee_epoch(self):
+        child, _ = self._chain(epoch=5)
+        assert self._refusal(child, self._source(agent_42=5, bob=3)) is CapabilityRefusal.STALE
+
+    def test_a_delegatee_already_at_an_epoch_is_issued_under_it(self):
+        child, grandchild = self._chain(epoch=5, delegatee_epoch=3)
+        source = self._source(agent_42=5, bob=3)
+        assert self._refusal(child, source) is None and self._refusal(grandchild, source) is None
+        assert self._refusal(child, self._source(agent_42=5, bob=4)) is CapabilityRefusal.STALE
+
+    def test_the_ancestors_are_in_the_digest_and_round_trip(self):
+        import dataclasses
+
+        for s in self._chain():
+            assert EffectiveCapabilitySet.from_dict(s.to_dict()) == s
+            forged = dataclasses.replace(s, ancestor_principals=(("agent-42", 99),) * s.delegation_depth)
+            assert forged.digest != s.digest
+
+    def test_a_set_serialised_before_the_field_loads_and_is_not_reported_as_checked(self):
+        import dataclasses
+
+        old = dataclasses.replace(self._chain()[0], ancestor_principals=())
+        assert set(old.canonical()["delegation"]) == {
+            "ancestors", "depth", "parent_digest", "purpose", "transitive"}
+        read = EffectiveCapabilitySet.from_dict(old.to_dict())
+        assert read == old
+        assert self._refusal(read, self._source(agent_42=1)) is CapabilityRefusal.EPOCH_UNVERIFIABLE
+        assert self._refusal(read, None) is None
+        later = delegate(read, delegatee="carol", tools=["email.send"], purpose="relay",
+                         now=NOW + timedelta(seconds=2))
+        assert self._refusal(later, self._source(agent_42=1)) is CapabilityRefusal.EPOCH_UNVERIFIABLE
+
+    def test_an_ordinary_set_keeps_its_canonical_form(self):
+        assert "delegation" not in self._at(1).canonical()
+
+    @pytest.mark.parametrize("epoch", [-1, True, "3"])
+    def test_a_delegatee_epoch_is_a_counter(self, epoch):
+        with pytest.raises(DelegationDenied, match="epoch"):
+            _child(delegatee_epoch=epoch)

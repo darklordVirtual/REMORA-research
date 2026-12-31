@@ -83,7 +83,15 @@ class RouteDecision:
 
 @dataclass
 class SelectiveRouter:
-    """Simple target-risk router for confidence scores in [0, 1]."""
+    """Simple target-risk router for confidence scores in [0, 1].
+
+    ``target_risk`` is met on the calibration items taken together. It is a
+    marginal rate over that population and promises nothing about a part of
+    it: when easy and hard items are fitted together, the accepted hard items
+    can err several times as often as the target while the pooled rate holds.
+    Where the strata are known and each has to meet the target, fit one
+    router per stratum.
+    """
 
     target_risk: float = 0.05
     # Unfitted routers abstain: an unattainable threshold, not 0.5.

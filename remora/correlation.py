@@ -75,6 +75,16 @@ class CorrelationMatrix:
         left open: at that end, uncorrected is already the conservative
         reading.
 
+        **Agreement is not dependence.** Two oracles that never see each
+        other's answer and are each right about four times in five agree on
+        roughly two answers in three, because both are usually right. ρ is
+        high for them: lower than for two copies of one oracle, which always
+        agree, but for no reason ρ can see. It measures how often two oracles
+        agree and cannot say why. :meth:`diversity_weights` is built on it, so
+        accurate independent oracles are discounted for agreeing, as oracles
+        with a shared source are. Read ρ as an upper bound on how often two
+        oracles agree, not as a measure of a shared cause.
+
         Reads a snapshot under the same lock ``observe()`` writes under, so a
         shared matrix cannot yield an inconsistent view mid-mutation
         (external review REM-036).
@@ -169,7 +179,15 @@ class CorrelationMatrix:
 
 @dataclass
 class WeightedConsensus:
-    """Result of a diversity-weighted consensus vote."""
+    """Result of a diversity-weighted consensus vote.
+
+    ``weighted_support`` and ``unweighted_support`` are shares of the vote:
+    the weight, or the count, behind the winning answer divided by the total.
+    Neither is the probability that the answer is right. A unanimous vote of
+    distinct providers has support 1.0 whether the oracles are independent or share one mistake, and
+    pairwise agreement does not identify which (``remora.consensus_bounds``
+    gives the range of majority error that a set of pair statistics allows).
+    """
 
     winning_fingerprint: str
     winning_verdict: Optional[CanonicalVerdict]

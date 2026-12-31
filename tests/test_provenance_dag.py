@@ -105,3 +105,43 @@ class TestProvenanceDAG:
         dag = ProvenanceDAG()
         root = dag.merkle_root()
         assert root  # non-empty hash
+
+
+class TestLineage:
+    """verify_lineage: the DAG read as one decision lineage (LF-001)."""
+
+    def _chain(self):
+        dag = ProvenanceDAG()
+        a = dag.add_node("h1")
+        b = dag.add_node("h2", parent_ids=[a.node_id])
+        dag.add_node("h3", parent_ids=[b.node_id])
+        return dag, a, b
+
+    def test_a_linear_chain_is_a_lineage(self):
+        dag, _, _ = self._chain()
+        assert dag.verify_lineage() == (True, [])
+
+    def test_two_successors_of_one_decision_are_equivocation(self):
+        dag, a, _ = self._chain()
+        dag.add_node("h4", parent_ids=[a.node_id])
+        ok, errors = dag.verify_lineage()
+        assert ok is False and any("equivocation" in e for e in errors)
+        assert dag.verify_integrity()[0] is True  # the DAG itself is still valid
+
+    def test_a_second_root_is_not_a_lineage(self):
+        dag, _, _ = self._chain()
+        dag.add_node("h9")
+        ok, errors = dag.verify_lineage()
+        assert ok is False and any("2 roots" in e for e in errors)
+
+    def test_a_repeated_envelope_is_reported(self):
+        dag, _, b = self._chain()
+        tip = dag.add_node("h2", parent_ids=[dag.get_descendants(b.node_id)[0].node_id])
+        ok, errors = dag.verify_lineage()
+        assert ok is False and any("recorded by" in e and tip.node_id in e for e in errors)
+
+    def test_a_merge_of_two_parents_is_not_a_lineage(self):
+        dag, a, b = self._chain()
+        dag.add_node("h5", parent_ids=[a.node_id, b.node_id])
+        ok, errors = dag.verify_lineage()
+        assert ok is False and any("2 parents" in e for e in errors)

@@ -43,11 +43,21 @@ PROPOSAL = "11111111-2222-3333-4444-555555555555"
 CALL_HASH = "b" * 64
 
 
-@pytest.fixture()
-def pg():
+@pytest.fixture(params=["read committed", "repeatable read", "serializable"])
+def pg(request):
+    """The outbox on a database with each isolation level as its default.
+
+    A worker's settlement waits for a row a sweeper is changing. If the
+    database's default decided what happens next, the wait could end in a
+    serialization failure after the tool had run.
+    """
+    from psycopg.conninfo import make_conninfo
+
     from remora.enforcement.outbox import PostgresExecutionOutbox
 
-    dsn = os.environ["REMORA_PG_DSN"]
+    level = request.param.replace(" ", "\\ ")
+    dsn = make_conninfo(os.environ["REMORA_PG_DSN"],
+                        options=f"-c default_transaction_isolation={level}")
     return PostgresExecutionOutbox(dsn), f"fi-{uuid.uuid4().hex[:8]}", dsn
 
 
@@ -294,3 +304,106 @@ def test_postgres_retried_intent_from_a_second_process_is_one_row(pg) -> None:
     reapproved = _intent(replica, tenant, attempt_no=2)
     assert reapproved.outbox_id != first.outbox_id
     assert len(outbox.pending(tenant)) == 2
+
+
+# ── sweepers in several processes ───────────────────────────────────────────
+
+
+@pg_dsn
+def test_postgres_concurrent_sweeps_record_every_settlement_once(pg, monkeypatch) -> None:
+    """Rows settled by one sweeper were left without an audit event when
+    another won a row between its scan and its lock."""
+    pytest.importorskip("fastapi")
+    import servers.execution_api as exec_mod
+    from remora.governance.tenant_chain import PostgresTenantChain
+
+    outbox, tenant, dsn = pg
+    chain = PostgresTenantChain(dsn)
+    monkeypatch.setattr(exec_mod, "_OUTBOX", outbox)
+    monkeypatch.setattr(exec_mod, "_CHAIN", chain)
+    monkeypatch.delenv("REMORA_OUTBOX_STALE_SECONDS", raising=False)
+    old = datetime.now(UTC) - timedelta(hours=1)
+    for n in range(16):
+        row = _intent(outbox, tenant, item_id=f"item-{n}", attempt_no=n + 1)
+        with outbox._psycopg.connect(dsn) as conn:
+            conn.execute("UPDATE execution_outbox SET created_at = %s WHERE outbox_id = %s",
+                         (old.isoformat(), row.outbox_id))
+        if n % 2:
+            outbox.claim(row.outbox_id, worker_id="crashed", now=old)
+    workers = 4
+    barrier = threading.Barrier(workers)
+
+    def sweep() -> None:
+        barrier.wait(30)
+        exec_mod.reconcile_stale_dispatches(tenant)
+
+    threads = [threading.Thread(target=sweep) for _ in range(workers)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join(60)
+    exec_mod.reconcile_stale_dispatches(tenant)
+    states = {r.outbox_id: r.state for r in outbox.rows_for_proposal(tenant, PROPOSAL)}
+    recorded = [(e.payload["outbox_id"], e.payload["event"]) for e in chain.entries(tenant)]
+    assert sorted(recorded) == sorted(
+        (oid, "dispatch_unknown" if state is OutboxState.UNKNOWN
+         else "dispatch_never_dispatched") for oid, state in states.items())
+    assert len(recorded) == 16
+
+
+@pg_dsn
+def test_postgres_concurrent_retries_of_one_authorization_get_one_intent(pg) -> None:
+    """Two retries that both found no row both inserted, and the loser got a
+    unique violation instead of the intent that exists."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    outbox, tenant, _dsn = pg
+    workers = 6
+    for _ in range(6):
+        proposal, barrier = f"proposal-{uuid.uuid4().hex}", threading.Barrier(workers)
+
+        def record(_i, proposal=proposal, barrier=barrier):
+            barrier.wait(30)
+            return outbox.record_intent(
+                proposal_id=proposal, tenant_id=tenant, item_id="i", tool_name="t",
+                tool_call_hash="h", grant_jti="j", tool_call_json="{}", requested_by="alice")
+
+        with ThreadPoolExecutor(workers) as pool:
+            rows = list(pool.map(record, range(workers)))
+        assert len({row.outbox_id for row in rows}) == 1
+        # Whoever inserted gets the row as stored, not a shorter one.
+        assert all(row == rows[0] for row in rows)
+        assert (rows[0].tool_call_json, rows[0].requested_by) == ("{}", "alice")
+
+
+@pg_dsn
+def test_postgres_a_late_settlement_meets_the_sweepers_and_is_told_so(pg) -> None:
+    """The worker's ``settle`` waits while a sweeper settles the same row. It
+    must learn that the row is terminal, which the caller records; any other
+    error loses the outcome of a tool that has already run."""
+    import psycopg
+
+    outbox, tenant, dsn = pg
+    row = _intent(outbox, tenant)
+    outbox.claim(row.outbox_id, worker_id="slow")
+    raised: list[BaseException] = []
+
+    def worker() -> None:
+        try:
+            outbox.settle(row.outbox_id, OutboxState.SUCCEEDED)
+        except Exception as exc:  # noqa: BLE001 - collected for the assert
+            raised.append(exc)
+
+    with psycopg.connect(dsn) as sweeper:
+        sweeper.execute("UPDATE execution_outbox SET state = 'UNKNOWN', settled_at = %s "
+                        "WHERE outbox_id = %s",
+                        (datetime.now(UTC).isoformat(), row.outbox_id))
+        thread = threading.Thread(target=worker)
+        thread.start()
+        thread.join(timeout=0.5)
+        assert thread.is_alive(), "the worker did not wait for the sweeper"
+        sweeper.commit()
+    thread.join(timeout=10)
+
+    assert len(raised) == 1 and isinstance(raised[0], ValueError), raised
+    assert outbox.get(row.outbox_id).state is OutboxState.UNKNOWN

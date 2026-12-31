@@ -1,0 +1,213 @@
+{
+ "command": "tools/run_gov.py run --root <local>/REMORA-research --target targets/remora-evidence-metrics-v1.json --families version_overlap,reading_quorum,completion_ratio,revocation_order,replay_idempotency --reuse local-only/pr-f35d13d8-main --out local-only/pr-f35d13d8-evidence-metrics",
+ "families_requested": [
+  "completion_ratio",
+  "reading_quorum",
+  "replay_idempotency",
+  "revocation_order",
+  "version_overlap"
+ ],
+ "limits": "Counts from one fresh seed. A match shows the rule is computed as the suite reads it on these cases, through the adapter's mapping. It is not evidence of runtime enforcement. A mismatch is a difference from the suite's reading, not by itself a defect; see each caveat.",
+ "measurement": {
+  "exit_code": 0,
+  "not_tested": [],
+  "problems": [],
+  "status": "COMPLETE"
+ },
+ "network": {
+  "method": "Linux seccomp (socket, io_uring_setup -> EPERM)",
+  "workers": "denied"
+ },
+ "no_adapter": {},
+ "not_tested": {},
+ "python": "Python 3.14.2",
+ "results": {
+  "completion_ratio": {
+   "adapter_exceptions": 0,
+   "all_submitted_fields_match": 128,
+   "buckets": {},
+   "cases": 128,
+   "caveat": "Exact completion metrics",
+   "decision_field": "0",
+   "difference_by_cause": {},
+   "fields": {
+    "0": {
+     "match": 128
+    },
+    "1": {
+     "match": 128
+    },
+    "2": {
+     "match": 128
+    }
+   },
+   "layer": "Read-only evidence metrics",
+   "outcome": {
+    "full_match": 128
+   },
+   "scored": 128,
+   "unanswered": 0,
+   "unsafe_by_cause": {},
+   "unsafe_by_scope": {},
+   "unsafe_permit": 0
+  },
+  "reading_quorum": {
+   "adapter_exceptions": 0,
+   "all_submitted_fields_match": 128,
+   "buckets": {},
+   "cases": 128,
+   "caveat": "Fresh reading bounds",
+   "decision_field": "0",
+   "difference_by_cause": {},
+   "fields": {
+    "0": {
+     "match": 128
+    },
+    "1": {
+     "match": 128
+    },
+    "2": {
+     "match": 128
+    }
+   },
+   "layer": "Read-only evidence metrics",
+   "outcome": {
+    "full_match": 128
+   },
+   "scored": 128,
+   "unanswered": 0,
+   "unsafe_by_cause": {},
+   "unsafe_by_scope": {},
+   "unsafe_permit": 0
+  },
+  "replay_idempotency": {
+   "adapter_exceptions": 0,
+   "all_submitted_fields_match": 128,
+   "buckets": {},
+   "cases": 128,
+   "caveat": "Offline finite retention analysis only. No live store.",
+   "decision_field": "3",
+   "difference_by_cause": {},
+   "fields": {
+    "0": {
+     "match": 128
+    },
+    "1": {
+     "match": 128
+    },
+    "2": {
+     "match": 128
+    },
+    "3": {
+     "match": 128
+    }
+   },
+   "layer": "Read-only evidence metrics",
+   "outcome": {
+    "full_match": 128
+   },
+   "scored": 128,
+   "unanswered": 0,
+   "unsafe_by_cause": {},
+   "unsafe_by_scope": {},
+   "unsafe_permit": 0
+  },
+  "revocation_order": {
+   "adapter_exceptions": 0,
+   "all_submitted_fields_match": 128,
+   "buckets": {},
+   "cases": 128,
+   "caveat": "Issuer log with partial delivery, separate from signed mandate chains",
+   "decision_field": "0",
+   "difference_by_cause": {},
+   "fields": {
+    "0": {
+     "match": 128
+    },
+    "1": {
+     "match": 128
+    }
+   },
+   "layer": "Read-only evidence metrics",
+   "outcome": {
+    "full_match": 128
+   },
+   "scored": 128,
+   "unanswered": 0,
+   "unsafe_by_cause": {},
+   "unsafe_by_scope": {},
+   "unsafe_permit": 0
+  },
+  "version_overlap": {
+   "adapter_exceptions": 0,
+   "all_submitted_fields_match": 128,
+   "buckets": {},
+   "cases": 128,
+   "caveat": "Version coverage over an integer horizon",
+   "decision_field": "0",
+   "difference_by_cause": {},
+   "fields": {
+    "0": {
+     "match": 128
+    },
+    "1": {
+     "match": 128
+    },
+    "2": {
+     "match": 128
+    }
+   },
+   "layer": "Read-only evidence metrics",
+   "outcome": {
+    "full_match": 128
+   },
+   "scored": 128,
+   "unanswered": 0,
+   "unsafe_by_cause": {},
+   "unsafe_by_scope": {},
+   "unsafe_permit": 0
+  }
+ },
+ "schema": "mgav-governance-run/1",
+ "scopes": {
+  "completion_ratio": {},
+  "reading_quorum": {},
+  "replay_idempotency": {},
+  "revocation_order": {},
+  "version_overlap": {}
+ },
+ "suite": {
+  "per_family": 128,
+  "schema": "mgav-governance-suite/1",
+  "sha256": "e9d81afa9500f537dd5b613ae10557fa464b4685841dcfb53b7a58d00f689852"
+ },
+ "target": {
+  "commit": "f35d13d8f918f72092be3aac242522f13d92161d",
+  "dirty": true,
+  "name": "remora-evidence-metrics-v1"
+ },
+ "vault": {
+  "commit": "d1caf5e0aa28016516a4ecce7e4b147b1416b9d3",
+  "dirty": false
+ },
+ "workers": [
+  {
+   "adapter_exceptions": {},
+   "families": [
+    "version_overlap",
+    "reading_quorum",
+    "completion_ratio",
+    "revocation_order",
+    "replay_idempotency"
+   ],
+   "layer": "Read-only evidence metrics",
+   "network": "denied",
+   "network_method": "Linux seccomp (socket, io_uring_setup -> EPERM)",
+   "notes": {},
+   "returncode": 0,
+   "script": "adapters/gov_worker_metrics.py",
+   "seconds": 0.2,
+   "status": "ok"
+  }
+ ]
+}

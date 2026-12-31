@@ -111,3 +111,16 @@ CREATE TABLE IF NOT EXISTS envelope_chain_head (
   head_hash     TEXT    NOT NULL,
   head_sequence INTEGER NOT NULL
 );
+
+-- HMAC over the head when ENVELOPE_SIGNING_KEY is set, so that deleting the
+-- newest envelopes and rewinding the head with them is detectable. A separate
+-- table, because re-running this file adds a table to an existing database but
+-- would not add a column. src/envelope.ts holds the same text and creates the
+-- table on the first signed append when it is missing.
+CREATE TABLE IF NOT EXISTS envelope_chain_head_signature (
+  tenant_id            TEXT    PRIMARY KEY,
+  head_sequence        INTEGER NOT NULL,
+  -- First entry whose head was signed. Covered by the signature.
+  signed_from_sequence INTEGER NOT NULL,
+  signature            TEXT    NOT NULL
+);

@@ -1,0 +1,18 @@
+[OK] pinned_reachable: holds
+[OK] pinned_outage: violated NoClosedFailureWithEffect via Send(1) -> Finish(1,"unknown") -> Claim -> Finish(2,"failed_retriable") -> Tick -> Claim
+[OK] pinned_skew_reachable: holds
+[OK] confirmfinal_all: violated NoClosedFailureWithEffect via Send(1) -> Claim -> Finish(2,"failed_retriable") -> Tick -> Claim
+[OK] sticky_all: holds
+[OK] sticky_confirmfinal_all: holds
+[OK] sticky_confirmfinal_dispatch_after_expiry: violated NoDispatchAfterExpiry via Tick -> Claim
+[OK] read_only_after_expiry: holds
+[OK] reconcile_naive_absent: violated NoFailedWithEffect via Lookup -> Receive(1) -> Settle(1)
+[OK] reconcile_final: holds
+[OK] reconcile_no_retention_bound: violated AtMostOneEffect via Receive(1) -> Settle(1) -> RetentionTick -> Dispatch -> Forget -> Receive(2) -> Settle(2)
+[OK] reconcile_unbounded_delivery: violated AtMostOneEffect via Dispatch -> Receive(1) -> Settle(1) -> RetentionTick -> Forget -> Receive(2) -> Settle(2)
+[OK] reconcile_effect_after_expiry: violated NoEffectAfterExpiry via Receive(1) -> Tick -> Settle(1)
+[OK] reconcile_volatile_budget: violated EventuallySettled via Cancel -> Receive(1) -> RetentionTick -> Tick -> Forget -> RequireOperator -> Restart -> Back to state 7
+[OK] reconcile_no_scheduling: violated EventuallySettled via Tick -> Lookup -> Drop(1) -> Cancel -> RetentionTick -> Forget -> Stuttering
+[OK] reconcile_misreported_final: violated NoFailedWithEffect via Lookup -> Receive(1) -> Settle(1)
+[OK] reconcile_misreport_contradiction: holds
+[PASS] 17 TLA+ configurations match formal/tla/expected.json

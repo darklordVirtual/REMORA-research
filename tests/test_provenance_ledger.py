@@ -51,10 +51,24 @@ def test_check_uses_explicit_manifest_instead_of_legacy_default() -> None:
 #: checkout does not hold. The documentation-governance job checks out full
 #: history and runs scripts/build_provenance_manifest.py --check, so the gate
 #: is enforced there on every push.
+def _has_commit(sha: str) -> bool:
+    return subprocess.run(["git", "cat-file", "-e", f"{sha}^{{commit}}"], cwd=ROOT,
+                          capture_output=True, check=False).returncode == 0
+
+
 needs_history = pytest.mark.skipif(
-    subprocess.run(["git", "cat-file", "-e", f"{_snapshot()}^{{commit}}"], cwd=ROOT,
-                   capture_output=True, check=False).returncode != 0,
+    not _has_commit(_snapshot()),
     reason="the manifest's snapshot commit is not in this (shallow) clone",
+)
+
+#: The older-manifest tests rebuild provenance-manifest-2026-11-04.json from
+#: its own snapshot commit, which a shallow clone does not hold either; they
+#: failed there instead of skipping. The documentation-governance job has
+#: full history and runs them.
+_OLDER_MANIFEST = LEDGER / "manifests" / "provenance-manifest-2026-11-04.json"
+needs_older_snapshot = pytest.mark.skipif(
+    not _has_commit(json.loads(_OLDER_MANIFEST.read_text(encoding="utf-8"))["snapshot"]),
+    reason="the 2026-11-04 manifest's snapshot commit is not in this (shallow) clone",
 )
 
 
@@ -175,6 +189,7 @@ def test_signature_gate_reports_and_only_fails_when_armed() -> None:
         assert "not armed" in out.stdout
 
 
+@needs_older_snapshot
 def test_an_older_manifest_rebuilds_byte_for_byte_whatever_the_working_copy_says() -> None:
     """Every input of a manifest comes from its snapshot's tree: a later change in the
     working copy (here, a concept's classification) cannot change an older manifest."""
@@ -221,6 +236,7 @@ def test_validation_reads_the_revision_it_is_given_not_the_working_copy() -> Non
     assert after == before
 
 
+@needs_older_snapshot
 def test_a_local_ledger_error_is_not_a_difference_in_historical_evidence() -> None:
     """The acceptance test of dot#50: the same historical --check from a working copy
     with a broken record passes as before, and --validate reports the local error as

@@ -1,0 +1,10 @@
+============================= test session starts ==============================
+platform linux -- Python 3.14.2, pytest-9.2.0, pluggy-1.7.0
+rootdir: /workspaces/REMORA-research
+configfile: pyproject.toml
+plugins: platformdirs-4.14.0, anyio-4.15.1, cov-7.1.0, hypothesis-6.177.1
+collected 12 items
+
+tests/test_ws1_task_budget.py ............                               [100%]
+
+============================== 12 passed in 5.82s ==============================

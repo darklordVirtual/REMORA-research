@@ -157,6 +157,13 @@ jobs:
         # recomputed here, or a stated reason none applies.
         run: python scripts/check_claim_utility_floors.py
 
+      - name: README findings gate (a shown result names its registered claim)
+        # The Evidence table is bound by claim anchors; the findings table above
+        # it was not, and published Agentic Datacenter and WS1 Study C numbers
+        # with no register entry. Each row with a number now cites an active
+        # CLAIM-NNN or an existing NEGATIVE_RESULTS section.
+        run: python scripts/check_readme_findings_registered.py
+
       - name: OpenAPI contract drift gate
         # schemas/openapi.json is the committed, reviewable contract a client
         # generator consumes; drift between it and the live app is a red
@@ -348,7 +355,7 @@ jobs:
         # vectors never ran in CI (RMR-SEC-0009, 2026-11-02 review), and
         # neither would the W-01 no-local-write test.
         run: |
-          python -m pytest tests/test_worker_envelope_chain.py tests/test_worker_unsafe_numbers.py tests/test_mcp_gateway_effect_receipt_contract.py tests/test_agent_control_canonical_redeem.py tests/test_agent_control_approvals.py tests/test_agent_control_canonical_adapter.py tests/test_agent_control_single_path.py tests/test_canonical_json_golden_vectors.py tests/test_agent_control_no_local_write.py -q -rs | tee /tmp/parity.txt
+          python -m pytest tests/test_worker_envelope_chain.py tests/test_worker_unsafe_numbers.py tests/test_mcp_gateway_effect_receipt_contract.py tests/test_agent_control_canonical_redeem.py tests/test_agent_control_approvals.py tests/test_agent_control_canonical_adapter.py tests/test_agent_control_single_path.py tests/test_canonical_json_golden_vectors.py tests/test_agent_control_no_local_write.py tests/test_aromer_worker_routes.py tests/test_worker_shared_secret_compare.py -q -rs | tee /tmp/parity.txt
           if grep -qi "skipped" /tmp/parity.txt; then
             echo "FAIL: envelope parity test skipped — the JS toolchain is missing in a job that must have it"
             exit 1

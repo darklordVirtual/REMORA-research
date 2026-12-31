@@ -1,0 +1,61 @@
+{
+  "schema_version": "remora-external-pypi-attestations-v1",
+  "description": "PyPI publish attestations that corroborate EXTERNAL_ADOPTION events. Each entry is checked offline against the ledger by scripts/verify_external_attestations.py and re-verified online, with a refreshed Sigstore trust root, by .github/workflows/external-attestations.yml.",
+  "recorded": "2026-12-15",
+  "entries": [
+    {
+      "ext_id": "EXT-0014",
+      "package": "agent-evidence-vectors",
+      "version": "0.17.6",
+      "filename": "agent_evidence_vectors-0.17.6-py3-none-any.whl",
+      "sha256": "7031adfb1b30b66754190599cfdfddd855bdb66e79e3d7bbc2ab4c0581a5d57d",
+      "pypi_upload_time": "2026-10-09T14:19:34.865939Z",
+      "publisher": {
+        "kind": "GitHub",
+        "repository": "probityai/agent-evidence-vectors",
+        "workflow": "release.yml"
+      },
+      "source_ref": "refs/tags/v0.17.6",
+      "source_commit": "55322cb7ee5579e6bf5584e9ec870ea1b565a35c",
+      "run_invocation": "https://github.com/probityai/agent-evidence-vectors/actions/runs/37943184147/attempts/1",
+      "rekor_log_index": 3165917481,
+      "rekor_integrated_time": "2026-10-09T14:19:30Z"
+    },
+    {
+      "ext_id": "EXT-0018",
+      "package": "agent-evidence-vectors",
+      "version": "0.20.0",
+      "filename": "agent_evidence_vectors-0.20.0-py3-none-any.whl",
+      "sha256": "389d09bb67a820beb1154aaf5c2aaa89ed185d5d97ee52e3ccab33b805f24604",
+      "pypi_upload_time": "2026-10-18T08:32:02.866670Z",
+      "publisher": {
+        "kind": "GitHub",
+        "repository": "probityai/agent-evidence-vectors",
+        "workflow": "release.yml"
+      },
+      "source_ref": "refs/tags/v0.20.0",
+      "source_commit": "d10fe13d38fbfc08e051cb9923ed18ccefeb2811",
+      "run_invocation": "https://github.com/probityai/agent-evidence-vectors/actions/runs/39111626884/attempts/1",
+      "rekor_log_index": 3308912545,
+      "rekor_integrated_time": "2026-10-18T08:31:57Z"
+    },
+    {
+      "ext_id": "EXT-0019",
+      "package": "agent-evidence-vectors",
+      "version": "0.29.3",
+      "filename": "agent_evidence_vectors-0.29.3-py3-none-any.whl",
+      "sha256": "a36a65b5dc080611144eda430cf060e69b27682266e8f2e10113fc6546816622",
+      "pypi_upload_time": "2026-10-28T22:29:33.656440Z",
+      "publisher": {
+        "kind": "GitHub",
+        "repository": "probityai/agent-evidence-vectors",
+        "workflow": "release.yml"
+      },
+      "source_ref": "refs/tags/v0.29.3",
+      "source_commit": "a78eb265ece4163e5d4e08eb5865fac05d12cab0",
+      "run_invocation": "https://github.com/probityai/agent-evidence-vectors/actions/runs/40780142090/attempts/1",
+      "rekor_log_index": 3550905186,
+      "rekor_integrated_time": "2026-10-28T22:29:30Z"
+    }
+  ]
+}

@@ -184,6 +184,11 @@ report = what_if(
 report.to_dict()   # verdict now, hard guard, minimal change sets, search bounds
 ```
 
+`reachable`, `confidence_can_lift`, `agent_alone_can_reach` and
+`deployment_facts_required` are `None` when `max_evaluations` stopped the
+search they rest on; `report.unfinished` names those searches. Test for
+`is False`, not for falsiness, before reading one as a no.
+
 It is `remora.policy.whatif.what_if` behind the stable surface (see
 [cli.md](cli.md), `remora whatif`), and as pure as `evaluate_policy`.
 `EngineOptions.execution_surface()` is the flag set `/v1/execution` builds its

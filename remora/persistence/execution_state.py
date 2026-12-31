@@ -126,9 +126,15 @@ def _projection_rows(tenant: str, items: dict[str, Any]) -> list[tuple]:
 
 def _persist_projection(conn: Any, tenant: str, items: dict[str, Any],
                         placeholder: str) -> None:
-    conn.execute(_PROJECTION_DDL)
-    for ddl in _PROJECTION_INDEXES:
-        conn.execute(ddl)
+    if placeholder == "?":
+        # SQLite and D1 create the projection here. Postgres must not: its
+        # CREATE INDEX IF NOT EXISTS takes a SHARE lock on the table even when
+        # the index exists, so two tenants committing at once each held it,
+        # each needed ROW EXCLUSIVE for the writes below, and one of them was
+        # aborted as deadlocked. _ensure_pg_schema has already run there.
+        conn.execute(_PROJECTION_DDL)
+        for ddl in _PROJECTION_INDEXES:
+            conn.execute(ddl)
     conn.execute(
         f"DELETE FROM review_items_projection WHERE tenant_id = {placeholder}",
         (tenant,),
@@ -149,29 +155,67 @@ _GLOBAL_STATE_DDL = ("CREATE TABLE IF NOT EXISTS global_state "
 _PG_SCHEMA_READY: set[str] = set()
 
 
+#: The value of ``psycopg.IsolationLevel.READ_COMMITTED``; psycopg is optional.
+_READ_COMMITTED: Any = 2
+
+
 def _ensure_pg_schema(dsn: str) -> None:
     """Create the review-state tables once, outside any state transaction.
 
-    ``CREATE TABLE IF NOT EXISTS`` inside the first transactions on a fresh
-    database is not safe under concurrency on Postgres: two transactions that
-    both create a table neither has committed collide on the catalog's unique
-    index (``pg_type_typname_nsp_index``), and one of them fails. Found by the
-    WS1-M4 admission contention tests. Here the DDL runs in autocommit under
-    a session advisory lock, so concurrent creators take turns and each
-    statement is committed before any state transaction needs it.
+    Concurrent creators take turns (:mod:`remora.persistence.pg_schema`), and
+    each table is committed before a state transaction needs it. Found by the
+    WS1-M4 admission contention tests. The tables of the stores that write on
+    the state transaction's own connection are created here too: made inside
+    it, they would be neither.
     """
     if dsn in _PG_SCHEMA_READY:
         return
     import psycopg  # type: ignore
 
+    from remora.governance import audit_outbox, authority_epochs, revocation_store
+    from remora.persistence import pg_schema
+
     with psycopg.connect(dsn, autocommit=True) as conn:
-        conn.execute("SELECT pg_advisory_lock(hashtext('remora_execution_state_ddl'))")
-        try:
-            for ddl in (_GLOBAL_STATE_DDL, _PROJECTION_DDL, *_PROJECTION_INDEXES):
-                conn.execute(ddl)
-        finally:
-            conn.execute("SELECT pg_advisory_unlock(hashtext('remora_execution_state_ddl'))")
+        for table, *statements in (
+            ("global_state", _GLOBAL_STATE_DDL, _PROJECTION_DDL, *_PROJECTION_INDEXES),
+            ("principal_revocations", revocation_store._CREATE),
+            ("authority_revision", authority_epochs._CREATE),
+        ):
+            with conn.transaction():
+                pg_schema.create(conn, table, *statements)
+        with conn.transaction():
+            audit_outbox._ensure_table_postgres(conn)
     _PG_SCHEMA_READY.add(dsn)
+
+
+def _owned(item_tenant: dict[str, str], tenant: str) -> dict[str, str]:
+    """This tenant's entries of the process-wide item-to-tenant map.
+
+    A transaction holds its own tenant's row and no other, so it may load,
+    roll back and persist only these. ``list`` first: another tenant's request
+    may be adding entries.
+    """
+    return {k: t for k, t in list(item_tenant.items()) if t == tenant}
+
+
+def _load_owned(item_tenant: dict[str, str], tenant: str, it_json: str | None,
+                items: dict[str, Any]) -> None:
+    """Load ``tenant``'s entries from its row, and from its own queue.
+
+    Rows written before the map was kept per tenant carry every tenant's
+    entries, and may lack some of their own; an item in this tenant's queue
+    is this tenant's.
+    """
+    if it_json:
+        item_tenant.update(_owned(json.loads(it_json), tenant))
+    item_tenant.update(dict.fromkeys(items, tenant))
+
+
+def _restore_owned(item_tenant: dict[str, str], tenant: str,
+                   snapshot: dict[str, str]) -> None:
+    for item_id in _owned(item_tenant, tenant).keys() - snapshot.keys():
+        item_tenant.pop(item_id, None)
+    item_tenant.update(snapshot)
 
 
 @contextmanager
@@ -210,21 +254,19 @@ def transaction_state(
             if row and row[0]:
                 q._items = {k: from_dict(v, PendingReview)
                             for k, v in json.loads(row[0]).items()}
-            if row and row[1]:
-                item_tenant.update(json.loads(row[1]))
+            _load_owned(item_tenant, tenant, row[1] if row else None, q._items)
             # Same snapshot discipline as the other durable branches: the
             # write set is discarded on exception, but the in-memory mirrors
             # would otherwise carry aborted mutations into the next commit.
             items_snapshot = dict(q._items)
-            tenant_snapshot = dict(item_tenant)
+            tenant_snapshot = _owned(item_tenant, tenant)
             _tx_token = active_tx_connection.set(conn)
             try:
                 yield q
             except BaseException:
                 conn.rollback()
                 q._items = items_snapshot
-                item_tenant.clear()
-                item_tenant.update(tenant_snapshot)
+                _restore_owned(item_tenant, tenant, tenant_snapshot)
                 raise
             else:
                 conn.execute(
@@ -233,7 +275,7 @@ def transaction_state(
                     "qs_json = excluded.qs_json, it_json = excluded.it_json",
                     (tenant,
                      json.dumps({k: to_dict(v) for k, v in q._items.items()}),
-                     json.dumps(item_tenant)))
+                     json.dumps(_owned(item_tenant, tenant))))
                 _persist_projection(conn, tenant, q._items, "?")
                 conn.commit()
             finally:
@@ -242,7 +284,11 @@ def transaction_state(
         import psycopg  # type: ignore
         _ensure_pg_schema(dsn)
         with psycopg.connect(dsn) as conn:
-            conn.execute("CREATE TABLE IF NOT EXISTS global_state (tenant_id TEXT PRIMARY KEY, qs_json TEXT, it_json TEXT)")
+            # A state transaction waits for its tenant's row and then reads it.
+            # Where the database defaults to REPEATABLE READ, the wait ends in
+            # a serialization failure: nothing wrong is written, but the call
+            # is refused, or its outcome is not recorded.
+            conn.isolation_level = _READ_COMMITTED
             with conn.transaction():
                 # FOR UPDATE locks nothing when the tenant's row does not exist
                 # yet, so two concurrent first transactions would both read an
@@ -257,28 +303,25 @@ def transaction_state(
                 row = conn.execute("SELECT qs_json, it_json FROM global_state WHERE tenant_id = %s FOR UPDATE", (tenant,)).fetchone()
                 if row and row[0]:
                     q._items = {k: from_dict(v, PendingReview) for k, v in json.loads(row[0]).items()}
-                if row and row[1]:
-
-                    item_tenant.update(json.loads(row[1]))
+                _load_owned(item_tenant, tenant, row[1] if row else None, q._items)
                 # Snapshot the in-memory mirrors: the DB transaction rolls
                 # back on exception, but q._items / item_tenant would keep
                 # aborted mutations and leak them into the NEXT successful
                 # commit (self-review 2026-07-28).
                 items_snapshot = dict(q._items)
-                tenant_snapshot = dict(item_tenant)
+                tenant_snapshot = _owned(item_tenant, tenant)
                 _tx_token = active_tx_connection.set(conn)
                 try:
                     yield q
                 except BaseException:
                     q._items = items_snapshot
-                    item_tenant.clear()
-                    item_tenant.update(tenant_snapshot)
+                    _restore_owned(item_tenant, tenant, tenant_snapshot)
                     raise
                 else:
                     conn.execute(
                         "INSERT INTO global_state (tenant_id, qs_json, it_json) VALUES (%s, %s, %s) "
                         "ON CONFLICT (tenant_id) DO UPDATE SET qs_json = EXCLUDED.qs_json, it_json = EXCLUDED.it_json",
-                        (tenant, json.dumps({k: to_dict(v) for k, v in q._items.items()}), json.dumps(item_tenant))
+                        (tenant, json.dumps({k: to_dict(v) for k, v in q._items.items()}), json.dumps(_owned(item_tenant, tenant)))
                     )
                     _persist_projection(conn, tenant, q._items, "%s")
                 finally:
@@ -292,12 +335,10 @@ def transaction_state(
             row = conn.execute("SELECT qs_json, it_json FROM global_state WHERE tenant_id = ?", (tenant,)).fetchone()
             if row and row[0]:
                 q._items = {k: from_dict(v, PendingReview) for k, v in json.loads(row[0]).items()}
-            if row and row[1]:
-
-                item_tenant.update(json.loads(row[1]))
+            _load_owned(item_tenant, tenant, row[1] if row else None, q._items)
             # Snapshot in-memory mirrors (see Postgres branch comment).
             items_snapshot = dict(q._items)
-            tenant_snapshot = dict(item_tenant)
+            tenant_snapshot = _owned(item_tenant, tenant)
             _tx_token = active_tx_connection.set(conn)
             try:
                 yield q
@@ -309,14 +350,13 @@ def transaction_state(
                 # 2026-07-28, N1 + self-review follow-up).
                 conn.rollback()
                 q._items = items_snapshot
-                item_tenant.clear()
-                item_tenant.update(tenant_snapshot)
+                _restore_owned(item_tenant, tenant, tenant_snapshot)
                 raise
             else:
                 conn.execute(
                     "INSERT INTO global_state (tenant_id, qs_json, it_json) VALUES (?, ?, ?) "
                     "ON CONFLICT (tenant_id) DO UPDATE SET qs_json = excluded.qs_json, it_json = excluded.it_json",
-                    (tenant, json.dumps({k: to_dict(v) for k, v in q._items.items()}), json.dumps(item_tenant))
+                    (tenant, json.dumps({k: to_dict(v) for k, v in q._items.items()}), json.dumps(_owned(item_tenant, tenant)))
                 )
                 _persist_projection(conn, tenant, q._items, "?")
                 conn.commit()
@@ -334,11 +374,10 @@ def transaction_state(
             # next transaction reloads every item from the store; in-process
             # has no such reload, so the snapshot must own its objects.
             items_snapshot = copy.deepcopy(q._items)
-            tenant_snapshot = dict(item_tenant)
+            tenant_snapshot = _owned(item_tenant, tenant)
             try:
                 yield q
             except BaseException:
                 q._items = items_snapshot
-                item_tenant.clear()
-                item_tenant.update(tenant_snapshot)
+                _restore_owned(item_tenant, tenant, tenant_snapshot)
                 raise

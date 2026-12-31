@@ -5,7 +5,8 @@ description: Use when writing or rewriting any reader-facing Markdown in REMORA-
 
 # remora-deslop
 
-Adapted from stephenturner/skill-deslop and poteto/noodle unslop. The
+Adapted from stephenturner/skill-deslop and poteto/noodle unslop (both MIT;
+revisions and notices in legal/THIRD_PARTY_NOTICES.md). The
 vocabulary catalogs in those skills were measured at zero in this repo
 (2026-08-26). What this repo has is structural: em dashes at about five per
 thousand words, arrows inside sentences, bold-first bullet lists. This skill

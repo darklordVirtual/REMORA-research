@@ -108,7 +108,7 @@ def test_free_move_and_charged_move_with_a_second_tier(tmp_path):
                               arguments=args, now=T0) == (SEEN_LIMIT["limit_id"],)
     assert guard.reserve(tenant="t", principal="p", tool_name="move_seen", arguments=args,
                          operation_id="1", request_hash="h-1", now=T0,
-                         approvers=2) is None
+                         approvers=2, expires_at=T0 + 3600) is None
     assert guard.begin("1") is None
     plant["PUMP"] = 1.5
     guard.settle("1", True, result={"previous": 0.0}, now=T0)

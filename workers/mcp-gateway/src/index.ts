@@ -628,6 +628,12 @@ function storeFor(env: Env, session: string): ProposalStore {
   };
 }
 
+/** A JSON object that names a method, which is what handleRpc needs. */
+function isRpcMessage(m: unknown): boolean {
+  return typeof m === "object" && m !== null && !Array.isArray(m)
+    && typeof (m as { method?: unknown }).method === "string";
+}
+
 /** Builds of this gateway, named in every receipt so a verdict's producer can
  *  be identified. */
 const VERIFIER_VERSION = "remora-mcp-gateway/0.10.0";
@@ -722,7 +728,28 @@ export default {
     // does for a direct caller — so this route relays authority, it does not
     // confer any. A request arriving with the gateway's own operator token
     // gets the same 403 it would get anywhere else.
+    //
+    // It reaches the same container as /mcp, so it is admitted the same way
+    // (#1106 P3-5). Relaying a bearer nobody had checked made this a place to
+    // try approver tokens from outside the Access policy.
     if (url.pathname === "/approve" && request.method === "POST") {
+      const admission = await admitMcp(request, env);
+      if (!admission.ok) {
+        return Response.json(
+          { error: "not_admitted", reason: admission.reason },
+          { status: admission.status },
+        );
+      }
+      // The same prerequisites as /mcp, or a deployment that is refused there
+      // would still take approvals here.
+      const readiness = productionReadiness(env);
+      if (readiness.problems.length > 0) {
+        return Response.json(
+          { error: "deployment_not_ready", profile: readiness.profile,
+            problems: readiness.problems },
+          { status: 503 },
+        );
+      }
       const auth = request.headers.get("Authorization");
       if (!auth) {
         return Response.json(
@@ -807,7 +834,11 @@ export default {
     try {
       // RMR-CR-013: refuse a number this Worker would change before REMORA
       // binds the call, rather than binding the changed value.
-      body = parseJsonStrict(new TextDecoder().decode(bytes)) as
+      // Bytes that are not UTF-8 are refused, not replaced: a replaced
+      // argument would be bound and executed as if the caller had sent it.
+      // A byte order mark is kept, so JSON.parse refuses it.
+      body = parseJsonStrict(
+        new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes)) as
         JsonRpcRequest | JsonRpcRequest[];
     } catch (e) {
       // A repeated member name is refused like an unsafe number: the Worker
@@ -826,12 +857,25 @@ export default {
       );
     }
 
+    // Every message is checked before the first one runs. A malformed message
+    // later in the batch used to throw after earlier calls had executed, and
+    // the caller got a server error for changes that had been made.
+    const messages = Array.isArray(body) ? body : [body];
+    if (messages.length === 0 || !messages.every(isRpcMessage)) {
+      return Response.json(
+        { jsonrpc: "2.0", id: null, error: { code: -32600,
+          message: "invalid request: nothing in this body was run" } },
+        { status: 400 },
+      );
+    }
+
     // One MCP session gets one proposal store, so a proposal cannot be
     // redeemed from a different session than the one that created it.
     const session =
       request.headers.get("Mcp-Session-Id") ?? "default";
 
     const direct = env.REMORA_API_URL;
+    const graph = env.GRAPH_DB;
     const deps = {
       remora: direct
         ? new RemoraClient((req) => fetch(req), env.REMORA_AGENT_TOKEN, direct)
@@ -857,14 +901,15 @@ export default {
             // it does not re-run the comparison, and the record says so.
             return observeAndRecord({
               tool, approvedArgs, toolResult, binding, dispatchedAt,
-              read: async (id: string) => {
-                if (!env.GRAPH_DB) return null;
-                const row = await env.GRAPH_DB
+              // Null without a graph binding and a tenant: an unbound reader
+              // sees no fact, and for a retraction that reads as success.
+              read: !graph || !env.REMORA_KG_TENANT ? null : async (id: string) => {
+                const row = await graph
                   .prepare(
                     "SELECT id, graph, subject, predicate, object_json, " +
                     "object_kind, source, confidence, created_at " +
                     "FROM knowledge_facts WHERE tenant_id = ? AND id = ?")
-                  .bind(env.REMORA_KG_TENANT ?? "", id)
+                  .bind(env.REMORA_KG_TENANT, id)
                   .first();
                 return (row as Record<string, unknown> | null) ?? null;
               },
@@ -879,7 +924,6 @@ export default {
         : undefined,
     };
 
-    const messages = Array.isArray(body) ? body : [body];
     const replies = [];
     for (const m of messages) {
       const r = await handleRpc(m, deps);

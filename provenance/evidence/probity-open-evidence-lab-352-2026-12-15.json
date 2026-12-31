@@ -1,0 +1,300 @@
+{
+  "schema_version": "remora-external-source-capture-v1",
+  "review_started_at": "2026-12-15T22:25:42Z",
+  "time_basis": "Observed local clock converted to UTC; not an independent trusted timestamp or historical publication time.",
+  "source": {
+    "url": "https://github.com/probityai/agent-evidence-vectors/issues/352",
+    "issue_id": 6124362836,
+    "issue_number": 352,
+    "title": "Open Evidence Lab: shared tests for what agents actually do",
+    "author": "astrogilda",
+    "created_at": "2026-10-09T00:04:34Z",
+    "updated_at": "2026-12-15T15:37:19Z",
+    "state": "open",
+    "reported_comment_count": 238,
+    "received_comment_count": 238,
+    "body_sha256": "dc4c73c38d007d02bff241823a760eda4a26676942697586bc319f883fb383c3"
+  },
+  "hash_method": "SHA-256 of the exact GitHub API body string encoded as UTF-8, no normalization or trimming. Only metadata and digests are retained; full bodies are at the source.",
+  "selection": "Case-insensitive REMORA, darklordVirtual, Skogbrott, MGAV or AACP in body, or author darklordVirtual. Includes link-only or quoted notifications, not 19 independent endorsements.",
+  "matched_comment_count": 19,
+  "comments": [
+    {
+      "id": 6529862343,
+      "url": "https://github.com/probityai/agent-evidence-vectors/issues/352#issuecomment-6529862343",
+      "author": "astrogilda",
+      "author_id": 23521054,
+      "created_at": "2026-10-09T00:09:27Z",
+      "updated_at": "2026-10-09T00:09:27Z",
+      "body_sha256": "ff24e2b4ae8a02b059a5dc7d44017c542b46fdd8f9855003f5cad5a6ba833043",
+      "body_utf8_bytes": 590,
+      "role": "external comment",
+      "summary": "Contextual mention, link or quoted notification; no separate adoption inference."
+    },
+    {
+      "id": 6529862648,
+      "url": "https://github.com/probityai/agent-evidence-vectors/issues/352#issuecomment-6529862648",
+      "author": "astrogilda",
+      "author_id": 23521054,
+      "created_at": "2026-10-09T00:09:33Z",
+      "updated_at": "2026-10-09T00:09:33Z",
+      "body_sha256": "92e9802baf950118ecbc0b526da74e9aa7e1080dbcce829ebfcd58e6359c606e",
+      "body_utf8_bytes": 635,
+      "role": "external comment",
+      "summary": "Contextual mention, link or quoted notification; no separate adoption inference."
+    },
+    {
+      "id": 6529862988,
+      "url": "https://github.com/probityai/agent-evidence-vectors/issues/352#issuecomment-6529862988",
+      "author": "astrogilda",
+      "author_id": 23521054,
+      "created_at": "2026-10-09T00:09:45Z",
+      "updated_at": "2026-10-09T00:09:45Z",
+      "body_sha256": "1c694471318115e28ae3eb775cf4439604c9abacf326c0cdeaa2419a7fd2af87",
+      "body_utf8_bytes": 614,
+      "role": "external comment",
+      "summary": "Invites a pinned comparison using the file-write bridge; proposal, not completed adoption."
+    },
+    {
+      "id": 6529863132,
+      "url": "https://github.com/probityai/agent-evidence-vectors/issues/352#issuecomment-6529863132",
+      "author": "astrogilda",
+      "author_id": 23521054,
+      "created_at": "2026-10-09T00:09:48Z",
+      "updated_at": "2026-10-09T00:09:48Z",
+      "body_sha256": "c4e312200af97a69449b57ce94f1f3af1440c258ce7b1771204e351aa5ca4a3e",
+      "body_utf8_bytes": 614,
+      "role": "external comment",
+      "summary": "Contextual mention, link or quoted notification; no separate adoption inference."
+    },
+    {
+      "id": 6529863272,
+      "url": "https://github.com/probityai/agent-evidence-vectors/issues/352#issuecomment-6529863272",
+      "author": "astrogilda",
+      "author_id": 23521054,
+      "created_at": "2026-10-09T00:09:51Z",
+      "updated_at": "2026-10-09T00:09:51Z",
+      "body_sha256": "fb7e1bc0c064d73ba7d2ed51952b9f7936e66fd39d57d79cd9fdec04b456b5c5",
+      "body_utf8_bytes": 653,
+      "role": "external comment",
+      "summary": "Contextual mention, link or quoted notification; no separate adoption inference."
+    },
+    {
+      "id": 6529863727,
+      "url": "https://github.com/probityai/agent-evidence-vectors/issues/352#issuecomment-6529863727",
+      "author": "astrogilda",
+      "author_id": 23521054,
+      "created_at": "2026-10-09T00:19:39Z",
+      "updated_at": "2026-10-09T00:19:39Z",
+      "body_sha256": "f160ded9e5b1dab0bc612ba170533ee28beea815a8896e78c03cc227a6d04236",
+      "body_utf8_bytes": 626,
+      "role": "external comment",
+      "summary": "Contextual mention, link or quoted notification; no separate adoption inference."
+    },
+    {
+      "id": 6529863989,
+      "url": "https://github.com/probityai/agent-evidence-vectors/issues/352#issuecomment-6529863989",
+      "author": "astrogilda",
+      "author_id": 23521054,
+      "created_at": "2026-10-09T00:19:47Z",
+      "updated_at": "2026-10-09T00:19:47Z",
+      "body_sha256": "24daa55d8b93b0aa5503efb3634ad7715e2e6ab29b766ac36f1996039130aed7",
+      "body_utf8_bytes": 654,
+      "role": "external comment",
+      "summary": "Contextual mention, link or quoted notification; no separate adoption inference."
+    },
+    {
+      "id": 6529864449,
+      "url": "https://github.com/probityai/agent-evidence-vectors/issues/352#issuecomment-6529864449",
+      "author": "astrogilda",
+      "author_id": 23521054,
+      "created_at": "2026-10-09T00:19:58Z",
+      "updated_at": "2026-10-09T00:19:58Z",
+      "body_sha256": "bd21954e30c4d64877add26cb321d6c3d85aa30267974a8c7038544dde8347f7",
+      "body_utf8_bytes": 632,
+      "role": "external comment",
+      "summary": "Contextual mention, link or quoted notification; no separate adoption inference."
+    },
+    {
+      "id": 6529866005,
+      "url": "https://github.com/probityai/agent-evidence-vectors/issues/352#issuecomment-6529866005",
+      "author": "astrogilda",
+      "author_id": 23521054,
+      "created_at": "2026-10-09T05:42:54Z",
+      "updated_at": "2026-10-09T05:42:54Z",
+      "body_sha256": "953dc4e98b1c10a12bd0b34fbe52259fd9f9a3fff2c2c099e436e268311dee1f",
+      "body_utf8_bytes": 494,
+      "role": "external comment",
+      "summary": "Contextual mention, link or quoted notification; no separate adoption inference."
+    },
+    {
+      "id": 6529866743,
+      "url": "https://github.com/probityai/agent-evidence-vectors/issues/352#issuecomment-6529866743",
+      "author": "astrogilda",
+      "author_id": 23521054,
+      "created_at": "2026-10-09T05:43:44Z",
+      "updated_at": "2026-10-09T05:43:44Z",
+      "body_sha256": "ec2054f5f9c4b4bd9280c7feecd34c847caae3dcea824eadb0008856b59c9002",
+      "body_utf8_bytes": 504,
+      "role": "external comment",
+      "summary": "Contextual mention, link or quoted notification; no separate adoption inference."
+    },
+    {
+      "id": 6529871573,
+      "url": "https://github.com/probityai/agent-evidence-vectors/issues/352#issuecomment-6529871573",
+      "author": "piiiico",
+      "author_id": 264682515,
+      "created_at": "2026-10-09T22:25:43Z",
+      "updated_at": "2026-10-09T22:25:43Z",
+      "body_sha256": "934ac667d5c9e6e995d9074715f355f16d366d49f56a8f3ce5e584c82509ddcb",
+      "body_utf8_bytes": 1510,
+      "role": "external comment",
+      "summary": "Pico compares Frequency's fixture to the Lab bridge, not a REMORA run."
+    },
+    {
+      "id": 6529876523,
+      "url": "https://github.com/probityai/agent-evidence-vectors/issues/352#issuecomment-6529876523",
+      "author": "altrudev",
+      "author_id": 266135212,
+      "created_at": "2026-10-15T05:39:56Z",
+      "updated_at": "2026-10-15T05:39:56Z",
+      "body_sha256": "12fe06339a8dd0df0cc2c8ef2fc399701e91cb8ce8c8c89b32457b560c3825e6",
+      "body_utf8_bytes": 1507,
+      "role": "external comment",
+      "summary": "Reports AR-00 and AR-05 semantically comparable but not provenance-equivalent; AR-01 through AR-04 non-equivalent. Frequency authorship and bridge attribution remain separate."
+    },
+    {
+      "id": 6529876660,
+      "url": "https://github.com/probityai/agent-evidence-vectors/issues/352#issuecomment-6529876660",
+      "author": "dryasinkalafatoglu",
+      "author_id": 321163061,
+      "created_at": "2026-10-15T21:43:05Z",
+      "updated_at": "2026-10-15T21:43:05Z",
+      "body_sha256": "7d7b5321e285e7558e41572b9d0f5e5d411eb5662bea5247ef661f5a48b8a6b4",
+      "body_utf8_bytes": 3563,
+      "role": "external comment",
+      "summary": "Contextual mention, link or quoted notification; no separate adoption inference."
+    },
+    {
+      "id": 6529877509,
+      "url": "https://github.com/probityai/agent-evidence-vectors/issues/352#issuecomment-6529877509",
+      "author": "piiiico",
+      "author_id": 264682515,
+      "created_at": "2026-10-17T22:25:55Z",
+      "updated_at": "2026-10-17T22:25:55Z",
+      "body_sha256": "3414174b53d3aea8c5c5a567fcda74724e1d2c92df6e2620e47e529870d7fdc0",
+      "body_utf8_bytes": 1634,
+      "role": "external comment",
+      "summary": "Reports replay of Frequency's own fixture and identifies the REMORA reference mapping; no independent REMORA run."
+    },
+    {
+      "id": 6529877637,
+      "url": "https://github.com/probityai/agent-evidence-vectors/issues/352#issuecomment-6529877637",
+      "author": "Rul1an",
+      "author_id": 147699597,
+      "created_at": "2026-10-18T06:38:12Z",
+      "updated_at": "2026-10-18T06:38:12Z",
+      "body_sha256": "6df87bad68a40b6410a8c88f5baefbcbeac75cde90c8bfde7f1c51f470563f98",
+      "body_utf8_bytes": 2445,
+      "role": "external comment",
+      "summary": "Assay requires a separate REMORA export and verification contract."
+    },
+    {
+      "id": 6529877828,
+      "url": "https://github.com/probityai/agent-evidence-vectors/issues/352#issuecomment-6529877828",
+      "author": "imokokok",
+      "author_id": 145034722,
+      "created_at": "2026-10-18T06:46:02Z",
+      "updated_at": "2026-10-18T06:46:02Z",
+      "body_sha256": "c82f75a9d6777a3d67ba97f9cc0d4cc9f7867b861f2a0cb3adc8a699c7947b43",
+      "body_utf8_bytes": 851,
+      "role": "external comment",
+      "summary": "PriorSeal distinguishes Assay replay from a REMORA contract result."
+    },
+    {
+      "id": 6529877951,
+      "url": "https://github.com/probityai/agent-evidence-vectors/issues/352#issuecomment-6529877951",
+      "author": "Rul1an",
+      "author_id": 147699597,
+      "created_at": "2026-10-18T06:59:57Z",
+      "updated_at": "2026-10-18T06:59:57Z",
+      "body_sha256": "570aae6fe4ff111a7c872d5d0e15aec3d19f7d7b5b13974c42f2a9e6929dfe70",
+      "body_utf8_bytes": 4546,
+      "role": "external comment",
+      "summary": "Contextual mention, link or quoted notification; no separate adoption inference."
+    },
+    {
+      "id": 6529880774,
+      "url": "https://github.com/probityai/agent-evidence-vectors/issues/352#issuecomment-6529880774",
+      "author": "darklordVirtual",
+      "author_id": 36493828,
+      "created_at": "2026-10-28T02:26:22Z",
+      "updated_at": "2026-10-28T02:26:22Z",
+      "body_sha256": "7c3149fd75c31b0d99c4f9d2381e4d012aaf9096ae935bd648a0621fb9e18f28",
+      "body_utf8_bytes": 2065,
+      "role": "REMORA author statement",
+      "summary": "REMORA author supplies pin, digest, author-run scope and coverage boundary."
+    },
+    {
+      "id": 6529881141,
+      "url": "https://github.com/probityai/agent-evidence-vectors/issues/352#issuecomment-6529881141",
+      "author": "astrogilda",
+      "author_id": 23521054,
+      "created_at": "2026-10-29T20:57:16Z",
+      "updated_at": "2026-10-29T20:57:16Z",
+      "body_sha256": "57f8e622d2675ffb5adf11675e18a05dc55c7af29a12e06e038a750cc3bde299",
+      "body_utf8_bytes": 1010,
+      "role": "external comment",
+      "summary": "Reports matching SHA-256 of vectors.json at b25e735; full AR-03 remains UNSUPPORTED and REMORA result is retained as author-run."
+    }
+  ],
+  "pinned_artifacts": [
+    {
+      "url": "https://github.com/darklordVirtual/REMORA-research/blob/b25e735d36590154ff53768b4d245ad4c7996f64/conformance/autoreview-to-effect-v1/vectors.json",
+      "commit": "b25e735d36590154ff53768b4d245ad4c7996f64",
+      "git_blob": "c051a03ba2f7dcdacabd2dc47594d365eda490c1",
+      "sha256": "f896178eac35aab8843f0902934f1433eb6dccb2a212fc4139a67890faaabd27",
+      "verification": "Recomputed from fetched UTF-8 bytes; matches the two cited comments."
+    },
+    {
+      "url": "https://github.com/probityai-archive/agent-evidence-observer/blob/b8ec935107385177ac3fd04772b8962899eb9d6f/docs/REMORA-EFFECT-BRIDGE.md",
+      "commit": "b8ec935107385177ac3fd04772b8962899eb9d6f",
+      "git_blob": "4ba48c6bffc0e7ed73403257e2a9c906315e5ae1",
+      "sha256": "399026a59544358d9fdd6287a7a10563ed6b5db00dbf930601497296a63c5afe",
+      "utf8_bytes": 1646,
+      "verification": "Recomputed SHA-256 from fetched UTF-8 content at the pinned revision; not a reproduction of the experiment."
+    },
+    {
+      "url": "https://github.com/probityai-archive/agent-evidence-observer/blob/b8ec935107385177ac3fd04772b8962899eb9d6f/docs/reference/REMORA-EFFECT-BRIDGE.md",
+      "commit": "b8ec935107385177ac3fd04772b8962899eb9d6f",
+      "git_blob": "cd7ca16635e2e2651389a2306a8657085a960772",
+      "sha256": "f643d7f5b5977fd1b7fb5740d9f1a49824f0baa98075f6e2cd89eeb317d81aa8",
+      "utf8_bytes": 3728,
+      "verification": "Recomputed SHA-256 from fetched UTF-8 content at the pinned revision; not a reproduction of the experiment."
+    }
+  ],
+  "limitations": [
+    "Historical GitHub times are platform metadata, not external timestamp proofs.",
+    "Digests establish captured content identity, not authorship, priority, license compliance, or redistribution permission.",
+    "No full independent REMORA reproduction, release/package audit or new PROV concept mapping.",
+    "Comments are mutable and metadata-only capture cannot reconstruct deleted or edited bodies. No external timestamp/signature attestation obtained."
+  ],
+  "bridge_source_resolution": {
+    "original_repository": "probityai/agent-evidence-observer",
+    "canonical_repository": "probityai-archive/agent-evidence-observer",
+    "repository_id": 1396645247,
+    "archived": true,
+    "observed_on": "2026-12-15",
+    "commit": "b8ec935107385177ac3fd04772b8962899eb9d6f",
+    "commit_author_date": "2026-10-08T10:59:20Z",
+    "commit_committer_date": "2026-10-08T10:59:20Z",
+    "github_commit_signature_verified": true,
+    "scope": "The commit dates identify the pinned revision, not the first appearance of the work. GitHub verification is platform-reported, not an independent timestamp.",
+    "findings": [
+      "The worked example explicitly states that it takes six REMORA cases and applies them to local file writes.",
+      "Technical reference pins the original REMORA commit and exact SHA-256 and states that source bytes are required before cases run.",
+      "The local experiment is an adaptation, not a full conformance run of REMORA: no reachable alternate tool for AR-03, no external credential validation or financial ledger, no independent operator, no coverage proof for alternate routes.",
+      "Credit is explicit in these documents; package distribution and license compliance have not been examined."
+    ]
+  }
+}

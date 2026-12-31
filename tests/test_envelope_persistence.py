@@ -194,6 +194,37 @@ def test_audit_record_chain_flags_a_record_with_no_hash() -> None:
     assert any("missing envelope_audit_hash" in b for b in breaks)
 
 
+def test_linkage_only_result_says_so_and_misses_an_edited_record() -> None:
+    """AC-001: an edited record whose stored hash was kept still links."""
+    records = _linked_records()
+    records[1]["body"] = "edited"
+    result = verify_audit_record_chain(records)
+    assert result.valid is True
+    assert result.scope == "linkage"
+
+
+def _recompute(record: dict) -> str | None:
+    return {"r0": "h0", "r1": "h1", "r2": "h2"}.get(record["request_id"]) if record.get("body") != "edited" \
+        else "h-edited"
+
+
+def test_recompute_hash_catches_an_edited_record() -> None:
+    records = _linked_records()
+    records[1]["body"] = "edited"
+    result = verify_audit_record_chain(records, recompute_hash=_recompute)
+    assert result.valid is False
+    assert result.scope == "linkage+payload"
+    assert [b.kind for b in result.breaks] == ["hash_mismatch"]
+
+
+def test_recompute_hash_accepts_an_intact_trail_and_refuses_unverifiable_records() -> None:
+    result = verify_audit_record_chain(_linked_records(), recompute_hash=_recompute)
+    assert (result.valid, result.scope) == (True, "linkage+payload")
+    result = verify_audit_record_chain(_linked_records(), recompute_hash=lambda r: None)
+    assert result.valid is False
+    assert {b.kind for b in result.breaks} == {"hash_unverifiable"}
+
+
 def test_empty_trail_verifies_but_proves_nothing() -> None:
     # Documented behaviour, not an accident: callers must check the count too.
     # SR-10: the result is a ChainVerifyResult; unpacking keeps (valid, breaks).

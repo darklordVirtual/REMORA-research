@@ -48,6 +48,30 @@ Defined in `servers/api.py:_BUILTIN_ROLE_PERMISSIONS`.
 
 (`assess` also gates `POST /v1/execution/assess`; `review` gates `POST /v1/execution/approve`.)
 
+**Standing among review holders** (`servers/api.py:_REVIEW_STANDING`, tests in
+`tests/test_review_standing.py`). Holders of `review` are ranked on the
+execution surface:
+
+| Standing | Roles |
+|---|---|
+| 3 | admin |
+| 2 | senior_authority |
+| 1 | every other role that holds `review` |
+| 0 | roles without `review` |
+
+- `POST /v1/execution/revoke-principal` refuses a target whose standing is above
+  the caller's (403 `revocation_outranked`). Equals may revoke each other, so a
+  compromised admin can be removed by another admin. The target's standing is
+  the highest any of its credentials holds in the tenant's token table.
+- `POST /v1/execution/stop` is open to every review holder. `POST
+  /v1/execution/resume` refuses a caller below the standing the stop is held at
+  (403 `stop_outranked`). The hold lives in the authority-epoch store with the
+  flag and is cleared by the lift.
+- Limits: approve, reject, `revoke-authority`, `limits/resolve` and
+  `loop-safety/reset` are not ranked. No route reinstates a revoked principal.
+  In single-token development mode the role is asserted per request, so
+  standing there is only as good as the header.
+
 **Role enforcement:** the authenticated role comes from `servers/api.py:_authenticate()`
 and is checked by `servers/api.py:_require_tenant_capability()`. An empty or
 missing role grants zero permissions. Where the role comes from depends on the
@@ -78,18 +102,19 @@ auth mode, and the two modes are not equivalent, see section 3.3.
 ### 3.3 API Bearer Tokens
 
 - Format (multi-tenant, the mode with real role separation):
-  `REMORA_API_TOKENS={"<token>": {"tenant": "<id>", "role": "<role>"}}`. The
+  `REMORA_API_TOKENS={"<token>": {"tenant": "<id>", "role": "<role>", "actor_id": "<who>"}}`.
+  `actor_id` is optional; give it to every credential one person holds, since
+  separation of duties compares it. An empty table, an unknown or repeated
+  member, and a value that is not a non-empty string refuse start-up. The
   token maps to a fixed `(tenant, role)` pair; callers cannot forge either via
   headers. Roles outside the matrix in section 2 do not authenticate.
 - Format (single-token): `REMORA_API_BEARER_TOKEN=<secret>` validates the
   token and then reads tenant and role from the `X-Remora-Tenant` and
   `X-Remora-Role` headers, defaulting to `default` / `operator`. **The role is
   self-asserted: anyone holding the token can claim any role.** This is a
-  single-operator and development profile with no role separation. Under
-  `REMORA_ENV=production` the `X-Remora-Role` header is ignored and the role is
-  pinned to `operator`, so approval-role gating cannot be satisfied by
-  self-assertion; production role separation requires the token-table mode
-  (external review 2026-07-28, N4).
+  single-operator and development profile with no role separation. Outside
+  development every request in this mode is refused with 403 (RMR-CR-003), and
+  production does not start without a token table.
 - No credentials configured: refused (500) unless `REMORA_ENV=development`
   and `REMORA_ALLOW_UNAUTHENTICATED_DEV=1`, in which case the request is
   read-only `default`/`viewer` (SR-03). Production always fails closed.

@@ -77,8 +77,8 @@ def client(monkeypatch):
     monkeypatch.setattr(api_mod, "_authenticated_principal", lambda request: "employee-1")
     monkeypatch.setattr(api_mod, "_require_tenant_capability",
                         lambda role, tenant, cap: None)
-    monkeypatch.setattr(api_mod, "_enforce_review_approval_role",
-                        lambda **kwargs: None)
+    from tests.approval_policy import reviewer_approves
+    reviewer_approves(monkeypatch)
     # Reset module state between tests.
     exec_mod._QUEUES.clear()
     exec_mod._ITEM_TENANT.clear()
@@ -392,7 +392,8 @@ def _restart_client(monkeypatch, db_path: str):
     monkeypatch.setattr(api_mod, "_authenticate", lambda request: ("acme", "reviewer"))
     monkeypatch.setattr(api_mod, "_authenticated_principal", lambda request: "employee-1")
     monkeypatch.setattr(api_mod, "_require_tenant_capability", lambda role, tenant, cap: None)
-    monkeypatch.setattr(api_mod, "_enforce_review_approval_role", lambda **kwargs: None)
+    from tests.approval_policy import reviewer_approves
+    reviewer_approves(monkeypatch)
     exec_mod._QUEUES.clear()
     exec_mod._ITEM_TENANT.clear()
     exec_mod._CHAIN = exec_mod._build_chain()
@@ -506,22 +507,26 @@ def test_cross_tenant_item_access_is_refused(client) -> None:
 
 def test_profile_approval_role_is_enforced(client, monkeypatch) -> None:
     """Review-8 finding: a generic reviewer must not approve an item whose
-    risk profile reserves approval for a stronger role."""
-    import servers.api as api_mod
-    from fastapi import HTTPException
+    risk profile reserves approval for a stronger role.
 
+    The real rule under the shipped profiles: a high-risk item names
+    ``domain_expert``. Membership is exact. No role stands in for another,
+    so neither ``admin`` nor a more senior role approves in its place.
+    """
+    import servers.api as api_mod
+    from tests.approval_policy import shipped_policy
+
+    shipped_policy(monkeypatch)
     item_id = client.post("/v1/execution/assess", json=PROD_WRITE).json()["review_item_id"]
 
-    def real_enforce(**kwargs):
-        # Simulate the tenant profile: high risk requires domain_expert.
-        if kwargs["role"] not in {"domain_expert", "senior_authority", "admin"}:
-            raise HTTPException(status_code=403, detail="approval role insufficient")
-
-    monkeypatch.setattr(api_mod, "_enforce_review_approval_role", real_enforce)
     # Authenticated as generic "reviewer" (fixture) -> refused.
     r = client.post("/v1/execution/approve", json={"item_id": item_id})
     assert r.status_code == 403
-    # Stronger role passes.
+    assert "domain_expert" in r.json()["detail"]
+    for other in ("admin", "senior_authority"):
+        monkeypatch.setattr(api_mod, "_authenticate", lambda request, role=other: ("acme", role))
+        assert client.post("/v1/execution/approve", json={"item_id": item_id}).status_code == 403
+    # The role the profile names passes.
     monkeypatch.setattr(api_mod, "_authenticate", lambda request: ("acme", "domain_expert"))
     assert client.post("/v1/execution/approve", json={"item_id": item_id}).status_code == 200
 
@@ -726,12 +731,19 @@ def test_idempotency_store_dedups_and_evicts(monkeypatch):
 
 
 def test_revoked_approver_invalidates_the_pending_execution(client, monkeypatch) -> None:
-    """Property B through the routes: approve, revoke the approver, execute."""
+    """Property B through the routes: approve, revoke the approver, execute.
+
+    The proposer and executor is agent-1; employee-1 only approves. A revoked
+    caller is refused at the route since F-011
+    (tests/test_revoked_principal_holds_no_pending_authority.py), so the
+    approver must be someone else for this property to be reached."""
     import servers.api as api_mod
 
+    monkeypatch.setattr(api_mod, "_authenticated_principal", lambda request: "agent-1")
     r = client.post("/v1/execution/assess", json=PROD_WRITE)
     assert r.json()["decision"] == "escalate"
     item_id = r.json()["review_item_id"]
+    monkeypatch.setattr(api_mod, "_authenticated_principal", lambda request: "employee-1")
     r = client.post("/v1/execution/approve",
                     json={"item_id": item_id, "approval_ttl_seconds": 900})
     assert r.status_code == 200, r.text
@@ -747,7 +759,7 @@ def test_revoked_approver_invalidates_the_pending_execution(client, monkeypatch)
 
     # The approval was valid when issued and is void now.
     monkeypatch.setattr(api_mod, "_authenticated_principal",
-                        lambda request: "employee-1")
+                        lambda request: "agent-1")
     r = client.post("/v1/execution/execute",
                     json={"item_id": item_id, "tool_call": PROD_WRITE})
     assert r.status_code == 200, r.text

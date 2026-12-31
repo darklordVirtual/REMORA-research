@@ -50,7 +50,8 @@ def client(monkeypatch, tmp_path):
     monkeypatch.setattr(api_mod, "_authenticate", lambda request: ("acme", "reviewer"))
     monkeypatch.setattr(api_mod, "_authenticated_principal", lambda request: "agent-1")
     monkeypatch.setattr(api_mod, "_require_tenant_capability", lambda role, tenant, cap: None)
-    monkeypatch.setattr(api_mod, "_enforce_review_approval_role", lambda **kwargs: None)
+    from tests.approval_policy import reviewer_approves
+    reviewer_approves(monkeypatch)
     exec_mod._QUEUES.clear()
     exec_mod._ITEM_TENANT.clear()
     exec_mod._CHAIN = TenantAuditChain()

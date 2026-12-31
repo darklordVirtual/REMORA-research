@@ -28,6 +28,7 @@ Two more, recorded as open in NEGATIVE_RESULTS section 97 and closed here
 """
 from __future__ import annotations
 
+import time
 import os
 import uuid
 from types import SimpleNamespace
@@ -111,7 +112,7 @@ def pay(guard, op, reference="INV-1", amount=7000, now=T0, expires_at=None):
     return guard.reserve(tenant="t", principal="p", tool_name="pay",
                          arguments={"payee": "acme", "amount": amount, "reference": reference},
                          operation_id=op, request_hash=f"h-{op}", now=now,
-                         expires_at=expires_at)
+                         expires_at=now + 3600 if expires_at is None else expires_at)
 
 
 def spent(guard) -> int:
@@ -170,7 +171,7 @@ def test_a_retry_of_the_same_lease_is_not_a_duplicate(guard):
 ])
 def test_a_payment_that_cannot_be_identified_does_not_run(guard, arguments):
     assert guard.reserve(tenant="t", principal="p", tool_name="pay", arguments=arguments,
-                         operation_id="A", request_hash="h", now=T0) == \
+                         operation_id="A", request_hash="h", now=T0, expires_at=T0 + 3600) == \
         cl.IDEMPOTENCY_KEY_INVALID
 
 
@@ -321,11 +322,11 @@ def test_a_tool_with_no_trusted_source_never_frees_on_the_adapters_word(tmp_path
 def test_an_untrusted_statement_about_a_change_leaves_the_resource_unknown(guard):
     move = {"unit": "AHU-1", "value": 20.0}
     assert guard.reserve(tenant="t", principal="p", tool_name="move", arguments=move,
-                         operation_id="A", request_hash="h", now=T0) is None
+                         operation_id="A", request_hash="h", now=T0, expires_at=T0 + 3600) is None
     assert guard.did_not_execute("A", "move", "controller") is False
     assert guard.reserve(tenant="t", principal="p", tool_name="move",
                          arguments={"unit": "AHU-1", "value": 19.5},
-                         operation_id="B", request_hash="h", now=T0) == cl.BASELINE_UNKNOWN
+                         operation_id="B", request_hash="h", now=T0, expires_at=T0 + 3600) == cl.BASELINE_UNKNOWN
 
 
 @pytest.mark.parametrize("non_execution", [
@@ -417,16 +418,16 @@ def test_a_started_operation_is_never_released_by_time(guard):
 def test_resolving_a_change_puts_the_value_back(guard):
     move = {"unit": "AHU-1", "value": 20.0}
     assert guard.reserve(tenant="t", principal="p", tool_name="move", arguments=move,
-                         operation_id="A", request_hash="h", now=T0) is None
+                         operation_id="A", request_hash="h", now=T0, expires_at=T0 + 3600) is None
     guard.settle("A", ok=False)                        # the controller did not answer
     nxt = {"unit": "AHU-1", "value": 19.5}
     assert guard.reserve(tenant="t", principal="p", tool_name="move", arguments=nxt,
-                         operation_id="B", request_hash="h", now=T0) == cl.BASELINE_UNKNOWN
+                         operation_id="B", request_hash="h", now=T0, expires_at=T0 + 3600) == cl.BASELINE_UNKNOWN
     assert guard.resolve(tenant="t", operation_id="A", executed=False,
                          resolved_by="reviewer-1") is None
     # Measured from 19.0 again: 0.5, not from the unwritten 20.0.
     assert guard.reserve(tenant="t", principal="p", tool_name="move", arguments=nxt,
-                         operation_id="B", request_hash="h", now=T0) is None
+                         operation_id="B", request_hash="h", now=T0, expires_at=T0 + 3600) is None
     assert guard.ledger.charges("B") == [("move\x1f*\x1fAHU-1", 5)]
 
 
@@ -442,7 +443,7 @@ def _dispatcher(guard):
 
 
 def _lease(nonce):
-    return SimpleNamespace(tenant_id="t", actor_identity="p", nonce=nonce, expires_at=None,
+    return SimpleNamespace(tenant_id="t", actor_identity="p", nonce=nonce, expires_at=time.time() + 3600,
                            tool_args_hash="h" * 64, proposal_id="prop")
 
 
@@ -529,3 +530,84 @@ def test_an_older_ledger_gains_the_resolution_columns_on_open(tmp_path):
     assert row["evidence_ref"] is None and row["resolved_at"] is None
     assert ledger.unrecorded_resolutions("t") == []   # never resolved, so nothing to record
     cl.LimitLedger(path)                              # a second open is a no-op
+
+
+# ── an executor that died during the call ─────────────────────────────────
+#
+# Killed between begin and settle, it leaves the operation ``started``. That
+# held the budget and was neither listed nor resolvable, for ever.
+
+
+def _died_during(ledger, monkeypatch, op="A", **kw):
+    """A dies in the tool; ``later`` is another executor's guard, clock past the age."""
+    dead = cl.LimitGuard(policy(), ledger, evidence=rail)
+    assert pay(dead, op, expires_at=T0 + 120, **kw) is None
+    assert dead.begin(op) is None
+    later = cl.LimitGuard(policy(), ledger, evidence=rail)
+    monkeypatch.setattr(cl, "unix_now", lambda: T0 + 120 + cl.STARTED_STALE_SECONDS)
+    return dead, later
+
+
+@pytest.mark.parametrize("executed", [True, False])
+def test_a_call_whose_executor_died_is_listed_and_a_reviewer_resolves_it(
+        guard, ledger, monkeypatch, executed):
+    _dead, later = _died_during(ledger, monkeypatch)
+    [op] = later.unresolved("t")
+    assert (op["operation_id"], op["state"]) == ("A", "started")
+    assert op["charges"][0]["amount"] == 7000
+    monkeypatch.setitem(RAIL_SAYS, "A", executed)
+    assert later.resolve(tenant="t", operation_id="A", executed=executed,
+                         resolved_by="reviewer-1", evidence_ref="stmt-1") is None
+    assert spent(later) == (7000 if executed else 0)
+    assert later.unresolved("t") == []
+    assert pay(later, "B") == (cl.DUPLICATE if executed else None)
+
+
+def test_the_same_checks_apply_to_a_call_whose_executor_died(guard, ledger, monkeypatch):
+    _dead, later = _died_during(ledger, monkeypatch)
+    ask = dict(tenant="t", operation_id="A", evidence_ref="stmt-1")
+    assert later.resolve(**ask, executed=True, resolved_by="reviewer-1") == cl.EVIDENCE_DISPUTED
+    assert later.resolve(**ask, executed=False, resolved_by="p") == cl.RESOLVER_IS_PRINCIPAL
+    assert later.resolve(**{**ask, "tenant": "u"}, executed=False,
+                         resolved_by="reviewer-1") == cl.NOT_FOUND
+    later.evidence = None
+    assert later.resolve(**ask, executed=False, resolved_by="reviewer-1") == cl.EVIDENCE_UNCHECKED
+    assert spent(later) == 7000
+
+
+def test_age_alone_frees_nothing(guard, ledger, monkeypatch):
+    _dead, later = _died_during(ledger, monkeypatch)
+    later.unresolved("t")
+    assert pay(later, "B", reference="INV-2", amount=14000, now=T0 + 10**7) == cl.EXCEEDED
+    assert spent(later) == 7000
+
+
+def test_a_call_that_may_still_run_is_not_offered(guard, ledger, monkeypatch):
+    dead, later = _died_during(ledger, monkeypatch)
+    ask = dict(tenant="t", operation_id="A", executed=False, resolved_by="reviewer-1")
+    # In the process that runs it, never, however long it takes.
+    assert dead.unresolved("t") == []
+    assert dead.resolve(**ask) == cl.NOT_UNKNOWN
+    # Elsewhere, not before the age, counted from the last moment it could start.
+    monkeypatch.setattr(cl, "unix_now", lambda: T0 + 119 + cl.STARTED_STALE_SECONDS)
+    assert later.unresolved("t") == []
+    assert later.resolve(**ask) == cl.NOT_UNKNOWN
+    # Once it has ended there, it is an ordinary settled or unknown operation.
+    dead.settle("A", ok=False)
+    assert [o["state"] for o in later.unresolved("t")] == ["unknown"]
+
+
+def test_resolving_a_change_whose_executor_died_frees_the_resource(guard, ledger, monkeypatch):
+    def move(g, op, value):
+        return g.reserve(tenant="t", principal="p", tool_name="move",
+                         arguments={"unit": "AHU-1", "value": value}, operation_id=op,
+                         request_hash=op, now=T0, expires_at=T0 + 120)
+    dead = cl.LimitGuard(policy(), ledger, evidence=rail)
+    assert move(dead, "A", 20.0) is None and dead.begin("A") is None
+    later = cl.LimitGuard(policy(), ledger, evidence=rail)
+    monkeypatch.setattr(cl, "unix_now", lambda: T0 + 120 + cl.STARTED_STALE_SECONDS)
+    assert move(later, "B", 20.5) == cl.RESOURCE_BUSY
+    monkeypatch.setitem(RAIL_SAYS, "A", True)
+    assert later.resolve(tenant="t", operation_id="A", executed=True,
+                         resolved_by="reviewer-1", evidence_ref="plc") is None
+    assert move(later, "B", 20.5) is None

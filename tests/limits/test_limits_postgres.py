@@ -17,6 +17,7 @@ for processes: what is shared between them is the database and nothing else.
 from __future__ import annotations
 
 import os
+import threading
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 
@@ -58,7 +59,7 @@ def _executor(dsn):
 def _pay(guard, op, reference, amount=7000):
     return guard.reserve(tenant="t", principal="p", tool_name="pay",
                          arguments={"payee": "acme", "amount": amount, "reference": reference},
-                         operation_id=op, request_hash=f"h-{op}", now=T0)
+                         operation_id=op, request_hash=f"h-{op}", now=T0, expires_at=T0 + 3600)
 
 
 def _reserved(dsn) -> int:
@@ -119,14 +120,14 @@ def test_postgres_a_change_meter_is_busy_across_executors(dsn):
     a, b = _executor(dsn), _executor(dsn)
     move = {"unit": "AHU-1", "value": 20.0}
     assert a.reserve(tenant="t", principal="p", tool_name="move", arguments=move,
-                     operation_id="A", request_hash="h", now=T0) is None
+                     operation_id="A", request_hash="h", now=T0, expires_at=T0 + 3600) is None
     assert b.reserve(tenant="t", principal="p", tool_name="move",
                      arguments={"unit": "AHU-1", "value": 19.5},
-                     operation_id="B", request_hash="h", now=T0) == cl.RESOURCE_BUSY
+                     operation_id="B", request_hash="h", now=T0, expires_at=T0 + 3600) == cl.RESOURCE_BUSY
     a.settle("A", ok=True)
     assert b.reserve(tenant="t", principal="p", tool_name="move",
                      arguments={"unit": "AHU-1", "value": 19.5},
-                     operation_id="B", request_hash="h", now=T0) is None
+                     operation_id="B", request_hash="h", now=T0, expires_at=T0 + 3600) is None
     assert b.ledger.charges("B") == [("move\x1f*\x1fAHU-1", 5)]   # measured from a's 20.0
 
 
@@ -137,7 +138,7 @@ def test_postgres_an_expired_reservation_is_released_by_the_other_executor(dsn):
                      operation_id="A", request_hash="h-A", now=T0, expires_at=T0 + 60) is None
     assert b.reserve(tenant="t", principal="p", tool_name="pay",
                      arguments={"payee": "acme", "amount": 14000, "reference": "INV-2"},
-                     operation_id="B", request_hash="h-B", now=T0 + 61) is None
+                     operation_id="B", request_hash="h-B", now=T0 + 61, expires_at=(T0 + 61) + 3600) is None
     assert a.begin("A") == cl.RESERVATION_RELEASED
     assert _reserved(dsn) == 14000
 
@@ -187,10 +188,63 @@ def test_postgres_keeps_reservation_times_to_the_second(dsn):
     def pay(op, now):
         return guard.reserve(tenant="t", principal="p", tool_name="pay",
                              arguments={"payee": "acme", "amount": 7000, "reference": op},
-                             operation_id=op, request_hash=f"h-{op}", now=now)
+                             operation_id=op, request_hash=f"h-{op}", now=now, expires_at=now + 3600)
 
     assert pay("A", T0 + 1) is None
     assert pay("B", T0 + 1) is None
     # At T0 + 3600 both payments are still inside the hour that began at T0 + 1.
     assert pay("C", T0 + 3600) == cl.EXCEEDED
     assert pay("D", T0 + 3602) is None
+
+
+@pytest.mark.parametrize("level", ["repeatable read", "serializable"])
+def test_postgres_the_limit_holds_whatever_isolation_the_database_defaults_to(dsn, level):
+    """The ledger waits for its lock and then sums the reservations. Under a
+    snapshot taken when the wait began, the sum missed what the previous
+    holder committed, and every executor in the queue was admitted."""
+    schema = conninfo.conninfo_to_dict(dsn)["options"]
+    strict = conninfo.make_conninfo(
+        dsn, options=f"{schema} -c default_transaction_isolation={level.replace(' ', chr(92) + ' ')}")
+    with psycopg.connect(strict) as conn:
+        assert conn.execute("SHOW transaction_isolation").fetchone()[0] == level
+    executors = [_executor(strict) for _ in range(8)]
+    # The counter row exists: creating it conflicts, which would hide the race.
+    assert _pay(executors[0], "first", "INV-first", amount=100) is None
+    barrier = threading.Barrier(len(executors))
+
+    def pay(numbered):
+        i, guard = numbered
+        barrier.wait(30)
+        return _pay(guard, f"op-{i}", f"INV-{i}")
+
+    with ThreadPoolExecutor(max_workers=len(executors)) as pool:
+        results = list(pool.map(pay, enumerate(executors)))
+    assert _reserved(dsn) == 14100
+    assert sorted(map(str, results)) == ["None"] * 2 + [cl.EXCEEDED] * 6
+
+
+def test_postgres_a_late_finish_cannot_land_inside_a_resolution(dsn, monkeypatch):
+    """The executor taken for dead comes back while a reviewer's decision is
+    being written. Whichever is first, the ledger must not say both that the
+    payment is settled and that a reviewer found it was never made."""
+    late, reviewer = _executor(dsn), _executor(dsn)
+    assert _pay(late, "op", "INV-1") is None and late.begin("op") is None
+    reviewer.evidence = lambda tenant, op, ref: {"executed": False}
+    reviewer.started_stale_seconds = -10**10
+    real, finished = cl.LimitLedger.release_in, []
+
+    def release_in(conn, operation_id):
+        t = threading.Thread(target=late.ledger.finish, args=(operation_id, True))
+        t.start()
+        t.join(1.0)          # done already, or waiting for the ledger's lock
+        finished.append(t)
+        return real(conn, operation_id)
+
+    monkeypatch.setattr(cl.LimitLedger, "release_in", staticmethod(release_in))
+    refusal = reviewer.resolve(tenant="t", operation_id="op", executed=False,
+                               resolved_by="reviewer-1", evidence_ref="stmt")
+    finished[0].join(30)
+    with reviewer.ledger.transaction() as conn:
+        row = cl.LimitLedger.operation(conn, "op")
+    assert (refusal, row["state"], _reserved(dsn)) == (None, "released", 0)
+    assert row["resolution"].startswith("not_executed")

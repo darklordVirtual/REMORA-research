@@ -242,12 +242,15 @@ python -m remora whatif --list-levers                 # what the search may chan
 | `--log JSONL` | Boundary report over a shadow-mode action log: of the blocked actions, how many model signals, the agent alone, or only a deployment fact could lift. A block liftable by model signals alone is listed record by record as a policy finding. |
 | `--list-levers` | Print the lever catalogue and exit. |
 | `--no-prune` | Disable hard-guard pruning. The answer is identical; only the evaluation count changes. |
-| `--json` | Machine-readable report: `what_if.confidence_can_lift`, `what_if.agent_alone_can_reach`, `what_if.minimal_paths`, `what_if.single_lever_effects`, `what_if.hard_guard`, search bounds. |
+| `--json` | Machine-readable report: `what_if.confidence_can_lift`, `what_if.agent_alone_can_reach`, `what_if.minimal_paths`, `what_if.single_lever_effects`, `what_if.hard_guard`, search bounds. The three `can`/`reachable` answers and `deployment_facts_required` are `null` when the evaluation budget stopped the search they rest on. |
 
 The report is an analysis of the policy, not a grant. It names facts; the
 only way to obtain the verdict is to establish them and assess again. The
-search bounds are printed with the result, so "no path found" is never
-mistaken for "no path exists" when the budget ran out. Two devices keep the
+search bounds are printed with the result. The evaluation budget can stop
+any of the four searches (`model_signals`, `single_levers`, `agent`, `all`).
+The report then prints "unknown" where it would otherwise say no, and "at
+least N" for a list that may be short. `what_if.search.complete` names each
+search that finished. Without that key, all four did. Two devices keep the
 search cheap without changing its answer. A memo means a combination decided
 in a sub-space search is not decided again. Hard-guard pruning skips
 combinations that leave a firing guard's fields untouched. The test suite

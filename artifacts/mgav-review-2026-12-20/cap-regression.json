@@ -1,0 +1,141 @@
+{
+  "schema": "mgav-cap-regression/1",
+  "evidence": "target-owned regression",
+  "revision": "f35d13d8f918f72092be3aac242522f13d92161d",
+  "families": [
+    {
+      "cap": "CAP-008",
+      "family": "degradation_transitions",
+      "engine": "pytest",
+      "passed": 11
+    },
+    {
+      "cap": "CAP-011",
+      "family": "telemetry_spans",
+      "engine": "pytest",
+      "passed": 22
+    },
+    {
+      "cap": "CAP-014",
+      "family": "declared_effect",
+      "engine": "pytest",
+      "passed": 17
+    },
+    {
+      "cap": "CAP-016",
+      "family": "governance_events",
+      "engine": "pytest",
+      "passed": 16
+    },
+    {
+      "cap": "CAP-017",
+      "family": "signing_prerequisites",
+      "engine": "pytest",
+      "passed": 12
+    },
+    {
+      "cap": "CAP-019",
+      "family": "evidence_coverage",
+      "engine": "pytest",
+      "passed": 33
+    },
+    {
+      "cap": "CAP-020",
+      "family": "dispatch_premises",
+      "engine": "pytest",
+      "passed": 73
+    },
+    {
+      "cap": "CAP-021",
+      "family": "recorder_receipts",
+      "engine": "pytest",
+      "passed": 28
+    },
+    {
+      "cap": "CAP-022",
+      "family": "runtime_surface",
+      "engine": "pytest",
+      "passed": 39
+    },
+    {
+      "cap": "CAP-024",
+      "family": "effect_mediation",
+      "engine": "pytest",
+      "passed": 134
+    },
+    {
+      "cap": "CAP-META",
+      "family": "audit_meta",
+      "engine": "pytest",
+      "passed": 5
+    },
+    {
+      "cap": "CAP-026",
+      "family": "federation_projection",
+      "engine": "pytest",
+      "passed": 34
+    },
+    {
+      "cap": "CAP-027",
+      "family": "port_authorization",
+      "engine": "node",
+      "passed": 5
+    },
+    {
+      "cap": "CAP-028",
+      "family": "report_binding",
+      "engine": "pytest",
+      "passed": 32
+    },
+    {
+      "cap": "CAP-029",
+      "family": "port_report_result",
+      "engine": "node",
+      "passed": 4
+    },
+    {
+      "cap": "CAP-030",
+      "family": "ws1_composition",
+      "engine": "pytest",
+      "passed": 95
+    }
+  ],
+  "tests": {
+    "tests/test_degradation_ladder.py": 11,
+    "tests/test_otel.py": 22,
+    "tests/test_effect_prediction.py": 17,
+    "tests/test_governance_events.py": 16,
+    "tests/test_audit_chain_integrity.py": 12,
+    "tests/test_evidence_coverage.py": 18,
+    "tests/capabilities/test_success_established.py": 15,
+    "tests/test_resolved_effect_binding.py": 24,
+    "tests/test_plan_binding.py": 17,
+    "tests/test_procedure_contracts.py": 21,
+    "tests/test_ws7_server_path.py": 11,
+    "tests/test_independent_recorder.py": 28,
+    "tests/test_surface_lease_binding.py": 10,
+    "tests/test_callable_closure_digest.py": 13,
+    "tests/test_credential_issuer_scope.py": 10,
+    "tests/test_surface_evidence_durability.py": 6,
+    "tests/capabilities/test_capability_mediation.py": 33,
+    "tests/capabilities/test_dispatcher_mediation.py": 16,
+    "tests/capabilities/test_effect_graph.py": 7,
+    "tests/capabilities/test_mediation_server_path.py": 3,
+    "tests/test_toolspec_downstream.py": 13,
+    "tests/capabilities/test_effect_domain.py": 41,
+    "tests/capabilities/test_effect_domain_server.py": 11,
+    "tests/conformance/test_custody_effect_domain.py": 10,
+    "tests/meta/test_divergence.py": 4,
+    "tests/meta/test_register_evidences.py": 1,
+    "tests/test_federation_bridge.py": 34,
+    "tests/test_federation_report_selection.py": 32,
+    "tests/test_ws1_execution_binding.py": 38,
+    "tests/test_ws1_grounding.py": 8,
+    "tests/test_ws1_task_budget.py": 12,
+    "tests/verification/test_authority_ceiling.py": 12,
+    "tests/verification/test_architecture_boundary.py": 4,
+    "tests/verification/test_ws1_cost_modes.py": 13,
+    "tests/verification/test_ws1_typed_uncertainty.py": 8
+  },
+  "manifest_sha256": "50b851021dfbc76bd1e1df0869d94d3012a7a194fa432d8ffb43271b7c615ea2"
+}

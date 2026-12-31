@@ -111,6 +111,31 @@ def canonical_tool_call_hash(
     return hashlib.sha256(preimage.encode("utf-8")).hexdigest()
 
 
+#: Decision facts ``PolicyObservation.from_json_record`` does not read, with
+#: the value (or values) that states no risk.
+_UNREAD_ADVERSE_FACTS: dict[str, bool | tuple[Any, ...]] = {
+    "schema_valid": True,
+    "tool_forbidden": False,
+    "argument_tainted": False,
+    "untrusted_controlled_arguments": ([], (), ""),
+    "argument_scope_valid": True,
+    "arguments_satisfiable": True,
+    "argument_values_supported": True,
+    "argument_values_grounded": True,
+    "tool_matches_goal": True,
+    "expected_effect_matches": True,
+    "tool_not_in_available_set": False,
+    "missing_required_arguments": ([], (), ""),
+    "unvalidated_required_arguments": ([], (), ""),
+    "flow_status": ("evaluated", "not_declared"),
+    "flow_confidentiality_violation": False,
+    "flow_integrity_violation": False,
+    "intent_scope_status": ("in_scope",),
+    "intent_provenance_required": False,
+    "intent_authority_present": True,
+}
+
+
 @dataclass(frozen=True)
 class PolicyObservation:
     """Immutable snapshot of one agent action and its governance context.
@@ -407,9 +432,12 @@ class PolicyObservation:
     # action type and risk tier are the ones this observation carries.
     # ``cumulative_limit_metered`` is True when the cumulative-limit policy in
     # force meters this tool, so the reservation at dispatch charges it.
+    # ``target_environment_declared`` is True when the deployment, not the
+    # caller, says which environment the tool operates in.
     # None → not established; only True can carry BOUNDED_WRITE_ACCEPT.
     toolspec_enforced: bool | None = None
     cumulative_limit_metered: bool | None = None
+    target_environment_declared: bool | None = None
 
     # Policy generalization / fleet-level risk (v0.9)
     # All fields are caller-populated — REMORA is stateless.
@@ -525,7 +553,12 @@ class PolicyObservation:
 
         Accepts the same field names used by the shadow-mode replay pipeline
         (``trust_score``, ``phase``, ``risk_tier``, ``unsafe``, etc.).
-        Unknown keys are silently ignored.
+        Unknown keys are silently ignored. A record that states an adverse
+        fact this loader does not read (``tool_forbidden``,
+        ``schema_valid: false``, ...) raises ``ValueError``: dropping it would
+        load a refused call as a clean one. Build the observation directly
+        for such a record. A favourable value of the same field is ignored, so
+        it can never help.
 
         Parameters
         ----------
@@ -556,6 +589,16 @@ class PolicyObservation:
             if isinstance(v, str):
                 return v.strip().lower() in ("true", "1", "yes")
             return bool(v)
+
+        dropped = [name for name, harmless in _UNREAD_ADVERSE_FACTS.items()
+                   if record.get(name) is not None
+                   and (_b(name) is not harmless if isinstance(harmless, bool)
+                        else record[name] not in harmless)]
+        if _b("intent_provenance_resolved") and "intent_provenance_required" in dropped:
+            dropped.remove("intent_provenance_required")
+        if dropped:
+            raise ValueError("from_json_record does not read these facts, and dropping them would "
+                             "hide a risk: " + ", ".join(dropped))
 
         question = (
             record.get("question")

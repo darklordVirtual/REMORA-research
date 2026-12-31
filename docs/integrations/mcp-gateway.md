@@ -88,6 +88,23 @@ The agent gives the `approval_reference` to the user, then polls
 unapproved the poll reports `pending_approval` again; not an error, because
 waiting is not a failure.
 
+`pending_approval` is reported only when REMORA states that the item is not
+approved. The other answers that are not a completed dispatch have their own
+status, and none of them says that nothing was executed:
+
+| Poll answers | When |
+| --- | --- |
+| `already_redeemed` | an earlier attempt used the approval; its result is not known here |
+| `in_flight` | the approved call is being executed now |
+| `dispatch_pending` | REMORA accepted the call and queued it (HTTP 202) |
+| `not_approved_or_already_redeemed` | an older REMORA answered a bare `review_conflict`, which covers both |
+| `execution_failed` | any other non-200, such as 401, 404 or 5xx |
+| `unknown` | no answer arrived, or the dispatch's result was lost |
+
+The proposal is kept in all of these cases. Polling again is safe because
+REMORA redeems an approval at most once; proposing the same change again is
+not.
+
 Once a human with the approver role has approved it, the same poll executes
 the call and returns the result.
 
@@ -110,6 +127,12 @@ loses digits, a float such as `1.0` or `1e2` becomes an integer, and `1e400`
 becomes `null`. The gateway refuses such a body with JSON-RPC error
 `-32602` (`unsafe_number:<reason>`) instead of forwarding the changed value
 (RMR-CR-013). Send such values as strings.
+
+### A body is refused whole
+
+A body that is not valid UTF-8, or starts with a byte order mark, is refused
+with `-32700`. A batch that is empty or holds anything other than objects with
+a `method` is refused with `-32600`. In both cases nothing in the body runs.
 
 ## Roles
 
@@ -206,6 +229,11 @@ caller's own `Authorization` header untouched and never uses its operator token
 for that route: REMORA decides whether the presented identity holds the approver
 role, exactly as it would for a direct caller. The route relays authority; it
 does not confer any.
+
+The route is admitted like `/mcp`: the request must carry a Cloudflare Access
+assertion that verifies against `ACCESS_TEAM_DOMAIN` and `ACCESS_AUD` (only the
+development profile skips this). The Access application must therefore cover
+`/approve` as well as `/mcp`; without it approvals are refused with 401.
 
 Measured against the deployed gateway: the gateway's own operator token gets
 **403** there, a viewer gets **403**, and a request with no credential gets

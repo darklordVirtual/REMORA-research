@@ -36,6 +36,7 @@ tests do.
 """
 from __future__ import annotations
 
+import copy
 import argparse
 import json
 import os
@@ -176,7 +177,14 @@ class _Api:
         api_mod._authenticate = lambda request: (TENANT, "reviewer")
         api_mod._authenticated_principal = lambda request: payer
         api_mod._require_tenant_capability = lambda role, tenant, cap: None
-        api_mod._enforce_review_approval_role = lambda **kwargs: None
+        # The sandbox deployment's approval policy: the payer's reviewer
+        # approves at every tier. The role rule itself runs.
+        policy = copy.deepcopy(api_mod._RISK_PROFILE_CONFIG)
+        for profile in (policy.get("profiles") or {}).values():
+            action = profile.get("action") if isinstance(profile, dict) else None
+            if isinstance(action, dict) and action.get("approval_role"):
+                action["approval_role"] = "reviewer"
+        api_mod._RISK_PROFILE_CONFIG = policy
         exec_mod._QUEUES.clear()
         exec_mod._ITEM_TENANT.clear()
         exec_mod._CHAIN = TenantAuditChain()
@@ -279,7 +287,7 @@ def isolated() -> Iterator[None]:
     import servers.execution_api as exec_mod
 
     patched = ("_authenticate", "_authenticated_principal", "_require_tenant_capability",
-               "_enforce_review_approval_role")
+               "_RISK_PROFILE_CONFIG")
     saved_api = {name: getattr(api_mod, name) for name in patched}
     saved_chain = exec_mod._CHAIN
     try:

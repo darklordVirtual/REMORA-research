@@ -186,7 +186,8 @@ _DISPATCHABLE = {"accept": False, "verify": True, "escalate": True}
 
 
 def _authorization_of(events: Sequence[Mapping[str, Any]],
-                      result: Mapping[str, Any]) -> Mapping[str, Any]:
+                      result: Mapping[str, Any], *,
+                      before: int | None = None) -> Mapping[str, Any]:
     """The decision path that allowed this dispatch, or a refusal (RMR-AUD-004).
 
     An ``execution_result`` says a tool ran. It does not say the policy let it.
@@ -195,25 +196,49 @@ def _authorization_of(events: Sequence[Mapping[str, Any]],
     whole path: an assessment that could dispatch, no rejection, an approval
     where the decision needed one, and an allowed authorization for exactly
     this grant and call.
+
+    ``before`` is the position of the ``execution_result`` in ``events``. The
+    path must stand in front of it (security review 2026-12-28, R-1). Until
+    then the path was checked for presence only: a trail that recorded the
+    result first and the authorization, or the approval and the
+    authorization, afterwards was carried to EFFECT_VERIFIED, and that is the
+    dispatch that got ahead of its authorization, the fault this check exists
+    to catch. ``None`` reads the whole trail, for a caller that holds the
+    decision path without its result.
+
+    Every assessment in front of the result counts, not the first one. A
+    proposal assessed ACCEPT and then DENY was read as ACCEPT; one refusing
+    assessment now refuses, and the path needs an approval when any
+    assessment asked for one.
     """
-    decision = str(_payload(_assessment(events)).get("decision") or "").lower()
-    if decision in ("abstain", "deny", "reject", "rejected"):
-        raise ReceiptRefused(
-            "dispatched_after_deny",
-            f"the proposal was assessed {decision}: no dispatch was allowed, so "
-            "no effect can be attested to")
-    if decision not in _DISPATCHABLE:
+    path = list(events) if before is None else list(events[:before])
+    decisions = [
+        str(_payload(event).get("decision") or "").lower()
+        for event in path if event.get("event") == "assessed"
+    ]
+    for decision in decisions:
+        if decision in ("abstain", "deny", "reject", "rejected"):
+            raise ReceiptRefused(
+                "dispatched_after_deny",
+                f"the proposal was assessed {decision}: no dispatch was allowed, "
+                "so no effect can be attested to")
+    if not decisions or any(d not in _DISPATCHABLE for d in decisions):
         raise ReceiptRefused(
             "assessment_decision_unknown",
-            "the audit trail has no assessment decision that allows a dispatch")
+            "the audit trail has no assessment decision that allows a dispatch "
+            "in front of the dispatch")
+    # A rejection anywhere refuses, after the result too: it is a reviewer
+    # saying the call was not allowed, whenever it was recorded.
     if any(e.get("event") == "rejected" for e in events):
         raise ReceiptRefused(
             "dispatched_after_deny",
             "a reviewer rejected this proposal: no dispatch was allowed")
+    needs_approval = any(_DISPATCHABLE[d] for d in decisions)
+    decision = next((d for d in decisions if _DISPATCHABLE[d]), decisions[0])
     jti = str(result.get("grant_jti", ""))
     call_hash = str(result.get("tool_call_hash", ""))
     approved_live = False
-    for event in events:
+    for event in path:
         ev_name = event.get("event")
         if ev_name == "approved":
             approved_live = True
@@ -226,21 +251,21 @@ def _authorization_of(events: Sequence[Mapping[str, Any]],
         if (auth.get("pep_allowed") is True and jti
                 and str(auth.get("grant_jti", "")) == jti
                 and str(auth.get("tool_call_hash", "")) == call_hash):
-            if _DISPATCHABLE[decision] and not approved_live:
+            if needs_approval and not approved_live:
                 raise ReceiptRefused(
                     "dispatched_without_approval",
                     f"a {decision} decision needs an unvoided approval before "
                     "dispatch, and the audit trail has none")
             return auth
-    if _DISPATCHABLE[decision] and not approved_live:
+    if needs_approval and not approved_live:
         raise ReceiptRefused(
             "dispatched_without_approval",
             f"a {decision} decision needs an approval before dispatch, and the "
             "audit trail has none")
     raise ReceiptRefused(
         "dispatch_not_authorized",
-        "no allowed execution_authorized record names this dispatch's grant "
-        "and call")
+        "no allowed execution_authorized record in front of the dispatch names "
+        "its grant and call")
 
 
 def resolve_lineage(events: Sequence[Mapping[str, Any]], *,
@@ -258,9 +283,10 @@ def resolve_lineage(events: Sequence[Mapping[str, Any]], *,
     and records a refused dispatch as not executed.
     """
     result = None
-    for event in events:
+    result_index = 0
+    for index, event in enumerate(events):
         if event.get("event") == "execution_result":
-            result = event      # last one wins: a retry supersedes
+            result, result_index = event, index   # last one wins: a retry supersedes
     if result is None:
         raise ReceiptRefused(
             "no_dispatch",
@@ -271,8 +297,8 @@ def resolve_lineage(events: Sequence[Mapping[str, Any]], *,
     # chain's own timestamp beside it. Both are read from the chain; nothing
     # here comes from the receipt.
     payload = result.get("payload") or result
-    authorized = (_authorization_of(events, payload) if require_decision_path
-                  else {})
+    authorized = (_authorization_of(events, payload, before=result_index)
+                  if require_decision_path else {})
     # A string such as "false" is truthy in Python. Audit metadata must not
     # become positive execution evidence through a bool() coercion. Absent
     # fields default to False; an unknown can only be established explicitly.

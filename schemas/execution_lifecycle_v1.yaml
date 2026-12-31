@@ -71,6 +71,10 @@ transitions:
 - {from: REVIEW_PENDING, to: REFUSED, on: human_rejection}
 - {from: REVIEW_PENDING, to: EXPIRED_TO_ABSTAIN, on: queue_ttl_sweep}
 - {from: AUTHORIZED, to: REFUSED, on: regate_binding_or_freshness_refusal}
+# A reviewer with the authority to do so withdraws an approval before the
+# re-gate has authorized the dispatch. Terminal: the action needs a new
+# proposal and a new approval.
+- {from: AUTHORIZED, to: REFUSED, on: approval_revoked}
 - {from: AUTHORIZED, to: DISPATCH_PENDING, on: outbox_row_committed}
 - {from: DISPATCH_PENDING, to: DISPATCHING, on: worker_claim}
 # An intent that was authorized but never claimed past the staleness

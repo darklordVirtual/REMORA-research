@@ -26,7 +26,7 @@ from remora.enforcement.cumulative_limits import (
     DUAL_CONTROL_REQUIRED,
 )
 from remora.enforcement.gate import EnforcementResult
-from remora.enforcement.outbox import OutboxState
+from remora.enforcement.outbox import OutboxClaimTerminal, OutboxState
 from remora.enforcement.token import AuthorizationContext, PolicyDecisionToken
 from remora.errors import RemoraError
 from remora.execution.admission import ClaimLost
@@ -38,6 +38,7 @@ from remora.execution.ports import (
     EnforcementGatePort,
     PolicyDecisionTokenPort,
     PolicyEnginePort,
+    ReviewQueuePort,
     ToolCallPort,
     TransactionalAppendPort,
     Ws1GatePort,
@@ -46,6 +47,7 @@ from remora.execution.ports import (
     audit_ref,
 )
 from remora.execution.request_ref import RequestRef, request_ref_of
+from remora.execution.review_service import not_executable_reason
 from remora.governance.audit_outbox import encode_key
 from remora.governance.delegation import delegated_executor_of
 from remora.governance.execution_identity import (
@@ -59,9 +61,17 @@ from remora.governance.proposal_lineage import derive_lineage, lineage_key_for
 from remora.governance.review_queue import (
     DualControlPending,
     ExecutionDecision,
+    ItemNotExecutable,
+    ItemStatus,
     approver_count,
+    status_after,
 )
 from remora.governance.task_identity import TaskIdentity
+from remora.policy.decision_engine import (
+    hard_guard_refusal,
+    non_waivable_reasons_fired,
+    unresolved_safety_signals,
+)
 from remora.policy.report import DecisionAction, DecisionReason, DecisionReport
 from remora.timebase import utc_now
 from remora.toolcall.toolspec import ToolSpecRefused
@@ -134,7 +144,12 @@ def _claim_or_none(
     """
     if intent is None:
         return True
-    return outbox_factory().claim(intent.outbox_id, worker_id=worker_id) is not None
+    try:
+        return outbox_factory().claim(intent.outbox_id, worker_id=worker_id) is not None
+    except OutboxClaimTerminal:
+        # The pending-row scan and claim are separate operations. A winner may
+        # finish between them; that is a lost race, not a worker failure.
+        return False
 
 
 def _settle_reported(
@@ -168,8 +183,31 @@ def _settle_reported(
         return row, True
 
 
+def _record_reported_outcome(
+    q: ReviewQueuePort, item_id: str, outcome: DispatchOutcome, reason: str | None,
+) -> None:
+    """Record the outcome of a dispatch this process ran, on its review item.
+
+    The settlement before this one committed the outcome with the outbox row,
+    so any other process's sweep may project it onto the item first. The item
+    then carries this very outcome and nothing is left to do. Raising there
+    answered 500 for a tool that had run, with its result lost to the caller.
+    An item in any other state is refused as before.
+    """
+    try:
+        q.record_execution_outcome(item_id, outcome=outcome, reason=reason)
+    except ValueError:
+        if q.item(item_id).status is not status_after(outcome):
+            raise
+
+
 def _mark_reported_after_terminal(record: dict[str, Any], row: Any) -> None:
-    """Say on the result record that the outbox row was settled before it."""
+    """Say on the result record that the outbox row was settled before it.
+
+    The caller then leaves the row unprojected: its projection belongs to
+    whoever settled it, and may hold an audit event that is not on the chain
+    yet. Marking it here would erase that event.
+    """
     record["outbox_terminal_state"] = row.state.value
     record["reported_after_terminal"] = True
 
@@ -736,6 +774,40 @@ def _acting_for(record: dict[str, Any] | None, executor: str) -> str:
     return ""
 
 
+#: A principal behind the call has been revoked (``/revoke-principal``).
+PRINCIPAL_REVOKED = "principal_revoked"
+#: The revocation store could not answer; refuse rather than assume.
+REVOCATION_STORE_UNAVAILABLE = "revocation_store_unavailable"
+
+
+def revoked_principal_refusal(transaction: Callable[[str], Any], tenant: str,
+                              principals: Sequence[str]) -> str | None:
+    """``principal_revoked`` when any of *principals* is revoked, else None.
+
+    F-011: revocation was read only for approvers (the review queue) and,
+    under opt-in atomic admission, inside the admission transaction. A
+    principal revoked after proposing kept every ACCEPT token and every
+    approved item it held, and redeemed them with its own credentials.
+    Callers pass the principal presenting the call and the proposer a named
+    delegate acts for: both exercise authority at this point. A proposer
+    whose call someone else executes on their own standing is not added
+    here; that stays the opt-in mandate dependency (X-22). Any failure to
+    answer refuses as ``revocation_store_unavailable``; it is never read as
+    "not revoked".
+    """
+    wanted = sorted({str(p).strip() for p in principals if p and str(p).strip()})
+    if not wanted:
+        return None
+    try:
+        with transaction(tenant) as q:
+            for name in wanted:
+                if q.is_revoked(name):
+                    return PRINCIPAL_REVOKED
+    except Exception:  # RevocationStoreUnavailable included
+        return REVOCATION_STORE_UNAVAILABLE
+    return None
+
+
 LIMITS_CHANGED = "limits_changed"
 
 
@@ -810,6 +882,24 @@ def approved_context_refusal(
                          if getattr(approved, f) != getattr(presented, f)))
 
 
+def _dispatch_settled(
+    outbox: DispatchOutboxPort, tenant: str, proposal_id: Any, item_id: str,
+) -> bool:
+    """Whether the dispatch of an AUTHORIZED item has ended.
+
+    The reconciler settles the outbox row of a worker that died and leaves the
+    item AUTHORIZED, so that a late outcome can still be recorded. To a caller
+    that dispatch is over: ``in_flight`` would tell it to wait for a report
+    nobody will send. An outbox that cannot answer changes nothing.
+    """
+    try:
+        rows = [row for row in outbox.rows_for_proposal(tenant, str(proposal_id or item_id))
+                if row.item_id == item_id]
+    except Exception:
+        return False
+    return bool(rows) and all(row.is_terminal for row in rows)
+
+
 def execute_approved_item(
     *,
     tenant: str,
@@ -843,8 +933,17 @@ def execute_approved_item(
     ws1_gate: Ws1GatePort | None = None,
     ws1_capability: Callable[[Any, str], Any] | None = None,
     admission: AdmissionPort | None = None,
+    evidence_gate: Callable[..., tuple[str | None, dict[str, str] | None]] | None = None,
+    authority_gate: Callable[..., str | None] | None = None,
 ) -> dict[str, Any]:
     """Execute a previously approved item under full re-gating.
+
+    A safety signal that stands for the call now stops it as ``unresolved_safety_signal``,
+    approved or not, unless ``evidence_gate`` finds a valid resolution (owner decision
+    2026-12-11). ``evidence_gate`` (X-23) re-reads the evidence resolution this
+    call needs against the fresh observation. A resolution that has expired, was issued under
+    another policy, or no longer covers the signals refuses the execution like any other context
+    refusal; the approval stays standing.
 
     With ``async_dispatch`` (issue #82) the function returns after DURABLE
     AUTHORIZATION — the queue's EXECUTE outcome and the dispatch-intent row
@@ -933,6 +1032,26 @@ def execute_approved_item(
             "this item was approved under cumulative limits that are no longer the "
             "ones in force; it must be assessed and approved again",
             reason=LIMITS_CHANGED)
+    if context_refusal is None and non_waivable_reasons_fired(fresh_obs):
+        # An approval granted before a non-waivable invariant held, or under a
+        # reading that did not see it, is not a licence to run now (X-20).
+        context_refusal = ApprovalContextRefused(
+            "a non-waivable safety invariant holds for this call now; "
+            "approval does not lift it",
+            reason="non_waivable_safety_invariant")
+    if context_refusal is None and evidence_gate is not None:
+        evidence_reason, _binding = evidence_gate(
+            fresh_obs, approver=None, proposal_id=assessed_proposal_id)
+        if evidence_reason:
+            context_refusal = ApprovalContextRefused(
+                "the evidence resolution this call needs is not valid now", reason=evidence_reason)
+    if context_refusal is None and authority_gate is not None:
+        # X-22 (opt-in): the dependencies bound at approval are read again from their
+        # authoritative sources; a changed requirement or an invalid one stops the call.
+        authority_reason = authority_gate(fresh_obs, proposal_id=assessed_proposal_id)
+        if authority_reason:
+            context_refusal = ApprovalContextRefused(
+                "an authority this call depends on is not valid now", reason=authority_reason)
     acting_for = _acting_for(
         _assessed_payload(chain, tenant, assessed_proposal_id), principal)
     ws1: Ws1OutcomePort | None = None
@@ -995,6 +1114,18 @@ def execute_approved_item(
             # dispatch can check a limit's second tier against it.
             authorized_approvers = (approver_count(q.item(item_id))
                                     if outcome.decision is ExecutionDecision.EXECUTE else 0)
+            if (outcome.decision is ExecutionDecision.EXECUTE and evidence_gate is None
+                    and unresolved_safety_signals(fresh_obs)):
+                # The queue found the fresh decision no riskier than the approved one,
+                # which is the case exactly when the approval itself covered the signal:
+                # an approval given while approval still lifted one. A signal that
+                # appeared after the approval never gets here; the queue voids that
+                # approval above and the item needs a new one. With no gate there is no
+                # resolution to rest on, so this does not run. Raised inside the
+                # transaction: the authorization is rolled back and nothing is consumed.
+                raise ApprovalContextRefused(
+                    "a safety signal stands for this call; approval does not lift it",
+                    reason="unresolved_safety_signal")
             if outcome.decision is not ExecutionDecision.EXECUTE:
                 # REM-047: a re-gate refusal is a terminal state transition,
                 # and its audit event now commits with it. Appended after the
@@ -1069,11 +1200,20 @@ def execute_approved_item(
             "mismatched": list(exc.mismatched),
         })
         raise
-    except DualControlPending as exc:
-        # A named refusal, so a caller can tell "a second approver is
-        # needed" from an item in any other unexecutable state.
+    except (DualControlPending, ItemNotExecutable) as exc:
+        # A named refusal, so a caller can tell "a second approver is needed",
+        # "nobody approved it" and "it already ran" apart. Raised inside the
+        # transaction, after the tenant and context checks: only a caller the
+        # item was approved for reads its state here.
+        if isinstance(exc, DualControlPending):
+            refusal = exc.reason
+        elif (exc.status is ItemStatus.AUTHORIZED
+              and _dispatch_settled(outbox(), tenant, proposal_id, item_id)):
+            refusal = not_executable_reason(ItemStatus.DISPATCH_UNKNOWN)
+        else:
+            refusal = not_executable_reason(exc.status)
         try:
-            raised = conflict(str(exc), reason=exc.reason)  # type: ignore[call-arg]
+            raised = conflict(str(exc), reason=refusal)  # type: ignore[call-arg]
         except TypeError:
             raised = conflict(str(exc))
         raise raised from exc
@@ -1315,11 +1455,8 @@ def execute_approved_item(
 
     # Persist the REAL outcome as the item's terminal state.
     with transaction(tenant) as q:
-        q.record_execution_outcome(
-            item_id,
-            outcome=outcome,
-            reason=tool_execution.get("refusal_reason"),
-        )
+        _record_reported_outcome(
+            q, item_id, outcome, tool_execution.get("refusal_reason"))
 
     result_record: dict[str, Any] = {
         "event": "execution_result",
@@ -1361,7 +1498,7 @@ def execute_approved_item(
     entry: Any = (chain.append_once(
         tenant, f"execution-result:{intent.outbox_id}", result_record)
         if intent is not None else chain.append(tenant, result_record))
-    if intent is not None:
+    if intent is not None and settled_before is None:
         outbox().mark_projected(intent.outbox_id)
 
     response["tool_execution"] = tool_execution
@@ -1471,6 +1608,10 @@ def project_terminal_intent(
       sweeps run;
     * only then is the row marked projected.
 
+    A row the reconciler settled carries the audit event of that settlement
+    instead (``dispatch_unknown`` or ``dispatch_never_dispatched``); it is
+    appended the same way, keyed on the outbox id.
+
     Terminal rows WITHOUT a payload (pre-#416 rows) are marked projected
     with nothing to replay — their downstream state is whatever the
     original process managed, and inventing records for them would be
@@ -1483,6 +1624,18 @@ def project_terminal_intent(
         return {"outbox_id": row.outbox_id, "replayed": False,
                 "reason": "no_projection_payload"}
     p = json.loads(row.projection_json)
+    if p.get("reconciled_event"):
+        # Settled by the reconciler: the row owes the chain this one event.
+        # Nobody reported an outcome, so there is none to replay on the queue.
+        entry = chain.append_once(tenant, f"dispatch-reconciled:{row.outbox_id}", {
+            "event": p["reconciled_event"],
+            **{k: p.get(k) for k in ("proposal_id", "outbox_id", "item_id", "tool_name",
+                                     "tool_call_hash", "claimed_by", "detail")},
+        })
+        outbox().mark_projected(row.outbox_id)
+        return {"outbox_id": row.outbox_id, "replayed": True,
+                "queue_outcome_written": False,
+                "chain_record_written": entry is not None}
     queue_replayed = False
     try:
         with transaction(tenant) as q:
@@ -1575,8 +1728,14 @@ def dispatch_pending_intent(
     ws1_gate: Ws1GatePort | None = None,
     ws1_capability: Callable[[Any, str], Any] | None = None,
     admission: AdmissionPort | None = None,
+    evidence_gate: Callable[..., tuple[str | None, dict[str, str] | None]] | None = None,
 ) -> dict[str, Any] | None:
     """Dispatch one DISPATCH_PENDING intent from a separate worker (issue #82).
+
+    A non-waivable invariant or a safety signal that stands for the call when the worker
+    reaches it stops the dispatch, as on the synchronous path: the 202 was an answer to the
+    request, not a licence that outlives the signal. ``evidence_gate`` (X-23) is asked for a
+    valid resolution; without one a safety signal refuses as ``unresolved_safety_signal``.
 
     The dispatch half of :func:`execute_approved_item`'s async mode, with
     the SAME record shapes. Order (issue #417): the EXCLUSIVE claim comes
@@ -1683,6 +1842,20 @@ def dispatch_pending_intent(
     acting_for = _acting_for(
         _assessed_payload(chain, tenant, str(proposal_id or "")), actor)
     if refusal is None:
+        # F-011: a 202 is not a licence that outlives the requester's
+        # revocation, or that of the proposer a delegate acts for. Checked
+        # before the claim and before any grant.
+        refusal = revoked_principal_refusal(transaction, tenant, (actor, acting_for))
+        if refusal == REVOCATION_STORE_UNAVAILABLE:
+            # Not an answer: the row stays pending and the next worker run
+            # asks again, as when the re-gate's own revocation read raised.
+            # Settling it REFUSED would end an authorized dispatch for good
+            # on a transient outage.
+            from remora.governance.revocation_store import RevocationStoreUnavailable
+
+            raise RevocationStoreUnavailable(
+                "revocation store unavailable; the intent stays pending")
+    if refusal is None:
         try:
             assert fresh_obs is not None and fresh_semantic is not None
             context = historical_context(
@@ -1727,6 +1900,20 @@ def dispatch_pending_intent(
                                  and regate.fresh_action is not None
                                  else None),
             }
+    # Approval does not lift these, and the queue's re-gate above does not ask. A signal that
+    # appeared after the approval is refused there. One the approval itself covered is not:
+    # the fresh decision has the reasons that were approved, and before 2026-12-11 an item
+    # approved with a safety signal and answered 202 ran here.
+    if refusal is None:
+        assert fresh_obs is not None
+        if non_waivable_reasons_fired(fresh_obs):
+            refusal = "non_waivable_safety_invariant"
+        elif unresolved_safety_signals(fresh_obs):
+            if evidence_gate is None:
+                refusal = "unresolved_safety_signal"
+            else:
+                refusal, _binding = evidence_gate(
+                    fresh_obs, approver=None, proposal_id=str(proposal_id or "") or None)
     ws1: Ws1OutcomePort | None = None
     if refusal is None and fresh_semantic is not None:
         proposer = acting_for or actor
@@ -1754,7 +1941,7 @@ def dispatch_pending_intent(
     # ``principal`` remains the worker binder's process identity and is not
     # an actor fallback.
     def _refuse(refusal: str, refusal_detail: dict[str, Any]) -> dict[str, Any] | None:
-        if outbox().claim(row.outbox_id, worker_id=worker_id) is None:
+        if not _claim_or_none(outbox, row, worker_id=worker_id):
             return None
         refusal_execution = {"executed": False, "dispatch_began": False,
                              "state_unknown": False,
@@ -1821,7 +2008,7 @@ def dispatch_pending_intent(
     # event for a dispatch that never happened — evidence claiming two
     # honourings where there was one. The loser now walks away having
     # consumed and asserted nothing.
-    if admission is None and outbox().claim(row.outbox_id, worker_id=worker_id) is None:
+    if admission is None and not _claim_or_none(outbox, row, worker_id=worker_id):
         return None
 
     now = utc_now()
@@ -1932,11 +2119,8 @@ def dispatch_pending_intent(
             executed_by=worker_id,
         ))
     with transaction(tenant) as q:
-        q.record_execution_outcome(
-            row.item_id,
-            outcome=outcome,
-            reason=tool_execution.get("refusal_reason"),
-        )
+        _record_reported_outcome(
+            q, row.item_id, outcome, tool_execution.get("refusal_reason"))
 
     result_record: dict[str, Any] = {
         "event": "execution_result",
@@ -1968,7 +2152,8 @@ def dispatch_pending_intent(
     # replays under, so the record lands at most once.
     entry = chain.append_once(
         tenant, f"execution-result:{row.outbox_id}", result_record)
-    outbox().mark_projected(row.outbox_id)
+    if not already:
+        outbox().mark_projected(row.outbox_id)
 
     result = {
         "proposal_id": proposal_id,
@@ -2339,6 +2524,7 @@ def redeem_accept_token(
     ws1_gate: Ws1GatePort | None = None,
     ws1_capability: Callable[[Any, str], Any] | None = None,
     admission: AdmissionPort | None = None,
+    authority_gate: Callable[..., str | None] | None = None,
 ) -> dict[str, Any]:
     """Execute a directly-ACCEPTed proposal under its single-use token.
 
@@ -2500,6 +2686,36 @@ def redeem_accept_token(
         raise TokenRefused(
             "flow refused at redemption: the call's information flow is not "
             "clean now", flow_refusal)
+
+    # A token is necessary, not sufficient (X-21): the deterministic hard
+    # guards are read again from the world as it stands, before the grant is spent.
+    guard_refusal = hard_guard_refusal(obs)
+    if guard_refusal is not None:
+        chain.append(tenant, {
+            "event": "execution_hard_guard_refused",
+            "proposal_id": proposal_id,
+            "actor": principal,
+            "grant_jti": token.jti,
+            "detail": guard_refusal.value,
+        })
+        raise TokenRefused(
+            "hard guard refused at redemption: a safety invariant that did not "
+            "hold when this token was issued holds now", f"hard_guard_{guard_refusal.value}")
+
+    if authority_gate is not None:
+        # X-22 (opt-in): validity of the declared dependencies, read before the grant is spent.
+        authority_reason = authority_gate(obs, proposal_id=str(proposal_id or ""))
+        if authority_reason:
+            chain.append(tenant, {
+                "event": "execution_authority_dependency_refused",
+                "proposal_id": proposal_id,
+                "actor": principal,
+                "grant_jti": token.jti,
+                "detail": authority_reason,
+            })
+            raise TokenRefused(
+                "authority dependency refused at redemption: a principal this call rests on "
+                "is no longer valid", authority_reason)
 
     def _record_intent() -> Any:
         # Durable dispatch intent before any side effect (FT-02).
@@ -2686,7 +2902,7 @@ def redeem_accept_token(
     entry: Any = (chain.append_once(
         tenant, f"execution-result:{intent.outbox_id}", result_record)
         if intent is not None else chain.append(tenant, result_record))
-    if intent is not None:
+    if intent is not None and settled_before is None:
         outbox().mark_projected(intent.outbox_id)
 
     response["tool_execution"] = tool_execution

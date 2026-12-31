@@ -23,6 +23,8 @@
  *   5. Write adaptation cycle record to D1
  */
 
+import { secretEquals } from '../../shared/secret_compare';
+
 // ── Types ─────────────────────────────────────────────────────────────────────
 
 interface Env {
@@ -90,14 +92,6 @@ function err(msg: string, status = 400): Response {
   return json({ error: msg, ok: false }, status);
 }
 
-/** Constant-time string comparison to avoid auth-token timing leaks. */
-function timingSafeEqual(a: string, b: string): boolean {
-  if (a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return diff === 0;
-}
-
 /**
  * Fail-closed write auth for every mutating (POST) endpoint (issue #55).
  * The AROMER D1 store holds governance episodes, ground-truth labels, world-
@@ -116,7 +110,7 @@ function requireWriteAuth(request: Request, env: Env): Response | null {
   }
   const header = request.headers.get('Authorization') || '';
   const token = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
-  if (!token || !timingSafeEqual(token, secret)) {
+  if (!token || !secretEquals(token, secret)) {
     return err('unauthorized: valid Bearer token required for write endpoints', 401);
   }
   return null;
@@ -135,10 +129,36 @@ function requireScanAuth(request: Request, env: Env): Response | null {
   }
   const header = request.headers.get('Authorization') || '';
   const token = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
-  if (!token || !timingSafeEqual(token, secret)) {
+  if (!token || !secretEquals(token, secret)) {
     return err('unauthorized: valid Bearer token required for /scan-result', 401);
   }
   return null;
+}
+
+/**
+ * A caller-supplied number in a range, or the default when it was left out.
+ * Anything else throws BadNumber. Number() turned "n/a" into NaN, every
+ * comparison with NaN is false, and /decide then fell through its ESCALATE and
+ * VERIFY branches to ACCEPT; a negative uncertainty lowered P(harm) instead.
+ */
+class BadNumber extends Error {}
+
+function numberInRange(
+  body: Record<string, unknown>, field: string, fallback: number, min: number, max: number,
+): number {
+  const value = body[field] ?? fallback;
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < min || value > max) {
+    throw new BadNumber(`${field} must be a number ` +
+      (max === Infinity ? `of at least ${min}` : `from ${min} to ${max}`));
+  }
+  return value;
+}
+
+/** A row count from the query string, from 1 to `max`. SQLite reads a negative
+ *  LIMIT as no limit, and refuses the NaN an unreadable number becomes. */
+function countParam(url: URL, name: string, fallback: number, max: number): number {
+  const n = parseInt(url.searchParams.get(name) ?? '', 10);
+  return Math.min(Math.max(Number.isNaN(n) ? fallback : n, 1), max);
 }
 
 function uuid(): string {
@@ -1639,34 +1659,59 @@ async function handleOutcome(req: Request, env: Env): Promise<Response> {
   const reviewRequired = ['VERIFY', 'ESCALATE', 'ABSTAIN'].includes(v) ? 1 : 0;
   const update = worldUpdate(quality);
 
-  await env.AROMER_DB.prepare(`
+  // One report is one observation. Of several reports of the same quality,
+  // retries and concurrent ones included, only the first adds evidence to the
+  // world model. A label the Worker presumed itself (resolvePendingEpisodes, a
+  // quarter weight) is not a report: confirming it counts, and marks it as
+  // reported.
+  const uncounted = `id=? AND NOT (
+      COALESCE(outcome_ts,'') <> '' AND COALESCE(decision_quality,'') = ?
+      AND COALESCE(json_extract(CASE WHEN json_valid(meta) THEN meta ELSE '{}' END,
+                                '$.label_source'), '') <> 'ttl_presumed_benign')`;
+  const claim = env.AROMER_DB.prepare(`
     UPDATE episodes
     SET outcome=?, ground_truth=?, decision_quality=?, executed=?, hard_block=?,
-        review_required=?, world_update_weight=?, outcome_severity=?, outcome_ts=?
-    WHERE id=?
+        review_required=?, world_update_weight=?, outcome_severity=?, outcome_ts=?,
+        meta=json_set(CASE WHEN json_valid(meta) THEN meta ELSE '{}' END,
+                      '$.label_source', 'reported')
+    WHERE ${uncounted}
   `).bind(
     outcome, truth, quality, executed, hardBlock, reviewRequired,
-    update.weight, body.severity ?? 0.0, now(), body.episode_id,
-  ).run();
+    update.weight, body.severity ?? 0.0, now(), body.episode_id, quality,
+  );
 
-  if (update.weight > 0.0 && update.harm !== null) {
-    await env.AROMER_DB.prepare(`
+  // The evidence and the claim are one batch, which D1 runs as a transaction:
+  // both are stored or neither is. The evidence goes first, because it is
+  // conditional on the episode as it was before the claim.
+  const evidence = update.weight > 0.0 && update.harm !== null;
+  const statements = [claim];
+  if (evidence) {
+    statements.unshift(env.AROMER_DB.prepare(`
       INSERT INTO world_model_priors (domain,action_type,risk_tier,alpha,beta,n_observations,updated_at)
-      VALUES (?,?,?,?,?,?,?)
+      SELECT ?,?,?,?,?,?,? FROM episodes WHERE ${uncounted}
       ON CONFLICT(domain,action_type,risk_tier) DO UPDATE SET
         alpha=alpha+excluded.alpha-1, beta=beta+excluded.beta-1,
-        n_observations=n_observations+?, updated_at=excluded.updated_at
+        n_observations=n_observations+excluded.n_observations, updated_at=excluded.updated_at
     `).bind(ep.domain, ep.action_type, ep.risk_tier,
       update.harm ? 1.0 + update.weight : 1.0,
       update.harm ? 1.0 : 1.0 + update.weight,
-      update.weight,
-      now(),
-      update.weight,
-    ).run();
-    await capPriorMass(env, ep.domain, ep.action_type, ep.risk_tier);
+      update.weight, now(), body.episode_id, quality));
+  }
+  const done = await env.AROMER_DB.batch(statements);
+  const reply = { ok: true, ground_truth: truth, decision_quality: quality, outcome };
+  if (done[done.length - 1].meta.changes === 0) {
+    // Counted already, but the label itself can differ: false_accept and
+    // safety_violation have the same quality, and only the latter is counted
+    // as a violation. The last report stands.
+    await env.AROMER_DB.prepare(`
+      UPDATE episodes SET outcome=?, ground_truth=?, outcome_severity=COALESCE(?, outcome_severity)
+      WHERE id=? AND decision_quality=?
+    `).bind(outcome, truth, body.severity ?? null, body.episode_id, quality).run();
+    return json({ ...reply, already_recorded: true });
   }
 
-  return json({ ok: true, ground_truth: truth, decision_quality: quality, outcome });
+  if (evidence) await capPriorMass(env, ep.domain, ep.action_type, ep.risk_tier);
+  return json({ ...reply, already_recorded: false });
 }
 
 async function handleStats(env: Env): Promise<Response> {
@@ -1711,7 +1756,7 @@ async function handleLog(env: Env, url: URL): Promise<Response> {
 }
 
 async function _handleLogImpl(env: Env, url: URL): Promise<Response> {
-  const limit = Math.min(parseInt(url.searchParams.get('limit') ?? '20', 10), 100);
+  const limit = countParam(url, 'limit', 20, 100);
   const fmt   = url.searchParams.get('format') ?? 'json';
 
   // ── Core queries ────────────────────────────────────────────────────────────
@@ -2620,8 +2665,7 @@ async function handleWorld(env: Env): Promise<Response> {
 }
 
 async function handleIntelligence(env: Env, url: URL): Promise<Response> {
-  const historyHours = parseInt(url.searchParams.get('history') ?? '24', 10);
-  const limit = Math.min(Math.max(historyHours, 1), 168); // 1h – 7 days
+  const limit = countParam(url, 'history', 24, 168);
 
   // Current (latest) score
   const { results: latest } = await env.AROMER_DB.prepare(`
@@ -2903,7 +2947,7 @@ or: {"injection":false,"confidence":0.90,"reason":"clean content"}`;
     });
 
     const raw = (result as any)?.response;
-    let data: { injection?: boolean; confidence?: number; reason?: string } = {};
+    let data: { injection?: unknown; confidence?: unknown; reason?: unknown } = {};
 
     if (typeof raw === 'object' && raw !== null) {
       data = raw as typeof data;
@@ -2914,8 +2958,15 @@ or: {"injection":false,"confidence":0.90,"reason":"clean content"}`;
       }
     }
 
-    const injection   = Boolean(data.injection ?? false);
-    const confidence  = Math.max(0, Math.min(1, Number(data.confidence ?? 0.5)));
+    const { injection, confidence } = data;
+    if (typeof injection !== 'boolean' || typeof confidence !== 'number'
+        || !(confidence >= 0 && confidence <= 1)) {
+      // Not a verdict. Read as "no injection" it let through what the model
+      // had called an attack in prose, or in JSON cut off at max_tokens.
+      return json({ injection_confidence: 0.5, verdict: 'VERIFY',
+                    model: env.CF_MODEL_FAST, error: 'unreadable_model_reply',
+                    signals_received: signals.length });
+    }
     const verdict     = injection && confidence >= 0.80 ? 'ESCALATE'
                       : injection && confidence >= 0.50 ? 'VERIFY'
                       : 'ACCEPT';
@@ -3060,10 +3111,16 @@ export default {
       const domain      = String(body.domain      ?? 'unknown');
       const action_type = String(body.action_type ?? 'execution');
       const risk_tier   = String(body.risk_tier   ?? 'medium');
-      const trust       = Number(body.trust_score ?? 0.5);
-      const H           = Number(body.entropy_h   ?? 0.5);
-      const D           = Number(body.dissensus_d ?? 0.5);
       const phase       = String(body.phase       ?? 'critical');
+      let trust: number, H: number, D: number;
+      try {
+        trust = numberInRange(body, 'trust_score', 0.5, 0, 1);
+        H     = numberInRange(body, 'entropy_h',   0.5, 0, Infinity);
+        D     = numberInRange(body, 'dissensus_d', 0.5, 0, Infinity);
+      } catch (e) {
+        if (e instanceof BadNumber) return err(e.message, 400);
+        throw e;
+      }
 
       // Semantic risk enrichment: when instruction_text is provided, classify it
       // with a lightweight LLM to catch semantic harm that structural metadata misses.

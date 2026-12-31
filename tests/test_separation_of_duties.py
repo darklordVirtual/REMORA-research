@@ -41,6 +41,11 @@ def caller(monkeypatch):
     who = {"principal": "agent-1"}
     # admin holds every capability: the rule must not depend on role.
     monkeypatch.setattr(api_mod, "_authenticate", lambda request: ("acme", "admin"))
+    # No role stands in for another, admin included: this deployment's
+    # approval policy names admin, so the one credential may approve at all
+    # and what stops it is separation of duties, which is what is under test.
+    from tests.approval_policy import reviewer_approves
+    reviewer_approves(monkeypatch, "admin")
     monkeypatch.setattr(api_mod, "_authenticated_principal", lambda request: who["principal"])
     from remora.governance.tenant_chain import TenantAuditChain
 

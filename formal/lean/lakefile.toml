@@ -1,0 +1,13 @@
+name = "remora-formal"
+defaultTargets = ["Remora"]
+
+# The proofs. A warning fails the build: `sorry` is a warning in Lean, and a
+# build that only warns exits 0.
+[[lean_lib]]
+name = "Remora"
+leanOptions = { warningAsError = true }
+
+# The statements without proofs, for `lake comparator`. Its `sorry` is
+# intended, so warnings stay warnings here. Not a default target.
+[[lean_lib]]
+name = "Challenge"

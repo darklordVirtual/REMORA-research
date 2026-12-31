@@ -108,6 +108,26 @@ def _in_ambient_transaction(conn: Any) -> bool:
     return getattr(status, "value", status) != 0
 
 
+def _ensure_table_postgres(conn: Any) -> None:
+    # ALTER TABLE ... ADD COLUMN IF NOT EXISTS takes ACCESS EXCLUSIVE on
+    # audit_outbox even when the column exists, and ensure_table runs on
+    # every enqueue and pending(): every state-transition transaction
+    # serialised on the table and a drain's pending() blocked behind it
+    # (found in the review of RMR-SEC-0023's fix). Check the catalog, a
+    # plain read, and create or alter only when the column is missing.
+    has_seq = conn.execute(
+        "SELECT 1 FROM information_schema.columns "
+        "WHERE table_schema = current_schema() AND table_name = 'audit_outbox' "
+        "AND column_name = 'seq'"
+    ).fetchone()
+    if not has_seq:
+        from remora.persistence import pg_schema
+
+        pg_schema.lock(conn, "audit_outbox")
+        conn.execute(_CREATE_POSTGRES)
+        conn.execute(_ADD_SEQ_POSTGRES)
+
+
 def ensure_table(conn: Any) -> None:
     """Create the table, and add ``seq`` to one written before it existed.
 
@@ -116,23 +136,10 @@ def ensure_table(conn: Any) -> None:
     had not finished making. A rolled-back caller simply redoes it next time.
     """
 
-    marker = _placeholder(conn)
-    conn.execute(_CREATE_POSTGRES if marker == "%s" else _CREATE_SQLITE)
-    if marker == "%s":
-        # ALTER TABLE ... ADD COLUMN IF NOT EXISTS takes ACCESS EXCLUSIVE on
-        # audit_outbox even when the column exists, and ensure_table runs on
-        # every enqueue and pending(): every state-transition transaction
-        # serialised on the table and a drain's pending() blocked behind it
-        # (found in the review of RMR-SEC-0023's fix). Check the catalog, a
-        # plain read, and alter only a table that really lacks the column.
-        has_seq = conn.execute(
-            "SELECT 1 FROM information_schema.columns "
-            "WHERE table_schema = current_schema() AND table_name = 'audit_outbox' "
-            "AND column_name = 'seq'"
-        ).fetchone()
-        if not has_seq:
-            conn.execute(_ADD_SEQ_POSTGRES)
+    if _placeholder(conn) == "%s":
+        _ensure_table_postgres(conn)
         return
+    conn.execute(_CREATE_SQLITE)
     columns = {row[1] for row in conn.execute("PRAGMA table_info(audit_outbox)")}
     if "seq" not in columns:
         conn.execute(_ADD_SEQ_SQLITE)
@@ -196,6 +203,24 @@ def pending(conn: Any, *, tenant: str | None = None) -> list[tuple[str, str, dic
     return [(row[0], row[1], json.loads(row[2])) for row in rows]
 
 
+def _storable(value: Any) -> Any:
+    """``value`` with the code points Postgres JSONB refuses written as escapes.
+
+    A row that can never be appended stops the ordered drain, and every later
+    approval and revocation of the tenant with it. The character is kept as
+    the six visible characters of its JSON escape, so nothing is dropped.
+    """
+    if isinstance(value, str):
+        return "".join(
+            f"\\u{ord(ch):04x}" if ch == "\0" or 0xD800 <= ord(ch) <= 0xDFFF else ch
+            for ch in value)
+    if isinstance(value, dict):
+        return {_storable(k): _storable(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_storable(v) for v in value]
+    return value
+
+
 def drain(conn: Any, chain: ChainPort, *, tenant: str | None = None) -> int:
     """Project enqueued events into the chain. Returns how many were projected.
 
@@ -224,7 +249,7 @@ def drain(conn: Any, chain: ChainPort, *, tenant: str | None = None) -> int:
     # append so this connection holds no lock while the chain writes.
     conn.commit()
     for key, row_tenant, payload in rows:
-        chain.append_once(row_tenant, key, payload)
+        chain.append_once(row_tenant, key, _storable(payload))
         conn.execute(
             f"UPDATE audit_outbox SET projected = "
             f"{'TRUE' if marker == '%s' else '1'} WHERE key = {marker}",

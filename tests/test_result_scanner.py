@@ -408,3 +408,28 @@ class TestToolResultEnvelope:
         s = _scanner()
         env = s.scan("Bash", "output text")
         assert env.timestamp.endswith("Z")
+
+
+# ── The oracle can only make the verdict stricter (review 2026-12-29) ───────
+
+_ORDER = [ScanVerdict.ACCEPT, ScanVerdict.VERIFY, ScanVerdict.ESCALATE]
+_SIGNAL_SETS = [
+    [], ["medium"], ["medium", "medium"], ["high"], ["high", "medium"], ["high", "high"],
+    ["critical"], ["critical", "medium"],
+]
+
+
+@pytest.mark.parametrize("risks", _SIGNAL_SETS, ids="-".join)
+def test_the_oracle_never_weakens_the_heuristic_verdict(risks) -> None:
+    """A confidence between 0.50 and 0.80 used to replace a critical signal's
+    ESCALATE with VERIFY, which hands the payload on."""
+    scanner = _scanner()
+    signals = [InjectionSignal(pattern_name="p", matched_text="m", risk_level=r) for r in risks]
+    alone, _ = scanner._verdict(signals, False, None)
+    for confidence in (0.0, 0.49, 0.5, 0.79, 0.8, 1.0, float("nan")):
+        verdict, reported = scanner._verdict(signals, True, confidence)
+        assert _ORDER.index(verdict) >= _ORDER.index(alone), confidence
+        if confidence >= 0.8:
+            assert (verdict, reported) == (ScanVerdict.ESCALATE, confidence)
+        elif confidence >= 0.5:
+            assert verdict is not ScanVerdict.ACCEPT

@@ -101,6 +101,11 @@ ENV_ED25519_PRIVATE = "REMORA_LEASE_SIGNING_KEY_ED25519_PRIVATE"
 #: Ed25519 public key (32 bytes, hex or base64). Safe in the execution
 #: container; that is the entire point.
 ENV_ED25519_PUBLIC = "REMORA_LEASE_VERIFY_KEY_ED25519_PUBLIC"
+#: Rotation overlap: comma-separated public keys of retired lease issuers
+#: that still verify, in addition to ``REMORA_LEASE_VERIFY_KEY_ED25519_PUBLIC``.
+#: Unset (the default) means one key, as before. A key listed here is still
+#: refused when its derived kid is in ``REMORA_LEASE_REVOKED_KIDS``.
+ENV_ED25519_PUBLIC_PREVIOUS = "REMORA_LEASE_VERIFY_KEY_ED25519_PUBLIC_PREVIOUS"
 
 #: Key identifier carried on the lease so rotation does not need a flag day.
 ENV_KID = "REMORA_LEASE_SIGNING_KID"
@@ -132,7 +137,10 @@ class SigningUnavailable(RemoraError, RuntimeError):
 
 
 class LeaseKeyRevoked(SigningUnavailable):
-    """A v2 lease signed by a key named in ``REMORA_LEASE_REVOKED_KIDS``.
+    """A lease signed by a key named in ``REMORA_LEASE_REVOKED_KIDS``.
+
+    For v2 the kid is carried on the lease; for a v1 Ed25519 lease it is
+    derived from the key that verified the signature.
 
     The signature may be genuine; the key no longer authorizes. Historical
     verification (``live=False``) still reads such a lease.
@@ -296,6 +304,37 @@ def _v2_verification_key() -> Any:
     )
 
 
+def _previous_public_keys() -> list[bytes]:
+    """Raw public keys of retired issuers still accepted during a rotation."""
+    raw = os.environ.get(ENV_ED25519_PUBLIC_PREVIOUS, "")
+    return [_decode_key(part.strip(), name=ENV_ED25519_PUBLIC_PREVIOUS)
+            for part in raw.split(",") if part.strip()]
+
+
+def _v2_verification_keys() -> list[Any]:
+    """The current v2 verification key and, during a rotation, the previous ones."""
+    from remora.crypto import SignatureDomain, VerificationKey
+
+    keys = [_v2_verification_key()]
+    keys += [VerificationKey(raw, frozenset({SignatureDomain.EXECUTION_LEASE}))
+             for raw in _previous_public_keys()]
+    return keys
+
+
+def _ed25519_verifies(public: Any, signature_hex: str, payload: bytes) -> bool:
+    """True when ``public`` verifies the hex signature over ``payload``.
+
+    Any failure, a malformed hex string included, is a refusal: the same set
+    of exceptions the single-key v1 path treated as ``False`` before rotation
+    overlap was added.
+    """
+    try:
+        public.verify(bytes.fromhex(signature_hex), payload)
+    except (ValueError, Exception):
+        return False
+    return True
+
+
 def sign_payload(payload: bytes, *, alg: str) -> str:
     """Sign with the configured issuer material for ``alg``."""
     if alg == ALG_ED25519_V2:
@@ -341,7 +380,7 @@ def verify_payload(payload: bytes, signature: str, *, alg: str, kid: str = "",
         result = verify(
             SignatureDomain.EXECUTION_LEASE, payload,
             Signature(ALGORITHM, SignatureDomain.EXECUTION_LEASE.value, kid, signature),
-            [_v2_verification_key()], revoked=revoked_kids() if live else ())
+            _v2_verification_keys(), revoked=revoked_kids() if live else ())
         if result.reason == "key_revoked":
             raise LeaseKeyRevoked(f"lease key {kid} is revoked ({ENV_REVOKED_KIDS})")
         return result.ok
@@ -375,11 +414,27 @@ def verify_payload(payload: bytes, signature: str, *, alg: str, kid: str = "",
             public = ed.Ed25519PublicKey.from_public_bytes(
                 _decode_key(pub, name=ENV_ED25519_PUBLIC)
             )
-        try:
-            public.verify(bytes.fromhex(signature), payload)
-        except (ValueError, Exception):
-            return False
-        return True
+        candidates = [public] + [ed.Ed25519PublicKey.from_public_bytes(raw)
+                                 for raw in _previous_public_keys()]
+        for candidate in candidates:
+            if not _ed25519_verifies(candidate, signature, payload):
+                continue
+            # A v1 lease carries no derived kid, so revocation is read from the
+            # key that verified it: the same ed25519-<sha256> id a v2 lease
+            # would carry. Historical verification (live=False) ignores it.
+            if live:
+                from cryptography.hazmat.primitives import serialization
+
+                from remora.crypto import derive_kid
+
+                raw_public = candidate.public_bytes(serialization.Encoding.Raw,
+                                                    serialization.PublicFormat.Raw)
+                found = derive_kid(raw_public)
+                if found in revoked_kids():
+                    raise LeaseKeyRevoked(
+                        f"lease key {found} is revoked ({ENV_REVOKED_KIDS})")
+            return True
+        return False
     if alg == ALG_HMAC:
         if live and not hmac_accepted():
             # Phase 3. Refused as a policy decision, not as a signature

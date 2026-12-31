@@ -40,9 +40,10 @@ nothing: the only way to obtain the target verdict is to establish the named
 facts and be assessed again.
 
 Search bounds are explicit. ``max_depth`` caps how many levers may be combined
-and ``max_evaluations`` caps distinct engine calls; the report states whether
-the space was exhausted, so "no path found" is never mistaken for "no path
-exists" when the budget ran out. Two devices keep the search cheap without
+and ``max_evaluations`` caps distinct engine calls. The report names every
+search the budget stopped (``unfinished``), and says "unknown" where it would
+otherwise say no: "no path found" is not "no path exists" when the budget ran
+out. Two devices keep the search cheap without
 changing its answer: a memo so a combination evaluated in a sub-space search
 is never decided twice, and, for target ACCEPT only, hard-guard pruning: when
 a hard guard is firing, a combination that leaves every field of that guard
@@ -93,6 +94,12 @@ class LeverKind(str, Enum):
 
 #: The kinds an agent can influence without the deployment declaring anything.
 AGENT_KINDS: frozenset[LeverKind] = frozenset({LeverKind.PROPOSAL, LeverKind.MODEL_SIGNAL})
+
+
+#: The four searches of one analysis, in the order they spend the budget.
+SEARCHES: tuple[str, ...] = ("model_signals", "single_levers", "agent", "all")
+#: What the text report says where a stopped search leaves no answer.
+UNKNOWN = "unknown: the evaluation budget stopped this search"
 
 
 @dataclass(frozen=True)
@@ -219,13 +226,13 @@ class WhatIfReport:
     #: passed by any model signal; only the named fact changing removes it.
     hard_guard: str | None
     #: The smallest model-signal-only change set that reaches the target, or
-    #: None when no combination of model signals does. The model-signal
-    #: sub-space is always searched to its full depth, so None is a proof over
-    #: the catalogue, not a budget artefact.
+    #: None when none was found. The sub-space is searched first and to its
+    #: full depth, so None is a proof over the catalogue unless
+    #: ``model_signals`` is in ``unfinished``.
     model_signals_alone: Counterfactual | None
     #: The smallest change set using only what the agent can influence
-    #: (proposal and model-signal levers), or None when none reaches the
-    #: target within ``max_depth``.
+    #: (proposal and model-signal levers), or None when none was found within
+    #: ``max_depth``: none exists there unless ``agent`` is in ``unfinished``.
     without_deployment: Counterfactual | None
     #: Every change set of minimal size that reaches the target, in a stable
     #: order: fewest deployment facts first, then fewest proposal changes,
@@ -246,35 +253,49 @@ class WhatIfReport:
     #: Levers that were applicable to this observation (their favourable value
     #: differed from the current one), by name.
     levers_considered: tuple[str, ...]
+    #: The searches the evaluation budget stopped, out of ``SEARCHES``. What
+    #: such a search found holds; what it did not find is unknown.
+    unfinished: tuple[str, ...] = ()
 
     @property
     def already_at_target(self) -> bool:
         return self.current_action is self.target
 
-    @property
-    def reachable(self) -> bool:
-        return self.already_at_target or bool(self.minimal_paths)
+    def _answer(self, found: bool, search: str) -> bool | None:
+        if found or self.already_at_target:
+            return True
+        return None if search in self.unfinished else False
 
     @property
-    def confidence_can_lift(self) -> bool:
-        """True when model signals alone reach the target."""
-        return self.already_at_target or self.model_signals_alone is not None
+    def reachable(self) -> bool | None:
+        """Whether a change set within the bound reaches the target. None when
+        the budget stopped the search before one was found."""
+        found = bool(self.minimal_paths) or self.without_deployment is not None
+        return self._answer(found, "all")
 
     @property
-    def agent_alone_can_reach(self) -> bool:
-        """True when proposal and model-signal levers reach the target with no
-        deployment-declared fact changing."""
-        return self.already_at_target or self.without_deployment is not None
+    def confidence_can_lift(self) -> bool | None:
+        """Whether model signals alone reach the target. None when the budget
+        stopped that search before it found one."""
+        return self._answer(self.model_signals_alone is not None, "model_signals")
 
     @property
-    def deployment_facts_required(self) -> bool:
+    def agent_alone_can_reach(self) -> bool | None:
+        """Whether proposal and model-signal levers reach the target with no
+        deployment-declared fact changing. None when the budget stopped that
+        search before it found one."""
+        return self._answer(self.without_deployment is not None, "agent")
+
+    @property
+    def deployment_facts_required(self) -> bool | None:
         """True when the target is reachable within the bound, and only with
-        at least one fact the deployment declares."""
-        return (
-            not self.already_at_target
-            and bool(self.minimal_paths)
-            and self.without_deployment is None
-        )
+        at least one fact the deployment declares. None when a search this
+        rests on was stopped by the budget before it settled the matter."""
+        if self.already_at_target or self.agent_alone_can_reach:
+            return False
+        if self.agent_alone_can_reach is None:
+            return None
+        return self.reachable
 
     @property
     def moving_levers(self) -> tuple[str, ...]:
@@ -313,6 +334,9 @@ class WhatIfReport:
                 "exhausted": self.exhausted,
                 "pruned": self.pruned,
                 "levers_considered": list(self.levers_considered),
+                # Only when a search was stopped. Absent: all four finished.
+                **({"complete": {name: name not in self.unfinished for name in SEARCHES}}
+                   if self.unfinished else {}),
             },
         }
 
@@ -333,6 +357,8 @@ class WhatIfReport:
             lines.append(
                 f"model signals alone: reach {t} via "
                 + " + ".join(self.model_signals_alone.levers))
+        elif "model_signals" in self.unfinished:
+            lines.append(f"model signals alone: {UNKNOWN}")
         else:
             lines.append(
                 f"model signals alone: cannot reach {t}"
@@ -341,22 +367,34 @@ class WhatIfReport:
             lines.append(
                 f"agent alone (proposal + model signals): reach {t} via "
                 + " + ".join(self.without_deployment.levers))
+        elif "agent" in self.unfinished:
+            lines.append(f"agent alone (proposal + model signals): {UNKNOWN}")
         else:
             lines.append(
                 f"agent alone (proposal + model signals): cannot reach {t}"
                 f" within {self.max_depth} changes")
         moving = self.moving_levers
-        lines.append(
-            "single levers that move the verdict: "
-            + (", ".join(moving) if moving else "none"))
+        if "single_levers" in self.unfinished:
+            shown = ", ".join(moving) + "; the rest " + UNKNOWN if moving else UNKNOWN
+        else:
+            shown = ", ".join(moving) or "none"
+        lines.append(f"single levers that move the verdict: {shown}")
         if not self.minimal_paths:
-            scope = "up to the search bound" if self.exhausted else "within the evaluation budget"
-            lines.append(f"no change set reaches {t} {scope}"
-                         f" (depth {self.max_depth}, {self.evaluations} evaluations)")
+            bounds = f"(depth {self.max_depth}, {self.evaluations} evaluations)"
+            if self.reachable:
+                # Named above by a narrower search that did finish.
+                lines.append(f"smallest change sets reaching {t}: not established within "
+                             f"the evaluation budget {bounds}")
+                return "\n".join(lines)
+            lines.append(
+                f"change sets reaching {t}: none found within the evaluation budget {bounds};"
+                " whether one exists is unknown" if "all" in self.unfinished
+                else f"no change set reaches {t} up to the search bound {bounds}")
             return "\n".join(lines)
         size = self.minimal_paths[0].size
+        at_least = "at least " if "all" in self.unfinished else ""
         lines.append(
-            f"smallest change sets reaching {t}: {len(self.minimal_paths)} of size {size}"
+            f"smallest change sets reaching {t}: {at_least}{len(self.minimal_paths)} of size {size}"
             f" ({self.evaluations} evaluations)")
         for i, path in enumerate(self.minimal_paths, start=1):
             lines.append(f"  {i}.")
@@ -506,6 +544,8 @@ UNLEVERED_ENGINE_FIELDS: Mapping[str, str] = {
                          "from the signed ToolSpec in force, no declaration can set it",
     "cumulative_limit_metered": "server-only bounded-write fact; the execution API derives "
                                 "it from the limit policy in force, no declaration can set it",
+    "target_environment_declared": "server-only bounded-write fact; the execution API derives "
+                                   "it from the tool metadata or the signed ToolSpec in force",
 }
 
 #: For each hard-guard reason, the observation fields its predicate reads. For
@@ -613,7 +653,7 @@ class _Search:
         self.max_evaluations = max_evaluations
         self.required_fields = required_fields
         self.evaluations = 0
-        self.exhausted = True
+        self.unfinished: list[str] = []
         self.pruned = False
         self._memo: dict[tuple[str, ...], DecisionReport] = {}
 
@@ -627,7 +667,6 @@ class _Search:
         if cached is not None:
             return cached
         if self.evaluations >= self.max_evaluations:
-            self.exhausted = False
             return None
         self.evaluations += 1
         report = self.engine.decide(_apply_all(self.obs, levers))
@@ -639,8 +678,13 @@ class _Search:
             return True
         return any(lv.fields & self.required_fields for lv in combo)
 
-    def minimal(self, levers: Sequence[Lever], max_depth: int) -> tuple[Counterfactual, ...]:
-        """All target-reaching combinations of the smallest size, or ()."""
+    def minimal(self, name: str, levers: Sequence[Lever],
+                max_depth: int) -> tuple[Counterfactual, ...]:
+        """All target-reaching combinations of the smallest size, or ().
+
+        Stopped by the budget, it records *name* as unfinished and returns
+        what the current size gave: the size is still the smallest, the list
+        may be short."""
         for depth in range(1, min(max_depth, len(levers)) + 1):
             hits: list[Counterfactual] = []
             for combo in itertools.combinations(levers, depth):
@@ -651,6 +695,7 @@ class _Search:
                     continue
                 report = self.decide(combo)
                 if report is None:
+                    self.unfinished.append(name)
                     return tuple(sorted(hits, key=_path_sort_key))
                 if report.action is self.target:
                     hits.append(Counterfactual(
@@ -666,6 +711,7 @@ class _Search:
         for lever in levers:
             report = self.decide((lever,))
             if report is None:
+                self.unfinished.append("single_levers")
                 break
             out.append(LeverEffect(
                 lever=lever.name, kind=lever.kind, action=report.action,
@@ -733,16 +779,16 @@ def what_if(
         required = _GUARD_FIELDS.get(floor[1], frozenset())
     search = _Search(engine, obs, target, max_evaluations, required_fields=required)
 
-    # Sub-spaces first, small to large. The model-signal sub-space is tiny,
-    # searched first and to its full depth, so a None there is a statement
-    # about the catalogue, not the budget. Single-lever effects come next and
+    # Sub-spaces first, small to large. The model-signal sub-space is tiny
+    # and searched first, to its full depth, so only a very small budget
+    # stops it; ``unfinished`` says when one did. Single-lever effects come next and
     # are never pruned, so inert levers are shown as inert.
     model_levers = [lv for lv in applicable if lv.kind is LeverKind.MODEL_SIGNAL]
-    model_hits = search.minimal(model_levers, max_depth=len(model_levers))
+    model_hits = search.minimal("model_signals", model_levers, max_depth=len(model_levers))
     singles = search.singles(applicable, current.action)
     agent_levers = [lv for lv in applicable if lv.kind in AGENT_KINDS]
-    agent_hits = search.minimal(agent_levers, max_depth=max_depth)
-    minimal = search.minimal(applicable, max_depth=max_depth)
+    agent_hits = search.minimal("agent", agent_levers, max_depth=max_depth)
+    minimal = search.minimal("all", applicable, max_depth=max_depth)
     return WhatIfReport(
         target=target, current_action=current.action,
         current_reasons=_reasons(current), hard_guard=hard_guard,
@@ -750,8 +796,9 @@ def what_if(
         without_deployment=agent_hits[0] if agent_hits else None,
         minimal_paths=minimal, single_lever_effects=singles,
         evaluations=search.evaluations, max_depth=max_depth,
-        max_evaluations=max_evaluations, exhausted=search.exhausted,
+        max_evaluations=max_evaluations, exhausted=not search.unfinished,
         pruned=search.pruned, levers_considered=names,
+        unfinished=tuple(search.unfinished),
     )
 
 

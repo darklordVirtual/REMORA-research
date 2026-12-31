@@ -9,9 +9,14 @@ from __future__ import annotations
 
 import json
 import threading
+from collections.abc import Iterator
+from contextlib import AbstractContextManager, contextmanager
 from dataclasses import dataclass
 from datetime import datetime, timezone
-from typing import Any, Protocol
+from typing import Any, Callable, Protocol
+
+from remora.persistence import pg_schema
+from remora.persistence.sqlite_path import refuse_memory_db
 
 
 @dataclass(frozen=True)
@@ -51,6 +56,18 @@ class ControlPlaneStore(Protocol):
     #: treat a non-durable store as evidence; the API surfaces this flag so a
     #: volatile fallback is never silent.
     durable: bool
+
+    def chain_append(self, *, tenant_id: str) -> AbstractContextManager[None]:
+        """Read the tenant's chain head, seal onto it and save, as one step.
+
+        Inside the block, on the same thread, ``get_latest_audit_record_for_tenant``
+        and ``save_decision`` belong to one append. No other append for the
+        tenant reads the head until the block ends, in this process or, for a
+        durable store, in another. An exception discards what a durable store
+        wrote in the block. Keep slow work out of it: SQLite has one writer
+        for the whole file.
+        """
+        ...
 
     def save_decision(
         self,
@@ -113,6 +130,12 @@ class InMemoryControlPlaneStore:
         self._reviews: list[ReviewRecord] = []
         self._follow_ups: list[FollowUpRecord] = []
         self._evidence: list[EvidenceRecord] = []
+        self._append_lock = threading.Lock()
+
+    @contextmanager
+    def chain_append(self, *, tenant_id: str) -> Iterator[None]:
+        with self._append_lock:
+            yield
 
     def save_decision(
         self,
@@ -245,6 +268,9 @@ class SQLiteControlPlaneStore:
     durable = True
 
     def __init__(self, db_path: str) -> None:
+        # Connections are per thread, so each worker thread would open its own
+        # empty in-memory database while the store calls itself durable.
+        refuse_memory_db(db_path, what="control-plane store")
         self._db_path = db_path
         self._local = threading.local()
         self._conn().executescript(_SQLITE_DDL)
@@ -258,15 +284,31 @@ class SQLiteControlPlaneStore:
             self._local.conn = conn
         return conn
 
-    def _write(self, sql: str, params: tuple[Any, ...]) -> None:
+    @contextmanager
+    def _transaction(self) -> Iterator[Any]:
         conn = self._conn()
         conn.execute("BEGIN IMMEDIATE")
         try:
-            conn.execute(sql, params)
+            yield conn
             conn.execute("COMMIT")
         except BaseException:
             conn.execute("ROLLBACK")
             raise
+
+    @contextmanager
+    def chain_append(self, *, tenant_id: str) -> Iterator[None]:
+        # BEGIN IMMEDIATE takes the file's write lock before the head is read,
+        # so a second append, in any process, waits here and then reads the new head.
+        with self._transaction():
+            yield
+
+    def _write(self, sql: str, params: tuple[Any, ...]) -> None:
+        conn = self._conn()
+        if conn.in_transaction:  # inside chain_append, which commits
+            conn.execute(sql, params)
+            return
+        with self._transaction():
+            conn.execute(sql, params)
 
     def save_decision(
         self,
@@ -423,17 +465,58 @@ class PostgresControlPlaneStore:
 
     def __init__(self, dsn: str) -> None:
         self._dsn = dsn
+        self._append = threading.local()
         self._ensure_schema()
 
     def _connect(self):
         import psycopg2  # type: ignore[import-not-found]
 
-        return psycopg2.connect(self._dsn)
+        conn = psycopg2.connect(self._dsn)
+        # Set, not assumed: a server, role or DSN can default to REPEATABLE
+        # READ. chain_append would then read the head from a snapshot taken
+        # before it waited for the lock, and fork the chain without an error.
+        conn.set_session(isolation_level="READ COMMITTED")
+        return conn
+
+    @contextmanager
+    def _session(self) -> Iterator[Any]:
+        """The connection of the append this thread is in, or one of its own."""
+        conn = getattr(self._append, "conn", None)
+        if conn is not None:
+            yield conn  # chain_append commits and closes
+            return
+        conn = self._connect()
+        try:
+            yield conn
+            conn.commit()
+        finally:
+            conn.close()
+
+    @contextmanager
+    def chain_append(self, *, tenant_id: str) -> Iterator[None]:
+        # A row lock on the head cannot stop two first records, so the lock is
+        # on the tenant's name. It is taken in a statement of its own: under
+        # READ COMMITTED (see _connect) the next statement then sees what the previous holder
+        # committed. Two names that hash alike wait for each other, no more.
+        with self._session() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "SELECT pg_advisory_xact_lock("
+                    "hashtext('remora_control_plane_chain'), hashtext(%s))",
+                    (tenant_id,),
+                )
+            self._append.conn = conn
+            try:
+                yield
+            finally:
+                self._append.conn = None
 
     def _ensure_schema(self) -> None:
         conn = self._connect()
         try:
             with conn.cursor() as cur:
+                # Replicas starting together take turns; see pg_schema.
+                pg_schema.create(cur, "remora_control_plane_decision_versions")
                 cur.execute(
                     """
                     CREATE TABLE IF NOT EXISTS remora_control_plane_decision_versions (
@@ -534,20 +617,15 @@ class PostgresControlPlaneStore:
         envelope: dict[str, Any],
         audit_record: dict[str, Any],
     ) -> None:
-        conn = self._connect()
-        try:
-            with conn.cursor() as cur:
-                cur.execute(
-                    """
-                    INSERT INTO remora_control_plane_decision_versions
-                        (request_id, tenant_id, envelope_json, audit_json)
-                    VALUES (%s, %s, %s::jsonb, %s::jsonb)
-                    """,
-                    (request_id, tenant_id, json.dumps(envelope), json.dumps(audit_record)),
-                )
-            conn.commit()
-        finally:
-            conn.close()
+        with self._session() as conn, conn.cursor() as cur:
+            cur.execute(
+                """
+                INSERT INTO remora_control_plane_decision_versions
+                    (request_id, tenant_id, envelope_json, audit_json)
+                VALUES (%s, %s, %s::jsonb, %s::jsonb)
+                """,
+                (request_id, tenant_id, json.dumps(envelope), json.dumps(audit_record)),
+            )
 
     def get_envelope(self, *, request_id: str, tenant_id: str) -> dict[str, Any] | None:
         conn = self._connect()
@@ -692,26 +770,22 @@ class PostgresControlPlaneStore:
             conn.close()
 
     def get_latest_audit_record_for_tenant(self, *, tenant_id: str) -> dict[str, Any] | None:
-        conn = self._connect()
-        try:
-            with conn.cursor() as cur:
-                cur.execute(
-                    """
-                    SELECT audit_json
-                    FROM remora_control_plane_decision_versions
-                    WHERE tenant_id = %s
-                    ORDER BY id DESC
-                    LIMIT 1
-                    """,
-                    (tenant_id,),
-                )
-                row = cur.fetchone()
-                if not row:
-                    return None
-                payload = row[0]
-                return payload if isinstance(payload, dict) else None
-        finally:
-            conn.close()
+        with self._session() as conn, conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT audit_json
+                FROM remora_control_plane_decision_versions
+                WHERE tenant_id = %s
+                ORDER BY id DESC
+                LIMIT 1
+                """,
+                (tenant_id,),
+            )
+            row = cur.fetchone()
+        if not row:
+            return None
+        payload = row[0]
+        return payload if isinstance(payload, dict) else None
 
     def list_audit_records_for_tenant(
         self, *, tenant_id: str, limit: int | None = None
@@ -741,7 +815,8 @@ class ChainBreak(str):
 
     Subclasses ``str`` so existing callers that match on message text keep
     working; new callers branch on ``kind`` (``link_mismatch``,
-    ``genesis_missing``, ``missing_hash``).
+    ``genesis_missing``, ``missing_hash``, and with ``recompute_hash``
+    ``hash_mismatch`` and ``hash_unverifiable``).
     """
 
     kind: str
@@ -762,6 +837,12 @@ class ChainVerifyResult:
     first record started the chain (or linked to a caller-supplied verified
     retention-checkpoint predecessor). Iterating yields ``(valid, breaks)``
     so pre-SR-10 unpacking callers keep working.
+
+    ``scope`` says what ``valid`` covers: ``"linkage"`` when only the links
+    and the genesis anchor were checked, ``"linkage+payload"`` when every
+    record's own hash was also recomputed by the caller's ``recompute_hash``.
+    A ``"linkage"`` result says nothing about tampered record contents
+    (MGAV finding AC-001, REMORA-vault MGAV-FINDINGS.json).
     """
 
     valid: bool
@@ -769,6 +850,7 @@ class ChainVerifyResult:
     head_hash: str | None
     count: int
     genesis_ok: bool
+    scope: str = "linkage"
 
     def __iter__(self):
         yield self.valid
@@ -779,6 +861,7 @@ def verify_audit_record_chain(
     records: list[dict[str, Any]],
     *,
     allow_genesis_predecessor: str | None = None,
+    recompute_hash: Callable[[dict[str, Any]], str | None] | None = None,
 ) -> ChainVerifyResult:
     """Verify hash-chain linkage across a tenant's persisted audit records.
 
@@ -800,6 +883,15 @@ def verify_audit_record_chain(
     ``remora.shadow.replay.verify_envelope_hash_chain`` for shadow-mode
     envelopes; the REST envelope hash is produced by the API and covered by
     ``envelope_signature`` when ``REMORA_ENVELOPE_SIGNING_KEY`` is set.
+
+    ``recompute_hash``, when given, is called for every record that carries a
+    hash; a result that differs from ``envelope_audit_hash`` is a
+    ``hash_mismatch`` break, and the result's ``scope`` becomes
+    ``"linkage+payload"``. ``None`` from the callable means the record cannot
+    be recomputed and is also a break: a payload check that skips records
+    would claim more than it checked. Without it the result's ``scope`` is
+    ``"linkage"``: an edited record whose stored hash was left as it was still
+    verifies (AC-001).
     """
     breaks: list[ChainBreak] = []
     expected_previous: str | None = None
@@ -821,6 +913,18 @@ def verify_audit_record_chain(
             if index == 0:
                 genesis_ok = False
             continue
+
+        if recompute_hash is not None:
+            recomputed = recompute_hash(record)
+            if recomputed is None:
+                breaks.append(ChainBreak(
+                    "hash_unverifiable",
+                    f"{request_id}: record hash could not be recomputed"))
+            elif recomputed != current:
+                breaks.append(ChainBreak(
+                    "hash_mismatch",
+                    f"{request_id}: envelope_audit_hash {current!r} does not match "
+                    f"the recomputed {recomputed!r}"))
 
         if index == 0:
             # Genesis anchor: the first record must start the chain. Accepting
@@ -856,6 +960,7 @@ def verify_audit_record_chain(
         head_hash=head_hash,
         count=len(records),
         genesis_ok=genesis_ok,
+        scope="linkage" if recompute_hash is None else "linkage+payload",
     )
 
 

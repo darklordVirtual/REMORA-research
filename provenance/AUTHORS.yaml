@@ -9,6 +9,32 @@ authors:
     orcid: "https://orcid.org/0009-0007-0632-0100"
     role: originating author of every concept record
     rights_holder: true
+contributors:
+  - name: Erlend Bårli-Olsen
+    github: erlendbarli
+    roles:
+      - Formal Analysis
+      - Methodology
+      - Validation
+      - Writing - Review and Editing
+    records:
+      - id: CONTRIBUTION-ERLEND-2026-12-20
+        title: REMORA and formal proofs - which claims can we carry forward? (translated from Norwegian)
+        kind: external technical review and formal-analysis package
+        reviewed_revision: a5022ac2c0a9576cfdd34e1964d8c619708067e4
+        archive_sha256: "05078ceef9b635ae3c2e586a9b580451ecd066a29cd0b30f8a4eac980fc4ee36"
+        source: user-supplied REMORA-Bevispakke-for-Stian.zip, not vendored
+        recorded_in: docs/assurance/review_outcome_2026-12-20.md
+        external_record: EXT-0026
+        scope: >-
+          Credits the supplied analysis, Lean model, Python reference checks,
+          SMT2 examples, findings and limitations. The follow-up implementation
+          of REMORA regression tests is separately attributed to its commits.
+        not_established:
+          - originating authorship of REMORA concepts or core implementation
+          - rights transfer or change of license
+          - independent certification or runtime code equivalence
+          - independent reproduction of the package's Lean, Z3 or PostgreSQL logs
 ai_assistance:
   disclosed_in: docs/AI_USE.md
   note: tool-generated text or code is not evidence of origin; the dated commit record is

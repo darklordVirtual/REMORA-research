@@ -1,0 +1,91 @@
+name: Lean proofs (RF-16)
+
+# Judges the Lean proofs under formal/lean against the frozen statements with
+# `lake comparator --paranoid` of the pinned toolchain, in its bwrap sandbox
+# (scripts/check_lean_models.py). A separate job, as
+# docs/design/formal-mathematical-assurance-v1.md asks: the toolchain archive
+# is about 600 MB, so the main test job does not fetch it and skips the tests
+# that need Lean with an allowlisted reason. Here REMORA_REQUIRE_LEAN and
+# REMORA_REQUIRE_SANDBOX turn a skip, or an unsandboxed run, into a failure.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - "formal/lean/**"
+      - "artifacts/formal-assurance/**"
+      - "scripts/check_lean_models.py"
+      - "tests/test_lean_models.py"
+      - ".github/workflows/lean-proofs.yml"
+  push:
+    branches: [dev, master]
+    paths:
+      - "formal/lean/**"
+      - "artifacts/formal-assurance/**"
+      - "scripts/check_lean_models.py"
+      - "tests/test_lean_models.py"
+      - ".github/workflows/lean-proofs.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lean-proofs-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  lean:
+    name: Lean proofs judged against the frozen statements
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.0.0
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Sandbox for the comparator (bubblewrap)
+        # `lake comparator` builds the judged code inside bwrap and refuses to start without it.
+        # Ubuntu can deny unprivileged user namespaces through AppArmor, and bwrap needs them, so
+        # that restriction is lifted on this runner. The last line fails the job early, with
+        # bwrap's own message, if the sandbox still cannot start.
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq bubblewrap
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+          bwrap --ro-bind / / --unshare-net true
+
+      - name: Restore the pinned Lean toolchain
+        # Keyed on the version pin. A restored copy is not trusted for being
+        # in the cache: the next step hashes the whole tree against the pin.
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: .cache/lean
+          key: lean-toolchain-${{ runner.os }}-${{ hashFiles('formal/lean/lean-toolchain') }}
+
+      - name: Verify the toolchain tree, then judge the proofs in the sandbox
+        run: python scripts/check_lean_models.py --download --require-digest
+
+      - name: Install test dependencies
+        run: |
+          grep -vE '^-e|^#|file://' requirements-lock.txt > /tmp/constraints.txt
+          pip install -e . pytest -c /tmp/constraints.txt
+
+      - name: Checker tests, real mutants and the committed record (must run, sandboxed, not skip)
+        env:
+          REMORA_REQUIRE_LEAN: "1"
+          REMORA_REQUIRE_SANDBOX: "1"
+        run: |
+          set -o pipefail
+          python -m pytest tests/test_lean_models.py -q -rs | tee /tmp/lean.txt
+          if grep -qiE "skipped" /tmp/lean.txt; then
+            echo "ERROR: Lean tests skipped despite the pinned toolchain" >&2; exit 1
+          fi

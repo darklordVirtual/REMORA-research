@@ -147,6 +147,7 @@ class AromerAdapterBridge:
         proposals_path: str | Path | None = None,
         *,
         proposal_verification_keys: Iterable[Any] | None = None,
+        revoked_proposal_kids: Iterable[str] | None = None,
         audit_sink: Callable[[dict[str, Any]], None] | None = None,
     ) -> None:
         self._thermo   = ThermodynamicAdapter()
@@ -167,6 +168,14 @@ class AromerAdapterBridge:
             if proposal_verification_keys is not None
             else _proposal_keys_from_env()
         )
+        # Key ids refused while still listed as proposal keys; default from
+        # REMORA_THRESHOLD_PROPOSAL_REVOKED_KIDS.
+        if revoked_proposal_kids is None:
+            from remora.crypto import revoked_kids_from_text
+
+            revoked_proposal_kids = revoked_kids_from_text(
+                os.getenv("REMORA_THRESHOLD_PROPOSAL_REVOKED_KIDS"))
+        self._revoked_proposal_kids = frozenset(revoked_proposal_kids)
         self._audit_sink = audit_sink
         self._relax_log: list[tuple[float, float]] = []
         self._seen_proposal_sigs: list[str] = []
@@ -323,6 +332,7 @@ class AromerAdapterBridge:
                 payload,
                 Signature.from_dict(sig_raw),
                 self._proposal_keys,
+                revoked=self._revoked_proposal_kids,
             )
             if not result.ok:
                 return {"applied": 0, "skipped": len(adjustments),

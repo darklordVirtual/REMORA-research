@@ -45,6 +45,7 @@ behind. The fasttrack register remains the status authority.
 from __future__ import annotations
 
 import hashlib
+import json
 import logging
 import sqlite3
 import threading
@@ -60,6 +61,7 @@ from remora.timebase import utc_now
 
 __all__ = [
     "ExecutionOutbox",
+    "OutboxClaimTerminal",
     "OutboxRow",
     "OutboxState",
     "PostgresExecutionOutbox",
@@ -217,17 +219,59 @@ def _in_window(
     )
 
 
+class OutboxClaimTerminal(ValueError):
+    """A claim arrived after the row reached an absorbing terminal state."""
+
+
 def _check_claimable(row: OutboxRow) -> None:
     if row.is_terminal:
-        raise ValueError(
+        raise OutboxClaimTerminal(
             f"outbox row {row.outbox_id} is terminal ({row.state.value}); "
             "a settled dispatch is never re-claimed"
         )
 
 
+_UNKNOWN_DETAIL = "reconciler: dispatch outcome undeterminable"
+_NEVER_DISPATCHED_DETAIL = "reconciler: authorized but never dispatched"
+
+
+def _reconciled_projection(row: OutboxRow, event: str, detail: str) -> str:
+    """The audit event a reconciled settlement owes, committed WITH it.
+
+    The projector (``project_terminal_intent``) appends it to the tenant
+    chain under a key made from the outbox id. A sweeper that dies after
+    settling, or loses a later row to another sweeper, therefore leaves the
+    event owed on the row instead of losing it.
+    """
+    return json.dumps({
+        "reconciled_event": event,
+        "proposal_id": row.proposal_id,
+        "outbox_id": row.outbox_id,
+        "item_id": row.item_id,
+        "tool_name": row.tool_name,
+        "tool_call_hash": row.tool_call_hash,
+        "claimed_by": row.worker_id,
+        "detail": detail,
+    }, sort_keys=True)
+
+
+def _never_dispatched_projection(row: OutboxRow) -> str | None:
+    """The payload to settle an unclaimed row with, or None for a lost race.
+
+    The scan and the settlement are separate transactions: a worker may have
+    claimed the row in between, or another sweeper settled it. Neither is a
+    reconciler failure, and raising would abandon every later row.
+    """
+    if row.state is not OutboxState.DISPATCH_PENDING:
+        return None
+    _check_settleable(row, OutboxState.FAILED, from_pending=True)
+    return _reconciled_projection(
+        row, "dispatch_never_dispatched", _NEVER_DISPATCHED_DETAIL)
+
+
 def _unknown_if_still_dispatching(
     settle: Any,
-    outbox_id: str,
+    row: OutboxRow,
     moment: datetime,
 ) -> OutboxRow | None:
     """Settle a stale claim as UNKNOWN, or skip a row another worker finished.
@@ -239,10 +283,12 @@ def _unknown_if_still_dispatching(
     """
     try:
         return settle(
-            outbox_id,
+            row.outbox_id,
             OutboxState.UNKNOWN,
-            detail="reconciler: dispatch outcome undeterminable",
+            detail=_UNKNOWN_DETAIL,
             now=moment,
+            projection_json=_reconciled_projection(
+                row, "dispatch_unknown", _UNKNOWN_DETAIL),
         )
     except ValueError as exc:
         if "already terminal" not in str(exc):
@@ -474,7 +520,7 @@ class ExecutionOutbox:
                 if row.claimed_at is not None and row.claimed_at > cutoff:
                     continue
                 settled = _unknown_if_still_dispatching(
-                    self.settle, row.outbox_id, moment)
+                    self.settle, row, moment)
                 if settled is not None:
                     out.append(settled)
         return out
@@ -504,10 +550,10 @@ class ExecutionOutbox:
                     continue
                 if row.created_at > cutoff:
                     continue
-                _check_settleable(row, OutboxState.FAILED, from_pending=True)
                 settled = replace(
                     row, state=OutboxState.FAILED, settled_at=moment,
-                    detail="reconciler: authorized but never dispatched",
+                    detail=_NEVER_DISPATCHED_DETAIL,
+                    projection_json=_never_dispatched_projection(row),
                 )
                 self._rows[row.outbox_id] = settled
                 out.append(settled)
@@ -827,7 +873,7 @@ class SQLiteExecutionOutbox(ExecutionOutbox):
             if row.claimed_at is not None and row.claimed_at > cutoff:
                 continue
             settled = _unknown_if_still_dispatching(
-                self.settle, row.outbox_id, moment)
+                self.settle, row, moment)
             if settled is not None:
                 out.append(settled)
         return out
@@ -895,21 +941,25 @@ class SQLiteExecutionOutbox(ExecutionOutbox):
             row = self._row(record)
             if row.created_at > cutoff:
                 continue
-            out.append(self._settle_unclaimed(row.outbox_id, moment))
+            settled = self._settle_unclaimed(row.outbox_id, moment)
+            if settled is not None:
+                out.append(settled)
         return out
 
-    def _settle_unclaimed(self, outbox_id: str, moment: datetime) -> OutboxRow:
+    def _settle_unclaimed(self, outbox_id: str, moment: datetime) -> OutboxRow | None:
         conn = self._conn()
         conn.execute("BEGIN IMMEDIATE")
         try:
             row = self._require_conn(conn, outbox_id)
-            _check_settleable(row, OutboxState.FAILED, from_pending=True)
+            projection = _never_dispatched_projection(row)
+            if projection is None:
+                conn.execute("COMMIT")
+                return None
             conn.execute(
                 "UPDATE execution_outbox SET state = ?, detail = ?, "
-                "settled_at = ? WHERE outbox_id = ?",
-                (OutboxState.FAILED.value,
-                 "reconciler: authorized but never dispatched",
-                 moment.isoformat(), outbox_id),
+                "settled_at = ?, projection_json = ? WHERE outbox_id = ?",
+                (OutboxState.FAILED.value, _NEVER_DISPATCHED_DETAIL,
+                 moment.isoformat(), projection, outbox_id),
             )
             conn.execute("COMMIT")
         except Exception:
@@ -1066,6 +1116,13 @@ class SQLiteExecutionOutbox(ExecutionOutbox):
         return cls._row(record)  # type: ignore[arg-type]
 
 
+# Each of these waits for a row another process is changing, then decides on
+# what it reads. Under a database default of REPEATABLE READ the wait ends in
+# a serialization failure instead, and a worker whose tool has already run
+# could not record the outcome.
+_READ_COMMITTED = "SET TRANSACTION ISOLATION LEVEL READ COMMITTED"
+
+
 class PostgresExecutionOutbox(ExecutionOutbox):
     """Multi-worker durable outbox.
 
@@ -1086,24 +1143,34 @@ class PostgresExecutionOutbox(ExecutionOutbox):
     def __init__(self, dsn: str) -> None:
         import psycopg  # type: ignore[import-not-found]
 
+        from remora.persistence import pg_schema
+
         self._psycopg = psycopg
         self._dsn = dsn
         with psycopg.connect(dsn) as conn:
-            conn.execute(POSTGRES_DDL)
+            if self._schema_complete(conn):
+                # The statements below need the table to themselves even when
+                # they change nothing: a replica starting under load waited
+                # for every open transaction, or deadlocked with one.
+                return
+            conn.rollback()
             # Additive migration (issue #82): pre-existing tables gain the
-            # payload column; existing rows read as NULL.
-            conn.execute("ALTER TABLE execution_outbox "
-                         "ADD COLUMN IF NOT EXISTS tool_call_json TEXT")
-            conn.execute("ALTER TABLE execution_outbox "
-                         "ADD COLUMN IF NOT EXISTS projection_json TEXT")
-            conn.execute("ALTER TABLE execution_outbox "
-                         "ADD COLUMN IF NOT EXISTS projected_at TEXT")
-            conn.execute(
-                "ALTER TABLE execution_outbox "
-                "ADD COLUMN IF NOT EXISTS authorization_expires_at TEXT")
-            conn.execute("ALTER TABLE execution_outbox "
-                         "ADD COLUMN IF NOT EXISTS requested_by TEXT")
+            # columns; existing rows read as NULL.
+            pg_schema.create(conn, "execution_outbox", POSTGRES_DDL, *(
+                f"ALTER TABLE execution_outbox ADD COLUMN IF NOT EXISTS {column} TEXT"
+                for column in ("tool_call_json", "projection_json", "projected_at",
+                               "authorization_expires_at", "requested_by")))
             conn.commit()
+
+    @staticmethod
+    def _schema_complete(conn: Any) -> bool:
+        columns = {row[0] for row in conn.execute(
+            "SELECT column_name FROM information_schema.columns WHERE "
+            "table_schema = current_schema() AND table_name = 'execution_outbox'").fetchall()}
+        index = conn.execute(
+            "SELECT 1 FROM pg_indexes WHERE schemaname = current_schema() AND "
+            "indexname = 'execution_outbox_pending_idx'").fetchone()
+        return index is not None and columns.issuperset(_COLUMNS)
 
     @staticmethod
     def _row_tuple(record: tuple) -> OutboxRow:
@@ -1152,6 +1219,7 @@ class PostgresExecutionOutbox(ExecutionOutbox):
     ) -> OutboxRow:
         with self._psycopg.connect(self._dsn) as conn:
             with conn.transaction():
+                conn.execute(_READ_COMMITTED)
                 return self.record_intent_enlisted(
                     conn,
                     proposal_id=proposal_id,
@@ -1191,39 +1259,27 @@ class PostgresExecutionOutbox(ExecutionOutbox):
         transaction.
         """
         key = idempotency_key(proposal_id, tool_call_hash, attempt_no)
-        found = connection.execute(
-            self._SELECT + " WHERE tenant_id = %s AND idempotency_key = %s",
-            (tenant_id, key),
-        ).fetchone()
+        stored = (self._SELECT + " WHERE tenant_id = %s AND idempotency_key = %s",
+                  (tenant_id, key))
+        found = connection.execute(*stored).fetchone()
         if found is not None:
             return self._row_tuple(found)
-        outbox_id = str(uuid.uuid4())
-        created = _now(now)
         connection.execute(
             "INSERT INTO execution_outbox (outbox_id, proposal_id, tenant_id, "
             "item_id, idempotency_key, tool_name, tool_call_hash, grant_jti, "
             "state, attempt_no, created_at, tool_call_json, "
             "authorization_expires_at, requested_by) "
-            "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
-            (outbox_id, proposal_id, tenant_id, item_id, key, tool_name,
+            "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) "
+            # A concurrent retry may insert between the read and this. A
+            # unique violation would abort the caller's transaction too.
+            "ON CONFLICT (tenant_id, idempotency_key) DO NOTHING",
+            (str(uuid.uuid4()), proposal_id, tenant_id, item_id, key, tool_name,
              tool_call_hash, grant_jti, OutboxState.DISPATCH_PENDING.value,
-             attempt_no, created.isoformat(), tool_call_json,
+             attempt_no, _now(now).isoformat(), tool_call_json,
              authorization_expires_at.isoformat()
              if authorization_expires_at else None, requested_by),
         )
-        return OutboxRow(
-            outbox_id=outbox_id,
-            proposal_id=proposal_id,
-            tenant_id=tenant_id,
-            item_id=item_id,
-            idempotency_key=key,
-            tool_name=tool_name,
-            tool_call_hash=tool_call_hash,
-            grant_jti=grant_jti,
-            state=OutboxState.DISPATCH_PENDING,
-            attempt_no=attempt_no,
-            created_at=created,
-        )
+        return self._row_tuple(connection.execute(*stored).fetchone())
 
     def claim_enlisted(
         self, connection: Any, outbox_id: str, *, worker_id: str,
@@ -1257,6 +1313,7 @@ class PostgresExecutionOutbox(ExecutionOutbox):
     ) -> OutboxRow | None:
         with self._psycopg.connect(self._dsn) as conn:
             with conn.transaction():
+                conn.execute(_READ_COMMITTED)
                 record = conn.execute(
                     self._SELECT + " WHERE outbox_id = %s FOR UPDATE",
                     (outbox_id,),
@@ -1286,6 +1343,7 @@ class PostgresExecutionOutbox(ExecutionOutbox):
     ) -> OutboxRow:
         with self._psycopg.connect(self._dsn) as conn:
             with conn.transaction():
+                conn.execute(_READ_COMMITTED)
                 record = conn.execute(
                     self._SELECT + " WHERE outbox_id = %s FOR UPDATE",
                     (outbox_id,),
@@ -1322,7 +1380,7 @@ class PostgresExecutionOutbox(ExecutionOutbox):
             if row.claimed_at is not None and row.claimed_at > cutoff:
                 continue
             settled = _unknown_if_still_dispatching(
-                self.settle, row.outbox_id, moment)
+                self.settle, row, moment)
             if settled is not None:
                 out.append(settled)
         return out
@@ -1332,6 +1390,7 @@ class PostgresExecutionOutbox(ExecutionOutbox):
     ) -> OutboxRow:
         with self._psycopg.connect(self._dsn) as conn:
             with conn.transaction():
+                conn.execute(_READ_COMMITTED)
                 record = conn.execute(
                     self._SELECT + " WHERE outbox_id = %s FOR UPDATE",
                     (outbox_id,),
@@ -1428,22 +1487,23 @@ class PostgresExecutionOutbox(ExecutionOutbox):
                 continue
             with self._psycopg.connect(self._dsn) as conn:
                 with conn.transaction():
+                    conn.execute(_READ_COMMITTED)
                     locked = conn.execute(
                         self._SELECT + " WHERE outbox_id = %s FOR UPDATE",
                         (row.outbox_id,),
                     ).fetchone()
                     if locked is None:
                         continue
-                    _check_settleable(
-                        self._row_tuple(locked), OutboxState.FAILED,
-                        from_pending=True,
-                    )
+                    projection = _never_dispatched_projection(
+                        self._row_tuple(locked))
+                    if projection is None:
+                        continue
                     conn.execute(
                         "UPDATE execution_outbox SET state = %s, detail = %s, "
-                        "settled_at = %s WHERE outbox_id = %s",
-                        (OutboxState.FAILED.value,
-                         "reconciler: authorized but never dispatched",
-                         moment.isoformat(), row.outbox_id),
+                        "settled_at = %s, projection_json = %s "
+                        "WHERE outbox_id = %s",
+                        (OutboxState.FAILED.value, _NEVER_DISPATCHED_DETAIL,
+                         moment.isoformat(), projection, row.outbox_id),
                     )
             out.append(self.get(row.outbox_id))
         return out

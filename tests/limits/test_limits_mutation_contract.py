@@ -47,8 +47,13 @@ def _dispatcher(guard):
     return d
 
 
+#: A stand-in lease is used with the wall clock and with the fixed test
+#: clocks alike, so it expires after all of them.
+LEASE_END = "2100-01-01T00:00:00+00:00"
+
+
 def _lease(nonce="n1"):
-    return SimpleNamespace(tenant_id="t", actor_identity="p", nonce=nonce, expires_at=None,
+    return SimpleNamespace(tenant_id="t", actor_identity="p", nonce=nonce, expires_at=LEASE_END,
                            tool_args_hash="h" * 64, proposal_id="prop")
 
 
@@ -400,13 +405,13 @@ def test_the_same_payment_in_two_tenants_is_two_operations(tmp_path):
     assert reserve(guard, "pay", "A", **args) is None
     assert reserve(guard, "pay", "A2", **args) == cl.DUPLICATE_IN_FLIGHT
     assert guard.reserve(tenant="u", principal="p", tool_name="pay", arguments=args,
-                         operation_id="B", request_hash="h-B", now=T0) == cl.UNDECLARED
+                         operation_id="B", request_hash="h-B", now=T0, expires_at=T0 + 3600) == cl.UNDECLARED
     other = cl.LimitGuard(policy(limits=[*LIMITS, dict(LIMITS[0], limit_id="spend-u", tenant="u")],
                                  idempotency={"pay": {"key_arguments": ["payee", "amount",
                                                                         "cur", "reference"]}}),
                           guard.ledger)
     assert other.reserve(tenant="u", principal="p", tool_name="pay", arguments=args,
-                         operation_id="B", request_hash="h-B", now=T0) is None
+                         operation_id="B", request_hash="h-B", now=T0, expires_at=T0 + 3600) is None
 
 
 def test_a_call_whose_arguments_are_not_an_object_has_no_key_and_is_refused(tmp_path):
@@ -421,7 +426,7 @@ def test_a_call_whose_arguments_are_not_an_object_has_no_key_and_is_refused(tmp_
                           cl.LimitLedger(tmp_path / "ping.db"))
     assert reserve(guard, "ping", "A", ref="r-1") is None
     assert guard.reserve(tenant="t", principal="p", tool_name="ping", arguments=["r-2"],
-                         operation_id="B", request_hash="h-B", now=T0) == cl.IDEMPOTENCY_KEY_INVALID
+                         operation_id="B", request_hash="h-B", now=T0, expires_at=T0 + 3600) == cl.IDEMPOTENCY_KEY_INVALID
 
 
 # ── a signed policy: the envelope, the bytes and the pilot's own file ──────────
@@ -547,7 +552,7 @@ def test_a_reservation_is_released_when_its_own_lease_expires(tmp_path):
 def test_a_lease_without_a_principal_reserves_nothing(tmp_path):
     guard = cl.LimitGuard(policy(), cl.LimitLedger(tmp_path / "principal.db"))
     d = _dispatcher(guard)
-    anonymous = SimpleNamespace(tenant_id="t", actor_identity=None, nonce="n1", expires_at=None,
+    anonymous = SimpleNamespace(tenant_id="t", actor_identity=None, nonce="n1", expires_at=LEASE_END,
                                 tool_args_hash="h" * 64, proposal_id="prop")
     args = {"unit": "AHU-1"}
     assert d._limit_refusal(anonymous, "start", args, args, ISO_T0) == cl.PRINCIPAL_MISSING
@@ -781,11 +786,11 @@ def test_a_calls_unit_and_resource_are_strings_of_at_most_200_characters(tmp_pat
     assert reserve(guard, "start", "6") == cl.RESOURCE_INVALID
     assert guard.reserve(tenant="t", principal="p", tool_name="pay",
                          arguments={"amount": 1, "cur": "c" * 200}, operation_id="7",
-                         request_hash="h", now=T0) == cl.UNDECLARED        # read, then no limit
+                         request_hash="h", now=T0, expires_at=T0 + 3600) == cl.UNDECLARED        # read, then no limit
     for cur in ("c" * 201, "", 5, "J\x1fPY", None):
         assert guard.reserve(tenant="t", principal="p", tool_name="pay",
                              arguments={"amount": 1, "cur": cur}, operation_id="8",
-                             request_hash="h", now=T0) == cl.UNIT_INVALID
+                             request_hash="h", now=T0, expires_at=T0 + 3600) == cl.UNIT_INVALID
 
 
 # ── a released operation is not reserved again under its own id ───────────────
@@ -924,11 +929,11 @@ def test_a_retry_under_its_own_id_with_a_different_request_refuses_as_changed(tm
     guard = cl.LimitGuard(policy(), cl.LimitLedger(tmp_path / "retry.db"))
     args = {"amount": 7000, "cur": "JPY"}
     assert guard.reserve(tenant="t", principal="p", tool_name="pay", arguments=args,
-                         operation_id="1", request_hash="h-a", now=T0) is None
+                         operation_id="1", request_hash="h-a", now=T0, expires_at=T0 + 3600) is None
     assert guard.reserve(tenant="t", principal="p", tool_name="pay", arguments=args,
-                         operation_id="1", request_hash="h-a", now=T0) is None  # its retry
+                         operation_id="1", request_hash="h-a", now=T0, expires_at=T0 + 3600) is None  # its retry
     assert guard.reserve(tenant="t", principal="p", tool_name="pay", arguments=args,
-                         operation_id="1", request_hash="h-b", now=T0) == cl.CHANGED
+                         operation_id="1", request_hash="h-b", now=T0, expires_at=T0 + 3600) == cl.CHANGED
 
 
 def test_a_value_row_that_outlived_its_reservation_fails_closed(tmp_path):

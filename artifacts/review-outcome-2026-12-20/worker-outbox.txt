@@ -1,0 +1,21 @@
+============================= test session starts ==============================
+platform linux -- Python 3.14.2, pytest-9.2.0, pluggy-1.7.0
+rootdir: /workspaces/REMORA-research
+configfile: pyproject.toml
+plugins: platformdirs-4.14.0, anyio-4.15.1, cov-7.1.0, hypothesis-6.177.1
+collected 89 items
+
+tests/test_dispatch_worker.py ...............                            [ 16%]
+tests/test_execution_outbox.py ......................................... [ 62%]
+......ssssss..................s                                          [ 97%]
+tests/test_sync_execute_claim_order.py ..                                [100%]
+
+=========================== short test summary info ============================
+SKIPPED [1] tests/test_execution_outbox.py:424: REMORA_PG_DSN not set (contract test needs a real Postgres)
+SKIPPED [1] tests/test_execution_outbox.py:435: REMORA_PG_DSN not set (contract test needs a real Postgres)
+SKIPPED [1] tests/test_execution_outbox.py:444: REMORA_PG_DSN not set (contract test needs a real Postgres)
+SKIPPED [1] tests/test_execution_outbox.py:456: REMORA_PG_DSN not set (contract test needs a real Postgres)
+SKIPPED [1] tests/test_execution_outbox.py:471: REMORA_PG_DSN not set (contract test needs a real Postgres)
+SKIPPED [1] tests/test_execution_outbox.py:493: REMORA_PG_DSN not set (contract test needs a real Postgres)
+SKIPPED [1] tests/test_execution_outbox.py:624: REMORA_PG_DSN not set (contract test needs a real Postgres)
+======================== 82 passed, 7 skipped in 2.29s =========================

@@ -82,7 +82,7 @@ def _pay(guard: cl.LimitGuard, op: str, order: str, *, amount: int = PRICE,
     return guard.reserve(tenant=tenant, principal=principal, tool_name="pay",
                          arguments={"order_id": order, "amount_minor": amount},
                          operation_id=op, request_hash=f"h-{op}", now=now,
-                         expires_at=expires_at)
+                         expires_at=now + 3600 if expires_at is None else expires_at)
 
 
 def _held(guard: cl.LimitGuard, *ops: str) -> int:

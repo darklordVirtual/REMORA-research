@@ -122,7 +122,7 @@ def main(argv: list[str]) -> int:
     text = README.read_text(encoding="utf-8")
     if BEGIN not in text or END not in text:
         print(
-            "ERROR: README.md has no status markers; add:\n"
+            f"ERROR: {README.relative_to(ROOT)} has no status markers; add:\n"
             f"    {BEGIN} ... -->\n    {END}",
             file=sys.stderr,
         )
@@ -131,12 +131,12 @@ def main(argv: list[str]) -> int:
     if "--check" in argv:
         if updated != text:
             print(
-                "ERROR: README status block is stale — run: "
+                f"ERROR: the status block in {README.relative_to(ROOT)} is stale — run: "
                 "python scripts/generate_readme_status.py",
                 file=sys.stderr,
             )
             return 1
-        print("README status block: up to date")
+        print(f"status block in {README.relative_to(ROOT)}: up to date")
         return 0
     README.write_text(updated, encoding="utf-8", newline="\n")
     print("README status block updated")

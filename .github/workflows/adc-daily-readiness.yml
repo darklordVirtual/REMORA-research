@@ -1,0 +1,100 @@
+name: ADC Daily readiness
+
+# This workflow is not the registered counted workflow.
+on:
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+concurrency:
+  group: adc-daily-readiness
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      day: ${{ steps.pack.outputs.day }}
+      registry: ${{ steps.pack.outputs.registry }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Find the current UTC day's published pack
+        id: pack
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          day=$(date -u +%F)
+          if [[ $(date -u +%H) == 23 ]]; then exit 0; fi
+          existing=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow agentic-datacenter.yml \
+            --branch dev --created "$day" --limit 100 --json displayTitle,databaseId \
+            --jq '.[] | select(.displayTitle == "agentic-datacenter daily") | .databaseId')
+          if [[ -n "$existing" ]]; then exit 0; fi
+          mkdir adc
+          git -C adc init -q
+          git -C adc remote add origin https://github.com/agentic-datacenter/agentic-datacenter.git
+          git -C adc fetch -q --depth 1 origin refs/heads/daily-registry
+          registry=$(git -C adc rev-parse FETCH_HEAD)
+          path="days/$day/public.json"
+          if ! git -C adc cat-file -e "$registry:$path"; then
+            echo "No ADC pack published for $day; a counted run was not started."
+            exit 0
+          fi
+          git -C adc show "$registry:$path" > manifest.json
+          source=$(python3 scripts/adc_daily_readiness.py "$day" manifest.json)
+          if [[ -z "$source" ]]; then
+            echo "No ready public pack for $day; a counted run was not started."
+            exit 0
+          fi
+          git -C adc fetch -q origin refs/heads/main
+          git -C adc merge-base --is-ancestor "$source" FETCH_HEAD
+          git -C adc checkout -q --detach "$source"
+          echo "day=$day" >> "$GITHUB_OUTPUT"
+          echo "registry=$registry" >> "$GITHUB_OUTPUT"
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
+        if: steps.pack.outputs.day != ''
+      - name: Verify the immutable manifest before dispatch
+        if: steps.pack.outputs.day != ''
+        working-directory: adc
+        run: |
+          uv sync --frozen
+          uv run --frozen agentic-datacenter daily verify --manifest ../manifest.json
+
+  relay:
+    needs: verify
+    if: needs.verify.result == 'success' && needs.verify.outputs.day != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Start Daily only if today's slot is unoccupied
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DAY: ${{ needs.verify.outputs.day }}
+          REGISTRY: ${{ needs.verify.outputs.registry }}
+        run: |
+          if [[ $(date -u +%F) != "$DAY" || $(date -u +%H) == 23 ]]; then
+            echo "Readiness expired; a counted run was not started."
+            exit 0
+          fi
+          existing=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow agentic-datacenter.yml \
+            --branch dev --created "$DAY" --limit 100 --json displayTitle,databaseId \
+            --jq '.[] | select(.displayTitle == "agentic-datacenter daily") | .databaseId')
+          if [[ -n "$existing" ]]; then
+            echo "Daily already exists for $DAY: $existing"
+            exit 0
+          fi
+          if [[ $(date -u +%F) != "$DAY" || $(date -u +%H) == 23 ]]; then
+            echo "Readiness expired while checking the slot; no Daily dispatched."
+            exit 0
+          fi
+          gh workflow run agentic-datacenter.yml --repo "$GITHUB_REPOSITORY" --ref dev \
+            -f daily=true -f "daily_day=$DAY" -f "daily_registry=$REGISTRY"

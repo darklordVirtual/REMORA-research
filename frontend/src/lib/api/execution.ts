@@ -27,7 +27,9 @@ export interface ApiConfig {
   token: string;
 }
 
-/** Explicit runtime config: unset means DEMO, never a silent default host. */
+/** Explicit runtime config: unset means DEMO, never a silent default host.
+ *  The token is for `vite dev` only: src/lib/refuse-public-token.ts stops a
+ *  production build that has it, because VITE_ variables ship to the browser. */
 export function apiConfig(
   env: Record<string, string | undefined> = (
     import.meta as unknown as { env: Record<string, string | undefined> }

@@ -55,8 +55,9 @@ def rig(monkeypatch, tmp_path):
     monkeypatch.setattr(api_mod, "_authenticated_principal", lambda request: OPERATOR)
     monkeypatch.setattr(api_mod, "_require_tenant_capability",
                         lambda role, tenant, cap: capability_calls.append((role, tenant, cap)))
-    exec_mod._QUEUES.clear()
-    exec_mod._ITEM_TENANT.clear()
+    # Put back afterwards: a principal revoked here stays revoked in the queue.
+    monkeypatch.setattr(exec_mod, "_QUEUES", {})
+    monkeypatch.setattr(exec_mod, "_ITEM_TENANT", {})
     exec_mod._CHAIN = TenantAuditChain()
     monkeypatch.setattr(exec_mod, "_STOP_EPOCHS", None)
     exec_mod._reset_outbox()
@@ -106,7 +107,9 @@ def _events(rig, name: str) -> list[dict]:
 
 def test_a_stop_refuses_a_valid_lease_and_leaves_its_nonce_unspent(rig):
     lease = _lease(rig)
-    assert _stop(rig, "incident 7") == {"stopped": True, "epoch": 1, "stopped_by": OPERATOR}
+    # held_at_standing (2026-12-21): the rig's caller is a reviewer, standing 1.
+    assert _stop(rig, "incident 7") == {"stopped": True, "epoch": 1, "stopped_by": OPERATOR,
+                                        "held_at_standing": 1}
     refused = _dispatch(rig, lease)
     assert (refused["executed"], refused["refusal_reason"]) == (False, "execution_stopped")
     assert rig.registry.CALLS == []
@@ -190,3 +193,75 @@ def test_without_durable_state_there_is_no_stop(rig):
                          ("get", "/v1/execution/stop")):
         r = getattr(rig.client, method)(path, **({"json": {}} if method == "post" else {}))
         assert r.status_code == 409, (path, r.text)
+
+
+# ── the stop is reachable while tools hold every other thread ───────────────
+
+
+def _with_the_shared_pool_full(rig, method: str, path: str, body: dict | None):
+    """One request while every thread of the framework's own pool is held, as
+    slow tools hold them. The pool is made one thread wide, which is enough to
+    fill it, and the wait for an answer is bounded."""
+    import asyncio
+    import threading
+
+    import anyio.to_thread
+    import httpx
+
+    import servers.api as api_mod
+
+    async def scenario():
+        anyio.to_thread.current_default_thread_limiter().total_tokens = 1
+        started, release = threading.Event(), threading.Event()
+
+        def slow_tool() -> None:
+            started.set()
+            release.wait(30)
+
+        holder = asyncio.create_task(anyio.to_thread.run_sync(slow_tool))
+        while not started.is_set():
+            await asyncio.sleep(0.01)
+        transport = httpx.ASGITransport(app=api_mod.app)
+        try:
+            async with httpx.AsyncClient(transport=transport, base_url="http://t") as client:
+                return await asyncio.wait_for(client.request(method, path, json=body), 10)
+        finally:
+            release.set()
+            await holder
+
+    return asyncio.run(scenario())
+
+
+@pytest.mark.parametrize("method,path,body,status", [
+    ("POST", "/v1/execution/stop", {"reason": "runaway"}, 200),
+    ("GET", "/v1/execution/stop", None, 200),
+    ("POST", "/v1/execution/resume", {"reason": "done"}, 200),
+    ("POST", "/v1/execution/revoke-principal", {"principal": "mallory"}, 200),
+    ("POST", "/v1/execution/revoke-authority", {"subject_key": "source:x"}, 409),
+    ("POST", "/v1/execution/reject", {"item_id": "no-such-item", "reason": "not wanted"}, 404),
+])
+def test_a_control_route_answers_while_tools_hold_every_thread(rig, method, path, body, status):
+    """With 45 slow tools running in one process, ``/stop`` there waited 11
+    seconds for one of them to end."""
+    answer = _with_the_shared_pool_full(rig, method, path, body)
+    assert answer.status_code == status, answer.text
+
+
+def test_the_stop_set_while_the_pool_is_full_is_the_real_one(rig):
+    assert _with_the_shared_pool_full(rig, "POST", "/v1/execution/stop", {}).json()["stopped"] is True
+    assert rig.client.get("/v1/execution/stop").json()["stopped"] is True
+    refused = rig.client.post("/v1/execution/assess", json=CALL)
+    assert (refused.status_code, refused.json()["detail"]) == (409, "execution_stopped")
+
+
+def test_every_control_route_has_its_own_threads(rig):
+    """A control route added later must not land in the shared pool."""
+    import inspect
+
+    from servers.api import EXECUTION_CONTROL_ROUTES
+
+    routes = {r.path: r.endpoint for r in rig.exec_mod.router.routes
+              if r.path in EXECUTION_CONTROL_ROUTES}
+    assert set(routes) == set(EXECUTION_CONTROL_ROUTES)
+    assert [path for path, endpoint in routes.items()
+            if not inspect.iscoroutinefunction(endpoint)] == []

@@ -192,9 +192,10 @@ def first_introduction(term: str, snapshot: str) -> dict:
     }
 
 
-def build() -> dict:
+def build(snapshot_override: str | None = None) -> dict:
     spec = yaml.safe_load(CONCEPTS.read_text(encoding="utf-8"))
-    snapshot = spec["snapshot"]
+    snapshot = snapshot_override or spec["snapshot"]
+    snapshot = _git("rev-parse", "--verify", snapshot + "^{commit}").stdout.strip()
     concepts = []
     for concept in spec["concepts"]:
         row = {
@@ -263,7 +264,7 @@ def python_fingerprints(directory: Path) -> dict[str, set[str]]:
     theirs: dict[str, set[str]] = {}
     for path in sorted(directory.rglob("*.py")):
         rel = path.relative_to(directory)
-        if any(part in _SKIP_DIRS for part in rel.parts):
+        if path.is_symlink() or any(part in _SKIP_DIRS for part in rel.parts):
             continue
         try:
             theirs[str(rel)] = set(fingerprints(path.read_text(encoding="utf-8", errors="replace")))
@@ -341,10 +342,26 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--min-share", type=float, default=0.25, help="share in one file that is flagged")
     parser.add_argument("--min-cover", type=float, default=0.50,
                         help="share across the eight best files that is flagged")
+    parser.add_argument("--snapshot", help="build a separate register at a Git revision")
+    parser.add_argument("--out", type=Path, help="output path for a separate snapshot")
+    parser.add_argument("--register", type=Path, default=REGISTER, help="register used for comparison")
+    parser.add_argument("--json", action="store_true", help="machine-readable comparison report")
     args = parser.parse_args(argv)
+    if args.snapshot and (not args.write or not args.out or args.out.resolve() == REGISTER.resolve()):
+        parser.error("--snapshot requires --write and a separate --out path")
+    if args.out and not args.snapshot:
+        parser.error("--out requires --snapshot")
     if args.compare:
-        register = json.loads(REGISTER.read_text(encoding="utf-8"))
+        if not args.compare.is_dir():
+            parser.error("--compare requires an existing directory")
+        if not (0 <= args.min_share <= 1 and 0 <= args.min_cover <= 1):
+            parser.error("thresholds must be between zero and one")
+        register = json.loads(args.register.read_text(encoding="utf-8"))
         report = compare(args.compare, register, args.min_share, args.min_cover)
+        if args.json:
+            report.update({"snapshot": register["snapshot"], "register_sha256": register["register_sha256"], "min_share": args.min_share, "min_cover": args.min_cover})
+            print(render(report), end="")
+            return int(any(row["flag"] or row["flag_cover"] for row in report["modules"]) or report["marker_flag"])
         print("A flag is overlap with the pinned REMORA register. It is not a finding that anyone copied anything.")
         print("Commercial use of REMORA requires a written commercial license. See legal/LICENSING.md.")
         for row in sorted(report["modules"], key=lambda item: -item["share_in_best_file"]):
@@ -361,7 +378,11 @@ def main(argv: list[str]) -> int:
             print("     coined identifiers: none")
         flagged = any(row["flag"] or row["flag_cover"] for row in report["modules"]) or report["marker_flag"]
         return 1 if flagged else 0
-    register = build()
+    register = build(args.snapshot)
+    if args.snapshot:
+        with args.out.open("x", encoding="utf-8", newline="\n") as stream:
+            stream.write(render(register))
+        return 0
     if args.write:
         REGISTER.write_text(render(register), encoding="utf-8", newline="\n")
         print(f"wrote {REGISTER.relative_to(ROOT)} (register_sha256 {register['register_sha256']})")

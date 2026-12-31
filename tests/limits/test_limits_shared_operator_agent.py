@@ -38,7 +38,7 @@ def write(g: cl.LimitGuard, who: str, point: str, value: float, n: int) -> str |
     op = f"{who}-{point}-{n}"
     refusal = g.reserve(tenant="site", principal=who, tool_name="write_setpoint",
                         arguments={"point": point, "value": value}, operation_id=op,
-                        request_hash=f"h-{op}", now=T0 + n * 60)
+                        request_hash=f"h-{op}", now=T0 + n * 60, expires_at=(T0 + n * 60) + 3600)
     if refusal is None:
         g.settle(op, True)
     return refusal

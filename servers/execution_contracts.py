@@ -166,6 +166,13 @@ class ExecutionApproveResponse(BaseModel):
     delegated_executor: str | None = Field(
         None, description="The delegate the proposal named at assess time, "
                           "approved with the call; absent when it named none.")
+    evidence_resolution: dict[str, str] | None = Field(
+        None, description="Opt-in (REMORA_EVIDENCE_RESOLUTION=required): the evidence "
+                          "resolution this approval rests on, by record id and digest.")
+    authority_requirement: dict[str, Any] | None = Field(
+        None, description="Opt-in (REMORA_AUTHORITY_DEPENDENCIES=required): the authority "
+                          "dependencies derived server-side for this approval, with their digest. "
+                          "Re-derived and compared before the effect.")
 
 
 class ExecutionExecuteResponse(BaseModel):
@@ -208,6 +215,12 @@ class ExecutionAuditVerifyResponse(BaseModel):
     valid: bool
     problems: list[str]
     records_checked: int
+    unprojected_events: int | None = Field(
+        default=0,
+        description="Audit events that are committed but could not be written "
+                    "to the chain, null when that could not be read. Anything "
+                    "but 0 makes `valid` false: `hash_chain_status` covers "
+                    "only the records that are on the chain.")
     empty: bool = Field(
         description="True when no records exist: an empty chain is trivially "
                     "valid and must not pose as verified history.")
@@ -498,6 +511,23 @@ class ApproveRequest(BaseModel):
                     "bearer token — this field can never delegate authority.")
 
 
+class ResolveEvidenceRequest(BaseModel):
+    """Resolve the unresolved safety signals of a pending item (X-23, opt-in).
+
+    The verifier is the authenticated principal, never a body field. The record is bound
+    server-side to the item's observation, the signals that fired and the policy bundle in
+    force; the client supplies only the evidence it relies on and its reason.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    item_id: str
+    evidence_ref: str = Field(..., min_length=1, max_length=2048)
+    evidence_digest: str = Field(..., min_length=1, max_length=128)
+    reason: str = Field(..., min_length=1, max_length=4096)
+    ttl_seconds: int = Field(900, ge=60, le=3600)
+
+
 class ExecuteRequest(BaseModel):
     """Execute an approved item — the FULL payload is re-presented and the
     fresh world state re-gated; the grant is single-use."""
@@ -569,6 +599,12 @@ class ExecuteAcceptedRequest(BaseModel):
 
     execution_token: dict[str, Any]
     tool_call: ToolCallRequest
+    # Optional. Scoped to the authenticated principal and bound to the rest
+    # of this request: the same key with the same token and call returns the
+    # recorded answer and runs nothing; the same key with a different request
+    # is a 409 (idempotency_key request_mismatch) and runs nothing. A key on
+    # this route never answers an /assess request.
+    idempotency_key: str | None = Field(None, min_length=1, max_length=200)
 
 
 class RejectRequest(BaseModel):

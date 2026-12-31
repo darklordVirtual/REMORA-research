@@ -63,18 +63,37 @@ above LOW (`remora/agent_hook/risk_classifier.py` patterns); a shell command
 the classifier does not recognize as mutating still exits on the LOW fast
 path.
 
+Classifier note (2026-12-28, NEGATIVE_RESULTS §110, H-1). A command word
+assembled at run time is blocked locally: `$IFS`, or a command substitution
+in the command position. A variable in that position is MEDIUM. Neither
+takes the LOW fast path. `kubectl delete`, `terraform destroy`,
+`helm uninstall`, `docker ... prune`, `aws s3 rb|rm`, `gcloud|az ... delete`,
+`rsync --delete`, `unlink`, `cp /dev/null` and a bare `> file` are HIGH. The
+limit above stands for everything no pattern names. The LOW exit is recorded
+in the trajectory as `LOCAL_LOW_RISK`: no verifier saw the call.
+
 ### Hook configuration (env, `scripts/remora_hook.py`)
 
 | Variable | Default | Effect |
 |---|---|---|
 | `REMORA_HOOK_PROFILE` | `research` | `production` = fail-closed error paths + G4 refusal for everything above LOW and for LOW file-writing tools |
 | `REMORA_HOOK_FAIL_CLOSED` | `0` | `1` blocks on hook error paths; implied by the production profile |
-| `REMORA_HOOK_REQUIRE_REMOTE` | `1` | `0` opts HIGH-risk out of mandatory remote verification |
-| `REMORA_HOOK_MEDIUM_BLOCK_THRESHOLD` | `0.35` | Confidence floor under which MEDIUM-risk verdicts block |
+| `REMORA_HOOK_REQUIRE_REMOTE` | `1` | `0` lets HIGH-risk through when the verifier is unavailable. It does not override an answer |
+| `REMORA_HOOK_MEDIUM_BLOCK_THRESHOLD` | `0.35` | Confidence floor for every answered verification, MEDIUM and HIGH: below it, or with a confidence that is not a number in [0, 1], the call blocks |
 | `REMORA_HOOK_DRIFT_WARN_THRESHOLD` | `0.75` | Intent-drift score that prints a warning |
 | `REMORA_HOOK_DRIFT_BLOCK_THRESHOLD` | `0.92` | Intent-drift score that blocks the action |
 | `REMORA_SESSION_DIR` | platform temp | Where the intent anchor and Lyapunov session state live |
 | `AROMER_WORKER_URL` | AROMER worker default | Result-scanner telemetry endpoint (`remora/agent_hook/result_scanner.py`) |
+
+What an answered verification decides:
+
+| Verdict | HIGH | MEDIUM, and LOW file writes in production |
+|---|---|---|
+| `VERIFIED` at or above the floor | allow | allow |
+| `UNCERTAIN` at or above the floor | block | allow |
+| `VERIFIED` or `UNCERTAIN` below the floor | block | block |
+| `CONTRADICTED`, `SUSPICIOUS`, any confidence | block | block |
+| No answer, or one without a known verdict | block (see `REMORA_HOOK_REQUIRE_REMOTE`) | production: block. research: allow with the trajectory entry `UNVERIFIED` |
 
 Review-channel outage (orthogonal to G-modes): pending VERIFY/ESCALATE items
 MUST carry a queue TTL. On TTL expiry without human contact the item resolves
