@@ -23066,9 +23066,9 @@
     },
     "tests/test_postgres_outbox_fault_injection.py": {
       "concepts": [],
-      "git_blob": "b8e176021709c5988f80673c3b1ade7d47ead7c0",
+      "git_blob": "94060f758d799567910ec5aaebe83688261621c3",
       "mode": "100644",
-      "sha256": "88c005412b2c539b06bfd3b332284a88ee3ddc8666e26cf529573b275cbe34cd"
+      "sha256": "94b1df763727a94374f938b635215ff4c7be650140329c8aa4fb14077f69852a"
     },
     "tests/test_pre_federation_async_authority_adversarial.py": {
       "concepts": [],
@@ -25405,7 +25405,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "d3964a77b0124bd6e53e2a0f6894f7857c877fc15c71d73b6bd9cc9eb1fddb8f",
+  "register_sha256": "f50e6e1ef68c2f5d7e5a660c0674675940586d5b9ec5afd7afbc2a123a8b777d",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null

@@ -341,6 +341,7 @@ def test_postgres_concurrent_sweeps_record_every_settlement_once(pg, monkeypatch
     assert len(recorded) == 16
 
 
+@pg_dsn
 def test_postgres_concurrent_retries_of_one_authorization_get_one_intent(pg) -> None:
     """Two retries that both found no row both inserted, and the loser got a
     unique violation instead of the intent that exists."""
