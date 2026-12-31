@@ -71,6 +71,7 @@ describe("outcomes that are established", () => {
 
   it.each([
     ["not approved yet", "review_conflict:not_approved"],
+    ["not approved yet, in an older service's words", "item I is pending, not approved"],
     ["approved by the first of two", "dual_control_second_approval_required"],
   ])("%s", async (_name, detail) => {
     expect(await execute(conflict(detail), "I"))
@@ -102,6 +103,14 @@ describe("outcomes that are not known", () => {
       .toMatchObject({ http: 409, effect: "unknown", output: {
         status: "OUTCOME_UNKNOWN", refusal_reason: "canonical_already_redeemed" } });
   });
+
+  it.each(["executed", "authorized", "dispatch_unknown", "rejected"])(
+    "an older service's text for an item that is %s", async (state) => {
+      // It ends in "not approved" whatever the state, so it was read as waiting.
+      expect(await execute(conflict(`item I is ${state}, not approved`), "I"))
+        .toMatchObject({ http: 409, effect: "unknown", output: {
+          status: "NOT_APPROVED_OR_ALREADY_REDEEMED", review_item_id: "I" } });
+    });
 
   it("a bare review_conflict from an older service", async () => {
     // Unapproved and already redeemed are the same answer there.

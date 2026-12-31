@@ -266,7 +266,14 @@ export async function redeemViaCanonicalService(
     // named the case, a bare review_conflict also covered an item that had
     // already been redeemed, whose effect may have happened.
     const detail = String(data.detail ?? "");
-    if (/\bnot[ _]approved$/.test(detail)) return waiting(detail);
+    if (detail === "review_conflict:not_approved" || detail === "item not approved") {
+      return waiting(detail);
+    }
+    // Services before 2026-08-28 answered "item I is <state>, not approved" for
+    // every state, "executed" included. Only a pending one waits for a person.
+    const state = / is ([a-z_]+), not approved$/.exec(detail)?.[1];
+    if (state === "pending") return waiting(detail);
+    if (state) return notRun("not_approved_or_redeemed", "canonical_review_conflict", detail);
     // The first of two required approvals is in; the item is still open.
     if (detail === "dual_control_second_approval_required") return waiting(detail);
     if (detail === "review_conflict:already_redeemed") {
