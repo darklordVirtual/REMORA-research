@@ -899,7 +899,15 @@ A reservation is given back only when the call provably did not run:
 - a reviewer resolved the outcome and the deployment checked the evidence.
 
 A call whose outcome is unknown holds its reservation. `GET
-/v1/execution/limits/unresolved` lists such calls. `POST
+/v1/execution/limits/unresolved` lists such calls. It also lists, with `state`
+`started`, a call whose executor died before it could report. Such a call is
+listed 900 seconds after its lease expired, or after
+`REMORA_OUTBOX_STALE_SECONDS` when that is longer. A lease cannot start a tool
+once it has expired, and a call running in the answering process is never listed.
+REMORA puts no time limit on a tool. Where one can run longer than that on another
+host, raise the setting: a reviewer could otherwise resolve a call that is still
+running, and its later result would not change the ledger. Age alone returns no
+budget. `POST
 /v1/execution/limits/resolve` (`operation_id`, `executed`, `evidence_ref`,
 `reason`, `review` capability) settles one from what the rail or plant
 reports: `executed=false` returns the reservation, `executed=true` keeps it.

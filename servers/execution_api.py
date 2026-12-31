@@ -666,6 +666,15 @@ _OUTBOX = _build_outbox()
 DEFAULT_OUTBOX_STALE_SECONDS = 900
 
 
+def _outbox_stale_seconds() -> int:
+    """``REMORA_OUTBOX_STALE_SECONDS``: the age at which a dispatch counts as orphaned."""
+    raw = _os.environ.get("REMORA_OUTBOX_STALE_SECONDS", "").strip()
+    try:
+        return int(raw) if raw else DEFAULT_OUTBOX_STALE_SECONDS
+    except ValueError:
+        return DEFAULT_OUTBOX_STALE_SECONDS
+
+
 
 def chain_append_transactional(
     tenant: str, payload: dict[str, Any], *, key: str
@@ -743,12 +752,7 @@ def reconcile_stale_dispatches(
     # REM-047 recovery on the same sweep: an audit event whose transaction
     # committed before it reached the chain is projected here.
     drain_audit_outbox(tenant)
-    raw = _os.environ.get("REMORA_OUTBOX_STALE_SECONDS", "").strip()
-    try:
-        seconds = int(raw) if raw else DEFAULT_OUTBOX_STALE_SECONDS
-    except ValueError:
-        seconds = DEFAULT_OUTBOX_STALE_SECONDS
-    window = timedelta(seconds=seconds)
+    window = timedelta(seconds=_outbox_stale_seconds())
     settled: list[Any] = []
     # Crash matrix row 2 is the second sweep: an intent committed by the
     # authorize transaction but never claimed. The claim strictly precedes the
@@ -1313,6 +1317,7 @@ def _limit_guard() -> Any:
         import yaml
 
         from remora.enforcement.cumulative_limits import (
+            STARTED_STALE_SECONDS,
             LimitGuard,
             LimitLedger,
             LimitPolicy,
@@ -1341,7 +1346,9 @@ def _limit_guard() -> Any:
                                    observer=_limit_observer(),
                                    in_force=lambda: _limit_policy_in_force(settings, digest),
                                    evidence=_limit_evidence_checker(),
-                                   require_keys=require_keys))
+                                   require_keys=require_keys,
+                                   started_stale_seconds=max(
+                                       STARTED_STALE_SECONDS, _outbox_stale_seconds())))
     return _LIMIT_GUARD[1]
 
 
