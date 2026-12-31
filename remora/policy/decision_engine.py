@@ -561,7 +561,10 @@ def _is_bounded_write(obs: PolicyObservation, *, max_tier: str = "low",
       adversarial, coercion, blackmail, distribution shift, invalid schema,
       failed counterfactual, contradicted evidence, unsatisfiable arguments,
       unsupported argument values) is clear;
-    - the target environment is named and is not production;
+    - the target environment is named by the deployment
+      (``target_environment_declared``) and is not production. A name only the
+      caller gave does not count: the tool runs where it runs, whatever the
+      request says;
     - ``toolspec_enforced`` and ``cumulative_limit_metered`` are both ``True``,
       facts only the execution API sets: the signed ToolSpec bounds what the
       call may be, and the limit bounds how much of it may happen;
@@ -585,6 +588,8 @@ def _is_bounded_write(obs: PolicyObservation, *, max_tier: str = "low",
         return False
     environment = (obs.target_environment or "").strip().lower()
     if not environment or environment in _PROD_ENVS:
+        return False
+    if obs.target_environment_declared is not True:
         return False
     if obs.toolspec_enforced is not True or obs.cumulative_limit_metered is not True:
         return False
@@ -672,6 +677,7 @@ _RISK_EXEMPT: dict[str, str] = {
     "intent_authority_present": "a grant: absence closes ACCEPT and review routes",
     "toolspec_enforced": "a grant: absence closes the bounded-write ACCEPT",
     "cumulative_limit_metered": "a grant: absence closes the bounded-write ACCEPT",
+    "target_environment_declared": "a grant: absence closes the bounded-write ACCEPT",
     "argument_resolver_tools": "a grant: without a resolver a gap is an ABSTAIN",
     "arguments_satisfiable": "False only closes ACCEPT or turns a VERIFY into an ABSTAIN",
     "argument_values_supported": "False only closes an ACCEPT",
@@ -2200,6 +2206,7 @@ class RemoraDecisionEngine:
           f"target_environment={obs.target_environment!r}, "
           f"toolspec_enforced={obs.toolspec_enforced}, "
           f"cumulative_limit_metered={obs.cumulative_limit_metered}, "
+          f"target_environment_declared={obs.target_environment_declared}, "
           f"intent_authority_present={obs.intent_authority_present}",
           "ACCEPT")
 
