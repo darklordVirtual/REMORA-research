@@ -9,6 +9,7 @@ This file lists externally relevant changes by release. Fine-grained development
 - `frontend/` and the five Workers: `ws` 8.23.4. `frontend/` also takes `es-toolkit` 1.53.1, `js-yaml` 4.3.3 (by an override, because `@redocly/openapi-core` pins 4.3.2), `semver` 6.3.2, `minimatch` 11.0.25 and `parse5` 8.1.1; `workers/rag-oracle` takes `semver` 7.8.6. `npm audit` reports no known vulnerability in the six locks on this date.
 - `requirements-lock.txt`: `pyarrow` 26.0.1, `pypdf` 7.2.0, `filelock` 4.3.0.
 - `supply-chain.yml`: the npm SBOM generator is pinned to `@cyclonedx/cyclonedx-npm@7.0.1`; it ran whatever version was newest.
+- `make aromer-deploy-now` installs the locked dependencies first and runs `wrangler` with `npx --no-install`, so it cannot fetch an unpinned version.
 - Still open in `requirements-lock.txt`: `orjson` 3.13.0 and `pillow` 13.0.0 have no fixed release; `wcmatch` is held at 8.5.2 by `semgrep` (`~=8.3`); `transformers` 5.25.0 needs `huggingface-hub` 2.4 or later, which the pinned `datasets` 5.0.1 excludes.
 - Not changed: `requirements-agentharm.lock`, which is frozen to reproduce recorded runs and pins `pyarrow` 26.0.0.
 
