@@ -34,6 +34,10 @@ its file when constructed and remembers the highest head it has read or
 written for each chain, so a file that disappears or moves a head back
 raises ``ChainAnchorInvalid``. Across a restart only append-only placement
 of the file prevents it; that remains a deployment assumption.
+
+Processes on one host may share an anchor file: ``record`` holds an exclusive
+``flock`` from reading the newest head to writing the next. The lock does not
+reach across hosts, so each host needs its own file.
 """
 from __future__ import annotations
 
@@ -42,11 +46,17 @@ import hmac
 import json
 import os
 import threading
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
 from remora.timebase import utc_now
+
+try:
+    import fcntl
+except ImportError:  # pragma: no cover - no flock on this platform
+    fcntl = None  # type: ignore[assignment]
 
 ENV_PATH = "REMORA_AUDIT_ANCHOR_PATH"
 ENV_KEY = "REMORA_AUDIT_ANCHOR_KEY"
@@ -59,6 +69,11 @@ _HEX = frozenset("0123456789abcdef")
 class ChainAnchorInvalid(RuntimeError):
     """The anchor file cannot be trusted: a line is malformed, unsigned,
     signed with another key, or moves a chain's head backwards."""
+
+
+class ChainAnchorSuperseded(ChainAnchorInvalid):
+    """The head to record is older than the anchored one. The file is sound:
+    another writer anchored a later entry first."""
 
 
 def _is_hex64(value: object) -> bool:
@@ -102,14 +117,22 @@ class ChainAnchor:
         """
         if type(sequence_no) is not int or sequence_no < 0 or not _is_hex64(entry_hash):
             raise ValueError("anchor needs a non-negative sequence_no and a hex entry_hash")
-        with self._lock:
-            current = self.latest(chain_id, tenant_id)
+        with self._lock, self._file_lock(exclusive=True) as fd:
+            # Read, checked and written under one lock across processes. With
+            # only the thread lock, a second process could append a later head
+            # between the check and the write, and the file then moved back
+            # and was refused as rolled back from there on.
+            current = self._latest(chain_id, tenant_id)
             if current is not None and sequence_no < current[0]:
-                raise ChainAnchorInvalid(
+                raise ChainAnchorSuperseded(
                     f"anchor for {chain_id}/{tenant_id} is at {current[0]}; "
                     f"refusing to record {sequence_no}")
             if current == (sequence_no, entry_hash):
                 return
+            if current is not None and sequence_no == current[0]:
+                raise ChainAnchorInvalid(
+                    f"anchor for {chain_id}/{tenant_id} already has another hash "
+                    f"at {sequence_no}")
             record: dict[str, Any] = {
                 "format": ANCHOR_FORMAT,
                 "chain_id": chain_id,
@@ -120,14 +143,29 @@ class ChainAnchor:
             }
             record["signature"] = self._sign(record)
             line = json.dumps(record, sort_keys=True, separators=(",", ":")) + "\n"
-            fd = os.open(self._path, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o600)
-            try:
-                os.write(fd, line.encode())
-                os.fsync(fd)
-            finally:
-                os.close(fd)
+            os.write(fd, line.encode())
+            os.fsync(fd)
             key = (chain_id, tenant_id)
             self._seen[key] = max(sequence_no, self._seen.get(key, -1))
+
+    @contextmanager
+    def _file_lock(self, *, exclusive: bool) -> Iterator[int]:
+        """The anchor file, open and locked against other processes.
+
+        ``flock`` is advisory and per host: writers on different hosts must not
+        share one anchor file. Without ``fcntl`` only this process is covered.
+        """
+        try:
+            # Never O_CREAT: a file removed while in use must be refused.
+            fd = os.open(self._path, (os.O_WRONLY | os.O_APPEND) if exclusive else os.O_RDONLY)
+        except FileNotFoundError:
+            raise ChainAnchorInvalid(f"{self._path}: the anchor file was removed") from None
+        try:
+            if fcntl is not None:
+                fcntl.flock(fd, fcntl.LOCK_EX if exclusive else fcntl.LOCK_SH)
+            yield fd
+        finally:
+            os.close(fd)
 
     def _records(self) -> list[dict[str, Any]]:
         if not self._path.exists():
@@ -179,6 +217,10 @@ class ChainAnchor:
 
     def latest(self, chain_id: str, tenant_id: str) -> tuple[int, str] | None:
         """The newest verified anchor for this chain and tenant, or None."""
+        with self._lock, self._file_lock(exclusive=False):
+            return self._latest(chain_id, tenant_id)
+
+    def _latest(self, chain_id: str, tenant_id: str) -> tuple[int, str] | None:
         found = None
         for rec in self._records():
             if rec["chain_id"] == chain_id and rec["tenant_id"] == tenant_id:

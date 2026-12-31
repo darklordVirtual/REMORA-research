@@ -506,6 +506,8 @@ UNLEVERED_ENGINE_FIELDS: Mapping[str, str] = {
                          "from the signed ToolSpec in force, no declaration can set it",
     "cumulative_limit_metered": "server-only bounded-write fact; the execution API derives "
                                 "it from the limit policy in force, no declaration can set it",
+    "target_environment_declared": "server-only bounded-write fact; the execution API derives "
+                                   "it from the tool metadata or the signed ToolSpec in force",
 }
 
 #: For each hard-guard reason, the observation fields its predicate reads. For

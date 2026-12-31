@@ -352,6 +352,8 @@ jobs:
         # runs once, and an unknown outcome resolves across executors.
         # The envelope chain append joined 2026-12-29: two workers never seal
         # onto the same head.
+        # The audit projection joined 2026-12-28 (#1397): an event with U+0000
+        # reaches a JSONB chain instead of holding back every later event.
         run: |
           python -m pytest tests/test_execution_api.py tests/test_execution_outbox.py \
             tests/limits/test_limits_idempotency.py tests/limits/test_limits_postgres.py \
@@ -365,6 +367,7 @@ jobs:
             tests/test_authority_epochs.py tests/test_crypto_v2_audit.py \
             tests/test_audit_outbox_atomicity.py \
             tests/test_envelope_chain_append.py \
+            tests/test_audit_projection_not_silent.py \
             -q -rs -k "postgres" | tee out.txt
           if grep -qiE "skipped|no tests ran" out.txt; then
             echo "ERROR: Postgres contract tests skipped despite service DSN" >&2

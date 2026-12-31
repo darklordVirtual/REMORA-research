@@ -215,6 +215,12 @@ class ExecutionAuditVerifyResponse(BaseModel):
     valid: bool
     problems: list[str]
     records_checked: int
+    unprojected_events: int | None = Field(
+        default=0,
+        description="Audit events that are committed but could not be written "
+                    "to the chain, null when that could not be read. Anything "
+                    "but 0 makes `valid` false: `hash_chain_status` covers "
+                    "only the records that are on the chain.")
     empty: bool = Field(
         description="True when no records exist: an empty chain is trivially "
                     "valid and must not pose as verified history.")
