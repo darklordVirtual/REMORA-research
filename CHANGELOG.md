@@ -21,6 +21,15 @@ This file lists externally relevant changes by release. Fine-grained development
 - `workers/shared/secret_compare.ts` is the one constant-time bearer comparison; rag-oracle and aromer use it instead of their own copies, which returned at once on a length difference (#1106 P3-5). Which tokens are admitted is unchanged.
 - **frontend, who must act:** `npm run build` stops when `VITE_REMORA_API_TOKEN` is set. Vite copies every `VITE_` variable into the browser bundle, so a build with it published the governance API's bearer to every visitor. `vite dev` still accepts it. A deployed console has no live data until it gets a server function that holds the bearer. **If a site was built with the variable set, revoke that token.**
 
+### Dependency security updates (2026-12-31)
+
+- `frontend/` and the five Workers: `ws` 8.23.4. `frontend/` also takes `es-toolkit` 1.53.1, `js-yaml` 4.3.3 (by an override, because `@redocly/openapi-core` pins 4.3.2), `semver` 6.3.2, `minimatch` 11.0.25 and `parse5` 8.1.1; `workers/rag-oracle` takes `semver` 7.8.6. `npm audit` reports no known vulnerability in the six locks on this date.
+- `requirements-lock.txt`: `pyarrow` 26.0.1, `pypdf` 7.2.0, `filelock` 4.3.0.
+- `supply-chain.yml`: the npm SBOM generator is pinned to `@cyclonedx/cyclonedx-npm@7.0.1`; it ran whatever version was newest.
+- `make aromer-deploy-now` installs the locked dependencies first and runs `wrangler` with `npx --no-install`, so it cannot fetch an unpinned version.
+- Still open in `requirements-lock.txt`: `orjson` 3.13.0 and `pillow` 13.0.0 have no fixed release; `wcmatch` is held at 8.5.2 by `semgrep` (`~=8.3`); `transformers` 5.25.0 needs `huggingface-hub` 2.4 or later, which the pinned `datasets` 5.0.1 excludes.
+- Not changed: `requirements-agentharm.lock`, which is frozen to reproduce recorded runs and pins `pyarrow` 26.0.0.
+
 ### Security review of `dev` 0fc95bb0: seven repairs (2026-12-28)
 
 - **Behaviour change.** `POST /v1/execution/assess` answers 409 `execution_stopped` while the tenant's stop switch is set (503 `execution_stop_unverifiable` when it cannot be read). It used to assess, and an ACCEPT minted a grant that was redeemable after `/resume` (F-2).

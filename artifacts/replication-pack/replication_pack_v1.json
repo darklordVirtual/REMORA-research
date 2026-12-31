@@ -21,9 +21,15 @@
     "measured_with_python": "3.13.7 (macOS arm64, venv with the dev extras)",
     "requirements_lock": {
       "path": "requirements-lock.txt",
-      "sha256_lf": "4f96803978a0f058c91c25d5882da7f64e74c24d511b457f2c90ab457fb1b12d"
+      "sha256_lf": "ba44463251c50a6cac7fe4600c3c40e06a0e576ef25cbc4e56a4c33c22933ead"
     },
     "requirements_lock_history": [
+      {
+        "path": "requirements-lock.txt",
+        "git_revision": "20e3d2082d5d79852811638afcd270f3464fbeb6",
+        "sha256_lf": "4f96803978a0f058c91c25d5882da7f64e74c24d511b457f2c90ab457fb1b12d",
+        "reason": "pyarrow 26.0.1, pypdf 7.2.0, filelock 4.3.0 (security); pypdf measurement environment only"
+      },
       {
         "path": "requirements-lock.txt",
         "git_revision": "99e0f593a4b958b4566c5d6f1711919d30e563e2",

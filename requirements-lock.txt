@@ -53,7 +53,7 @@ fastapi==0.165.0
 fastapi-sso==0.23.0
 fastavro==1.13.1
 feedparser==6.0.14
-filelock==4.2.4
+filelock==4.3.0
 fonttools==4.67.0
 fpdf2==2.8.9
 frozenlist==1.8.0
@@ -166,7 +166,7 @@ pluggy==1.6.0
 propcache==0.4.1
 protobuf==6.33.6
 psutil==7.1.2
-pyarrow==25.0.1
+pyarrow==26.0.1
 pyasn1==0.6.5
 pyasn1_modules==0.4.2
 pycparser==2.23
@@ -183,7 +183,7 @@ pymdown-extensions==11.0.1
 PyMuPDF==2.0
 PyNaCl==1.6.2
 pyparsing==3.3.3
-pypdf==6.21.4
+pypdf==7.2.0
 PySocks==1.7.1
 pytest==9.1.1
 pytest-asyncio==1.4.0
