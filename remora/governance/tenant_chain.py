@@ -843,8 +843,8 @@ class SQLiteTenantChain(_Anchored):
         }
 
 
-#: ``psycopg.IsolationLevel.READ_COMMITTED``.
-_READ_COMMITTED = 2
+#: The value of ``psycopg.IsolationLevel.READ_COMMITTED``; psycopg is optional.
+_READ_COMMITTED: Any = 2
 
 
 class PostgresTenantChain(_Anchored):

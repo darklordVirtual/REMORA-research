@@ -365,6 +365,7 @@ jobs:
             tests/test_authority_epochs.py tests/test_crypto_v2_audit.py \
             tests/test_audit_outbox_atomicity.py \
             tests/test_state_transaction_pg_concurrency.py \
+            tests/test_state_transaction_item_owner.py \
             -q -rs -k "postgres" | tee out.txt
           if grep -qiE "skipped|no tests ran" out.txt; then
             echo "ERROR: Postgres contract tests skipped despite service DSN" >&2
