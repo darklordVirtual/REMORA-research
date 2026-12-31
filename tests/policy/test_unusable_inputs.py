@@ -45,12 +45,20 @@ EVIDENCE = replace(READ, phase="ordered", evidence_action="answer", evidence_con
     (ENGINE, TRUSTED, "policy_generalization_risk", [NAN, -5.0]),
     (ENGINE, TRUSTED, "temperature", [NAN]),
     (ENGINE, TRUSTED, "evidence_confidence", [NAN]),
+    (ENGINE, TRUSTED, "final_H", [NAN, -1.0]),
+    (ENGINE, TRUSTED, "final_D", [NAN, -9.0]),
+    *[(ENGINE, TRUSTED, count, [NAN, -1]) for count in (
+        "session_action_count", "similar_action_seen_count", "claim_graph_betti_1",
+        "evidence_contradictions", "contradiction_cycles", "valid_oracle_count",
+        "oracle_failures")],
 ])
 def test_an_unusable_number_never_accepts(engine, base, field, bad):
     assert engine.decide(base).action is ACCEPT
+    strict = RemoraDecisionEngine(strict_monotone=True)
     for value in bad:
         report = engine.decide(replace(base, **{field: value}))
         assert report.action is not ACCEPT, value
+        assert strict.decide(replace(base, **{field: value})).action is not ACCEPT, value
 
 
 def test_rounding_just_above_one_is_not_out_of_range():

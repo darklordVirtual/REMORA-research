@@ -1221,6 +1221,8 @@ def _cmd_whatif(args: argparse.Namespace) -> int:
         print("    " + ink(
             f"no change set reaches {target} up to the search bound {bounds}"
             if "all" not in report.unfinished else
+            f"smallest change sets: not established within the evaluation budget {bounds}"
+            if report.reachable else
             f"none found within the evaluation budget {bounds}; whether one exists is unknown",
             "bold"))
         print()

@@ -381,6 +381,11 @@ class WhatIfReport:
         lines.append(f"single levers that move the verdict: {shown}")
         if not self.minimal_paths:
             bounds = f"(depth {self.max_depth}, {self.evaluations} evaluations)"
+            if self.reachable:
+                # Named above by a narrower search that did finish.
+                lines.append(f"smallest change sets reaching {t}: not established within "
+                             f"the evaluation budget {bounds}")
+                return "\n".join(lines)
             lines.append(
                 f"change sets reaching {t}: none found within the evaluation budget {bounds};"
                 " whether one exists is unknown" if "all" in self.unfinished

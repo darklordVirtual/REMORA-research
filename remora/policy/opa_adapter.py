@@ -378,7 +378,7 @@ class OPAAdapter:
             floored = self._apply_decision_floor(outage, norm_obs, raw_obs=obs)
             if floored is not outage:
                 floored = _replace(floored, explanation=(
-                    f"OPA unavailable; the decision floor requires "
+                    f"OPA unavailable; the decision, with the engine's floor, is "
                     f"'{floored.action.value}' "
                     f"({', '.join(r.value for r in floored.reasons)})."))
             return floored, True
@@ -425,7 +425,7 @@ class OPAAdapter:
         what audit consumers see as the original observation.
 
         If the OPA action is at least as severe as the applicable floor, the
-        OPA result stands unchanged. Otherwise the floor wins and the
+        OPA action stands, with the reason of a hard guard that fired added. Otherwise the floor wins and the
         override is recorded in the report for audit consumers.
         """
         from dataclasses import replace as _replace
@@ -449,7 +449,10 @@ class OPAAdapter:
         # intent provenance, an intent scope the call falls outside): missing
         # authority is not something review can supply, so the refusal must
         # survive an external policy.
-        non_approvable_floor = bool(floor and floor[1] in NON_APPROVABLE_REASONS)
+        # So must every other guard that answers ABSTAIN: it has no approval
+        # route, and ESCALATE would open one.
+        non_approvable_floor = bool(floor and (
+            floor[1] in NON_APPROVABLE_REASONS or floor[0] is DecisionAction.ABSTAIN))
 
         # Same fail-closed normalisation as the engine: strips whitespace and
         # maps unknown values to "unknown", so ' HIGH ' cannot bypass the
@@ -481,7 +484,7 @@ class OPAAdapter:
                 source_of_decision=floor_source,
                 explanation=(
                     _NON_APPROVABLE_CAUSE.get(
-                        floor_reasons[0], "The call lacks authority review cannot supply.")
+                        floor_reasons[0], "A hard guard refused the call.")
                     + " This hard ABSTAIN has no approval route; an "
                     f"external '{report.action.value}' cannot replace it "
                     "(decision monotonicity floor). "
@@ -489,6 +492,11 @@ class OPAAdapter:
                 ),
             )
         if self._ACTION_SEVERITY[report.action] >= self._ACTION_SEVERITY[floor_action]:
+            if floor and floor[1] not in report.reasons:
+                # The action stands, but the guard's reason goes with it. The
+                # reviewer needs it, and some reasons decide by themselves
+                # that no approval holds (GRANT_ONLY_REASONS).
+                return _replace(report, reasons=(*report.reasons, floor[1]))
             return report
         return _replace(
             report,

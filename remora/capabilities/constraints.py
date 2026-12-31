@@ -91,6 +91,8 @@ def _loose(a: Any, b: Any) -> bool:
 
 def _refuse_unknown(data: Mapping[str, Any], known: set[str], what: str) -> None:
     """A misspelt key would otherwise be dropped and leave the call unconstrained."""
+    if not isinstance(data, Mapping):
+        raise ValueError(f"a {what} is a mapping, not {type(data).__name__}")
     unknown = sorted(str(k) for k in data if k not in known)
     if unknown:
         raise ValueError(f"unknown {what} key(s): {', '.join(unknown)}")
@@ -146,7 +148,7 @@ class Condition:
 
     @classmethod
     def from_dict(cls, data: Mapping[str, Any]) -> "Condition":
-        ops = [k for k in data if k in _OPERATORS]
+        ops = [k for k in data if k in _OPERATORS] if isinstance(data, Mapping) else []
         if len(ops) != 1:
             raise ValueError(f"a condition names exactly one operator, got {sorted(ops)}")
         _refuse_unknown(data, {ops[0], "argument", "state"}, "condition")

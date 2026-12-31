@@ -18,7 +18,12 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from remora.capabilities import CapabilityPolicy, CapabilityRefusal, CapabilityResolver  # noqa: E402
+from remora.capabilities import (  # noqa: E402
+    CapabilityPolicy,
+    CapabilityRefusal,
+    CapabilityResolver,
+    EffectiveCapabilitySet,
+)
 from remora.capabilities.constraints import Condition, ToolConstraint, evaluate_constraint  # noqa: E402
 from remora.enforcement.lease import ExecutionLease, GovernedToolDispatcher  # noqa: E402
 from tests import capability_state_fixture as state  # noqa: E402
@@ -298,6 +303,25 @@ class TestUnknownKeys:
         with pytest.raises(DelegationDenied, match="unknown"):
             delegate(_set(), delegatee="helper", tools=["invoice.update"], purpose="p",
                      now=datetime.now(UTC), extra_constraints={"invoice.update": {"allowed_field": ["note"]}})
+
+    @pytest.mark.parametrize("spec", [[], "", "conditions", 5, {"conditions": [5]}, {"conditions": 5}])
+    def test_a_constraint_that_is_no_mapping_is_refused_not_a_crash(self, spec):
+        """The callers answer KeyError, TypeError and ValueError with a refusal."""
+        from remora.capabilities import DelegationDenied, delegate
+
+        raw = dataclasses.replace(_set(), constraints={"invoice.update": {}}).to_dict()
+        with pytest.raises((TypeError, ValueError)):
+            EffectiveCapabilitySet.from_dict({**raw, "constraints": {"invoice.update": spec}})
+        with pytest.raises(DelegationDenied):
+            delegate(_set(), delegatee="helper", tools=["invoice.update"], purpose="p",
+                     now=datetime.now(UTC), extra_constraints={"invoice.update": spec})
+
+    def test_no_extra_constraint_for_a_tool_can_be_written_as_none(self):
+        from remora.capabilities import delegate
+
+        child = delegate(_set(), delegatee="helper", tools=["invoice.update"], purpose="p",
+                         now=datetime.now(UTC), extra_constraints={"invoice.update": None})
+        assert child.allowed_tools == ("invoice.update",)
 
     def test_the_known_keys_still_load_and_round_trip(self):
         for spec in (PAY, UPDATE):

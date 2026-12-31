@@ -298,3 +298,30 @@ def test_a_current_caller_gets_its_effects_and_one_suspended_mid_call_does_not()
     result = _run(_dispatcher(tool, epochs=Live()), _parent())
     assert result.executed
     assert result.result == (True, CapabilityRefusal.STALE.value)
+
+
+def test_the_effect_authority_carries_the_tools_own_epoch():
+    """It carried the caller's: a tool whose epoch had moved lost every effect,
+    and withdrawing the tool was missed when the caller's epoch was higher."""
+    from remora.capabilities import CapabilityEpochs
+
+    current = {"agent-42": 0}
+
+    class Live:
+        def current(self, tenant_id, principal_id):
+            return CapabilityEpochs(principal=current.get(principal_id, 2))
+
+        def revoked(self, capability_set_id):
+            return False
+
+    def tool(arguments, capabilities):
+        first = capabilities.invoke("filesystem.read", "workspace://reports/a.pdf")
+        current.update({name: 3 for name in seen if name != "agent-42"})
+        return first.executed, capabilities.invoke("filesystem.read", "workspace://reports/a.pdf").refusal
+
+    seen: set[str] = set()
+    live = Live()
+    ask = live.current
+    live.current = lambda tenant, principal: (seen.add(principal), ask(tenant, principal))[1]
+    result = _run(_dispatcher(tool, epochs=live), _parent())
+    assert result.result == (True, CapabilityRefusal.STALE.value)

@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Iterable
+from dataclasses import replace
 from datetime import datetime, timedelta
 
 from remora.capabilities.ceiling import (
@@ -46,11 +47,15 @@ __all__ = [
 
 def derive_effect_authority(parent: EffectiveCapabilitySet, *, tool_name: str,
                             ceiling: DownstreamCeiling, now: datetime, ttl_seconds: int = 60,
-                            policy_allows: Iterable[str] | None = None) -> EffectiveCapabilitySet:
+                            policy_allows: Iterable[str] | None = None,
+                            tool_epoch: int = 0) -> EffectiveCapabilitySet:
     """The effect authority for one execution of ``tool_name``, or ``DelegationDenied``.
 
     Bound to the tool as its principal, chained to ``parent`` (digest and
-    ancestry), inside the parent's lifetime, never transitive.
+    ancestry), inside the parent's lifetime, never transitive. ``tool_epoch``
+    is the tool's current principal epoch (:func:`remora.capabilities.
+    revocation.issue_epoch`), so advancing it withdraws the authority. The
+    caller's own epoch is in ``ancestor_principals``.
     """
     if ceiling.tool != tool_name:
         raise DelegationDenied(f"the ceiling is declared for {ceiling.tool!r}, not {tool_name!r}")
@@ -81,7 +86,7 @@ def derive_effect_authority(parent: EffectiveCapabilitySet, *, tool_name: str,
         registry_version=parent.registry_version,
         issued_at=now.isoformat(),
         expires_at=expires.isoformat(),
-        epochs=parent.epochs,
+        epochs=replace(parent.epochs, principal=tool_epoch),
         constraints=constraints,
         parent_digest=parent.digest,
         purpose=f"implementation_effects:{tool_name}",

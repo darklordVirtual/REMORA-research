@@ -117,9 +117,11 @@ def delegate(parent: EffectiveCapabilitySet, *, delegatee: str, tools: Iterable[
     if unknown:
         raise DelegationDenied(f"constraints for tools not delegated: {sorted(unknown)}")
     for spec in extra.values():
+        if spec is None:  # no further constraint for this tool
+            continue
         try:
             ToolConstraint.from_dict(spec)
-        except ValueError as exc:
+        except (TypeError, ValueError) as exc:
             raise DelegationDenied(f"invalid extra constraint: {exc}") from exc
     constraints: dict[str, Any] = {}
     for tool in wanted:

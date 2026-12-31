@@ -7,7 +7,11 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from remora.policy.decision_engine import RemoraDecisionEngine
+from remora.policy.decision_engine import (
+    RemoraDecisionEngine,
+    _normalize_observation,
+    hard_guard_floor,
+)
 from remora.policy.observation import PolicyObservation
 from remora.policy.opa_adapter import OPAAdapter, export_opa_context
 from remora.policy.report import DecisionAction, DecisionReason
@@ -299,6 +303,36 @@ class TestOutageKeepsTheEngineFloor:
         assert _APPROVABILITY[report.action] <= _APPROVABILITY[engine.action]
         assert fallback_used is True and report.fallback_used is True
         assert "OPA returned" not in report.explanation
+        # The reviewer sees why, also where the outage alone would escalate.
+        guard = hard_guard_floor(_normalize_observation(obs))
+        assert guard is not None and guard[1] in report.reasons
+
+    @pytest.mark.parametrize("opa_answers", [False, True])
+    @pytest.mark.parametrize("facts, action", [
+        ({"flow_status": "evaluated", "flow_confidentiality_violation": True},
+         DecisionAction.ESCALATE),
+        ({"flow_status": "state_unavailable"}, DecisionAction.ABSTAIN),
+    ], ids=["confidentiality", "state-unavailable"])
+    def test_no_approval_lifts_a_critical_flow_refusal(self, facts, action, opa_answers) -> None:
+        """An ESCALATE without the guard's reason was approvable, although the
+        engine's own answer was not."""
+        from remora.governance.review_queue import _approval_survives
+
+        obs = _outage_obs("critical", **facts)
+        if opa_answers:
+            response = MagicMock()
+            response.__enter__.return_value = response
+            response.__exit__.return_value = False
+            response.read.return_value = b'{"result": {"action": "escalate"}}'
+            with patch("urllib.request.urlopen", return_value=response):
+                report, fallback_used = OPAAdapter().evaluate(obs)
+        else:
+            report, fallback_used = self._down().evaluate(obs)
+        assert fallback_used is not opa_answers
+        assert report.action is action
+        approval = MagicMock(approved_action=DecisionAction.ESCALATE,
+                             approved_reasons=tuple(r.value for r in report.reasons))
+        assert _approval_survives(report, approval) is False
 
     def test_a_clean_call_is_answered_as_before(self) -> None:
         for tier, action in (("high", DecisionAction.VERIFY), ("critical", DecisionAction.ESCALATE)):

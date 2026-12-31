@@ -1593,6 +1593,7 @@ class GovernedToolDispatcher:
             return None, "capability_set_required"
         from remora.capabilities.ceiling import DownstreamCeiling
         from remora.capabilities.delegation import DelegationDenied
+        from remora.capabilities.revocation import issue_epoch
         from remora.enforcement.capability_mediator import CapabilityMediator
         from remora.enforcement.effect_capability import derive_effect_authority
         from remora.enforcement.execution_context import ExecutionContext
@@ -1609,7 +1610,10 @@ class GovernedToolDispatcher:
         moment = _parse_utc(now) if now is not None else utc_now()
         try:
             authority = derive_effect_authority(capability_set, tool_name=tool_name,
-                                                ceiling=ceiling, now=moment)
+                                                ceiling=ceiling, now=moment,
+                                                tool_epoch=issue_epoch(
+                                                    self._capability_epochs,
+                                                    capability_set.tenant_id, tool_name))
         except DelegationDenied:
             return None, "capability_delegation_denied"
         context = ExecutionContext.for_dispatch(

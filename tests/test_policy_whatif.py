@@ -607,6 +607,8 @@ def test_a_stopped_search_makes_no_negative_claim(case: int, target: DecisionAct
             assert "agent alone (proposal + model signals): unknown" in text
         if not done["single_levers"]:
             assert "single levers that move the verdict: none" not in text
+        if report.without_deployment is not None and not report.minimal_paths:
+            assert "whether one exists" not in text and "not established within" in text
         if not done["all"] and report.minimal_paths:
             assert f"at least {len(report.minimal_paths)} of size" in text
             assert report.minimal_paths[0].size == full.minimal_paths[0].size

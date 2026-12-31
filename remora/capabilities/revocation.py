@@ -68,6 +68,20 @@ class StaticEpochSource:
         return capability_set_id in self.revoked_sets
 
 
+def issue_epoch(source: EpochSource | None, tenant_id: str, principal_id: str) -> int:
+    """The principal epoch a set for *principal_id* is issued under now.
+
+    0 without a source, or when it cannot answer; :func:`revocation_refusal`
+    asks the same source before the set is used and refuses then.
+    """
+    if source is None:
+        return 0
+    try:
+        return int(source.current(tenant_id, principal_id).principal)
+    except Exception:  # noqa: BLE001 - see above
+        return 0
+
+
 def revocation_refusal(capability_set: EffectiveCapabilitySet,
                        source: EpochSource | None) -> CapabilityRefusal | None:
     """Why the set is no longer current, or None. No source means no epochs."""

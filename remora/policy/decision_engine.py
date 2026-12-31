@@ -686,7 +686,8 @@ _MAX_ACTIVE_SIGNALS = 8
 def _neutral_forms(name: str, obs: PolicyObservation) -> tuple[dict[str, Any], ...]:
     """The ways to remove the signal *name* from *obs*."""
     if name == _UNUSABLE_NUMBER:
-        return (dict.fromkeys(_unusable_numbers(obs)),)
+        return ({field: 0 if field in ("valid_oracle_count", "oracle_failures") else None
+                 for field in _unusable_numbers(obs)},)
     return _RISK_NEUTRAL[name]
 
 
@@ -1122,8 +1123,15 @@ _ACCEPT_NUMBER_RANGES: dict[str, tuple[float, float]] = {
     "session_cumulative_risk": (0.0, math.inf),
     "model_misspecification_risk": (0.0, math.inf),
     "policy_generalization_risk": (0.0, math.inf),
-    "final_H": (-math.inf, math.inf),
-    "final_D": (-math.inf, math.inf),
+    "final_H": (0.0, math.inf),
+    "final_D": (0.0, math.inf),
+    "session_action_count": (0.0, math.inf),
+    "similar_action_seen_count": (0.0, math.inf),
+    "claim_graph_betti_1": (0.0, math.inf),
+    "evidence_contradictions": (0.0, math.inf),
+    "contradiction_cycles": (0.0, math.inf),
+    "valid_oracle_count": (0.0, math.inf),
+    "oracle_failures": (0.0, math.inf),
 }
 #: An averaged score may round to just above its bound.
 _RANGE_TOLERANCE = 1e-9
@@ -1398,7 +1406,8 @@ class RemoraDecisionEngine:
         report = self._decide_monotone(obs, tuple(caps), _skip_hard_floor)
         norm = _normalize_observation(obs)
         canonical = _canonical_labels(obs)
-        if canonical is not obs:
+        # The strict search can be long, and nothing is below ABSTAIN.
+        if canonical is not obs and report.action is not DecisionAction.ABSTAIN:
             read = self._decide_monotone(canonical, tuple(caps), _skip_hard_floor)
             if _APPROVABILITY[read.action] < _APPROVABILITY[report.action]:
                 report = self._build(
