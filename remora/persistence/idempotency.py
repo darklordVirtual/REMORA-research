@@ -289,6 +289,12 @@ class SQLiteIdempotencyStore(IdempotencyStore):
             return cursor.rowcount == 1
 
 
+# Two requests with one key meet on one row. Under a database default of
+# REPEATABLE READ the second got a serialization failure and answered 500,
+# where it should learn that it lost.
+_READ_COMMITTED = "SET TRANSACTION ISOLATION LEVEL READ COMMITTED"
+
+
 class PostgresIdempotencyStore(IdempotencyStore):
     def __init__(self, dsn: str) -> None:
         super().__init__()
@@ -317,6 +323,7 @@ class PostgresIdempotencyStore(IdempotencyStore):
 
     def put(self, tenant: str, key: str, response: dict[str, Any]) -> None:
         with self._psycopg.connect(self._dsn) as conn:
+            conn.execute(_READ_COMMITTED)
             conn.execute(
                 "INSERT INTO assess_idempotency "
                 "(tenant_id, idem_key, response_json) VALUES (%s, %s, %s) "
@@ -327,6 +334,7 @@ class PostgresIdempotencyStore(IdempotencyStore):
 
     def _insert_raw(self, tenant: str, key: str, raw: str) -> bool:
         with self._psycopg.connect(self._dsn) as conn:
+            conn.execute(_READ_COMMITTED)
             cursor = conn.execute(
                 "INSERT INTO assess_idempotency "
                 "(tenant_id, idem_key, response_json) VALUES (%s, %s, %s) "
@@ -347,6 +355,7 @@ class PostgresIdempotencyStore(IdempotencyStore):
 
     def _swap_raw(self, tenant: str, key: str, expected: str, new: str | None) -> bool:
         with self._psycopg.connect(self._dsn) as conn:
+            conn.execute(_READ_COMMITTED)
             if new is None:
                 cursor = conn.execute(
                     "DELETE FROM assess_idempotency "

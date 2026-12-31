@@ -373,9 +373,9 @@
     },
     "CHANGELOG.md": {
       "concepts": [],
-      "git_blob": "130509297b7625d5c791d77eb9b2e1c90b902399",
+      "git_blob": "f5ce1d6016bda8d8edd711514c3046dcdae629a9",
       "mode": "100644",
-      "sha256": "550ae3f7d5c0bbc2736fed9336986bd0911a03ad2cb4fa36d9173b3897ad0a4d"
+      "sha256": "8bd9d49f6adcad0525c1dd08db2bb7aa626addba64a93b3e4aa21d551b3db021"
     },
     "CITATION.cff": {
       "concepts": [],
@@ -7601,9 +7601,9 @@
     },
     "docs/assurance/credential_topology.yaml": {
       "concepts": [],
-      "git_blob": "779b8d58c2e62f2dd9769d29902d2d04a5a6bde6",
+      "git_blob": "010ba62ac253816e3a6244d251eb0389aaa78fa2",
       "mode": "100644",
-      "sha256": "9a38e87d6f804a9443f9e8508ef99d97febe00552f0dd78b7eb216793412d978"
+      "sha256": "fd1fbfe65f42fdfa4578e511f2fb175e1bf9ee57841141d1efbf02e3fec9766b"
     },
     "docs/assurance/development_review_log_v1.md": {
       "concepts": [],
@@ -14798,9 +14798,9 @@
     },
     "remora/persistence/idempotency.py": {
       "concepts": [],
-      "git_blob": "952bf7852766c1d9301a6b1f9eb6acd24c7626ba",
+      "git_blob": "e5ccacb69d2c610fa1c1ad16a4dc0fd4b4fd14e6",
       "mode": "100644",
-      "sha256": "057c3421ac0d69c7dd13a3ca193664ea66cc3c60590914525137f73dede0c1fe"
+      "sha256": "85dbf19fb595870374965aea9fb151718e82a5044e8e7194b30ae7d41d75033b"
     },
     "remora/persistence/pg_schema.py": {
       "concepts": [],
@@ -25429,7 +25429,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "e2b15f74b10010fed681fa5a98383af969d754f75415d2aa8d62d1910453a74c",
+  "register_sha256": "cb7fc05efe5b77a7e2c0e4f2087af09fede23b3de8253518bc73b5cf122bb840",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null
