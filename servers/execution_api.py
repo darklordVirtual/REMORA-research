@@ -2955,6 +2955,11 @@ def assess(req: ToolCallRequest, request: Request) -> dict[str, Any]:
         if claim.response is not None:
             return claim.response
     try:
+        # The signed ToolSpec must allow the environment as asked, not only the
+        # one bound above: binding alone would accept a request whose own word
+        # the spec does not list, because the declared one replaced it.
+        if sent.target_environment != req.target_environment:
+            _resolve_toolspec(sent.tool_name, sent.arguments, sent.target_environment)
         # FT-02 lazy sweep (same discipline as REM-032's TTL sweep): a dispatch
         # whose worker never reported back is settled as UNKNOWN before new
         # work is considered, so a stranded intent cannot linger unnoticed.
