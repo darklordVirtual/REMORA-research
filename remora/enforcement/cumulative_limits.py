@@ -733,6 +733,12 @@ class LimitLedger:
             import psycopg  # type: ignore[import-not-found]
 
             with psycopg.connect(self.dsn) as conn:
+                # Set, not assumed: a database, role or DSN may default to
+                # REPEATABLE READ, where the snapshot is taken by the statement
+                # that waits for the advisory lock. The sum read after the wait
+                # then misses what the previous holder committed, and the limit
+                # is overspent.
+                conn.isolation_level = psycopg.IsolationLevel.READ_COMMITTED
                 yield _PgConnection(conn)
             return
         sqlite = sqlite3.connect(self.path, timeout=5.0)

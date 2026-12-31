@@ -17,6 +17,7 @@ for processes: what is shared between them is the database and nothing else.
 from __future__ import annotations
 
 import os
+import threading
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 
@@ -194,3 +195,29 @@ def test_postgres_keeps_reservation_times_to_the_second(dsn):
     # At T0 + 3600 both payments are still inside the hour that began at T0 + 1.
     assert pay("C", T0 + 3600) == cl.EXCEEDED
     assert pay("D", T0 + 3602) is None
+
+
+@pytest.mark.parametrize("level", ["repeatable read", "serializable"])
+def test_postgres_the_limit_holds_whatever_isolation_the_database_defaults_to(dsn, level):
+    """The ledger waits for its lock and then sums the reservations. Under a
+    snapshot taken when the wait began, the sum missed what the previous
+    holder committed, and every executor in the queue was admitted."""
+    schema = conninfo.conninfo_to_dict(dsn)["options"]
+    strict = conninfo.make_conninfo(
+        dsn, options=f"{schema} -c default_transaction_isolation={level.replace(' ', chr(92) + ' ')}")
+    with psycopg.connect(strict) as conn:
+        assert conn.execute("SHOW transaction_isolation").fetchone()[0] == level
+    executors = [_executor(strict) for _ in range(8)]
+    # The counter row exists: creating it conflicts, which would hide the race.
+    assert _pay(executors[0], "first", "INV-first", amount=100) is None
+    barrier = threading.Barrier(len(executors))
+
+    def pay(numbered):
+        i, guard = numbered
+        barrier.wait(30)
+        return _pay(guard, f"op-{i}", f"INV-{i}")
+
+    with ThreadPoolExecutor(max_workers=len(executors)) as pool:
+        results = list(pool.map(pay, enumerate(executors)))
+    assert _reserved(dsn) == 14100
+    assert sorted(map(str, results)) == ["None"] * 2 + [cl.EXCEEDED] * 6
