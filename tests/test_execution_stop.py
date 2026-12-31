@@ -55,8 +55,9 @@ def rig(monkeypatch, tmp_path):
     monkeypatch.setattr(api_mod, "_authenticated_principal", lambda request: OPERATOR)
     monkeypatch.setattr(api_mod, "_require_tenant_capability",
                         lambda role, tenant, cap: capability_calls.append((role, tenant, cap)))
-    exec_mod._QUEUES.clear()
-    exec_mod._ITEM_TENANT.clear()
+    # Put back afterwards: a principal revoked here stays revoked in the queue.
+    monkeypatch.setattr(exec_mod, "_QUEUES", {})
+    monkeypatch.setattr(exec_mod, "_ITEM_TENANT", {})
     exec_mod._CHAIN = TenantAuditChain()
     monkeypatch.setattr(exec_mod, "_STOP_EPOCHS", None)
     exec_mod._reset_outbox()

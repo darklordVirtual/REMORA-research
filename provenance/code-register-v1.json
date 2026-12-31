@@ -21800,9 +21800,9 @@
     },
     "tests/test_execution_stop.py": {
       "concepts": [],
-      "git_blob": "63a1dc4df43f4686bd216c83c98baddbdb743ea7",
+      "git_blob": "a4826edd7ebcdd62bf62f7c66514065bf1fbdefd",
       "mode": "100644",
-      "sha256": "11ddaa0a6a96106505761fc7314243910641b67c7f6e3db5140ad4ba18bd709b"
+      "sha256": "21e1ae55d2f392d163099f41b3ff4631564027da475e8fbc5ad9ae6d5b9a01db"
     },
     "tests/test_execution_stop_spends_nothing.py": {
       "concepts": [],
@@ -25429,7 +25429,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "cb7fc05efe5b77a7e2c0e4f2087af09fede23b3de8253518bc73b5cf122bb840",
+  "register_sha256": "3a17e954a2ee3b402fb88b2dd879e5b15d8c605cfbeb2de9b642a7fcb4f3b14e",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null
