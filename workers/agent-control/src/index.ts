@@ -74,6 +74,7 @@ import {
 } from "./approval";
 import { isHumanReviewer } from "./principal";
 import { resolveReadTenant } from "./tenant";
+import { bearerMatches } from "../../shared/secret_compare";
 import {
   type CanonicalState,
   canonicalExecutionConfigured,
@@ -1257,8 +1258,8 @@ export default {
         // unauthenticated. CONTROL_SECRET must be set with `wrangler secret put`.
         return err("Control plane misconfigured: CONTROL_SECRET unset", 503);
       }
-      const auth = request.headers.get("Authorization") ?? "";
-      if (auth !== `Bearer ${env.CONTROL_SECRET}`) {
+      // Constant time in the secret (W-1): see workers/shared/secret_compare.ts.
+      if (!bearerMatches(request.headers.get("Authorization"), env.CONTROL_SECRET)) {
         return err("Unauthorized", 401);
       }
     }
