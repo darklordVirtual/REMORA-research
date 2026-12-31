@@ -1060,6 +1060,19 @@
             "title": "Tenant",
             "type": "string"
           },
+          "unprojected_events": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": 0,
+            "description": "Audit events that are committed but could not be written to the chain, null when that could not be read. Anything but 0 makes `valid` false: `hash_chain_status` covers only the records that are on the chain.",
+            "title": "Unprojected Events"
+          },
           "valid": {
             "title": "Valid",
             "type": "boolean"
@@ -2848,7 +2861,7 @@
     },
     "/v1/execution/audit/verify": {
       "get": {
-        "description": "Verify this tenant's execution audit chain.\n\nDistinct from `/v1/audit/chain/verify`, which verifies the\nDecisionEnvelope chain in the control-plane store: this chain records\nthe execution lifecycle (assessed → approved → execution_authorized →\nexecution_result). Reports how many records were checked; an empty\nchain is trivially valid and is flagged as such.",
+        "description": "Verify this tenant's execution audit chain.\n\nDistinct from `/v1/audit/chain/verify`, which verifies the\nDecisionEnvelope chain in the control-plane store: this chain records\nthe execution lifecycle (assessed → approved → execution_authorized →\nexecution_result). Reports how many records were checked; an empty\nchain is trivially valid and is flagged as such. An event that is\ncommitted but cannot be projected makes the answer invalid: the chain is\nintact, and it is not the whole history.",
         "operationId": "audit_verify_v1_execution_audit_verify_get",
         "responses": {
           "200": {
