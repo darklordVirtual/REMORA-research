@@ -20,6 +20,7 @@ This file lists externally relevant changes by release. Fine-grained development
 - `remora/enforcement/outbox.py`: on PostgreSQL, two concurrent `record_intent` calls for one authorization return the same intent. The loser raised a unique violation. The API's own routes spend the grant or hold the tenant's row first, so this was seen only on direct use of the adapter.
 - `remora/enforcement/outbox.py`, `remora/persistence/idempotency.py`: the PostgreSQL outbox and idempotency store set READ COMMITTED on their own write transactions as well. Under a stricter database default, a worker whose tool had run could fail to record the outcome because a sweeper was settling the same row, and the request answered 503. Of two simultaneous `/assess` requests with one idempotency key, one could answer 500.
 - `remora/execution/service.py`: a worker that reports after the reconciler has settled its row leaves the row to the projector, so the reconciler's own event still reaches the chain.
+- `/v1/execution/execute` and the dispatch worker answered 500 after a tool had run when another process's sweep recorded the outcome on the review item first. The caller never got the result. An outcome that is already on the item is now accepted; any other state is refused as before. With two servers on one database, 11 of 160 concurrent calls failed this way.
 
 ### Security review of `dev` 0fc95bb0: seven repairs (2026-12-28)
 

@@ -60,6 +60,7 @@ from remora.governance.review_queue import (
     DualControlPending,
     ExecutionDecision,
     approver_count,
+    status_after,
 )
 from remora.governance.task_identity import TaskIdentity
 from remora.policy.decision_engine import (
@@ -176,6 +177,24 @@ def _settle_reported(
         if not row.is_terminal:
             raise
         return row, True
+
+
+def _record_reported_outcome(
+    q: ReviewQueuePort, item_id: str, outcome: DispatchOutcome, reason: str | None,
+) -> None:
+    """Record the outcome of a dispatch this process ran, on its review item.
+
+    The settlement before this one committed the outcome with the outbox row,
+    so any other process's sweep may project it onto the item first. The item
+    then carries this very outcome and nothing is left to do. Raising there
+    answered 500 for a tool that had run, with its result lost to the caller.
+    An item in any other state is refused as before.
+    """
+    try:
+        q.record_execution_outcome(item_id, outcome=outcome, reason=reason)
+    except ValueError:
+        if q.item(item_id).status is not status_after(outcome):
+            raise
 
 
 def _mark_reported_after_terminal(record: dict[str, Any], row: Any) -> None:
@@ -1405,11 +1424,8 @@ def execute_approved_item(
 
     # Persist the REAL outcome as the item's terminal state.
     with transaction(tenant) as q:
-        q.record_execution_outcome(
-            item_id,
-            outcome=outcome,
-            reason=tool_execution.get("refusal_reason"),
-        )
+        _record_reported_outcome(
+            q, item_id, outcome, tool_execution.get("refusal_reason"))
 
     result_record: dict[str, Any] = {
         "event": "execution_result",
@@ -2072,11 +2088,8 @@ def dispatch_pending_intent(
             executed_by=worker_id,
         ))
     with transaction(tenant) as q:
-        q.record_execution_outcome(
-            row.item_id,
-            outcome=outcome,
-            reason=tool_execution.get("refusal_reason"),
-        )
+        _record_reported_outcome(
+            q, row.item_id, outcome, tool_execution.get("refusal_reason"))
 
     result_record: dict[str, Any] = {
         "event": "execution_result",
