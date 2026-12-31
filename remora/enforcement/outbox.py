@@ -1251,39 +1251,27 @@ class PostgresExecutionOutbox(ExecutionOutbox):
         transaction.
         """
         key = idempotency_key(proposal_id, tool_call_hash, attempt_no)
-        found = connection.execute(
-            self._SELECT + " WHERE tenant_id = %s AND idempotency_key = %s",
-            (tenant_id, key),
-        ).fetchone()
+        stored = (self._SELECT + " WHERE tenant_id = %s AND idempotency_key = %s",
+                  (tenant_id, key))
+        found = connection.execute(*stored).fetchone()
         if found is not None:
             return self._row_tuple(found)
-        outbox_id = str(uuid.uuid4())
-        created = _now(now)
         connection.execute(
             "INSERT INTO execution_outbox (outbox_id, proposal_id, tenant_id, "
             "item_id, idempotency_key, tool_name, tool_call_hash, grant_jti, "
             "state, attempt_no, created_at, tool_call_json, "
             "authorization_expires_at, requested_by) "
-            "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
-            (outbox_id, proposal_id, tenant_id, item_id, key, tool_name,
+            "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) "
+            # A concurrent retry may insert between the read and this. A
+            # unique violation would abort the caller's transaction too.
+            "ON CONFLICT (tenant_id, idempotency_key) DO NOTHING",
+            (str(uuid.uuid4()), proposal_id, tenant_id, item_id, key, tool_name,
              tool_call_hash, grant_jti, OutboxState.DISPATCH_PENDING.value,
-             attempt_no, created.isoformat(), tool_call_json,
+             attempt_no, _now(now).isoformat(), tool_call_json,
              authorization_expires_at.isoformat()
              if authorization_expires_at else None, requested_by),
         )
-        return OutboxRow(
-            outbox_id=outbox_id,
-            proposal_id=proposal_id,
-            tenant_id=tenant_id,
-            item_id=item_id,
-            idempotency_key=key,
-            tool_name=tool_name,
-            tool_call_hash=tool_call_hash,
-            grant_jti=grant_jti,
-            state=OutboxState.DISPATCH_PENDING,
-            attempt_no=attempt_no,
-            created_at=created,
-        )
+        return self._row_tuple(connection.execute(*stored).fetchone())
 
     def claim_enlisted(
         self, connection: Any, outbox_id: str, *, worker_id: str,

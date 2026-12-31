@@ -339,3 +339,27 @@ def test_postgres_concurrent_sweeps_record_every_settlement_once(pg, monkeypatch
         (oid, "dispatch_unknown" if state is OutboxState.UNKNOWN
          else "dispatch_never_dispatched") for oid, state in states.items())
     assert len(recorded) == 16
+
+
+def test_postgres_concurrent_retries_of_one_authorization_get_one_intent(pg) -> None:
+    """Two retries that both found no row both inserted, and the loser got a
+    unique violation instead of the intent that exists."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    outbox, tenant, _dsn = pg
+    workers = 6
+    for _ in range(6):
+        proposal, barrier = f"proposal-{uuid.uuid4().hex}", threading.Barrier(workers)
+
+        def record(_i, proposal=proposal, barrier=barrier):
+            barrier.wait(30)
+            return outbox.record_intent(
+                proposal_id=proposal, tenant_id=tenant, item_id="i", tool_name="t",
+                tool_call_hash="h", grant_jti="j", tool_call_json="{}", requested_by="alice")
+
+        with ThreadPoolExecutor(workers) as pool:
+            rows = list(pool.map(record, range(workers)))
+        assert len({row.outbox_id for row in rows}) == 1
+        # Whoever inserted gets the row as stored, not a shorter one.
+        assert all(row == rows[0] for row in rows)
+        assert (rows[0].tool_call_json, rows[0].requested_by) == ("{}", "alice")
