@@ -7601,9 +7601,9 @@
     },
     "docs/assurance/credential_topology.yaml": {
       "concepts": [],
-      "git_blob": "cc5db3b3a6c522154da1735ebec1b6d79c831e11",
+      "git_blob": "c4a408352cb5ffa4c58c42f46711faaf01893e50",
       "mode": "100644",
-      "sha256": "ced2ae1fbde287be078b77018d840569288575a0206af375111bc59ab8f0f927"
+      "sha256": "283451e9783f6121e9ca95fec397886f4314273ad34209124b394c60bce45eca"
     },
     "docs/assurance/development_review_log_v1.md": {
       "concepts": [],
@@ -25381,7 +25381,7 @@
     }
   },
   "git_object_format": "sha1",
-  "register_sha256": "19e2489938a22d930648375128d9cbce421fe42f08b50b8b3a7d7b859c92f250",
+  "register_sha256": "eaa9edd566131bfac3712dfb41e7f05b3b32390e4679dc5b16752818e15f00bd",
   "schema_version": "remora-code-provenance-v1",
   "scope": "all Git-tracked files except the live register itself",
   "snapshot": null
