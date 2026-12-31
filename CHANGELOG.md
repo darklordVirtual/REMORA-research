@@ -21,6 +21,19 @@ This file lists externally relevant changes by release. Fine-grained development
 - `workers/shared/secret_compare.ts` is the one constant-time bearer comparison; rag-oracle and aromer use it instead of their own copies, which returned at once on a length difference (#1106 P3-5). Which tokens are admitted is unchanged.
 - **frontend, who must act:** `npm run build` stops when `VITE_REMORA_API_TOKEN` is set. Vite copies every `VITE_` variable into the browser bundle, so a build with it published the governance API's bearer to every visitor. `vite dev` still accepts it. A deployed console has no live data until it gets a server function that holds the bearer. **If a site was built with the variable set, revoke that token.**
 
+### Execution API: one target environment per call; audit projection and anchor repairs (2026-12-21)
+
+- **Behaviour change, `/v1/execution/*`.** The target environment is resolved once, from the deployment's declaration and the request, before the first check. The capability check, the ToolSpec target, the lease, the dispatched call and the `assessed` event now use that value; before this they used the caller's word while the decision used the declared one. A principal granted a tool only in `staging` could therefore run it by naming `staging` although the deployment declares the tool `prod` (a person still approved the call).
+- When the request names another environment than the bound one, `/v1/execution/assess` also checks the signed ToolSpec for the environment as asked. A request for `dev` or `production-eu` on a tool declared `staging`, under a spec that lists only `staging`, is refused with 409 `toolspec_target_not_allowed`, as before the binding. Without a signed ToolSpec bundle there is no such check.
+- **Behaviour change, narrowing only.** `bounded_write_accept` (opt-in, off by default) needs an environment the deployment names: `target_environment` in the tool metadata, or a signed ToolSpec that allows no production target. New server-only observation fact `target_environment_declared`; `None` never satisfies it, and SDK what-if callers must set it.
+- **Behaviour change, narrowing only.** On the guarded paths a JSON string or member name containing U+0000 is refused with HTTP 400, `json_nul_character`. Postgres JSONB cannot store it, so an audit event that carried one was never projected and held back every later approval and revocation event of the tenant. A row already in the outbox is now projected with the character written as the visible text `\u0000`.
+- `GET /v1/execution/audit/verify` projects pending audit events first. When committed events still cannot be projected, or the outbox cannot be read, `valid` is false and `problems` says so; new field `unprojected_events`. A failed drain is logged.
+- The chain anchor file is read, checked and written under one `flock`. Several processes on one host could before this move the file back, after which it was refused as rolled back. Writers on different hosts must still not share one anchor file, and a file corrupted earlier is not repaired.
+- **Who must act:** a deployment whose capability policy or ToolSpec names environments the tool metadata contradicts, or spells them in upper case (the bound value is lower case); one that uses `REMORA_BOUNDED_WRITE_ACCEPT` without declaring where its tools run.
+- Not changed: the opt-in grounded-read path still accepts an environment only the caller named.
+- Tests: `tests/test_target_environment_binding.py`, `tests/test_audit_projection_not_silent.py`, `tests/test_requested_environment_not_in_spec.py`, `tests/security/test_audit_chain_anchor_processes.py`; the Postgres case needs `REMORA_PG_DSN`.
+- Motivation: an AI-assisted security review of `dev` d990b1e1.
+
 ### External scan: the instruction-override test inputs move to fixture files (2026-12-28)
 
 - `remora/cli.py`, `eval_pack/run_validation.py`: the three strings an AgentAvow scan reports as instruction-override phrases were inputs to the prompt-injection detector and the `remora try` demo of a blocked action. They now live in `remora/fixtures/try_adversarial_preset.json` and `eval_pack/fixtures/adversarial_inputs.json`. No behaviour changes: the preset is still stopped by the admission firewall and the harness still hands the same text to the detector.
@@ -68,6 +81,7 @@ This file lists externally relevant changes by release. Fine-grained development
 - Scope of what was lost while the defect was live: the argument-schema, target-allowlist, callable-digest and spec-hash bindings. Unclassified tools stayed at critical risk, so human review was not bypassed.
 - A missing or unparseable bundle file still surfaces as an unmapped error (HTTP 500) on each request, not as a 409 with a reason code. That is closed, and unchanged here.
 - `tests/test_toolspec_ed25519_trust.py`, `tests/test_toolspec_execution_wiring.py`: eleven tests that fail on the old loader, at the loader and through the HTTP surface (repeated assess; execute of an item approved before the bundle stopped verifying).
+
 ### Execution API: an integer beyond 2^53 - 1 is refused at the ingress (2026-12-21)
 
 - **Behaviour change, narrowing only.** On the guarded paths (`/v1/execution/`, `/v1/assess`) a JSON body with an integer literal beyond 2^53 - 1 in magnitude is now refused with HTTP 400 and code `json_unsafe_integer`. Before this it was admitted and bound exactly; the Worker edge already refused it.
