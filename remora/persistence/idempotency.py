@@ -294,10 +294,12 @@ class PostgresIdempotencyStore(IdempotencyStore):
         super().__init__()
         import psycopg  # type: ignore
 
+        from remora.persistence import pg_schema
+
         self._psycopg = psycopg
         self._dsn = dsn
         with psycopg.connect(dsn) as conn:
-            conn.execute(_DDL_PG)
+            pg_schema.create(conn, "assess_idempotency", _DDL_PG)
             conn.commit()
 
     @property

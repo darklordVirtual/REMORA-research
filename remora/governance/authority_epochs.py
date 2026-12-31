@@ -122,7 +122,13 @@ class AuthorityEpochs:
                 return work(ambient)
             conn = self._connect()
             try:
-                conn.execute(_CREATE)
+                if self._dsn and not self._ready:
+                    from remora.persistence import pg_schema
+
+                    pg_schema.create(conn, "authority_revision", _CREATE)
+                    conn.commit()
+                elif not self._dsn:
+                    conn.execute(_CREATE)
                 out = work(conn)
                 conn.commit()
                 self._ready = True

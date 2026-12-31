@@ -142,8 +142,13 @@ class EnforcementGate:
         if not self._durable():
             return
         with self._ledger() as (conn, _):
-            for ddl in _LEDGER_SCHEMA:
-                conn.execute(ddl)
+            if self._dsn:
+                from remora.persistence import pg_schema
+
+                pg_schema.create(conn, "pep_consumed", *_LEDGER_SCHEMA)
+            else:
+                for ddl in _LEDGER_SCHEMA:
+                    conn.execute(ddl)
             conn.commit()
 
     # -- ledger integrity (architect review 2026-08-05) --------------------

@@ -179,7 +179,14 @@ class DurableRevocationStore:
     def _ensure_table(self, conn: Any, *, own_commit: bool = True) -> None:
         if self._ready:
             return
-        conn.execute(_CREATE)
+        if self._dsn and own_commit:
+            from remora.persistence import pg_schema
+
+            pg_schema.create(conn, "principal_revocations", _CREATE)
+        else:
+            # In a Postgres review-state transaction the table is there
+            # already (execution_state._ensure_pg_schema).
+            conn.execute(_CREATE)
         if own_commit:
             commit = getattr(conn, "commit", None)
             if commit is not None:

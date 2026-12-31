@@ -162,25 +162,29 @@ _READ_COMMITTED: Any = 2
 def _ensure_pg_schema(dsn: str) -> None:
     """Create the review-state tables once, outside any state transaction.
 
-    ``CREATE TABLE IF NOT EXISTS`` inside the first transactions on a fresh
-    database is not safe under concurrency on Postgres: two transactions that
-    both create a table neither has committed collide on the catalog's unique
-    index (``pg_type_typname_nsp_index``), and one of them fails. Found by the
-    WS1-M4 admission contention tests. Here the DDL runs in autocommit under
-    a session advisory lock, so concurrent creators take turns and each
-    statement is committed before any state transaction needs it.
+    Concurrent creators take turns (:mod:`remora.persistence.pg_schema`), and
+    each table is committed before a state transaction needs it. Found by the
+    WS1-M4 admission contention tests. The tables of the stores that write on
+    the state transaction's own connection are created here too: made inside
+    it, they would be neither.
     """
     if dsn in _PG_SCHEMA_READY:
         return
     import psycopg  # type: ignore
 
+    from remora.governance import audit_outbox, authority_epochs, revocation_store
+    from remora.persistence import pg_schema
+
     with psycopg.connect(dsn, autocommit=True) as conn:
-        conn.execute("SELECT pg_advisory_lock(hashtext('remora_execution_state_ddl'))")
-        try:
-            for ddl in (_GLOBAL_STATE_DDL, _PROJECTION_DDL, *_PROJECTION_INDEXES):
-                conn.execute(ddl)
-        finally:
-            conn.execute("SELECT pg_advisory_unlock(hashtext('remora_execution_state_ddl'))")
+        for table, *statements in (
+            ("global_state", _GLOBAL_STATE_DDL, _PROJECTION_DDL, *_PROJECTION_INDEXES),
+            ("principal_revocations", revocation_store._CREATE),
+            ("authority_revision", authority_epochs._CREATE),
+        ):
+            with conn.transaction():
+                pg_schema.create(conn, table, *statements)
+        with conn.transaction():
+            audit_outbox._ensure_table_postgres(conn)
     _PG_SCHEMA_READY.add(dsn)
 
 

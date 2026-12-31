@@ -1136,24 +1136,34 @@ class PostgresExecutionOutbox(ExecutionOutbox):
     def __init__(self, dsn: str) -> None:
         import psycopg  # type: ignore[import-not-found]
 
+        from remora.persistence import pg_schema
+
         self._psycopg = psycopg
         self._dsn = dsn
         with psycopg.connect(dsn) as conn:
-            conn.execute(POSTGRES_DDL)
+            if self._schema_complete(conn):
+                # The statements below need the table to themselves even when
+                # they change nothing: a replica starting under load waited
+                # for every open transaction, or deadlocked with one.
+                return
+            conn.rollback()
             # Additive migration (issue #82): pre-existing tables gain the
-            # payload column; existing rows read as NULL.
-            conn.execute("ALTER TABLE execution_outbox "
-                         "ADD COLUMN IF NOT EXISTS tool_call_json TEXT")
-            conn.execute("ALTER TABLE execution_outbox "
-                         "ADD COLUMN IF NOT EXISTS projection_json TEXT")
-            conn.execute("ALTER TABLE execution_outbox "
-                         "ADD COLUMN IF NOT EXISTS projected_at TEXT")
-            conn.execute(
-                "ALTER TABLE execution_outbox "
-                "ADD COLUMN IF NOT EXISTS authorization_expires_at TEXT")
-            conn.execute("ALTER TABLE execution_outbox "
-                         "ADD COLUMN IF NOT EXISTS requested_by TEXT")
+            # columns; existing rows read as NULL.
+            pg_schema.create(conn, "execution_outbox", POSTGRES_DDL, *(
+                f"ALTER TABLE execution_outbox ADD COLUMN IF NOT EXISTS {column} TEXT"
+                for column in ("tool_call_json", "projection_json", "projected_at",
+                               "authorization_expires_at", "requested_by")))
             conn.commit()
+
+    @staticmethod
+    def _schema_complete(conn: Any) -> bool:
+        columns = {row[0] for row in conn.execute(
+            "SELECT column_name FROM information_schema.columns WHERE "
+            "table_schema = current_schema() AND table_name = 'execution_outbox'").fetchall()}
+        index = conn.execute(
+            "SELECT 1 FROM pg_indexes WHERE schemaname = current_schema() AND "
+            "indexname = 'execution_outbox_pending_idx'").fetchone()
+        return index is not None and columns.issuperset(_COLUMNS)
 
     @staticmethod
     def _row_tuple(record: tuple) -> OutboxRow:

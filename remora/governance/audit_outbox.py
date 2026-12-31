@@ -108,6 +108,26 @@ def _in_ambient_transaction(conn: Any) -> bool:
     return getattr(status, "value", status) != 0
 
 
+def _ensure_table_postgres(conn: Any) -> None:
+    # ALTER TABLE ... ADD COLUMN IF NOT EXISTS takes ACCESS EXCLUSIVE on
+    # audit_outbox even when the column exists, and ensure_table runs on
+    # every enqueue and pending(): every state-transition transaction
+    # serialised on the table and a drain's pending() blocked behind it
+    # (found in the review of RMR-SEC-0023's fix). Check the catalog, a
+    # plain read, and create or alter only when the column is missing.
+    has_seq = conn.execute(
+        "SELECT 1 FROM information_schema.columns "
+        "WHERE table_schema = current_schema() AND table_name = 'audit_outbox' "
+        "AND column_name = 'seq'"
+    ).fetchone()
+    if not has_seq:
+        from remora.persistence import pg_schema
+
+        pg_schema.lock(conn, "audit_outbox")
+        conn.execute(_CREATE_POSTGRES)
+        conn.execute(_ADD_SEQ_POSTGRES)
+
+
 def ensure_table(conn: Any) -> None:
     """Create the table, and add ``seq`` to one written before it existed.
 
@@ -116,23 +136,10 @@ def ensure_table(conn: Any) -> None:
     had not finished making. A rolled-back caller simply redoes it next time.
     """
 
-    marker = _placeholder(conn)
-    conn.execute(_CREATE_POSTGRES if marker == "%s" else _CREATE_SQLITE)
-    if marker == "%s":
-        # ALTER TABLE ... ADD COLUMN IF NOT EXISTS takes ACCESS EXCLUSIVE on
-        # audit_outbox even when the column exists, and ensure_table runs on
-        # every enqueue and pending(): every state-transition transaction
-        # serialised on the table and a drain's pending() blocked behind it
-        # (found in the review of RMR-SEC-0023's fix). Check the catalog, a
-        # plain read, and alter only a table that really lacks the column.
-        has_seq = conn.execute(
-            "SELECT 1 FROM information_schema.columns "
-            "WHERE table_schema = current_schema() AND table_name = 'audit_outbox' "
-            "AND column_name = 'seq'"
-        ).fetchone()
-        if not has_seq:
-            conn.execute(_ADD_SEQ_POSTGRES)
+    if _placeholder(conn) == "%s":
+        _ensure_table_postgres(conn)
         return
+    conn.execute(_CREATE_SQLITE)
     columns = {row[1] for row in conn.execute("PRAGMA table_info(audit_outbox)")}
     if "seq" not in columns:
         conn.execute(_ADD_SEQ_SQLITE)

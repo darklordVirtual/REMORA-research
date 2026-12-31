@@ -358,12 +358,18 @@ class DurableFlowEventStore:
     def _ensure_table(self, conn: Any) -> None:
         if self._ready:
             return
-        conn.execute(
+        create = (
             "CREATE TABLE IF NOT EXISTS flow_events ("
             "tenant_id TEXT NOT NULL, context_id TEXT NOT NULL, seq INTEGER NOT NULL, "
             "kind TEXT NOT NULL, payload TEXT NOT NULL, event_id TEXT NOT NULL, "
             "recorded_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, "
             "PRIMARY KEY (tenant_id, context_id, seq))")
+        if self._dsn:
+            from remora.persistence import pg_schema
+
+            pg_schema.create(conn, "flow_events", create)
+        else:
+            conn.execute(create)
         commit = getattr(conn, "commit", None)
         if commit is not None:
             commit()

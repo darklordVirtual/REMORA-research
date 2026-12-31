@@ -188,7 +188,12 @@ class DurableNonceStore:
     def _ensure_table(self, conn: Any) -> None:
         if self._ready:
             return
-        conn.execute(_CREATE)
+        if self._dsn:
+            from remora.persistence import pg_schema
+
+            pg_schema.create(conn, "lease_nonce_consumed", _CREATE)
+        else:
+            conn.execute(_CREATE)
         conn.commit()
         self._ready = True
 

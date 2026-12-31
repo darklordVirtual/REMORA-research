@@ -73,9 +73,8 @@ def test_a_failed_transaction_leaves_another_tenants_items_alone(store) -> None:
     assert aborted not in owners        # its own work is still rolled back
 
 
+@pytest.mark.parametrize("store", ["sqlite", "postgres"], indirect=True)
 def test_an_item_that_lost_its_owner_is_recovered_from_its_queue(store) -> None:
-    if not any(store("beta").values()):
-        pytest.skip("nothing is stored in-process")
     owners: dict[str, str] = {}
     with _state(store, "beta", owners) as q:
         item = _enqueue(q, owners, "beta")

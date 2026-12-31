@@ -857,12 +857,14 @@ class PostgresTenantChain(_Anchored):
                  anchor: Any = None, anchor_chain_id: str | None = None) -> None:
         import psycopg  # type: ignore[import-not-found]
 
+        from remora.persistence import pg_schema
+
         self._set_anchor(anchor, anchor_chain_id)
         self._psycopg = psycopg
         self._dsn = dsn
         self._now_fn = now_fn or utc_now
         with psycopg.connect(dsn) as conn:
-            conn.execute(POSTGRES_DDL)
+            pg_schema.create(conn, "tenant_chain", POSTGRES_DDL)
             conn.commit()
 
     def append(self, tenant_id: str, payload: dict[str, Any]) -> ChainEntry:
