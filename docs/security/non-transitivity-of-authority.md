@@ -195,6 +195,7 @@ unspent. Revocation is read from the epoch source the deployment binds
 | A derived set is bound to its delegatee | `principal_id` of the child set, checked at dispatch (`capability_principal_mismatch`) |
 | The chain cannot be rewritten | `parent_digest` and `ancestor_ids` enter the child's digest (`remora/capabilities/model.py`) |
 | Revoking a parent revokes its descendants | `revocation_refusal()` walks `ancestor_ids` in `remora/capabilities/revocation.py` |
+| Withdrawing a delegator withdraws what it delegated | `revocation_refusal()` reads the principal epoch of every entry in `ancestor_principals` |
 | Across domains, scope only narrows and argument conditions only accumulate | `A2AGovernanceEnvelope.verify` in `remora/governance/a2a_envelope.py` (`scope_widened_at_link`, `argument_outside_delegation`, `link_conditions_unchecked`) |
 | Across domains, a chain starts at a named authority and keeps its task | `expected_roots` (`untrusted_delegation_root`), `task_changed_at_link`, `task_outside_delegation` |
 | A work order bounds the arguments it authorizes | `arguments` in `IntentScope` (`remora/toolcall/intent_scope.py`), a violation `argument:<name>` refused at assess with no review |

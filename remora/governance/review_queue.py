@@ -207,6 +207,11 @@ _OUTCOME_STATUS.update({
 })
 
 
+def status_after(outcome: DispatchOutcome) -> ItemStatus:
+    """The terminal status an item takes when ``outcome`` is recorded on it."""
+    return _OUTCOME_STATUS[outcome]
+
+
 class ExecutionDecision(str, Enum):
     EXECUTE = "execute"
     APPROVAL_EXPIRED = "approval_expired"       # item returned to queue
@@ -309,6 +314,14 @@ class DualControlPending(ValueError):
     """Execution of an item whose dual-control quorum is not yet met."""
 
     reason = DUAL_CONTROL_PENDING
+
+
+class ItemNotExecutable(ValueError):
+    """Execution of an item that is not approved; ``status`` is what it is."""
+
+    def __init__(self, item_id: str, status: ItemStatus) -> None:
+        super().__init__(f"item {item_id} is {status.value}, not approved")
+        self.status = status
 
 
 def _approvers(item: PendingReview) -> tuple[str, ...]:
@@ -726,7 +739,7 @@ class ReviewQueue:
             raise DualControlPending(
                 f"item {item_id} needs {item.required_approvers} distinct approvers")
         if item.status is not ItemStatus.APPROVED or item.approval is None:
-            raise ValueError(f"item {item_id} is {item.status.value}, not approved")
+            raise ItemNotExecutable(item_id, item.status)
         approval = item.approval
 
         # 4a. Expired approval → back to the queue, never silent re-execution.

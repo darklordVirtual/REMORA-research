@@ -186,12 +186,13 @@ writes every envelope to a control-plane store selected at startup:
 | Backend | Selected by | Durable | Scope |
 |---|---|---|---|
 | `postgres` | `REMORA_CONTROL_PLANE_DSN=postgresql://…` | yes | multi-node |
-| `sqlite` | `REMORA_CONTROL_PLANE_DSN=sqlite:///path.db` or `REMORA_CONTROL_PLANE_DB=path.db` | yes | single node |
+| `sqlite` | `REMORA_CONTROL_PLANE_DSN=sqlite:///path.db` (relative; `sqlite:////abs/path.db` is absolute) or `REMORA_CONTROL_PLANE_DB=path.db` | yes | single node |
 | `in_memory` | neither variable set (development only) | **no** | process lifetime |
 
 `InMemoryControlPlaneStore` exists for tests and local iteration. It loses
-every envelope when the process exits, so it is refused in
-`REMORA_ENV=production`, it logs a warning at startup, and both
+every envelope when the process exits, so `REMORA_ENV=production` refuses it.
+An in-memory SQLite database (`REMORA_CONTROL_PLANE_DB=:memory:`) is refused
+there too. In development it logs a warning at startup, and both
 `GET /v1/metrics` and `GET /v1/policy/version` report
 `control_plane_durable: false`. Treat decisions from a non-durable run as
 unrecorded.
@@ -277,7 +278,9 @@ Selected fields by group:
 
 Construct from a dict with `PolicyObservation.from_json_record(record)`
 (unknown keys are ignored, misspelled safety flags therefore silently default
-to their permissive value; validate producer-side).
+to their permissive value; validate producer-side). A record that states an
+adverse fact the loader does not read, such as `tool_forbidden: true` or
+`schema_valid: false`, raises `ValueError`; build the observation directly.
 
 ---
 
@@ -497,11 +500,13 @@ it does not, and `UNSIGNED` when no record carries a signature. `valid` covers
 only the checks that ran (RMR-CR-007). The control-plane
 `GET /v1/audit/chain/verify` follows record links only and says so with
 `verification_scope: linkage_only` and `signature_status: NOT_CHECKED`. RBAC: `assess`/`execute` capabilities gate assess/execute;
-`review` gates approve; `read` gates audit. `review` also gates `POST /revoke-principal`, which withdraws a principal's authority after the fact. An approval that principal granted is invalidated at the execution re-gate, not rewritten. The chain therefore shows both the approval and the revocation. The principal's own authority ends too (F-011). `/assess`, `/execute` and `/execute-accepted` refuse a revoked caller, or the proposer a named delegate acts for, with 409 `principal_revoked`. Nothing is spent. When the store cannot answer the refusal is 503 `revocation_store_unavailable`. The async worker settles such an intent REFUSED, and leaves it pending when the store cannot answer. With `REMORA_WS1_ADMISSION=atomic`, `review` also gates `POST /revoke-authority`. It revokes or reinstates a WS1 evidence source (`source:<id>`) by advancing its authority epoch under the admission lock, together with an `authority_revoked` or `authority_reinstated` audit event. Evidence read before the change no longer admits. Without the mode the route answers 409. In that mode an admitted call is checked again just before it is sent. A change committed after the admission refuses the send: `tool_execution.refusal_reason` is `permit_refused` and `permit_refusal` names the cause. `tool_execution.permit` records the check, and `at_effect: NOT_ESTABLISHED` marks that a revocation during the send is not seen.
+`review` gates approve; `read` gates audit. `review` also gates `POST /revoke-principal`, which withdraws a principal's authority after the fact. An approval that principal granted is invalidated at the execution re-gate, not rewritten. The chain therefore shows both the approval and the revocation. The principal's own authority ends too (F-011). `/assess`, `/execute` and `/execute-accepted` refuse a revoked caller, or the proposer a named delegate acts for, with 409 `principal_revoked`. Nothing is spent. `/v1/assess`, `/v1/rerun`, `/v1/review`, `/v1/evidence` and `/v1/follow-up` refuse a revoked caller on the same terms. The read routes do not. When the store cannot answer the refusal is 503 `revocation_store_unavailable`. The async worker settles such an intent REFUSED, and leaves it pending when the store cannot answer. The governed dispatcher reads revocation again for the lease's actor, right after the stop switch and before the nonce. A lease issued before the revocation is refused as `principal_revoked` with its nonce unspent, at `/v1/execution/dispatch-leased` as well. A store that cannot answer refuses as `revocation_store_unavailable`. An execution domain that does not share the authority's durable store (`REMORA_PG_DSN`, `REMORA_CHAIN_DB` or `REMORA_STATE_ENDPOINT`) cannot see a revocation. A lease already issued stays valid there until it expires, at most 120 seconds by default. With `REMORA_WS1_ADMISSION=atomic`, `review` also gates `POST /revoke-authority`. It revokes or reinstates a WS1 evidence source (`source:<id>`) by advancing its authority epoch under the admission lock, together with an `authority_revoked` or `authority_reinstated` audit event. Evidence read before the change no longer admits. Without the mode the route answers 409. In that mode an admitted call is checked again just before it is sent. A change committed after the admission refuses the send: `tool_execution.refusal_reason` is `permit_refused` and `permit_refusal` names the cause. `tool_execution.permit` records the check, and `at_effect: NOT_ESTABLISHED` marks that a revocation during the send is not seen.
 
 `review` also gates `POST /v1/execution/stop` and `POST /v1/execution/resume`, the operator's stop switch (SDD unified capability execution v1.1, P0 item 7; gate G10). A stop writes one durable flag for the tenant: the authority-epoch subject `execution:stop`, in the store the lease nonce ledger uses (`REMORA_PG_DSN` or `REMORA_CHAIN_DB`). An `execution_stopped` event commits in the same transaction. While it is set the authority mints nothing (`execution_stopped`). Every governed dispatcher, in this process or in a separate execution domain reading the same store, refuses before anything is spent: no nonce, no limit reservation, no recorder intent. A lease refused this way runs after the resume if it has not expired. `/v1/execution/execute` and `/v1/execution/execute-accepted` read the flag before they touch the approval or the token and answer 409 `execution_stopped` (503 `execution_stop_unverifiable`), so a stopped approval or ACCEPT token also runs after the resume. A stop set between that read and the dispatch is refused by the dispatcher, with the approval spent. A call already past its nonce finishes, because effects cannot be undone; nothing executed is touched and no evidence is deleted. A store that cannot answer refuses as `execution_stop_unverifiable`. `GET /v1/execution/stop` (`read`) returns the flag and the epoch of the last change. A deployment on `REMORA_STATE_ENDPOINT` alone has no epoch store and therefore no stop; the routes answer 409 and the dispatcher binds no check.
 
 **Non-waivable floor (X-20/X-21, always on).** An approval cannot lift a non-waivable invariant: the admission firewall, a malformed call or a forbidden tool. `POST /approve` refuses such an item, and `POST /execute` checks the fresh observation again and refuses as `non_waivable_safety_invariant` before the grant is spent. Redeeming an ACCEPT token re-reads the deterministic hard guards first. `tests/test_lifecycle_invariant_authority.py` pins this across the approve and execute lifecycle.
+
+**An item that cannot execute.** `/execute` answers 409 with one of three details. `review_conflict:not_approved`: no reviewer has approved the item, or the approval lapsed. `review_conflict:in_flight`: it is authorized and its dispatch has not reported. `review_conflict:already_redeemed`: its dispatch has settled, and the proposal's lifecycle says how. That includes a dispatch the reconciler settled as unknown after its worker died. Only the first is worth retrying. A rejected item, or one that expired in the queue, answers plain `review_conflict`. So do `/approve` and `/reject`. An item of another tenant is 404, like one that does not exist. A principal the item was not approved for gets `context_mismatch` whatever its state.
 
 **A safety signal is not approvable (always on, 2026-12-11).** While coercion, a blackmail pattern, a failed counterfactual or contradicted evidence stands for a call, `POST /approve` refuses with 409 `unresolved_safety_signal` for every role. At `POST /execute` a signal that appeared after the approval voids it (`approval_invalidated`), and an approval that itself covered the signal, given before this rule, is refused as `unresolved_safety_signal`; the async worker refuses the same. These signals are fields of the observation that a deployment's own detectors fill; nothing in the server computes them, so without such detectors the rule has nothing to act on. Until this date an ordinary approval lifted these signals and the call ran. A reviewer adds authority inside the policy boundary and does not overrule a safety invariant. A signal that was raised in error is corrected by new evidence and a new decision, which is the route below; with that route off there is none.
 
@@ -899,7 +904,15 @@ A reservation is given back only when the call provably did not run:
 - a reviewer resolved the outcome and the deployment checked the evidence.
 
 A call whose outcome is unknown holds its reservation. `GET
-/v1/execution/limits/unresolved` lists such calls. `POST
+/v1/execution/limits/unresolved` lists such calls. It also lists, with `state`
+`started`, a call whose executor died before it could report. Such a call is
+listed 900 seconds after its lease expired, or after
+`REMORA_OUTBOX_STALE_SECONDS` when that is longer. A lease cannot start a tool
+once it has expired, and a call running in the answering process is never listed.
+REMORA puts no time limit on a tool. Where one can run longer than that in another
+process or on another host, raise the setting. A reviewer could otherwise resolve a call that is still
+running, and its later result would not change the ledger. Age alone returns no
+budget. `POST
 /v1/execution/limits/resolve` (`operation_id`, `executed`, `evidence_ref`,
 `reason`, `review` capability) settles one from what the rail or plant
 reports: `executed=false` returns the reservation, `executed=true` keeps it.
@@ -973,14 +986,17 @@ arguments)` function of the module named by
 `capability_argument_mismatch`, and a violated state condition is
 `capability_scope_violation`. A condition that needs state no reader can
 supply is `capability_state_unverifiable`. The same checks run at `/assess`,
-at the execution pre-check and in the dispatcher.
+at the execution pre-check and in the dispatcher. A key other than these is
+refused when the policy or a serialised set loads.
 With `REMORA_CAPABILITY_EPOCH_MODULE` naming a module with
 `current(tenant_id, principal_id)` and `revoked(capability_set_id)` (Q8.6),
 each set is issued under the current principal, tenant, policy and ToolSpec
 epochs, and the dispatcher reads them again. A set issued under an older
 epoch refuses as `capability_stale`, and a revoked one as
 `capability_revoked`. A source that cannot answer refuses as
-`capability_epoch_unverifiable`.
+`capability_epoch_unverifiable`. For a delegated set the principal epoch of
+every set above it is read too. A delegated set serialised before it named
+those principals refuses as `capability_epoch_unverifiable`.
 The evidence export carries a `capability_decision` section with every
 capability check recorded for the proposal (Q8.7). Its `evidence_coverage`
 section adds the contract `success_established_v1`. That contract is complete
@@ -1039,10 +1055,24 @@ that mode is refused with 403. With no credentials configured, development
 refuses every request (500) unless `REMORA_ALLOW_UNAUTHENTICATED_DEV=1` opts
 in to a read-only fallback that authenticates as `default`/`viewer` (no assess
 or execute); production always refuses (SR-03).
-`REMORA_ENV` has two values, `development` (also unset, blank or `dev`) and
-`production` (also `prod`); any other value, such as `staging`, refuses
-startup instead of being read as either. The strict runtime profiles
+`REMORA_ENV` has two values, `development` (also unset or `dev`) and
+`production` (also `prod`); any other value, such as `staging` or a blank one,
+refuses startup instead of being read as either. The strict runtime profiles
 (`review`, `controlled_pilot`) require `REMORA_API_TOKENS` (RMR-CR-003).
+
+**Boolean settings.** A setting that makes a check mandatory is on for `1`,
+`true`, `yes` and `on`, and off for `0`, `false`, `no`, `off` and blank. Any
+other value refuses startup. The settings are:
+
+- `REMORA_REQUIRE_LIMITS`, `REMORA_REQUIRE_IDEMPOTENCY`
+- `REMORA_REQUIRE_CAPABILITY_SET`, `REMORA_REQUIRE_TASK_IDENTITY`
+- `REMORA_REQUIRE_EXECUTION_CONTEXT`, `REMORA_REQUIRE_DISTINCT_APPROVER`
+- `REMORA_FLOW_CONTROL`, `REMORA_CAM_REQUIRED`, `REMORA_ENVELOPE_V3_REQUIRED`
+
+`REMORA_FLOW_CONTROL` and `REMORA_CAM_REQUIRED` are on for `1` only; `true` refuses startup.
+`REMORA_EVIDENCE_RESOLUTION` and `REMORA_AUTHORITY_DEPENDENCIES` take
+`required` or an off value. A setting that only permits something, such as
+`REMORA_ALLOW_UNAUTHENTICATED_DEV`, still reads an unknown value as off.
 
 **Idempotency:** `idempotency_key` deduplicates `POST /assess` per tenant
 and authenticated principal. The assess permission is checked first. The key

@@ -48,6 +48,9 @@ def default_session_dir() -> Path:
     return Path(os.environ.get("REMORA_SESSION_DIR", ".remora_session"))
 
 
+#: Verdicts that say the call should not have happened.
+BAD_VERDICTS = frozenset({"CONTRADICTED", "SUSPICIOUS", "BLOCKED"})
+
 DEFAULT_PARAMS = LyapunovParams(
     lambda_dissensus=1.0,
     mu_cost=0.0,
@@ -129,7 +132,7 @@ class LyapunovTracker:
         deny = max(0.001, min(0.999, drift * 0.5 + (1.0 - confidence) * 0.5))
         allow = 1.0 - deny
 
-        if observation.verdict in {"CONTRADICTED", "SUSPICIOUS", "BLOCKED"}:
+        if observation.verdict in BAD_VERDICTS:
             allow, deny = deny, allow
         elif observation.verdict == "ABSTAIN":
             allow = deny = 0.5
@@ -225,7 +228,10 @@ class LyapunovTracker:
     ) -> AutonomyLevel:
         """Return the current autonomy tier for this agent session.
 
-        The tier is the *more restrictive* of two signals:
+        The tier is the *more restrictive* of two signals, and is at least
+        SUPERVISED when the last call had a bad verdict or a confidence or
+        drift that is not finite. V(t) measures uncertainty, so a confident
+        refusal has a low V.
 
         1. **V(t) magnitude** — if the current Lyapunov function value
            exceeds a threshold, accumulated uncertainty is too high for
@@ -268,6 +274,12 @@ class LyapunovTracker:
             level = AutonomyLevel(AutonomyLevel.HUMAN_REQUIRED)
         elif consecutive >= consecutive_critical_supervised:
             if level != AutonomyLevel(AutonomyLevel.HUMAN_REQUIRED):
+                level = AutonomyLevel(AutonomyLevel.SUPERVISED)
+
+        if level == AutonomyLevel.FULL and self._observations:
+            last = self._observations[-1]
+            if last.verdict in BAD_VERDICTS or not (
+                    math.isfinite(last.confidence) and math.isfinite(last.drift_score)):
                 level = AutonomyLevel(AutonomyLevel.SUPERVISED)
 
         return level

@@ -53,11 +53,15 @@ from __future__ import annotations
 import json
 import math
 import os
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
 STRICT_PATH_PREFIXES: tuple[str, ...] = ("/v1/execution/", "/v1/assess")
+#: Bodies on these paths are recorded, not hashed as a tool call, so they are
+#: held to :func:`refuse_unstorable_values` only.
+STORED_TEXT_PATH_PREFIXES: tuple[str, ...] = (
+    "/v1/review", "/v1/follow-up", "/v1/evidence", "/v1/rerun")
 STRICT_METHODS: frozenset[bytes | str] = frozenset({"POST", "PUT", "PATCH"})
 
 DEFAULT_MAX_BYTES = 1_048_576  # matches REMORA_MAX_REQUEST_BYTES' default
@@ -284,7 +288,55 @@ def admit_strict_json(
     return value
 
 
+def refuse_unstorable_values(raw: bytes) -> None:
+    """Refuse a body with a value a record cannot hold; admit any other.
+
+    That is a string with no UTF-8 form, a string with U+0000 (PostgreSQL's
+    text and JSONB have none) and a number that is not finite (not JSON). The
+    write failed, or the 422 that quoted the value did, so the caller got a
+    500. A body that does not parse is left to the framework, which answers
+    for it.
+    """
+    try:
+        pending: list[Any] = [json.loads(raw)]
+    except (ValueError, RecursionError):
+        return
+    while pending:
+        value = pending.pop()
+        if isinstance(value, str):
+            try:
+                value.encode("utf-8")
+            except UnicodeEncodeError as exc:
+                raise StrictJsonRefusal(
+                    "json_unpaired_surrogate", "string contains an unpaired surrogate"
+                ) from exc
+            if "\0" in value:
+                raise StrictJsonRefusal("json_nul_character", "string contains U+0000")
+        elif isinstance(value, float) and not math.isfinite(value):
+            raise StrictJsonRefusal("json_non_finite_number", "a number is not finite")
+        elif isinstance(value, dict):
+            pending.extend(value)
+            pending.extend(value.values())
+        elif isinstance(value, list):
+            pending.extend(value)
+
+
 # ── ASGI middleware ─────────────────────────────────────────────────────────
+
+def _route_path(scope: Any) -> str:
+    """The path the router matches: ``scope["path"]`` without ``root_path``.
+
+    Behind a proxy mounted at a prefix, ``scope["path"]`` starts with the
+    prefix, so a comparison against ``/v1/...`` missed and the body reached the
+    route unchecked. The rule is the router's own (Starlette
+    ``get_route_path``): a path that does not carry the prefix is used as it is.
+    """
+    path: str = scope.get("path", "")
+    root_path: str = scope.get("root_path", "")
+    if root_path and path.startswith(root_path + "/"):
+        return path[len(root_path):]
+    return path
+
 
 def _path_is_guarded(path: str, prefixes: tuple[str, ...]) -> bool:
     return any(path.startswith(prefix) for prefix in prefixes)
@@ -301,15 +353,17 @@ class StrictJsonIngressMiddleware:
     through.
     """
 
-    def __init__(self, asgi_app: Any, prefixes: tuple[str, ...] = STRICT_PATH_PREFIXES) -> None:
+    def __init__(self, asgi_app: Any, prefixes: tuple[str, ...] = STRICT_PATH_PREFIXES,
+                 admit: Callable[[bytes], Any] | None = None) -> None:
         self.app = asgi_app
+        self.admit = admit or admit_strict_json
         self.prefixes = tuple(prefixes)
 
     async def __call__(self, scope: Any, receive: Any, send: Any) -> None:
         if (
             scope["type"] != "http"
             or scope.get("method") not in STRICT_METHODS
-            or not _path_is_guarded(scope.get("path", ""), self.prefixes)
+            or not _path_is_guarded(_route_path(scope), self.prefixes)
         ):
             await self.app(scope, receive, send)
             return
@@ -327,7 +381,7 @@ class StrictJsonIngressMiddleware:
 
         if raw:
             try:
-                admit_strict_json(raw)
+                self.admit(raw)
             except StrictJsonRefusal as refusal:
                 await self._reject(send, refusal)
                 return
@@ -364,6 +418,7 @@ __all__ = [
     "DEFAULT_MAX_BYTES",
     "DEFAULT_MAX_DEPTH",
     "REFUSAL_CODES",
+    "STORED_TEXT_PATH_PREFIXES",
     "STRICT_METHODS",
     "STRICT_PATH_PREFIXES",
     "StrictJsonIngressMiddleware",
@@ -371,4 +426,5 @@ __all__ = [
     "admit_strict_json",
     "max_execution_json_bytes",
     "max_execution_json_depth",
+    "refuse_unstorable_values",
 ]

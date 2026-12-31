@@ -45,9 +45,9 @@ for a runnable example.
 """
 from __future__ import annotations
 
+import http.client
 import json
 import logging
-import urllib.error
 import urllib.request
 from collections.abc import Mapping
 from dataclasses import asdict, dataclass
@@ -59,6 +59,11 @@ from remora.observability.events import governance_event
 from remora.policy.composition import NON_APPROVABLE_REASONS
 from remora.policy.observation import PolicyObservation
 from remora.policy.report import DecisionAction, DecisionReason, DecisionReport
+
+#: Every way OPA can fail to answer. A truncated response or a bad status line
+#: is an ``HTTPException``, which is not an ``OSError``.
+_NO_ANSWER = (OSError, http.client.HTTPException, KeyError, ValueError, RecursionError)
+
 
 # PolicyObservation fields that are deliberately NOT exported to OPA.
 # These are audit/correlation metadata with no role in policy evaluation.
@@ -362,16 +367,26 @@ class OPAAdapter:
                 raise ValueError(f"OPA result is not an object: {type(result).__name__}")
             report = self._opa_result_to_report(result, obs)
             return self._apply_decision_floor(report, norm_obs, raw_obs=obs), False
-        except (urllib.error.URLError, OSError, KeyError, ValueError):
+        except _NO_ANSWER:
             pass
+
+        from dataclasses import replace as _replace
 
         from remora.policy.decision_engine import _normalize_risk_tier
         if _normalize_risk_tier(obs.risk_tier) in self._fail_closed_risk_tiers:
-            return self._fail_closed_on_opa_outage(obs), True
+            # The outage answer meets the floor an OPA answer meets. Without
+            # it a hard refusal became an approvable VERIFY while OPA was down.
+            outage = self._fail_closed_on_opa_outage(obs)
+            floored = self._apply_decision_floor(outage, norm_obs, raw_obs=obs)
+            if floored is not outage:
+                floored = _replace(floored, explanation=(
+                    f"OPA unavailable; the decision, with the engine's floor, is "
+                    f"'{floored.action.value}' "
+                    f"({', '.join(r.value for r in floored.reasons)})."))
+            return floored, True
 
         report = self._python_fallback(obs)
         # Stamp fallback_used on the report so audit consumers can see it.
-        from dataclasses import replace as _replace
         return _replace(report, fallback_used=True), True
 
     # Severity ordering for decision monotonicity (REM-003 extended to
@@ -412,7 +427,7 @@ class OPAAdapter:
         what audit consumers see as the original observation.
 
         If the OPA action is at least as severe as the applicable floor, the
-        OPA result stands unchanged. Otherwise the floor wins and the
+        OPA action stands, with the reason of a hard guard that fired added. Otherwise the floor wins and the
         override is recorded in the report for audit consumers.
         """
         from dataclasses import replace as _replace
@@ -436,7 +451,10 @@ class OPAAdapter:
         # intent provenance, an intent scope the call falls outside): missing
         # authority is not something review can supply, so the refusal must
         # survive an external policy.
-        non_approvable_floor = bool(floor and floor[1] in NON_APPROVABLE_REASONS)
+        # So must every other guard that answers ABSTAIN: it has no approval
+        # route, and ESCALATE would open one.
+        non_approvable_floor = bool(floor and (
+            floor[1] in NON_APPROVABLE_REASONS or floor[0] is DecisionAction.ABSTAIN))
 
         # Same fail-closed normalisation as the engine: strips whitespace and
         # maps unknown values to "unknown", so ' HIGH ' cannot bypass the
@@ -468,7 +486,7 @@ class OPAAdapter:
                 source_of_decision=floor_source,
                 explanation=(
                     _NON_APPROVABLE_CAUSE.get(
-                        floor_reasons[0], "The call lacks authority review cannot supply.")
+                        floor_reasons[0], "A hard guard refused the call.")
                     + " This hard ABSTAIN has no approval route; an "
                     f"external '{report.action.value}' cannot replace it "
                     "(decision monotonicity floor). "
@@ -476,6 +494,11 @@ class OPAAdapter:
                 ),
             )
         if self._ACTION_SEVERITY[report.action] >= self._ACTION_SEVERITY[floor_action]:
+            if floor and floor[1] not in report.reasons:
+                # The action stands, but the guard's reason goes with it. The
+                # reviewer needs it, and some reasons decide by themselves
+                # that no approval holds (GRANT_ONLY_REASONS).
+                return _replace(report, reasons=(*report.reasons, floor[1]))
             return report
         return _replace(
             report,
@@ -663,6 +686,8 @@ def query_opa_policy(
         )
         with urllib.request.urlopen(req, timeout=timeout_seconds) as resp:
             body = json.loads(resp.read().decode("utf-8"))
+        if not isinstance(body, dict):
+            return "DENY"
         result = body.get("result") or {}
         if isinstance(result, dict):
             allow = result.get("allow", result.get("action"))
@@ -681,5 +706,5 @@ def query_opa_policy(
         if result is True:
             return "ALLOW"
         return "DENY"  # fail-closed: non-dict, non-True result is not an explicit allow
-    except (urllib.error.URLError, OSError, KeyError, ValueError):
+    except _NO_ANSWER:
         return "DENY"  # fail-closed: OPA server unreachable

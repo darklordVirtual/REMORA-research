@@ -91,6 +91,7 @@ from remora.governance.tenant_chain import TenantAuditChain
 from remora.policy.decision_engine import RemoraDecisionEngine
 from remora.policy.observation import PolicyObservation, canonical_tool_call_hash
 from remora.policy.report import DecisionAction
+from remora.profiles import flag_on, gate_required
 from remora.timebase import utc_now as _utc_now
 from remora.toolcall.deployment_registry import resolve_tool_metadata
 from remora.toolcall.intent_scope import (
@@ -241,6 +242,18 @@ def _execution_domain() -> str:
     return _DOMAIN_AUTHORITY
 
 
+def _matched_path(request: Request) -> str:
+    """The matched route's own path, for comparison with a set of routes.
+
+    Not ``request.url.path``: that carries the ASGI root_path, so behind a
+    proxy mounted at a prefix every lookup missed. The domain split did not
+    apply (review of RMR-SEC-0001's fix), and the control routes drew on the
+    tenant's working budget instead of their own (F-1).
+    """
+    route = request.scope.get("route")
+    return getattr(route, "path", None) or request.url.path
+
+
 def _enforce_execution_domain(request: Request) -> None:
     """Refuse authority routes when this process is the executor.
 
@@ -249,12 +262,7 @@ def _enforce_execution_domain(request: Request) -> None:
     an authority route quietly reachable from the execution domain.
     """
     role = _execution_domain()
-    # The matched route's own path, not request.url.path: the URL path carries
-    # the ASGI root_path, so behind a proxy mounted at a prefix every set
-    # lookup below missed and the domain split did not apply
-    # (review of RMR-SEC-0001's fix).
-    route = request.scope.get("route")
-    path = getattr(route, "path", None) or request.url.path
+    path = _matched_path(request)
     if role == _DOMAIN_EFFECT:
         if path in _EFFECT_PATHS:
             return
@@ -666,6 +674,15 @@ _OUTBOX = _build_outbox()
 DEFAULT_OUTBOX_STALE_SECONDS = 900
 
 
+def _outbox_stale_seconds() -> int:
+    """``REMORA_OUTBOX_STALE_SECONDS``: the age at which a dispatch counts as orphaned."""
+    raw = _os.environ.get("REMORA_OUTBOX_STALE_SECONDS", "").strip()
+    try:
+        return int(raw) if raw else DEFAULT_OUTBOX_STALE_SECONDS
+    except ValueError:
+        return DEFAULT_OUTBOX_STALE_SECONDS
+
+
 
 def chain_append_transactional(
     tenant: str, payload: dict[str, Any], *, key: str
@@ -703,9 +720,9 @@ def drain_audit_outbox(tenant: str | None = None) -> int:
         return 0
     try:
         if dsn:
-            import psycopg  # type: ignore
+            from remora.persistence import pg_schema
 
-            with psycopg.connect(dsn) as conn:
+            with pg_schema.connect(dsn) as conn:
                 return _audit_outbox.drain(conn, _CHAIN, tenant=tenant)
         import sqlite3
 
@@ -767,7 +784,9 @@ def reconcile_stale_dispatches(
     a call that may already have taken effect is the one move the execution
     layer must never make — and each reconciliation is appended to the
     tenant audit chain so an undeterminable outcome is visible rather than
-    silently absorbed.
+    silently absorbed. The event commits with the settlement, on the row, and
+    is projected to the chain once: a crash or a lost race in between delays
+    it to the next sweep.
 
     Threshold: ``REMORA_OUTBOX_STALE_SECONDS`` (default 900). Called as a
     lazy sweep on every execution-path interaction, exactly like REM-032's
@@ -780,42 +799,25 @@ def reconcile_stale_dispatches(
     # REM-047 recovery on the same sweep: an audit event whose transaction
     # committed before it reached the chain is projected here.
     drain_audit_outbox(tenant)
-    raw = _os.environ.get("REMORA_OUTBOX_STALE_SECONDS", "").strip()
-    try:
-        seconds = int(raw) if raw else DEFAULT_OUTBOX_STALE_SECONDS
-    except ValueError:
-        seconds = DEFAULT_OUTBOX_STALE_SECONDS
-    try:
-        window = timedelta(seconds=seconds)
-        settled = _outbox().reconcile_stale(tenant, older_than=window, now=now)
-        # Crash matrix row 2: an intent committed by the authorize
-        # transaction but never claimed. The claim strictly precedes the
-        # tool invocation, so nothing was dispatched and FAILED is
-        # provable — UNKNOWN would overstate the uncertainty.
-        settled = settled + _outbox().reconcile_unclaimed(
-            tenant, older_than=window, now=now
-        )
-    except Exception:
-        # Reconciliation is a background courtesy on the request path: it
-        # must never turn a healthy assess/execute into a 500. The rows
-        # stay DISPATCHING and the next sweep retries them.
-        _LOGGER.exception("outbox reconciliation failed for tenant %s", tenant)
-        return []
-    for row in settled:
-        _CHAIN.append(tenant, {
-            "event": ("dispatch_never_dispatched"
-                      if row.state.value == "FAILED" else "dispatch_unknown"),
-            "proposal_id": row.proposal_id,
-            "outbox_id": row.outbox_id,
-            "item_id": row.item_id,
-            "tool_name": row.tool_name,
-            "tool_call_hash": row.tool_call_hash,
-            "claimed_by": row.worker_id,
-            "detail": row.detail,
-        })
+    window = timedelta(seconds=_outbox_stale_seconds())
+    settled: list[Any] = []
+    # Crash matrix row 2 is the second sweep: an intent committed by the
+    # authorize transaction but never claimed. The claim strictly precedes the
+    # tool invocation, so nothing was dispatched and FAILED is provable;
+    # UNKNOWN would overstate the uncertainty.
+    for sweep in ("reconcile_stale", "reconcile_unclaimed"):
+        try:
+            settled += getattr(_outbox(), sweep)(tenant, older_than=window, now=now)
+        except Exception:
+            # Reconciliation is a background courtesy on the request path: it
+            # must never turn a healthy assess/execute into a 500. A row that
+            # was settled before the failure carries its audit event, which
+            # the projection below appends; the others wait for the next sweep.
+            _LOGGER.exception("outbox %s failed for tenant %s", sweep, tenant)
     # Crash-matrix row 5 (issue #416): finish the downstream projection of
-    # terminal rows the settling process never completed. Idempotent, and a
-    # background courtesy exactly like the sweep above.
+    # terminal rows the settling process never completed, and append the audit
+    # event of each row settled above. Idempotent, and a background courtesy
+    # exactly like the sweep above.
     try:
         project_terminal_intents(tenant)
     except Exception:
@@ -1076,7 +1078,7 @@ def _auth(request: Request) -> tuple[str, str, str]:
         # role (F-1): see _enforce_execution_post_rate_limit.
         api_mod._enforce_execution_post_rate_limit(
             tenant, role, api_mod._authenticated_principal(request),
-            request.url.path)
+            _matched_path(request))
     principal = api_mod._authenticated_principal(request)
     _FLOW_PRINCIPAL.set(principal)
     return tenant, role, principal
@@ -1362,6 +1364,7 @@ def _limit_guard() -> Any:
         import yaml
 
         from remora.enforcement.cumulative_limits import (
+            STARTED_STALE_SECONDS,
             LimitGuard,
             LimitLedger,
             LimitPolicy,
@@ -1390,11 +1393,10 @@ def _limit_guard() -> Any:
                                    observer=_limit_observer(),
                                    in_force=lambda: _limit_policy_in_force(settings, digest),
                                    evidence=_limit_evidence_checker(),
-                                   require_keys=require_keys))
+                                   require_keys=require_keys,
+                                   started_stale_seconds=max(
+                                       STARTED_STALE_SECONDS, _outbox_stale_seconds())))
     return _LIMIT_GUARD[1]
-
-
-_ON = frozenset({"1", "true", "yes", "on"})
 
 
 def _limit_settings() -> tuple[str, str, str, bool, bool, str]:
@@ -1408,8 +1410,9 @@ def _limit_settings() -> tuple[str, str, str, bool, bool, str]:
     return (_os.environ.get("REMORA_LIMITS_FILE", "").strip(),
             _os.environ.get("REMORA_LIMITS_LEDGER", "").strip(),
             _os.environ.get("REMORA_LIMITS_TRUSTED_KEYS", "").strip(),
-            _os.environ.get("REMORA_REQUIRE_LIMITS", "").strip().lower() in _ON,
-            _os.environ.get("REMORA_REQUIRE_IDEMPOTENCY", "").strip().lower() in _ON,
+            flag_on(_os.environ.get("REMORA_REQUIRE_LIMITS", ""), "REMORA_REQUIRE_LIMITS"),
+            flag_on(_os.environ.get("REMORA_REQUIRE_IDEMPOTENCY", ""),
+                    "REMORA_REQUIRE_IDEMPOTENCY"),
             _os.environ.get("REMORA_LIMITS_EVIDENCE_MODULE", "").strip())
 
 
@@ -2081,8 +2084,8 @@ def _require_capability_set() -> bool:
     policy = _binding_policy()
     if policy is not None and policy.required("capability_set"):
         return True
-    return _os.environ.get("REMORA_REQUIRE_CAPABILITY_SET", "").strip().lower() in {
-        "1", "true", "yes", "on"}
+    return flag_on(_os.environ.get("REMORA_REQUIRE_CAPABILITY_SET", ""),
+                   "REMORA_REQUIRE_CAPABILITY_SET")
 
 
 #: Opt-in outside the strict profiles, where separation of duties is always on.
@@ -2105,8 +2108,8 @@ def _distinct_approver_required() -> bool:
 
     if current_runtime_profile() in STRICT_PROFILES or api_mod._is_production_mode():
         return True
-    return _os.environ.get(_ENV_REQUIRE_DISTINCT_APPROVER, "").strip().lower() in {
-        "1", "true", "yes", "on"}
+    return flag_on(_os.environ.get(_ENV_REQUIRE_DISTINCT_APPROVER, ""),
+                   _ENV_REQUIRE_DISTINCT_APPROVER)
 
 
 _BINDING_POLICY_CACHE: tuple[str, Any] | None = None
@@ -2141,8 +2144,8 @@ def _require_task_identity() -> bool:
     policy = _binding_policy()
     if policy is not None and policy.required("task_identity"):
         return True
-    return _os.environ.get("REMORA_REQUIRE_TASK_IDENTITY", "").strip().lower() in {
-        "1", "true", "yes", "on"}
+    return flag_on(_os.environ.get("REMORA_REQUIRE_TASK_IDENTITY", ""),
+                   "REMORA_REQUIRE_TASK_IDENTITY")
 
 
 def _presented_capability_set(raw: Any) -> Any:
@@ -2329,6 +2332,11 @@ def _tool_dispatcher() -> GovernedToolDispatcher | None:
                 # can make the store unreachable.
                 if _stop_epochs() is not None:
                     dispatcher.bind_stop_source(lambda tenant: _execution_stopped(tenant))
+                # A lease outlives the route that minted it: its actor may
+                # have been revoked since. Read from this process's own store,
+                # so a split executor sees it only when it shares that store.
+                dispatcher.bind_revocation_source(
+                    lambda tenant, principal: _queue(tenant).is_revoked(principal))
                 # ADR-UE-03 item 5: a lease is checked against the manifest
                 # this process runs under. Bound always, so a lease minted
                 # under a manifest refuses where none is loaded.
@@ -3039,6 +3047,36 @@ from servers.semantic_shadow import (
     build_semantic_shadow_from_env,
 )
 
+
+def _refuse_unreadable_security_settings() -> None:
+    """Refuse start-up on a requirement whose value cannot be read.
+
+    Each reader refuses such a value as well, but some are reached only on a
+    request, and some not at all when a profile or the BindingPolicy already
+    answers. A typo must stop the process, not one call in it.
+    """
+    # Documented as ``1`` only, so ``true`` is refused, not turned on.
+    flag_on(_os.environ.get("REMORA_FLOW_CONTROL", ""), "REMORA_FLOW_CONTROL",
+            on=frozenset({"1"}))
+    for name, value in (
+        ("REMORA_REQUIRE_CAPABILITY_SET", _os.environ.get("REMORA_REQUIRE_CAPABILITY_SET", "")),
+        ("REMORA_REQUIRE_DISTINCT_APPROVER",
+         _os.environ.get("REMORA_REQUIRE_DISTINCT_APPROVER", "")),
+        ("REMORA_REQUIRE_EXECUTION_CONTEXT",
+         _os.environ.get("REMORA_REQUIRE_EXECUTION_CONTEXT", "")),
+        ("REMORA_REQUIRE_TASK_IDENTITY", _os.environ.get("REMORA_REQUIRE_TASK_IDENTITY", "")),
+        ("REMORA_ENVELOPE_V3_REQUIRED", _os.environ.get("REMORA_ENVELOPE_V3_REQUIRED", "")),
+    ):
+        flag_on(value, name)
+    for name, value in (
+        ("REMORA_EVIDENCE_RESOLUTION", _os.environ.get("REMORA_EVIDENCE_RESOLUTION", "")),
+        ("REMORA_AUTHORITY_DEPENDENCIES", _os.environ.get("REMORA_AUTHORITY_DEPENDENCIES", "")),
+    ):
+        gate_required(value, name)
+
+
+_refuse_unreadable_security_settings()
+
 # Refused at startup when REMORA_WS1_MODE is set without a usable deployment,
 # and when REMORA_WS1_ADMISSION=atomic lacks a transactional backend or a skew.
 _ws1_gate()
@@ -3087,7 +3125,8 @@ def _assess_proposal_with_loop_state(
 # ---------------------------------------------------------------------------
 
 def _evidence_resolution_enabled() -> bool:
-    return _os.environ.get("REMORA_EVIDENCE_RESOLUTION", "").strip().lower() == "required"
+    return gate_required(_os.environ.get("REMORA_EVIDENCE_RESOLUTION", ""),
+                         "REMORA_EVIDENCE_RESOLUTION")
 
 
 def _evidence_now() -> Any:
@@ -3153,7 +3192,8 @@ def _evidence_gate_for(tenant: str) -> Any:
 # ---------------------------------------------------------------------------
 
 def _authority_dependencies_enabled() -> bool:
-    return _os.environ.get("REMORA_AUTHORITY_DEPENDENCIES", "").strip().lower() == "required"
+    return gate_required(_os.environ.get("REMORA_AUTHORITY_DEPENDENCIES", ""),
+                         "REMORA_AUTHORITY_DEPENDENCIES")
 
 
 def _mandate_tools() -> frozenset[str]:
@@ -4423,11 +4463,14 @@ def _dispatch_under_lease_fenced(
                          "Poll the proposal lifecycle for the outcome."},
     **_AUTH_RESPONSES,
     404: {"model": ErrorDetail, "description": "Review item not found for this tenant."},
-    409: {"model": ErrorDetail, "description": "Item not in an executable state, "
+    409: {"model": ErrorDetail, "description": "Item not in an executable state "
+                                               "(review_conflict, with :not_approved, "
+                                               ":in_flight or :already_redeemed when it is "
+                                               "one of those), "
                                                "execution is stopped (execution_stopped), "
                                                "or the caller or the proposer it acts for "
-                                               "is revoked (principal_revoked); the item "
-                                               "stays approved."},
+                                               "is revoked (principal_revoked); a stop or a "
+                                               "revocation leaves the item approved."},
     503: {"model": ErrorDetail, "description": "The stop flag or the revocation store "
                                                "could not be read "
                                                "(execution_stop_unverifiable, "

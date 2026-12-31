@@ -585,6 +585,8 @@ pytest_add_cli_args_test_selection = [
     "tests/test_lifecycle_invariant_authority.py",
     "tests/test_evidence_resolution_runtime.py",
     "tests/limits/test_limits_ventilation.py",
+    "tests/test_revoked_actor_at_dispatch.py",
+    "tests/test_first_boot_postgres.py",
     # tests/capabilities/, tests/conformance/ and tests/flow/ (2026-11-04): the
     # same top-level-only scan hid these importers of gate, lease and token.
     "tests/capabilities/test_capability_constraints.py",

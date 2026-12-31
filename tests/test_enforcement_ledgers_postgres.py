@@ -329,3 +329,52 @@ def test_postgres_gate_on_a_broken_callers_connection_names_its_backend(
     payload = record.remora  # type: ignore[attr-defined]
     assert (payload["backend"], payload["error_class"]) == ("postgres", "OperationalError")
     assert _sql("SELECT COUNT(*) FROM pep_consumed") == [(0,)]
+
+
+# ── a stricter isolation default ────────────────────────────────────────────
+
+
+def _strict_dsn(level: str) -> str:
+    return conninfo.make_conninfo(
+        BASE_DSN, options=f"-c search_path={SCHEMA} "
+                          "-c default_transaction_isolation=" + level.replace(" ", "\\ "))
+
+
+@pytest.mark.parametrize("level", ["read committed", "repeatable read", "serializable"])
+def test_postgres_concurrent_grants_are_all_spent_under_any_default(level: str) -> None:
+    """Every spend counts up one shared row. Under a stricter default a spend
+    that waited there was refused (``pep_denied``) with its approval used."""
+    import threading
+    from concurrent.futures import ThreadPoolExecutor
+
+    gate = EnforcementGate(dsn=_strict_dsn(level))
+    workers, rounds = 8, 6
+    barrier = threading.Barrier(workers)
+
+    def spend(worker: int) -> list[EnforcementResult]:
+        out = []
+        for n in range(rounds):
+            grant = _grant(f"{worker}-{n}")
+            barrier.wait(30)
+            out.append(gate.check(grant, OBS, consume=True))
+        return out
+
+    with ThreadPoolExecutor(workers) as pool:
+        results = [r for part in pool.map(spend, range(workers)) for r in part]
+    assert [r.reason for r in results if not r.allowed] == []
+    report = gate.verify_ledger(expected_high_water_mark=workers * rounds)
+    assert (report["intact"], report["consumed_rows"]) == (True, workers * rounds), report
+
+
+@pytest.mark.parametrize("store", ["nonces", "epochs", "revocations", "loops", "flow"])
+def test_postgres_every_store_sets_its_own_isolation(store: str) -> None:
+    from remora.flow.context import DurableFlowEventStore
+    from remora.governance.authority_epochs import AuthorityEpochs
+    from remora.governance.loop_safety import DurableLoopSafetyStore
+    from remora.governance.revocation_store import DurableRevocationStore
+
+    make: Any = {"nonces": DurableNonceStore, "epochs": AuthorityEpochs,
+                 "revocations": DurableRevocationStore, "loops": DurableLoopSafetyStore,
+                 "flow": DurableFlowEventStore}[store]
+    with make(dsn=_strict_dsn("serializable"))._connect() as conn:
+        assert conn.execute("SHOW transaction_isolation").fetchone() == ("read committed",)

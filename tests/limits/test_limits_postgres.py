@@ -17,6 +17,7 @@ for processes: what is shared between them is the database and nothing else.
 from __future__ import annotations
 
 import os
+import threading
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 
@@ -194,3 +195,56 @@ def test_postgres_keeps_reservation_times_to_the_second(dsn):
     # At T0 + 3600 both payments are still inside the hour that began at T0 + 1.
     assert pay("C", T0 + 3600) == cl.EXCEEDED
     assert pay("D", T0 + 3602) is None
+
+
+@pytest.mark.parametrize("level", ["repeatable read", "serializable"])
+def test_postgres_the_limit_holds_whatever_isolation_the_database_defaults_to(dsn, level):
+    """The ledger waits for its lock and then sums the reservations. Under a
+    snapshot taken when the wait began, the sum missed what the previous
+    holder committed, and every executor in the queue was admitted."""
+    schema = conninfo.conninfo_to_dict(dsn)["options"]
+    strict = conninfo.make_conninfo(
+        dsn, options=f"{schema} -c default_transaction_isolation={level.replace(' ', chr(92) + ' ')}")
+    with psycopg.connect(strict) as conn:
+        assert conn.execute("SHOW transaction_isolation").fetchone()[0] == level
+    executors = [_executor(strict) for _ in range(8)]
+    # The counter row exists: creating it conflicts, which would hide the race.
+    assert _pay(executors[0], "first", "INV-first", amount=100) is None
+    barrier = threading.Barrier(len(executors))
+
+    def pay(numbered):
+        i, guard = numbered
+        barrier.wait(30)
+        return _pay(guard, f"op-{i}", f"INV-{i}")
+
+    with ThreadPoolExecutor(max_workers=len(executors)) as pool:
+        results = list(pool.map(pay, enumerate(executors)))
+    assert _reserved(dsn) == 14100
+    assert sorted(map(str, results)) == ["None"] * 2 + [cl.EXCEEDED] * 6
+
+
+def test_postgres_a_late_finish_cannot_land_inside_a_resolution(dsn, monkeypatch):
+    """The executor taken for dead comes back while a reviewer's decision is
+    being written. Whichever is first, the ledger must not say both that the
+    payment is settled and that a reviewer found it was never made."""
+    late, reviewer = _executor(dsn), _executor(dsn)
+    assert _pay(late, "op", "INV-1") is None and late.begin("op") is None
+    reviewer.evidence = lambda tenant, op, ref: {"executed": False}
+    reviewer.started_stale_seconds = -10**10
+    real, finished = cl.LimitLedger.release_in, []
+
+    def release_in(conn, operation_id):
+        t = threading.Thread(target=late.ledger.finish, args=(operation_id, True))
+        t.start()
+        t.join(1.0)          # done already, or waiting for the ledger's lock
+        finished.append(t)
+        return real(conn, operation_id)
+
+    monkeypatch.setattr(cl.LimitLedger, "release_in", staticmethod(release_in))
+    refusal = reviewer.resolve(tenant="t", operation_id="op", executed=False,
+                               resolved_by="reviewer-1", evidence_ref="stmt")
+    finished[0].join(30)
+    with reviewer.ledger.transaction() as conn:
+        row = cl.LimitLedger.operation(conn, "op")
+    assert (refusal, row["state"], _reserved(dsn)) == (None, "released", 0)
+    assert row["resolution"].startswith("not_executed")

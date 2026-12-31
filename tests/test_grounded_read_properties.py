@@ -60,6 +60,7 @@ def _every_clause_holds(obs: PolicyObservation, allow_production: bool) -> bool:
     return (
         (obs.action_type or "").strip().lower() in GROUNDABLE
         and (obs.risk_tier or "").strip().lower() == "low"
+        and bool(env)
         and (allow_production or env not in _PROD_ENVS)
         and obs.intent_authority_present is True
         and obs.tool_matches_goal is True and obs.expected_effect_matches is True

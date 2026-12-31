@@ -38,6 +38,7 @@ from remora.execution.ports import (
     EnforcementGatePort,
     PolicyDecisionTokenPort,
     PolicyEnginePort,
+    ReviewQueuePort,
     ToolCallPort,
     TransactionalAppendPort,
     Ws1GatePort,
@@ -46,6 +47,7 @@ from remora.execution.ports import (
     audit_ref,
 )
 from remora.execution.request_ref import RequestRef, request_ref_of
+from remora.execution.review_service import not_executable_reason
 from remora.governance.audit_outbox import encode_key
 from remora.governance.delegation import delegated_executor_of
 from remora.governance.execution_identity import (
@@ -59,7 +61,10 @@ from remora.governance.proposal_lineage import derive_lineage, lineage_key_for
 from remora.governance.review_queue import (
     DualControlPending,
     ExecutionDecision,
+    ItemNotExecutable,
+    ItemStatus,
     approver_count,
+    status_after,
 )
 from remora.governance.task_identity import TaskIdentity
 from remora.policy.decision_engine import (
@@ -178,8 +183,31 @@ def _settle_reported(
         return row, True
 
 
+def _record_reported_outcome(
+    q: ReviewQueuePort, item_id: str, outcome: DispatchOutcome, reason: str | None,
+) -> None:
+    """Record the outcome of a dispatch this process ran, on its review item.
+
+    The settlement before this one committed the outcome with the outbox row,
+    so any other process's sweep may project it onto the item first. The item
+    then carries this very outcome and nothing is left to do. Raising there
+    answered 500 for a tool that had run, with its result lost to the caller.
+    An item in any other state is refused as before.
+    """
+    try:
+        q.record_execution_outcome(item_id, outcome=outcome, reason=reason)
+    except ValueError:
+        if q.item(item_id).status is not status_after(outcome):
+            raise
+
+
 def _mark_reported_after_terminal(record: dict[str, Any], row: Any) -> None:
-    """Say on the result record that the outbox row was settled before it."""
+    """Say on the result record that the outbox row was settled before it.
+
+    The caller then leaves the row unprojected: its projection belongs to
+    whoever settled it, and may hold an audit event that is not on the chain
+    yet. Marking it here would erase that event.
+    """
     record["outbox_terminal_state"] = row.state.value
     record["reported_after_terminal"] = True
 
@@ -854,6 +882,24 @@ def approved_context_refusal(
                          if getattr(approved, f) != getattr(presented, f)))
 
 
+def _dispatch_settled(
+    outbox: DispatchOutboxPort, tenant: str, proposal_id: Any, item_id: str,
+) -> bool:
+    """Whether the dispatch of an AUTHORIZED item has ended.
+
+    The reconciler settles the outbox row of a worker that died and leaves the
+    item AUTHORIZED, so that a late outcome can still be recorded. To a caller
+    that dispatch is over: ``in_flight`` would tell it to wait for a report
+    nobody will send. An outbox that cannot answer changes nothing.
+    """
+    try:
+        rows = [row for row in outbox.rows_for_proposal(tenant, str(proposal_id or item_id))
+                if row.item_id == item_id]
+    except Exception:
+        return False
+    return bool(rows) and all(row.is_terminal for row in rows)
+
+
 def execute_approved_item(
     *,
     tenant: str,
@@ -1154,11 +1200,20 @@ def execute_approved_item(
             "mismatched": list(exc.mismatched),
         })
         raise
-    except DualControlPending as exc:
-        # A named refusal, so a caller can tell "a second approver is
-        # needed" from an item in any other unexecutable state.
+    except (DualControlPending, ItemNotExecutable) as exc:
+        # A named refusal, so a caller can tell "a second approver is needed",
+        # "nobody approved it" and "it already ran" apart. Raised inside the
+        # transaction, after the tenant and context checks: only a caller the
+        # item was approved for reads its state here.
+        if isinstance(exc, DualControlPending):
+            refusal = exc.reason
+        elif (exc.status is ItemStatus.AUTHORIZED
+              and _dispatch_settled(outbox(), tenant, proposal_id, item_id)):
+            refusal = not_executable_reason(ItemStatus.DISPATCH_UNKNOWN)
+        else:
+            refusal = not_executable_reason(exc.status)
         try:
-            raised = conflict(str(exc), reason=exc.reason)  # type: ignore[call-arg]
+            raised = conflict(str(exc), reason=refusal)  # type: ignore[call-arg]
         except TypeError:
             raised = conflict(str(exc))
         raise raised from exc
@@ -1400,11 +1455,8 @@ def execute_approved_item(
 
     # Persist the REAL outcome as the item's terminal state.
     with transaction(tenant) as q:
-        q.record_execution_outcome(
-            item_id,
-            outcome=outcome,
-            reason=tool_execution.get("refusal_reason"),
-        )
+        _record_reported_outcome(
+            q, item_id, outcome, tool_execution.get("refusal_reason"))
 
     result_record: dict[str, Any] = {
         "event": "execution_result",
@@ -1446,7 +1498,7 @@ def execute_approved_item(
     entry: Any = (chain.append_once(
         tenant, f"execution-result:{intent.outbox_id}", result_record)
         if intent is not None else chain.append(tenant, result_record))
-    if intent is not None:
+    if intent is not None and settled_before is None:
         outbox().mark_projected(intent.outbox_id)
 
     response["tool_execution"] = tool_execution
@@ -1556,6 +1608,10 @@ def project_terminal_intent(
       sweeps run;
     * only then is the row marked projected.
 
+    A row the reconciler settled carries the audit event of that settlement
+    instead (``dispatch_unknown`` or ``dispatch_never_dispatched``); it is
+    appended the same way, keyed on the outbox id.
+
     Terminal rows WITHOUT a payload (pre-#416 rows) are marked projected
     with nothing to replay — their downstream state is whatever the
     original process managed, and inventing records for them would be
@@ -1568,6 +1624,18 @@ def project_terminal_intent(
         return {"outbox_id": row.outbox_id, "replayed": False,
                 "reason": "no_projection_payload"}
     p = json.loads(row.projection_json)
+    if p.get("reconciled_event"):
+        # Settled by the reconciler: the row owes the chain this one event.
+        # Nobody reported an outcome, so there is none to replay on the queue.
+        entry = chain.append_once(tenant, f"dispatch-reconciled:{row.outbox_id}", {
+            "event": p["reconciled_event"],
+            **{k: p.get(k) for k in ("proposal_id", "outbox_id", "item_id", "tool_name",
+                                     "tool_call_hash", "claimed_by", "detail")},
+        })
+        outbox().mark_projected(row.outbox_id)
+        return {"outbox_id": row.outbox_id, "replayed": True,
+                "queue_outcome_written": False,
+                "chain_record_written": entry is not None}
     queue_replayed = False
     try:
         with transaction(tenant) as q:
@@ -2051,11 +2119,8 @@ def dispatch_pending_intent(
             executed_by=worker_id,
         ))
     with transaction(tenant) as q:
-        q.record_execution_outcome(
-            row.item_id,
-            outcome=outcome,
-            reason=tool_execution.get("refusal_reason"),
-        )
+        _record_reported_outcome(
+            q, row.item_id, outcome, tool_execution.get("refusal_reason"))
 
     result_record: dict[str, Any] = {
         "event": "execution_result",
@@ -2087,7 +2152,8 @@ def dispatch_pending_intent(
     # replays under, so the record lands at most once.
     entry = chain.append_once(
         tenant, f"execution-result:{row.outbox_id}", result_record)
-    outbox().mark_projected(row.outbox_id)
+    if not already:
+        outbox().mark_projected(row.outbox_id)
 
     result = {
         "proposal_id": proposal_id,
@@ -2836,7 +2902,7 @@ def redeem_accept_token(
     entry: Any = (chain.append_once(
         tenant, f"execution-result:{intent.outbox_id}", result_record)
         if intent is not None else chain.append(tenant, result_record))
-    if intent is not None:
+    if intent is not None and settled_before is None:
         outbox().mark_projected(intent.outbox_id)
 
     response["tool_execution"] = tool_execution

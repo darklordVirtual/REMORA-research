@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from remora.adapters.identity import Identity, IdentityAdapter
+from remora.adapters.identity import Identity, IdentityAdapter, identity_from_claims
 
 
 class EntraIDAdapter(IdentityAdapter):
@@ -55,14 +55,7 @@ class EntraIDAdapter(IdentityAdapter):
             subject = payload.get("sub")
             if not isinstance(subject, str) or not subject:
                 return None
-            roles = payload.get(self._roles_claim, [])
-            if isinstance(roles, str):
-                roles = [roles]
-            return Identity(
-                subject=subject,
-                roles=tuple(roles),
-                claims={k: str(v) for k, v in payload.items()},
-            )
+            return identity_from_claims(subject, payload.get(self._roles_claim), payload)
         except Exception as exc:
             # None is correct either way -- unverifiable is unauthenticated.
             # But an expired or malformed token (InvalidTokenError family)

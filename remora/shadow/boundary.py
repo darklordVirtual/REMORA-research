@@ -88,7 +88,13 @@ class BoundaryReport:
 
     @property
     def unreachable_within_bound(self) -> tuple[RecordBoundary, ...]:
-        return tuple(r for r in self.blocked if not r.report.reachable)
+        return tuple(r for r in self.blocked if r.report.reachable is False)
+
+    @property
+    def unfinished(self) -> tuple[RecordBoundary, ...]:
+        """Records where the evaluation budget stopped a search. The lists
+        above hold what is established, so these may belong to more of them."""
+        return tuple(r for r in self.blocked if r.report.unfinished)
 
     @property
     def hard_guarded(self) -> tuple[RecordBoundary, ...]:
@@ -130,6 +136,7 @@ class BoundaryReport:
             "needing_deployment_facts": [r.index for r in self.needing_deployment_facts],
             "unreachable_within_bound": [r.index for r in self.unreachable_within_bound],
             "hard_guarded": {r.index: r.report.hard_guard for r in self.hard_guarded},
+            **({"unfinished": [r.index for r in self.unfinished]} if self.unfinished else {}),
             "lever_frequency": self.lever_frequency(),
             "kind_frequency": self.kind_frequency(),
             "search": {"max_depth": self.max_depth, "max_evaluations": self.max_evaluations},
@@ -151,6 +158,9 @@ class BoundaryReport:
             f"{len(self.unreachable_within_bound)}",
             f"  stopped by a hard guard: {len(self.hard_guarded)}",
         ]
+        if self.unfinished:
+            lines.append(f"  stopped by the evaluation budget: {len(self.unfinished)}"
+                         " (the counts above are lower bounds)")
         freq = self.lever_frequency()
         if freq:
             top = list(freq.items())[:5]

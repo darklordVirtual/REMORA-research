@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
+from typing import Any
 
 
 @dataclass(frozen=True)
@@ -13,6 +14,27 @@ class Identity:
     subject: str
     roles: tuple[str, ...]
     claims: dict[str, str]
+
+
+def identity_from_claims(subject: str, roles: Any, payload: dict[str, Any]) -> Identity | None:
+    """The identity a verified token states, or None when its roles are no names.
+
+    A signature proves who wrote the claims, not that they have the expected
+    type. Roles are one string or a list of strings; null is none. A null claim
+    is left out: ``str(None)`` made ``tid: null`` the tenant ``"None"``, one
+    tenant for every token that had it.
+    """
+    if roles is None:
+        roles = []
+    elif isinstance(roles, str):
+        roles = [roles]
+    if not isinstance(roles, list) or not all(isinstance(role, str) for role in roles):
+        return None
+    return Identity(
+        subject=subject,
+        roles=tuple(roles),
+        claims={name: str(value) for name, value in payload.items() if value is not None},
+    )
 
 
 # Ordered clearance ladder — each level implies access to all levels below.

@@ -53,6 +53,11 @@ class TestCanonicalResource:
         "",
         "workspace://",
         "1ws://reports/x",
+        # U+212A KELVIN SIGN lower-cases to an ASCII k, so two different
+        # resources had one canonical form.
+        "for\u212a://reports/x",
+        "fs://\u212a/a",
+        "fs://ban\u212a.example/a",
     ])
     def test_ambiguous_forms_are_refused(self, raw):
         with pytest.raises(ResourceRefused):

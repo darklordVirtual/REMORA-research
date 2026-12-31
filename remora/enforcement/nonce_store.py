@@ -158,8 +158,8 @@ class DurableNonceStore:
 
     def _connect(self) -> Any:
         if self._dsn:
-            import psycopg
-            return psycopg.connect(self._dsn)
+            from remora.persistence import pg_schema
+            return pg_schema.connect(self._dsn)
         if self._db_path:
             import sqlite3
             return sqlite3.connect(self._db_path)
@@ -188,7 +188,12 @@ class DurableNonceStore:
     def _ensure_table(self, conn: Any) -> None:
         if self._ready:
             return
-        conn.execute(_CREATE)
+        if self._dsn:
+            from remora.persistence import pg_schema
+
+            pg_schema.create(conn, "lease_nonce_consumed", _CREATE)
+        else:
+            conn.execute(_CREATE)
         conn.commit()
         self._ready = True
 

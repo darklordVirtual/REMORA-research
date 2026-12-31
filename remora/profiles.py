@@ -23,6 +23,8 @@ __all__ = [
     "LATEST_STRICT_CONTRACT",
     "current_runtime_profile",
     "deployment_environment",
+    "flag_on",
+    "gate_required",
     "runtime_profile_contract",
 ]
 
@@ -96,6 +98,44 @@ def deployment_environment() -> str:
             "production. An unknown value is refused rather than read as "
             "either, because each reader would pick a different one."
         ) from exc
+
+
+_FLAG_ON = frozenset({"1", "true", "yes", "on"})
+_FLAG_OFF = frozenset({"", "0", "false", "no", "off"})
+
+
+def flag_on(raw: str, name: str, *, on: frozenset[str] = _FLAG_ON) -> bool:
+    """Whether the boolean security setting ``name`` is on, from its value.
+
+    One vocabulary for the settings that make a check mandatory. A value
+    outside it is refused: reading ``ture`` as off drops the check the
+    operator asked for, and nothing says so. Blank is off, because that is
+    how a compose file passes on a variable nobody set. ``on`` narrows the
+    spellings of on, for a setting documented as ``1`` only.
+
+    Takes the value, not only the name, so that the caller reads the variable
+    by its literal name and the credential-topology scanner sees the read.
+    """
+    value = raw.strip().lower()
+    if value not in on | _FLAG_OFF:
+        raise RuntimeProfileError(
+            f"{name}={raw!r} is neither on ({', '.join(sorted(on))}) nor off (0, false, "
+            "no, off, blank). It is refused rather than read as off.")
+    return value in on
+
+
+def gate_required(raw: str, name: str) -> bool:
+    """Whether the opt-in gate ``name`` is on, which it is for ``required`` only.
+
+    The off spellings of :func:`flag_on` are off. Anything else, ``1`` and a
+    typo included, is refused: it used to read as off.
+    """
+    value = raw.strip().lower()
+    if value != "required" and value not in _FLAG_OFF:
+        raise RuntimeProfileError(
+            f"{name}={raw!r} is neither 'required' nor off (0, false, no, off, blank). "
+            "It is refused rather than read as off.")
+    return value == "required"
 
 
 def _resolve_profile() -> tuple[str, str]:

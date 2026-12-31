@@ -306,3 +306,46 @@ def test_the_deployed_image_installs_the_security_extra():
     assert "security" in install[0], (
         "the image must install the 'security' extra or Ed25519 lease signing "
         "raises SigningUnavailable on every call")
+
+
+@pytest.mark.parametrize("sent, declared", [
+    (b'{"tool_execution": {"executed": true', 4096),   # cut off mid-body
+    (b"[]", 2),                                         # JSON, not an object
+    (b'"ok"', 4),
+    (b"\xff\xfe\x00", 3),                               # not text
+    (b'{"tool_execution": {}}', 22),                    # no verdict in it
+    (b"[" * 200_000, 200_000),                          # nested past the parser
+], ids=["truncated", "list", "string", "undecodable", "no-verdict", "too-deep"])
+def test_an_answer_that_cannot_be_read_is_unknown_state(
+        monkeypatch, authority, sent, declared):
+    """The tool ran and its answer is damaged. Over a real socket: the errors
+    a truncated or odd answer raises are not all OSError or JSONDecodeError."""
+    import threading
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+
+    ran = []
+
+    class Executor(BaseHTTPRequestHandler):
+        def do_POST(self):
+            self.rfile.read(int(self.headers["Content-Length"]))
+            ran.append(1)
+            self.send_response(200)
+            self.send_header("Content-Length", str(declared))
+            self.end_headers()
+            self.wfile.write(sent)
+
+        def log_message(self, *args):
+            pass
+
+    server = HTTPServer(("127.0.0.1", 0), Executor)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        monkeypatch.setenv(rd.ENDPOINT_ENV, f"http://127.0.0.1:{server.server_port}")
+        result = _dispatch()
+    finally:
+        server.shutdown()
+        server.server_close()
+    assert ran == [1]
+    assert result["executed"] is False
+    assert result["state_unknown"] is True
+    assert result["refusal_reason"] == "execution_domain_unreachable"

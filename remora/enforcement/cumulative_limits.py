@@ -77,6 +77,10 @@ returned only when the call provably did not run:
   executed (``resolve``), and the deployment's evidence checker confirmed
   the reviewer's statement against the rail or plant.
 
+A call whose executor died after starting the tool stays ``started`` and is
+offered to the reviewer once it is too old to be running still
+(``started_stale_seconds``). Age only makes it resolvable.
+
 A call whose outcome is unknown keeps its reservation until it is resolved;
 it is never released on a timer, and never on a reviewer's word alone: a
 guard without an evidence checker refuses every resolution
@@ -135,6 +139,13 @@ EXPIRY_MISSING = "limit_expiry_missing"
 EXPIRY_PASSED = "limit_expiry_passed"
 NOT_FOUND = "limit_operation_not_found"
 NOT_UNKNOWN = "limit_operation_not_unknown"
+
+#: How long after its lease expired a call that is still ``started`` is taken
+#: for one whose executor died, and offered to a reviewer. A lease cannot start
+#: a tool after it expires, so the age counts from the last moment the call
+#: could have begun. It is the outbox's own threshold for the same judgement
+#: (``REMORA_OUTBOX_STALE_SECONDS``), which the server passes when it is longer.
+STARTED_STALE_SECONDS = 900.0
 RESOLVER_IS_PRINCIPAL = "limit_resolver_is_principal"
 KEY_UNDECLARED = "limit_key_undeclared"
 EVIDENCE_UNCHECKED = "limit_evidence_unchecked"
@@ -733,6 +744,12 @@ class LimitLedger:
             import psycopg  # type: ignore[import-not-found]
 
             with psycopg.connect(self.dsn) as conn:
+                # Set, not assumed: a database, role or DSN may default to
+                # REPEATABLE READ, where the snapshot is taken by the statement
+                # that waits for the advisory lock. The sum read after the wait
+                # then misses what the previous holder committed, and the limit
+                # is overspent.
+                conn.isolation_level = psycopg.IsolationLevel.READ_COMMITTED
                 yield _PgConnection(conn)
             return
         sqlite = sqlite3.connect(self.path, timeout=5.0)
@@ -813,9 +830,10 @@ class LimitLedger:
     def settle(self, operation_id: str, ok: bool) -> list[tuple[str, int]]:
         """Record whether the call reserved under ``operation_id`` ran.
 
-        Returns the (value key, target) pairs it settled.
+        Returns the (value key, target) pairs it settled. Serialized, as
+        :meth:`finish` is, with a reviewer resolving the same operation.
         """
-        with self._connect() as conn:
+        with self.transaction() as conn:
             rows = conn.execute("SELECT value_key,value FROM limit_value WHERE operation_id=? "
                                 "AND status='pending'", (operation_id,)).fetchall()
             conn.execute("UPDATE limit_value SET status=? WHERE operation_id=? "
@@ -915,7 +933,7 @@ class LimitLedger:
 
     def finish(self, operation_id: str, ok: bool) -> None:
         """Record that a reserved or started operation ran, or ended unknown."""
-        with self._connect() as conn:
+        with self.transaction() as conn:
             conn.execute("UPDATE limit_operation SET state=? WHERE operation_id=? AND "
                          "state IN ('reserved','started')",
                          ("settled" if ok else "unknown", operation_id))
@@ -967,7 +985,8 @@ class LimitGuard:
                  observer: Callable[[str, str, str], Any] | None = None,
                  in_force: Callable[[], bool] | None = None,
                  evidence: Callable[[str, Mapping[str, Any], str], Any] | None = None,
-                 require_keys: bool = False) -> None:
+                 require_keys: bool = False,
+                 started_stale_seconds: float = STARTED_STALE_SECONDS) -> None:
         """``in_force`` answers whether ``policy`` is still the one deployed.
 
         The deployment builds the guard once, from the policy it verified at
@@ -987,7 +1006,9 @@ class LimitGuard:
         when it fails or cannot tell, when the mapping carries ``final`` and
         it is not True (the source's answer may still change), and when it
         disagrees with the reviewer. ``require_keys`` refuses a metered write tool that
-        declares no idempotency key.
+        declares no idempotency key. ``started_stale_seconds`` is the age at
+        which a started call is offered for resolution; set it above the
+        longest a tool can run in another process.
         """
         if policy.observed_quantities and observer is None:
             raise LimitPolicyError("observed change meters need an observer")
@@ -998,6 +1019,10 @@ class LimitGuard:
         self.in_force = in_force
         self.evidence = evidence
         self.require_keys = require_keys
+        self.started_stale_seconds = started_stale_seconds
+        #: Operations this process has begun and not finished: it knows they
+        #: are running, whatever their age.
+        self._running: set[str] = set()
 
     def _changed(self) -> bool:
         if self.in_force is None:
@@ -1391,18 +1416,37 @@ class LimitGuard:
                 if row["state"] == "reserved":
                     conn.execute("UPDATE limit_operation SET state='started' "
                                  "WHERE operation_id=?", (operation_id,))
+            self._running.add(operation_id)
         except Exception:
             return LEDGER_UNAVAILABLE
         return None
 
     def unresolved(self, tenant: str) -> list[dict[str, Any]]:
-        """Operations of ``tenant`` whose outcome is unknown, oldest first, with their charges."""
+        """Operations of ``tenant`` whose outcome is unknown, oldest first, with their charges.
+
+        ``state`` is ``unknown``, or ``started`` for a call whose executor
+        never came back (:meth:`_abandoned`). Listing changes nothing: both
+        keep their budget until a reviewer resolves them.
+        """
+        rows = self.ledger.operations(tenant, "unknown") + [
+            row for row in self.ledger.operations(tenant, "started") if self._abandoned(row)]
         out = []
-        for row in self.ledger.operations(tenant, "unknown"):
-            out.append({**{k: row[k] for k in ("operation_id", "principal", "tool", "at")},
+        for row in sorted(rows, key=lambda r: float(r["at"])):
+            out.append({**{k: row[k] for k in ("operation_id", "principal", "tool", "at", "state")},
                         "charges": [{"counter": k.split(_SEP, 1)[0], "amount": a}
                                     for k, a in self.ledger.charges(row["operation_id"])]})
         return out
+
+    def _abandoned(self, row: Mapping[str, Any]) -> bool:
+        """Whether a started operation's executor is taken to have died.
+
+        Never for a call this process is running. For one begun elsewhere,
+        once ``started_stale_seconds`` have passed since its lease expired.
+        """
+        if row["state"] != "started" or row["operation_id"] in self._running:
+            return False
+        began_by = row["at"] if row["expires_at"] is None else row["expires_at"]
+        return unix_now() >= float(began_by) + self.started_stale_seconds
 
     def did_not_execute(self, operation_id: str, tool_name: str, source: str) -> bool:
         """Act on an adapter's statement that the call did not run.
@@ -1415,17 +1459,16 @@ class LimitGuard:
         by claiming nothing happened.
         """
         if source in self.policy.non_execution.get(tool_name, frozenset()):
-            return self.ledger.release(operation_id)
+            return self.release(operation_id)
         self.settle(operation_id, ok=False)
         return False
 
-    @staticmethod
-    def _resolvable(conn: Any, tenant: str, operation_id: str,
+    def _resolvable(self, conn: Any, tenant: str, operation_id: str,
                     resolved_by: str) -> tuple[dict[str, Any] | None, str | None]:
         row = LimitLedger.operation(conn, operation_id)
         if row is None or row["tenant"] != tenant:
             return None, NOT_FOUND
-        if row["state"] != "unknown":
+        if row["state"] != "unknown" and not self._abandoned(row):
             return None, NOT_UNKNOWN
         if row["principal"] == resolved_by:
             return None, RESOLVER_IS_PRINCIPAL
@@ -1457,7 +1500,7 @@ class LimitGuard:
         ``executed=False`` releases the reservation (and puts a change
         meter's value back); ``executed=True`` keeps it and settles the
         operation, so a duplicate refuses as ``limit_duplicate_operation``.
-        Only an operation in ``unknown`` can be resolved, only within its
+        Only an operation :meth:`unresolved` lists can be resolved, only within its
         tenant, and not by the principal it was charged to: an agent must
         not free its own budget.
 
@@ -1488,7 +1531,8 @@ class LimitGuard:
                     conn.execute("UPDATE limit_operation SET state='settled' "
                                  "WHERE operation_id=?", (operation_id,))
                     conn.execute("UPDATE limit_value SET status='settled' WHERE "
-                                 "operation_id=? AND status='unknown'", (operation_id,))
+                                 "operation_id=? AND status IN ('unknown','pending')",
+                                 (operation_id,))
                 else:
                     LimitLedger.release_in(conn, operation_id)
                 resolution = ("executed" if executed else "not_executed")
@@ -1592,6 +1636,7 @@ class LimitGuard:
         returned, so a late or repeated release cannot return a charge for a
         call that ran (G-005).
         """
+        self._running.discard(operation_id)
         return self.ledger.release(operation_id)
 
     def _account(self, operation_id: str, result: Any, records: list[dict[str, Any]],
@@ -1647,6 +1692,9 @@ class LimitGuard:
         resource whose value cannot be read back keeps the target (or
         ``unknown`` after a failure); the next change reads the plant anyway.
         """
+        # Ended, also when the ledger cannot be written: then the operation
+        # stays started and is offered to a reviewer once it is old enough.
+        self._running.discard(operation_id)
         settled = self.ledger.settle(operation_id, ok)
         self.ledger.finish(operation_id, ok)
         out: list[dict[str, Any]] = []

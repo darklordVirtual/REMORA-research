@@ -23,6 +23,7 @@ from remora.profiles import (
     STRICT_PROFILES,
     RuntimeProfileError,
     current_runtime_profile,
+    flag_on,
 )
 
 __all__ = [
@@ -199,6 +200,12 @@ def _check_limits_required(profile: str) -> None:
     policy, so the requirement does not depend on the domain role.
     """
     missing = [name for name in LIMITS_ENV if not _configured(name)]
+    # Set is not on: REMORA_REQUIRE_LIMITS=0 met a presence check, and the pilot
+    # ran without the limits the profile promises.
+    missing += [f"{name} (set, but off)" for name, value in (
+        ("REMORA_REQUIRE_LIMITS", os.getenv("REMORA_REQUIRE_LIMITS", "")),
+        ("REMORA_REQUIRE_IDEMPOTENCY", os.getenv("REMORA_REQUIRE_IDEMPOTENCY", "")),
+    ) if value.strip() and not flag_on(value, name)]
     if missing:
         raise RuntimeProfileError(
             f"REMORA runtime profile {profile!r} requires signed, mandatory cumulative "
@@ -248,7 +255,8 @@ def _check_ws1_admission(profile: str) -> None:
 
 
 #: Derived information-flow control (SDD v1.3). ``1`` turns it on; any other
-#: value leaves it off.
+#: value leaves it off here, and the execution API refuses to start on one that
+#: is not an off value either.
 ENV_FLOW_CONTROL = "REMORA_FLOW_CONTROL"
 
 
