@@ -115,6 +115,12 @@ function observedAssert(row: Record<string, unknown>): Record<string, unknown> {
   };
 }
 
+function unobservable(reason: string, expected: string): Verification {
+  return { status: "EFFECT_UNOBSERVABLE", reason_code: reason,
+           expected_sha256: expected, observed_sha256: "",
+           detail: "this deployment has no reader for the graph" };
+}
+
 export interface VerifyOptions {
   /** Unix seconds when the gateway asked REMORA to dispatch. A row created
    *  before then was not produced by this call. */
@@ -130,12 +136,15 @@ export interface VerifyOptions {
  * could not see it. Null is UNOBSERVABLE, never MISMATCH: not knowing is a
  * different fact from knowing it is wrong, and only one of them justifies
  * compensating.
+ *
+ * `read` is null when the deployment has no graph reader. That is not a
+ * reader that found nothing: for a retraction, finding nothing is success.
  */
 export async function verifyGraphWrite(
   tool: string,
   approvedArgs: Record<string, unknown>,
   toolResult: Record<string, unknown>,
-  read: (id: string) => Promise<Record<string, unknown> | null>,
+  read: ((id: string) => Promise<Record<string, unknown> | null>) | null,
   opts: VerifyOptions = {},
 ): Promise<Verification> {
   if (tool === "kg_retract_fact") {
@@ -145,6 +154,9 @@ export async function verifyGraphWrite(
     if (!target) {
       return { status: "EFFECT_UNSUPPORTED", reason_code: "no_target_in_call",
                expected_sha256: "", observed_sha256: "", detail: "" };
+    }
+    if (!read) {
+      return unobservable("reader_not_configured", await effectDigest({ present: false }));
     }
     let row: Record<string, unknown> | null;
     try {
@@ -175,6 +187,11 @@ export async function verifyGraphWrite(
   if (!id) {
     return { status: "EFFECT_UNSUPPORTED", reason_code: "no_id_in_result",
              expected_sha256: "", observed_sha256: "", detail: "" };
+  }
+
+  if (!read) {
+    return unobservable("reader_not_configured",
+                        await effectDigest(expectedAssert(approvedArgs)));
   }
 
   let row: Record<string, unknown> | null;
@@ -348,7 +365,8 @@ export interface ObserveArgs {
   toolResult: Record<string, unknown>;
   binding: EffectBinding;
   dispatchedAt?: number;
-  read: (id: string) => Promise<Record<string, unknown> | null>;
+  /** Null when the deployment has no graph reader. */
+  read: ((id: string) => Promise<Record<string, unknown> | null>) | null;
   post: Poster;
   /** Null when no verifier credential is configured: the gateway then reads
    *  back and says so, but files nothing under the agent's identity. */

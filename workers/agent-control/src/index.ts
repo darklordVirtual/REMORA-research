@@ -76,6 +76,7 @@ import { isHumanReviewer } from "./principal";
 import { resolveReadTenant } from "./tenant";
 import { bearerMatches } from "../../shared/secret_compare";
 import {
+  type CanonicalState,
   canonicalExecutionConfigured,
   runViaCanonicalService,
 } from "./execution_adapter";
@@ -89,8 +90,12 @@ import {
   appendEnvelope,
   buildEnvelope,
   canonicalToolCallHash,
+  missingHeadSignatureTable,
   verifyChain,
+  verifyHead,
   type ChainRow,
+  type HeadSignatureRow,
+  type HeadVerdict,
 } from "./envelope";
 
 // ── Types ──────────────────────────────────────────────────────────────────────
@@ -580,7 +585,24 @@ async function recordEnvelope(
   return { entry_hash: result.entryHash, sequence_no: result.sequenceNo };
 }
 
-function envelopeFailureResponse(sessionId: string, tool: string, executed: boolean, e: unknown): Response {
+/** How each canonical state is recorded in the envelope and answered.
+ *  `executed` is null where it is not known. */
+const CANONICAL_REPORT: Record<CanonicalState,
+  { effect: string; status: string; http: number; executed: boolean | null }> = {
+  executed: { effect: "succeeded", status: "EXECUTED_VIA_CANONICAL", http: 200, executed: true },
+  not_executed: { effect: "refused", status: "REFUSED", http: 409, executed: false },
+  awaiting_review: {
+    effect: "awaiting_canonical_review", status: "CANONICAL_REVIEW_REQUIRED",
+    http: 402, executed: false },
+  pending: { effect: "pending", status: "DISPATCH_PENDING", http: 202, executed: null },
+  // 409 and not 5xx: a client that retries server errors must not retry these.
+  unknown: { effect: "unknown", status: "OUTCOME_UNKNOWN", http: 409, executed: null },
+  not_approved_or_redeemed: {
+    effect: "unknown", status: "NOT_APPROVED_OR_ALREADY_REDEEMED",
+    http: 409, executed: null },
+};
+
+function envelopeFailureResponse(sessionId: string, tool: string, executed: boolean | null, e: unknown): Response {
   console.error("decision envelope write failed:", e instanceof Error ? e.message : String(e));
   return json(
     {
@@ -719,6 +741,7 @@ async function handleExecute(req: Request, env: Env): Promise<Response> {
       env, body.tool, hashableInput, env.TARGET_ENVIRONMENT ?? "cloudflare_worker",
       reviewItemId,
     );
+    const report = CANONICAL_REPORT[canonical.state];
     try {
       await recordEnvelope(env, {
         requestId, tenantId, sessionId: body.session_id, actorIdentity,
@@ -730,12 +753,11 @@ async function handleExecute(req: Request, env: Env): Promise<Response> {
                          ...(canonical.refusal_reason ? [canonical.refusal_reason] : [])],
         approvalRequired: true,
         executed: canonical.executed,
-        effectOutcome: canonical.executed ? "succeeded"
-          : canonical.review_item_id ? "awaiting_canonical_review" : "refused",
+        effectOutcome: report.effect,
         auditId: pre_audit_id,
       });
     } catch (e) {
-      return envelopeFailureResponse(body.session_id, body.tool, canonical.executed, e);
+      return envelopeFailureResponse(body.session_id, body.tool, report.executed, e);
     }
     return json(
       {
@@ -744,7 +766,7 @@ async function handleExecute(req: Request, env: Env): Promise<Response> {
         output: canonical.executed
           ? { status: "EXECUTED_VIA_CANONICAL", proposal_id: canonical.proposal_id,
               result: canonical.result ?? null }
-          : { status: canonical.review_item_id ? "CANONICAL_REVIEW_REQUIRED" : "REFUSED",
+          : { status: report.status,
               proposal_id: canonical.proposal_id,
               review_item_id: canonical.review_item_id,
               refusal_reason: canonical.refusal_reason,
@@ -755,7 +777,7 @@ async function handleExecute(req: Request, env: Env): Promise<Response> {
         approval_required: true,
         canonical: true,
       },
-      canonical.executed ? 200 : canonical.review_item_id ? 402 : 409,
+      report.http,
     );
   }
 
@@ -783,7 +805,7 @@ async function handleExecute(req: Request, env: Env): Promise<Response> {
           success: false,
           output: {
             status: "APPROVAL_REQUIRED",
-            message: "Human approval needed via audit_decision.",
+            message: "Human approval needed. An approver outside this session must record it.",
             audit_id: pre_audit_id,
           },
           approval_required: true,
@@ -1043,27 +1065,68 @@ async function handleEnvelopeVerify(url: URL, env: Env): Promise<Response> {
 
   // Verification must read the WHOLE chain: a paged subset cannot prove that
   // nothing was removed outside the page.
-  const { results } = await env.AUDIT_DB.prepare(
-    "SELECT sequence_no, created_at, envelope_canonical, previous_hash, " +
-      "entry_hash, signature FROM decision_envelopes WHERE tenant_id=? " +
-      "ORDER BY sequence_no ASC",
-  )
-    .bind(tenantId)
-    .all<ChainRow>();
+  // One batch, so an append between the reads cannot look like a cut chain.
+  const reads = [
+    env.AUDIT_DB.prepare(
+      "SELECT sequence_no, created_at, envelope_canonical, previous_hash, " +
+        "entry_hash, signature FROM decision_envelopes WHERE tenant_id=? " +
+        "ORDER BY sequence_no ASC",
+    ).bind(tenantId),
+    env.AUDIT_DB.prepare(
+      "SELECT head_hash, head_sequence FROM envelope_chain_head WHERE tenant_id=?",
+    ).bind(tenantId),
+  ];
+  const signatureRead = env.AUDIT_DB.prepare(
+    "SELECT head_sequence, signed_from_sequence, signature " +
+      "FROM envelope_chain_head_signature WHERE tenant_id=?",
+  ).bind(tenantId);
+  let read: D1Result[];
+  try {
+    read = await env.AUDIT_DB.batch([...reads, signatureRead]);
+  } catch (e) {
+    // A database created before the head was signed.
+    if (!missingHeadSignatureTable(e)) throw e;
+    read = await env.AUDIT_DB.batch(reads);
+  }
 
-  const rows = results ?? [];
+  const rows = (read[0].results ?? []) as ChainRow[];
+  const { breaks: headBreaks, ...head } = await verifyHead(
+    rows, tenantId,
+    (read[1].results?.[0] ?? null) as { head_hash: string; head_sequence: number } | null,
+    (read[2]?.results?.[0] ?? null) as HeadSignatureRow | null,
+    env.ENVELOPE_SIGNING_KEY);
   const verdict = await verifyChain(rows, env.ENVELOPE_SIGNING_KEY);
   return json({
     tenant_id: tenantId,
     ...verdict,
+    chain_valid: verdict.chain_valid && headBreaks.length === 0,
+    breaks: [...verdict.breaks, ...headBreaks],
+    head,
     signed: Boolean(env.ENVELOPE_SIGNING_KEY),
-    note:
-      rows.length === 0
-        ? "No envelopes stored for this tenant. An empty chain verifies trivially and proves nothing."
-        : env.ENVELOPE_SIGNING_KEY
-          ? "Chain recomputed and HMAC signatures checked."
-          : "Chain recomputed. ENVELOPE_SIGNING_KEY is unset, so rows rewritten wholesale (hash included) are not detectable.",
+    note: verifyNote(head, Boolean(env.ENVELOPE_SIGNING_KEY)),
   });
+}
+
+/** What the verdict does and does not establish. */
+function verifyNote(head: Omit<HeadVerdict, "breaks">, keyed: boolean): string {
+  if (head.status === "empty") {
+    return "No envelopes stored for this tenant. An empty chain verifies trivially and proves nothing.";
+  }
+  if (!keyed) {
+    return "Chain recomputed and compared with the stored head. ENVELOPE_SIGNING_KEY is " +
+      "unset, so rows rewritten wholesale (hash included), or the newest rows removed " +
+      "together with the head, are not detectable.";
+  }
+  const checked = "Chain recomputed, HMAC signatures checked and the last entry compared with the stored head.";
+  if (head.status === "matches_unsigned") {
+    return `${checked} The head is not signed: it was written before heads were signed, or ` +
+      "its signature was removed. Newest entries removed together with the head are not detectable.";
+  }
+  if (head.status === "matches_signed" && head.signed_from_sequence) {
+    return `${checked} The head is signed from sequence ${head.signed_from_sequence}. Whether ` +
+      `entries were removed before sequence ${head.signed_from_sequence} was written is not established.`;
+  }
+  return checked;
 }
 
 // ── Approvals (independent human reviewer) ────────────────────────────────────

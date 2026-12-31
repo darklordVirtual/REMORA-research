@@ -39,6 +39,8 @@
  * misconfiguration, never an allow-all).
  */
 
+import { secretEquals } from '../../shared/secret_compare';
+
 // ── Types ──────────────────────────────────────────────────────────────────────
 
 interface Env {
@@ -186,14 +188,6 @@ function parseVerdictFromLLM(raw: string): Pick<RemoraVerdict, 'answer' | 'claim
   }
 }
 
-/** Constant-time string comparison so the bearer check leaks no prefix timing. */
-function timingSafeEqual(a: string, b: string): boolean {
-  if (a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return diff === 0;
-}
-
 function authorBearer(request: Request, env: Env): boolean {
   // Fail-closed: if ORACLE_SECRET is unset the worker is misconfigured and
   // should reject ALL requests rather than silently allowing them.
@@ -202,7 +196,7 @@ function authorBearer(request: Request, env: Env): boolean {
   if (!secret) return false;
   const header = request.headers.get('Authorization') ?? '';
   const token = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
-  return token.length > 0 && timingSafeEqual(token, secret);
+  return token.length > 0 && secretEquals(token, secret);
 }
 
 function requireBearer(request: Request, env: Env): Response | null {
@@ -414,10 +408,11 @@ async function handleQuery(body: QueryRequest, env: Env): Promise<Response> {
 
   // use_case routing: legal → dual consensus + strong model; security → fast model
   let complexity     = body.complexity     ?? 'auto';
-  let dual_consensus = body.dual_consensus ?? false;
+  // ENABLE_DUAL_CONSENSUS is the default for a request that does not choose.
+  let enableDual     = body.dual_consensus ?? env.ENABLE_DUAL_CONSENSUS === 'true';
   if (body.use_case === 'legal') {
     // legal always uses dual consensus (was `|| true`, a constant — issue #55)
-    dual_consensus = true;
+    enableDual = true;
     if (complexity === 'auto') complexity = 'high';
   }
   if (body.use_case === 'security') {
@@ -427,13 +422,24 @@ async function handleQuery(body: QueryRequest, env: Env): Promise<Response> {
   const useMulti = body.multilingual ?? isNonEnglish(query);
   const finalTopK = Math.min(top_k ?? parseInt(env.DEFAULT_TOP_K), 10);
   const enableRerank  = env.ENABLE_RERANK  === 'true';
-  const enableDual    = dual_consensus ?? env.ENABLE_DUAL_CONSENSUS === 'true';
   const enableTranslation = env.ENABLE_TRANSLATION === 'true';
 
-  // Cache key includes all routing dimensions + access partition (prevents cross-user leakage)
-  const cacheKey = await sha256hex(
-    `v2::${useMulti}::${domain ?? ''}::${complexity}::${query}${body.cache_partition ? '::' + body.cache_partition : ''}`,
-  );
+  // Everything the answer depends on, so a cached verdict is served only to a
+  // request that would have produced it. As a JSON array, because joined text
+  // let one field's value read as the next field. The access scope comes from
+  // the request itself: cache_partition is optional and set by the caller.
+  const cacheKey = await sha256hex(JSON.stringify(['v3',
+    query, useMulti, domain ?? null, complexity, finalTopK, enableDual, body.use_case ?? null,
+    body.access ? [
+      body.access.tenant_id ?? null,
+      [...(body.access.clearance_levels ?? [])].sort(),
+      [...(body.access.acl_groups ?? [])].sort(),
+    ] : null,
+    body.cache_partition ?? null,
+    useMulti ? env.EMBED_MODEL_MULTI : env.EMBED_MODEL, env.SYNTH_MODEL, env.SYNTH_MODEL_STRONG,
+    enableRerank ? [env.RERANKER_MODEL, env.RERANK_CANDIDATES] : null,
+    enableTranslation, enableTranslation ? env.TRANSLATE_MODEL : null, env.MAX_CONTEXT_CHR,
+  ]));
 
   if (use_cache && !bypass_cache) {
     const cached = await env.CACHE.get(cacheKey);

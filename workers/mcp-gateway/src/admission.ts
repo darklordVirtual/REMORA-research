@@ -37,7 +37,7 @@ export interface AdmissionEnv {
   ACCESS_AUD?: string;
 }
 
-/** Decide whether this request may reach /mcp. */
+/** Decide whether this request may reach REMORA through /mcp or /approve. */
 export async function admitMcp(
   request: Request,
   env: AdmissionEnv,

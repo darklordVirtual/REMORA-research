@@ -49,6 +49,11 @@ A chunk's vector id is its slot: `tenant_id`, `source` and `chunk_index`. Re-ing
 - `"science"`, English knowledge base, strong model preferred
 - `"auto"`, inferred from query language
 
+`dual_consensus: true` runs both synthesis models and compares them; `legal`
+always does. A request that leaves the field out gets the deployment's
+`ENABLE_DUAL_CONSENSUS`. An explicit `false` wins over it, and the Python
+client (`remora/oracles/cloudflare_rag.py`) always sends the field.
+
 ## Bindings
 
 | Binding | Type | Purpose |

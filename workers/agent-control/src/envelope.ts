@@ -323,6 +323,15 @@ export async function appendEnvelope(
     );
     const signature = opts.signingKey ? await hmacSha256Hex(opts.signingKey, entryHash) : "";
 
+    // The signature carries forward the sequence head signing began at. With no
+    // signature stored it starts here, so signing never vouches for entries
+    // written, or removed, before it.
+    const headSignature = opts.signingKey
+      ? await signedHeadStatement(db, opts.signingKey, opts.tenantId,
+          head ? { hash: head.head_hash, sequence: head.head_sequence } : null,
+          { hash: entryHash, sequence: sequenceNo })
+      : null;
+
     const statements = head
       ? [
           db
@@ -360,12 +369,16 @@ export async function appendEnvelope(
         ),
     );
 
+    if (headSignature) statements.push(headSignature);
+
     try {
       await db.batch(statements);
       return { requestId: opts.requestId, sequenceNo, previousHash, entryHash, signature, timestamp };
     } catch (e) {
       // Lost the race (UNIQUE violation or stale CAS): re-read and retry.
       lastError = e;
+      // A database created before the head was signed has no table for it.
+      if (missingHeadSignatureTable(e)) await db.prepare(HEAD_SIGNATURE_TABLE).run();
     }
   }
 
@@ -373,6 +386,135 @@ export async function appendEnvelope(
     `envelope chain append failed after ${maxRetries} attempts: ` +
       (lastError instanceof Error ? lastError.message : String(lastError)),
   );
+}
+
+// ── The signed chain head ──────────────────────────────────────────────────────
+//
+// The rows cannot show that the newest ones were deleted; the head can, and an
+// HMAC over it stops whoever can write to D1 from rewinding both together. It
+// lives in its own table because re-running schema.sql adds a table to an
+// existing database and would not add a column.
+//
+// What it does not stop: putting back an older head together with the
+// signature that was valid for it, by someone who kept a copy.
+
+/** Same text as in schema.sql, for databases created before it was there. */
+export const HEAD_SIGNATURE_TABLE = `CREATE TABLE IF NOT EXISTS envelope_chain_head_signature (
+  tenant_id            TEXT    PRIMARY KEY,
+  head_sequence        INTEGER NOT NULL,
+  signed_from_sequence INTEGER NOT NULL,
+  signature            TEXT    NOT NULL
+)`;
+
+export interface HeadSignatureRow {
+  head_sequence: number;
+  signed_from_sequence: number;
+  signature: string;
+}
+
+interface Head { hash: string; sequence: number }
+
+export function missingHeadSignatureTable(e: unknown): boolean {
+  return /no such table: *(main\.)?envelope_chain_head_signature/i
+    .test(e instanceof Error ? e.message : String(e));
+}
+
+function headSignature(key: string, tenantId: string, head: Head, signedFrom: number) {
+  return hmacSha256Hex(key, canonicalJson({
+    purpose: "remora.envelope_chain_head.v1", tenant_id: tenantId,
+    head_hash: head.hash, head_sequence: head.sequence,
+    signed_from_sequence: signedFrom,
+  }));
+}
+
+async function headSignatureValid(
+  key: string, tenantId: string, head: Head, row: HeadSignatureRow,
+): Promise<boolean> {
+  return row.head_sequence === head.sequence
+    && row.signature === await headSignature(key, tenantId, head, row.signed_from_sequence);
+}
+
+/** The write that signs the next head, or null to leave the stored row alone.
+ *
+ * A stored signature that does not verify for the current head is the only
+ * trace of entries removed together with the head. Overwriting it made the
+ * break last until the next call and no longer. It stays until an operator has
+ * looked and deleted it; appends go on meanwhile, and every verification says
+ * `signature_invalid`. */
+async function signedHeadStatement(
+  db: D1Database, key: string, tenantId: string, current: Head | null, next: Head,
+): Promise<D1PreparedStatement | null> {
+  let row: HeadSignatureRow | null = null;
+  try {
+    row = await db
+      .prepare("SELECT head_sequence, signed_from_sequence, signature " +
+        "FROM envelope_chain_head_signature WHERE tenant_id = ?")
+      .bind(tenantId)
+      .first<HeadSignatureRow>();
+  } catch (e) {
+    if (!missingHeadSignatureTable(e)) throw e;
+  }
+  if (row && !(current && await headSignatureValid(key, tenantId, current, row))) return null;
+  const signedFrom = row ? row.signed_from_sequence : next.sequence;
+  return db
+    .prepare("INSERT OR REPLACE INTO envelope_chain_head_signature " +
+      "(tenant_id, head_sequence, signed_from_sequence, signature) VALUES (?,?,?,?)")
+    .bind(tenantId, next.sequence, signedFrom,
+      await headSignature(key, tenantId, next, signedFrom));
+}
+
+export type HeadStatus =
+  /** No entries and no head. Proves nothing. */
+  | "empty"
+  /** The last entry is the stored head, and the head's HMAC verifies. */
+  | "matches_signed"
+  /** The last entry is the stored head, but nothing protects the head: no key,
+   *  or no signature stored (written before heads were signed, or removed). */
+  | "matches_unsigned"
+  /** The rows end somewhere else than the stored head. */
+  | "mismatch"
+  /** A head signature is stored and does not verify for this head. */
+  | "signature_invalid";
+
+export interface HeadVerdict {
+  status: HeadStatus;
+  sequence: number | null;
+  /** The first entry whose head was signed. Entries before it were appended
+   *  under a head nothing protected. Null unless `matches_signed`. */
+  signed_from_sequence: number | null;
+  breaks: string[];
+}
+
+/** Compare the last stored entry with the stored head. */
+export async function verifyHead(
+  rows: ChainRow[],
+  tenantId: string,
+  head: { head_hash: string; head_sequence: number } | null,
+  signatureRow: HeadSignatureRow | null,
+  signingKey?: string,
+): Promise<HeadVerdict> {
+  const last = rows[rows.length - 1];
+  const verdict = (status: HeadStatus, breaks: string[] = [], signedFrom: number | null = null) =>
+    ({ status, sequence: head?.head_sequence ?? null,
+       signed_from_sequence: signedFrom, breaks });
+
+  if (!head && !last && !signatureRow) return verdict("empty");
+  if (!head) {
+    return verdict("mismatch", ["head: no chain head is stored — it was removed"]);
+  }
+  if (!last || last.sequence_no !== head.head_sequence || last.entry_hash !== head.head_hash) {
+    return verdict("mismatch", [
+      `head: the stored head is seq ${head.head_sequence}, the last stored entry is ` +
+        `${last ? `seq ${last.sequence_no}` : "missing"} — entries were removed or the head was changed`]);
+  }
+  if (!signingKey || !signatureRow) return verdict("matches_unsigned");
+  const current = { hash: head.head_hash, sequence: head.head_sequence };
+  if (!(await headSignatureValid(signingKey, tenantId, current, signatureRow))) {
+    return verdict("signature_invalid", [
+      `head: the head signature does not verify for seq ${head.head_sequence} ` +
+        `(stored for seq ${signatureRow.head_sequence}) — the head was changed, or the key was`]);
+  }
+  return verdict("matches_signed", [], signatureRow.signed_from_sequence);
 }
 
 // ── Verification ───────────────────────────────────────────────────────────────
