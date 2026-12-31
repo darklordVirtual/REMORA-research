@@ -974,6 +974,7 @@ class GovernedToolDispatcher:
         self._capability_state: Callable[[str, Any], Any] | None = None
         self._capability_epochs: Any = None
         self._stop_source: Callable[[str], bool] | None = None
+        self._revocation_source: Callable[[str, str], bool] | None = None
         self._cam_source: Callable[[], str | None] | None = None
         self._mode_source: Callable[[], str | None] | None = None
         self._effect_resolver: "EffectResolver | None" = None
@@ -1245,6 +1246,20 @@ class GovernedToolDispatcher:
         """
         self._stop_source = source
 
+    def bind_revocation_source(self, source: Callable[[str, str], bool]) -> None:
+        """Read at dispatch whether the lease's actor has been revoked.
+
+        ``source(tenant_id, principal)`` is True for a revoked principal. The
+        routes that mint read it too, but a lease lives on after them: one
+        issued before the revocation ran until it expired. Read right after
+        the stop switch and before the nonce, so a refusal
+        (``principal_revoked``) spends nothing. A source that raises refuses
+        as ``revocation_store_unavailable``. The answer is only as good as the
+        store: an executor that does not share the authority's sees no
+        revocation, and its leases stay valid until they expire.
+        """
+        self._revocation_source = source
+
     def bind_cam_digest(self, source: Callable[[], str | None]) -> None:
         """Compare each lease's ``cam_digest`` with this process's manifest
         (ADR-UE-03 item 5).
@@ -1311,6 +1326,15 @@ class GovernedToolDispatcher:
         except Exception:
             return "execution_stop_unverifiable"
         return "execution_stopped" if stopped else None
+
+    def _revocation_refusal(self, tenant_id: str, principal: str) -> str | None:
+        if self._revocation_source is None:
+            return None
+        try:
+            revoked = bool(self._revocation_source(tenant_id, principal))
+        except Exception:
+            return "revocation_store_unavailable"
+        return "principal_revoked" if revoked else None
 
     def _durability_refusal(self) -> str | None:
         """A strict profile never relies on the in-process nonce ledger.
@@ -1955,6 +1979,7 @@ class GovernedToolDispatcher:
         # turn an authorization failure into an unknown-state incident.
         runtime_refusal = (
             self._stop_refusal(tenant_id)
+            or self._revocation_refusal(tenant_id, lease.actor_identity)
             or self._cam_refusal(lease)
             or self._mode_refusal()
             or self._durability_refusal()

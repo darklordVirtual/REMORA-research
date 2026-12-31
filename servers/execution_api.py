@@ -2272,6 +2272,11 @@ def _tool_dispatcher() -> GovernedToolDispatcher | None:
                 # can make the store unreachable.
                 if _stop_epochs() is not None:
                     dispatcher.bind_stop_source(lambda tenant: _execution_stopped(tenant))
+                # A lease outlives the route that minted it: its actor may
+                # have been revoked since. Read from this process's own store,
+                # so a split executor sees it only when it shares that store.
+                dispatcher.bind_revocation_source(
+                    lambda tenant, principal: _queue(tenant).is_revoked(principal))
                 # ADR-UE-03 item 5: a lease is checked against the manifest
                 # this process runs under. Bound always, so a lease minted
                 # under a manifest refuses where none is loaded.
