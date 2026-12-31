@@ -2485,6 +2485,17 @@ def _authenticated_principal(request: Request) -> str:
     return "dev-anonymous"
 
 
+def _refuse_revoked_caller(tenant_id: str, request: Request) -> None:
+    """Refuse a caller whose authority was withdrawn (``/revoke-principal``).
+
+    The check of the execution routes, on the same terms: 409
+    ``principal_revoked``, or 503 ``revocation_store_unavailable`` when the
+    store cannot answer.
+    """
+    from servers.execution_api import _revoked_or_refuse
+    _revoked_or_refuse(tenant_id, (_authenticated_principal(request),))
+
+
 def _authenticate(request: Request) -> tuple[str, str]:
     """Return (tenant_id, role) derived exclusively from the bearer credential.
 
@@ -2944,6 +2955,7 @@ def assess(req: AssessRequest, request: Request) -> AssessResponse | JSONRespons
     _require_tenant_capability(role, tenant_id, "assess")
 
     _enforce_assess_rate_limit(tenant_id)
+    _refuse_revoked_caller(tenant_id, request)
 
     # Idempotent replay (issue #296): decided once, answered twice. Checked
     # after auth and rate limiting -- a replay still spends budget and still
@@ -3325,6 +3337,7 @@ def review(req: ReviewRequest, request: Request) -> dict:
     """Submit a human review decision for a previously assessed request."""
     tenant_id, role = _authenticate(request)
     _require_tenant_capability(role, tenant_id, "review")
+    _refuse_revoked_caller(tenant_id, request)
     envelope = _CONTROL_PLANE_STORE.get_envelope(request_id=req.request_id, tenant_id=tenant_id)
     if envelope is None:
         raise HTTPException(status_code=404, detail="request not found")
@@ -3524,6 +3537,7 @@ def evidence(req: EvidenceRequest, request: Request) -> dict:
     """Attach external evidence payloads to a tenant-scoped request record."""
     tenant_id, role = _authenticate(request)
     _require_tenant_capability(role, tenant_id, "evidence")
+    _refuse_revoked_caller(tenant_id, request)
     if _CONTROL_PLANE_STORE.get_envelope(request_id=req.request_id, tenant_id=tenant_id) is None:
         raise HTTPException(status_code=404, detail="request not found")
 
@@ -3564,6 +3578,7 @@ def rerun(req: RerunRequest, request: Request) -> dict | JSONResponse:
     tenant_id, role = _authenticate(request)
     _require_tenant_capability(role, tenant_id, "rerun")
     _enforce_assess_rate_limit(tenant_id)
+    _refuse_revoked_caller(tenant_id, request)
     prior = _CONTROL_PLANE_STORE.get_envelope(request_id=req.request_id, tenant_id=tenant_id)
     if prior is None:
         raise HTTPException(status_code=404, detail="request not found")

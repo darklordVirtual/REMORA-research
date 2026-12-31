@@ -90,8 +90,9 @@ def api(monkeypatch, tmp_path):
     monkeypatch.setattr(api_mod, "_rate_limiter", api_mod._InMemoryRateLimiter())
     monkeypatch.setattr(exec_mod, "_CHAIN", TenantAuditChain())
     monkeypatch.setattr(exec_mod, "_STOP_EPOCHS", None)
-    exec_mod._QUEUES.clear()
-    exec_mod._ITEM_TENANT.clear()
+    # Put back afterwards: a principal revoked here stays revoked in the queue.
+    monkeypatch.setattr(exec_mod, "_QUEUES", {})
+    monkeypatch.setattr(exec_mod, "_ITEM_TENANT", {})
     exec_mod._reset_outbox()
     yield api_mod
     exec_mod._reset_outbox()
