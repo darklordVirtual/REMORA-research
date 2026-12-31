@@ -12,6 +12,24 @@ from __future__ import annotations
 
 from typing import Any
 
+#: The value of ``psycopg.IsolationLevel.READ_COMMITTED``; psycopg is optional.
+_READ_COMMITTED: Any = 2
+
+
+def connect(dsn: str) -> Any:
+    """A psycopg connection whose transactions are READ COMMITTED.
+
+    Set, not assumed: a database, role or DSN may default to a stricter level.
+    The stores wait for a row another call holds and then decide on what it
+    left there; under a stricter default the wait ends in a serialization
+    failure, and a call was refused with its approval spent.
+    """
+    import psycopg  # type: ignore[import-not-found]
+
+    conn = psycopg.connect(dsn)
+    conn.isolation_level = _READ_COMMITTED
+    return conn
+
 
 def lock(conn: Any, table: str) -> None:
     """Wait until no other transaction is creating ``table``; held until this one ends.

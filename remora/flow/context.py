@@ -345,8 +345,8 @@ class DurableFlowEventStore:
 
     def _connect(self) -> Any:
         if self._dsn:
-            import psycopg
-            return psycopg.connect(self._dsn)
+            from remora.persistence import pg_schema
+            return pg_schema.connect(self._dsn)
         if self._db_path:
             return _closing_sqlite(self._db_path)
         from remora.persistence import d1_connection

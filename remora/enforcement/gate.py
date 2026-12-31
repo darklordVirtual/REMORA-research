@@ -120,9 +120,9 @@ class EnforcementGate:
         2026-10-13. Callers check :meth:`_durable` first.
         """
         if self._dsn:
-            import psycopg  # type: ignore
+            from remora.persistence import pg_schema
 
-            with psycopg.connect(self._dsn) as conn:
+            with pg_schema.connect(self._dsn) as conn:
                 yield conn, "%s"
         elif self._db_path:
             import sqlite3
@@ -503,8 +503,11 @@ class EnforcementGate:
         if token.jti:
             if self._dsn:
                 import psycopg  # type: ignore
+
+                from remora.persistence import pg_schema
                 try:
-                    with psycopg.connect(self._dsn) as conn:
+                    # Every grant counts up one shared row, so two spends meet there.
+                    with pg_schema.connect(self._dsn) as conn:
                         if allowed and consume:
                             with conn.transaction():
                                 conn.execute("INSERT INTO pep_consumed (jti) VALUES (%s)", (token.jti,))

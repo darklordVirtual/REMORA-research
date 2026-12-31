@@ -712,9 +712,9 @@ def drain_audit_outbox(tenant: str | None = None) -> int:
         return 0
     try:
         if dsn:
-            import psycopg  # type: ignore
+            from remora.persistence import pg_schema
 
-            with psycopg.connect(dsn) as conn:
+            with pg_schema.connect(dsn) as conn:
                 return _audit_outbox.drain(conn, _CHAIN, tenant=tenant)
         import sqlite3
 

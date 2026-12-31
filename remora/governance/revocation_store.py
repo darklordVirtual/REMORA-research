@@ -165,8 +165,8 @@ class DurableRevocationStore:
 
     def _connect(self) -> Any:
         if self._dsn:
-            import psycopg
-            return psycopg.connect(self._dsn)
+            from remora.persistence import pg_schema
+            return pg_schema.connect(self._dsn)
         if self._db_path:
             import sqlite3
             return sqlite3.connect(self._db_path)

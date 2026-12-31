@@ -38,6 +38,7 @@ from remora.execution.ports import (
     EnforcementGatePort,
     PolicyDecisionTokenPort,
     PolicyEnginePort,
+    ReviewQueuePort,
     ToolCallPort,
     TransactionalAppendPort,
     Ws1GatePort,
