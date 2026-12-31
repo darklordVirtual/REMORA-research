@@ -226,8 +226,8 @@ class DurableLoopSafetyStore:
 
     def _connect(self) -> Any:
         if self._dsn:
-            import psycopg
-            return psycopg.connect(self._dsn)
+            from remora.persistence import pg_schema
+            return pg_schema.connect(self._dsn)
         if self._db_path:
             return _closing_sqlite(self._db_path)
         from remora.persistence import d1_connection
@@ -242,13 +242,19 @@ class DurableLoopSafetyStore:
         # The sequence is the store's, not the caller's: event order decides
         # whether a call followed a denial, so a clock would not do.
         seq = "BIGSERIAL PRIMARY KEY" if self._dsn else "INTEGER PRIMARY KEY AUTOINCREMENT"
-        conn.execute(
+        create = (
             "CREATE TABLE IF NOT EXISTS loop_safety_events ("
             f"seq {seq}, tenant_id TEXT NOT NULL, context_id TEXT NOT NULL, "
             "task_id TEXT NOT NULL DEFAULT '', tool_name TEXT NOT NULL DEFAULT '', "
             "signals TEXT NOT NULL DEFAULT '', detail TEXT NOT NULL DEFAULT '', "
             "recorded_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)"
         )
+        if self._dsn:
+            from remora.persistence import pg_schema
+
+            pg_schema.create(conn, "loop_safety_events", create)
+        else:
+            conn.execute(create)
         commit = getattr(conn, "commit", None)
         if commit is not None:
             commit()

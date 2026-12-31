@@ -142,3 +142,85 @@ def test_reconcile_is_callable_directly_for_scheduled_runs(client) -> None:
     settled = _mod().reconcile_stale_dispatches("acme")
     assert [r.outbox_id for r in settled] == [row.outbox_id]
     assert _mod()._outbox().get(row.outbox_id).state is OutboxState.UNKNOWN
+
+
+# ── settlement and its audit event cannot be separated ──────────────────────
+
+
+def _reconciled_events() -> list[tuple[str, str]]:
+    return sorted((e.payload["proposal_id"], e.payload["event"])
+                  for e in _mod()._CHAIN.entries("acme")
+                  if e.payload.get("event") in ("dispatch_unknown",
+                                                "dispatch_never_dispatched"))
+
+
+def _unclaimed_row(proposal_id: str):
+    return _mod()._outbox().record_intent(
+        proposal_id=proposal_id, tenant_id="acme", item_id="i-2",
+        tool_name="store_artifact", tool_call_hash="d" * 64, grant_jti="j",
+        now=datetime.now(UTC) - timedelta(hours=1))
+
+
+def test_a_crash_between_settling_and_auditing_loses_no_event(client, monkeypatch) -> None:
+    hour_ago = datetime.now(UTC) - timedelta(hours=1)
+    _stranded_row(hour_ago, proposal_id="p-crash-claimed")
+    _unclaimed_row("p-crash-unclaimed")
+    with monkeypatch.context() as crash:
+        def die(*args, **kwargs):
+            raise KeyboardInterrupt("process died after settlement")
+        crash.setattr(_mod()._CHAIN, "append", die)
+        crash.setattr(_mod()._CHAIN, "append_once", die)
+        with pytest.raises(KeyboardInterrupt):
+            _mod().reconcile_stale_dispatches("acme")
+    assert _reconciled_events() == []
+    for _ in range(3):
+        _mod().reconcile_stale_dispatches("acme")
+    assert _reconciled_events() == [
+        ("p-crash-claimed", "dispatch_unknown"),
+        ("p-crash-unclaimed", "dispatch_never_dispatched")]
+
+
+def test_a_failing_half_of_the_sweep_does_not_drop_the_others_events(
+        client, monkeypatch) -> None:
+    _stranded_row(datetime.now(UTC) - timedelta(hours=1), proposal_id="p-half")
+
+    def broken(*args, **kwargs):
+        raise RuntimeError("the store went away")
+
+    monkeypatch.setattr(_mod()._outbox(), "reconcile_unclaimed", broken)
+    settled = _mod().reconcile_stale_dispatches("acme")
+    assert [r.proposal_id for r in settled] == ["p-half"]
+    assert _reconciled_events() == [("p-half", "dispatch_unknown")]
+
+
+@pytest.mark.parametrize("winner", ["a worker that finished", "a worker"])
+def test_an_unclaimed_row_lost_to_another_process_is_skipped(
+        tmp_path, monkeypatch, winner) -> None:
+    """The scan and the settlement are separate transactions, so a row can
+    move between them. That used to raise and abandon every later row."""
+    from remora.enforcement.outbox import SQLiteExecutionOutbox
+
+    path = str(tmp_path / "outbox.db")
+    ours, theirs = SQLiteExecutionOutbox(path), SQLiteExecutionOutbox(path)
+    old = datetime.now(UTC) - timedelta(hours=1)
+    rows = [ours.record_intent(
+        proposal_id=f"p-{i}", tenant_id="acme", item_id="i", tool_name="t",
+        tool_call_hash="e" * 64, grant_jti="j", now=old) for i in range(3)]
+    real = SQLiteExecutionOutbox._row
+    moved: list[str] = []
+
+    def racing(record):
+        if not moved:
+            moved.append(rows[0].outbox_id)
+            if winner == "a worker":
+                theirs.claim(rows[0].outbox_id, worker_id="w")
+            else:
+                theirs.claim(rows[0].outbox_id, worker_id="w")
+                theirs.settle(rows[0].outbox_id, OutboxState.SUCCEEDED)
+        return real(record)
+
+    monkeypatch.setattr(ours, "_row", racing)
+    settled = ours.reconcile_unclaimed("acme", older_than=timedelta(minutes=15))
+    assert {r.proposal_id for r in settled} == {"p-1", "p-2"}
+    expected = OutboxState.DISPATCHING if winner == "a worker" else OutboxState.SUCCEEDED
+    assert theirs.get(rows[0].outbox_id).state is expected

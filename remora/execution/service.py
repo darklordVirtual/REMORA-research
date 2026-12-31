@@ -38,6 +38,7 @@ from remora.execution.ports import (
     EnforcementGatePort,
     PolicyDecisionTokenPort,
     PolicyEnginePort,
+    ReviewQueuePort,
     ToolCallPort,
     TransactionalAppendPort,
     Ws1GatePort,
@@ -63,6 +64,7 @@ from remora.governance.review_queue import (
     ItemNotExecutable,
     ItemStatus,
     approver_count,
+    status_after,
 )
 from remora.governance.task_identity import TaskIdentity
 from remora.policy.decision_engine import (
@@ -181,8 +183,31 @@ def _settle_reported(
         return row, True
 
 
+def _record_reported_outcome(
+    q: ReviewQueuePort, item_id: str, outcome: DispatchOutcome, reason: str | None,
+) -> None:
+    """Record the outcome of a dispatch this process ran, on its review item.
+
+    The settlement before this one committed the outcome with the outbox row,
+    so any other process's sweep may project it onto the item first. The item
+    then carries this very outcome and nothing is left to do. Raising there
+    answered 500 for a tool that had run, with its result lost to the caller.
+    An item in any other state is refused as before.
+    """
+    try:
+        q.record_execution_outcome(item_id, outcome=outcome, reason=reason)
+    except ValueError:
+        if q.item(item_id).status is not status_after(outcome):
+            raise
+
+
 def _mark_reported_after_terminal(record: dict[str, Any], row: Any) -> None:
-    """Say on the result record that the outbox row was settled before it."""
+    """Say on the result record that the outbox row was settled before it.
+
+    The caller then leaves the row unprojected: its projection belongs to
+    whoever settled it, and may hold an audit event that is not on the chain
+    yet. Marking it here would erase that event.
+    """
     record["outbox_terminal_state"] = row.state.value
     record["reported_after_terminal"] = True
 
@@ -1430,11 +1455,8 @@ def execute_approved_item(
 
     # Persist the REAL outcome as the item's terminal state.
     with transaction(tenant) as q:
-        q.record_execution_outcome(
-            item_id,
-            outcome=outcome,
-            reason=tool_execution.get("refusal_reason"),
-        )
+        _record_reported_outcome(
+            q, item_id, outcome, tool_execution.get("refusal_reason"))
 
     result_record: dict[str, Any] = {
         "event": "execution_result",
@@ -1476,7 +1498,7 @@ def execute_approved_item(
     entry: Any = (chain.append_once(
         tenant, f"execution-result:{intent.outbox_id}", result_record)
         if intent is not None else chain.append(tenant, result_record))
-    if intent is not None:
+    if intent is not None and settled_before is None:
         outbox().mark_projected(intent.outbox_id)
 
     response["tool_execution"] = tool_execution
@@ -1586,6 +1608,10 @@ def project_terminal_intent(
       sweeps run;
     * only then is the row marked projected.
 
+    A row the reconciler settled carries the audit event of that settlement
+    instead (``dispatch_unknown`` or ``dispatch_never_dispatched``); it is
+    appended the same way, keyed on the outbox id.
+
     Terminal rows WITHOUT a payload (pre-#416 rows) are marked projected
     with nothing to replay — their downstream state is whatever the
     original process managed, and inventing records for them would be
@@ -1598,6 +1624,18 @@ def project_terminal_intent(
         return {"outbox_id": row.outbox_id, "replayed": False,
                 "reason": "no_projection_payload"}
     p = json.loads(row.projection_json)
+    if p.get("reconciled_event"):
+        # Settled by the reconciler: the row owes the chain this one event.
+        # Nobody reported an outcome, so there is none to replay on the queue.
+        entry = chain.append_once(tenant, f"dispatch-reconciled:{row.outbox_id}", {
+            "event": p["reconciled_event"],
+            **{k: p.get(k) for k in ("proposal_id", "outbox_id", "item_id", "tool_name",
+                                     "tool_call_hash", "claimed_by", "detail")},
+        })
+        outbox().mark_projected(row.outbox_id)
+        return {"outbox_id": row.outbox_id, "replayed": True,
+                "queue_outcome_written": False,
+                "chain_record_written": entry is not None}
     queue_replayed = False
     try:
         with transaction(tenant) as q:
@@ -2081,11 +2119,8 @@ def dispatch_pending_intent(
             executed_by=worker_id,
         ))
     with transaction(tenant) as q:
-        q.record_execution_outcome(
-            row.item_id,
-            outcome=outcome,
-            reason=tool_execution.get("refusal_reason"),
-        )
+        _record_reported_outcome(
+            q, row.item_id, outcome, tool_execution.get("refusal_reason"))
 
     result_record: dict[str, Any] = {
         "event": "execution_result",
@@ -2117,7 +2152,8 @@ def dispatch_pending_intent(
     # replays under, so the record lands at most once.
     entry = chain.append_once(
         tenant, f"execution-result:{row.outbox_id}", result_record)
-    outbox().mark_projected(row.outbox_id)
+    if not already:
+        outbox().mark_projected(row.outbox_id)
 
     result = {
         "proposal_id": proposal_id,
@@ -2866,7 +2902,7 @@ def redeem_accept_token(
     entry: Any = (chain.append_once(
         tenant, f"execution-result:{intent.outbox_id}", result_record)
         if intent is not None else chain.append(tenant, result_record))
-    if intent is not None:
+    if intent is not None and settled_before is None:
         outbox().mark_projected(intent.outbox_id)
 
     response["tool_execution"] = tool_execution

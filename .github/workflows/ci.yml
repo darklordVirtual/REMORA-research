@@ -352,6 +352,8 @@ jobs:
         # runs once, and an unknown outcome resolves across executors.
         # The envelope chain append joined 2026-12-29: two workers never seal
         # onto the same head.
+        # Two tenants' state transactions joined 2026-12-29: they deadlocked
+        # on index DDL, which only a real server with two tenants shows.
         # The audit projection joined 2026-12-28 (#1397): an event with U+0000
         # reaches a JSONB chain instead of holding back every later event.
         run: |
@@ -367,6 +369,9 @@ jobs:
             tests/test_authority_epochs.py tests/test_crypto_v2_audit.py \
             tests/test_audit_outbox_atomicity.py \
             tests/test_envelope_chain_append.py \
+            tests/test_state_transaction_pg_concurrency.py \
+            tests/test_state_transaction_item_owner.py \
+            tests/test_first_boot_postgres.py \
             tests/test_audit_projection_not_silent.py \
             -q -rs -k "postgres" | tee out.txt
           if grep -qiE "skipped|no tests ran" out.txt; then

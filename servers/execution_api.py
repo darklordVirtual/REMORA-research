@@ -674,6 +674,15 @@ _OUTBOX = _build_outbox()
 DEFAULT_OUTBOX_STALE_SECONDS = 900
 
 
+def _outbox_stale_seconds() -> int:
+    """``REMORA_OUTBOX_STALE_SECONDS``: the age at which a dispatch counts as orphaned."""
+    raw = _os.environ.get("REMORA_OUTBOX_STALE_SECONDS", "").strip()
+    try:
+        return int(raw) if raw else DEFAULT_OUTBOX_STALE_SECONDS
+    except ValueError:
+        return DEFAULT_OUTBOX_STALE_SECONDS
+
+
 
 def chain_append_transactional(
     tenant: str, payload: dict[str, Any], *, key: str
@@ -711,9 +720,9 @@ def drain_audit_outbox(tenant: str | None = None) -> int:
         return 0
     try:
         if dsn:
-            import psycopg  # type: ignore
+            from remora.persistence import pg_schema
 
-            with psycopg.connect(dsn) as conn:
+            with pg_schema.connect(dsn) as conn:
                 return _audit_outbox.drain(conn, _CHAIN, tenant=tenant)
         import sqlite3
 
@@ -775,7 +784,9 @@ def reconcile_stale_dispatches(
     a call that may already have taken effect is the one move the execution
     layer must never make — and each reconciliation is appended to the
     tenant audit chain so an undeterminable outcome is visible rather than
-    silently absorbed.
+    silently absorbed. The event commits with the settlement, on the row, and
+    is projected to the chain once: a crash or a lost race in between delays
+    it to the next sweep.
 
     Threshold: ``REMORA_OUTBOX_STALE_SECONDS`` (default 900). Called as a
     lazy sweep on every execution-path interaction, exactly like REM-032's
@@ -788,42 +799,25 @@ def reconcile_stale_dispatches(
     # REM-047 recovery on the same sweep: an audit event whose transaction
     # committed before it reached the chain is projected here.
     drain_audit_outbox(tenant)
-    raw = _os.environ.get("REMORA_OUTBOX_STALE_SECONDS", "").strip()
-    try:
-        seconds = int(raw) if raw else DEFAULT_OUTBOX_STALE_SECONDS
-    except ValueError:
-        seconds = DEFAULT_OUTBOX_STALE_SECONDS
-    try:
-        window = timedelta(seconds=seconds)
-        settled = _outbox().reconcile_stale(tenant, older_than=window, now=now)
-        # Crash matrix row 2: an intent committed by the authorize
-        # transaction but never claimed. The claim strictly precedes the
-        # tool invocation, so nothing was dispatched and FAILED is
-        # provable — UNKNOWN would overstate the uncertainty.
-        settled = settled + _outbox().reconcile_unclaimed(
-            tenant, older_than=window, now=now
-        )
-    except Exception:
-        # Reconciliation is a background courtesy on the request path: it
-        # must never turn a healthy assess/execute into a 500. The rows
-        # stay DISPATCHING and the next sweep retries them.
-        _LOGGER.exception("outbox reconciliation failed for tenant %s", tenant)
-        return []
-    for row in settled:
-        _CHAIN.append(tenant, {
-            "event": ("dispatch_never_dispatched"
-                      if row.state.value == "FAILED" else "dispatch_unknown"),
-            "proposal_id": row.proposal_id,
-            "outbox_id": row.outbox_id,
-            "item_id": row.item_id,
-            "tool_name": row.tool_name,
-            "tool_call_hash": row.tool_call_hash,
-            "claimed_by": row.worker_id,
-            "detail": row.detail,
-        })
+    window = timedelta(seconds=_outbox_stale_seconds())
+    settled: list[Any] = []
+    # Crash matrix row 2 is the second sweep: an intent committed by the
+    # authorize transaction but never claimed. The claim strictly precedes the
+    # tool invocation, so nothing was dispatched and FAILED is provable;
+    # UNKNOWN would overstate the uncertainty.
+    for sweep in ("reconcile_stale", "reconcile_unclaimed"):
+        try:
+            settled += getattr(_outbox(), sweep)(tenant, older_than=window, now=now)
+        except Exception:
+            # Reconciliation is a background courtesy on the request path: it
+            # must never turn a healthy assess/execute into a 500. A row that
+            # was settled before the failure carries its audit event, which
+            # the projection below appends; the others wait for the next sweep.
+            _LOGGER.exception("outbox %s failed for tenant %s", sweep, tenant)
     # Crash-matrix row 5 (issue #416): finish the downstream projection of
-    # terminal rows the settling process never completed. Idempotent, and a
-    # background courtesy exactly like the sweep above.
+    # terminal rows the settling process never completed, and append the audit
+    # event of each row settled above. Idempotent, and a background courtesy
+    # exactly like the sweep above.
     try:
         project_terminal_intents(tenant)
     except Exception:
@@ -1370,6 +1364,7 @@ def _limit_guard() -> Any:
         import yaml
 
         from remora.enforcement.cumulative_limits import (
+            STARTED_STALE_SECONDS,
             LimitGuard,
             LimitLedger,
             LimitPolicy,
@@ -1398,7 +1393,9 @@ def _limit_guard() -> Any:
                                    observer=_limit_observer(),
                                    in_force=lambda: _limit_policy_in_force(settings, digest),
                                    evidence=_limit_evidence_checker(),
-                                   require_keys=require_keys))
+                                   require_keys=require_keys,
+                                   started_stale_seconds=max(
+                                       STARTED_STALE_SECONDS, _outbox_stale_seconds())))
     return _LIMIT_GUARD[1]
 
 
@@ -2335,6 +2332,11 @@ def _tool_dispatcher() -> GovernedToolDispatcher | None:
                 # can make the store unreachable.
                 if _stop_epochs() is not None:
                     dispatcher.bind_stop_source(lambda tenant: _execution_stopped(tenant))
+                # A lease outlives the route that minted it: its actor may
+                # have been revoked since. Read from this process's own store,
+                # so a split executor sees it only when it shares that store.
+                dispatcher.bind_revocation_source(
+                    lambda tenant, principal: _queue(tenant).is_revoked(principal))
                 # ADR-UE-03 item 5: a lease is checked against the manifest
                 # this process runs under. Bound always, so a lease minted
                 # under a manifest refuses where none is loaded.

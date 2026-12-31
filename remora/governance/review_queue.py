@@ -207,6 +207,11 @@ _OUTCOME_STATUS.update({
 })
 
 
+def status_after(outcome: DispatchOutcome) -> ItemStatus:
+    """The terminal status an item takes when ``outcome`` is recorded on it."""
+    return _OUTCOME_STATUS[outcome]
+
+
 class ExecutionDecision(str, Enum):
     EXECUTE = "execute"
     APPROVAL_EXPIRED = "approval_expired"       # item returned to queue

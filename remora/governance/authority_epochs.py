@@ -94,8 +94,8 @@ class AuthorityEpochs:
 
     def _connect(self) -> Any:
         if self._dsn:
-            import psycopg
-            return psycopg.connect(self._dsn)
+            from remora.persistence import pg_schema
+            return pg_schema.connect(self._dsn)
         import sqlite3
         return sqlite3.connect(self._db_path)
 
@@ -122,7 +122,13 @@ class AuthorityEpochs:
                 return work(ambient)
             conn = self._connect()
             try:
-                conn.execute(_CREATE)
+                if self._dsn and not self._ready:
+                    from remora.persistence import pg_schema
+
+                    pg_schema.create(conn, "authority_revision", _CREATE)
+                    conn.commit()
+                elif not self._dsn:
+                    conn.execute(_CREATE)
                 out = work(conn)
                 conn.commit()
                 self._ready = True
