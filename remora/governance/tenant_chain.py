@@ -903,6 +903,10 @@ class PostgresTenantChain(_Anchored):
         self, conn: Any, tenant_id: str, payload: dict[str, Any]
     ) -> ChainEntry:
         key = _signing_key()
+        # Before the question below, not after: two first appends that both
+        # find no v2 entry both write the transition record, and a chain with
+        # two of them never verifies again.
+        self._lock_head(conn, tenant_id)
         in_v2 = bool(key) and conn.execute(
             "SELECT 1 FROM tenant_chain_entry WHERE tenant_id = %s "
             "AND signature LIKE 'v2:%%' LIMIT 1", (tenant_id,),
@@ -912,8 +916,9 @@ class PostgresTenantChain(_Anchored):
             in_v2 = True
         return self._insert(conn, tenant_id, lambda _prev, _seq: payload, key, v2=in_v2)
 
-    def _insert(self, conn: Any, tenant_id: str, payload_at: _PayloadAt, key: bytes, *,
-                v2: bool) -> ChainEntry:
+    @staticmethod
+    def _lock_head(conn: Any, tenant_id: str) -> tuple[str, int]:
+        """This tenant's (head hash, head sequence), locked until the transaction ends."""
         conn.execute(
             "INSERT INTO tenant_chain_head VALUES (%s, %s, -1) "
             "ON CONFLICT (tenant_id) DO NOTHING", (tenant_id, _GENESIS),
@@ -931,7 +936,12 @@ class PostgresTenantChain(_Anchored):
                 "tenant_chain_head immediately after upsert; refusing "
                 "to append an entry with no predecessor"
             )
-        previous_hash, sequence_no = row[0], row[1] + 1
+        return row[0], row[1]
+
+    def _insert(self, conn: Any, tenant_id: str, payload_at: _PayloadAt, key: bytes, *,
+                v2: bool) -> ChainEntry:
+        previous_hash, head_sequence = self._lock_head(conn, tenant_id)
+        sequence_no = head_sequence + 1
         payload = payload_at(previous_hash, sequence_no)
         timestamp = self._now_fn().isoformat()
         entry_hash = compute_entry_hash(

@@ -175,3 +175,28 @@ def test_postgres_waiting_transactions_succeed_under_a_stricter_default(dsn) -> 
     assert errors == []
     assert len(chain.entries("acme")) == 1 + 4 * 8 + 8
     assert chain.verify("acme")[0] is True
+
+
+def test_postgres_a_tenants_first_signed_events_write_one_transition(dsn, monkeypatch) -> None:
+    """Two first appends at once each found no v2 entry before either held the
+    head row, and each wrote the transition record. The chain then failed
+    verification for good."""
+    from remora.governance.tenant_chain import PostgresTenantChain
+
+    monkeypatch.setenv("REMORA_AUDIT_SIGNING_KEY", "k" * 40)
+    monkeypatch.setenv("REMORA_SIGNATURE_FORMAT", "v2")
+    chain = PostgresTenantChain(dsn)
+    for n in range(5):
+        tenant, barrier = f"tenant-{n}", threading.Barrier(4)
+
+        def first(i: int, tenant: str = tenant, barrier: threading.Barrier = barrier) -> None:
+            barrier.wait(30)
+            chain.append(tenant, {"event": f"e{i}"})
+
+        threads = [threading.Thread(target=first, args=(i,)) for i in range(4)]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join(60)
+        assert chain.verify(tenant) == (True, [])
+        assert len(chain.entries(tenant)) == 5
