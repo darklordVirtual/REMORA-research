@@ -93,6 +93,11 @@ def _outbox(dsn):
     PostgresExecutionOutbox(dsn)
 
 
+def _control_plane(dsn):
+    from remora.adapters.storage.control_plane import PostgresControlPlaneStore
+    PostgresControlPlaneStore(dsn)
+
+
 def _limits(dsn):
     from remora.enforcement.cumulative_limits import LimitLedger
     LimitLedger(dsn).charges("op")
@@ -123,7 +128,8 @@ def _in_a_state_transaction(dsn):
 
 
 _STORES = [_epochs, _revocations, _nonces, _gate, _idempotency, _loop_safety, _flow,
-           _chain, _outbox, _limits, _audit_outbox, _in_a_state_transaction]
+           _chain, _outbox, _limits, _audit_outbox, _control_plane,
+           _in_a_state_transaction]
 
 
 @pytest.mark.parametrize("options", ["", "-c default_transaction_isolation=repeatable\\ read"],

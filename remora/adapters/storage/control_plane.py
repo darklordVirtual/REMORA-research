@@ -13,6 +13,8 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any, Callable, Protocol
 
+from remora.persistence import pg_schema
+
 
 @dataclass(frozen=True)
 class ReviewRecord:
@@ -434,6 +436,8 @@ class PostgresControlPlaneStore:
         conn = self._connect()
         try:
             with conn.cursor() as cur:
+                # Replicas starting together take turns; see pg_schema.
+                pg_schema.create(cur, "remora_control_plane_decision_versions")
                 cur.execute(
                     """
                     CREATE TABLE IF NOT EXISTS remora_control_plane_decision_versions (

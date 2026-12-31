@@ -249,3 +249,34 @@ def test_an_outcome_after_reconciliation_is_recorded_not_lost(
     result = next(e for e in events if e.get("event") == "execution_result")
     assert result["outbox_terminal_state"] == "UNKNOWN"
     assert result["reported_after_terminal"] is True
+
+
+def test_a_result_that_lands_inside_a_sweep_leaves_the_sweeps_own_event(
+    client, monkeypatch
+) -> None:
+    """The sweep has settled the row but not yet appended its event when the
+    worker reports. The event is owed on the row, so the worker must not mark
+    the row as done: every later sweep would skip it."""
+    exec_mod = _mod()
+    original, project = exec_mod._dispatch_under_lease, exec_mod.project_terminal_intents
+
+    def slow_dispatch(**kwargs):
+        with monkeypatch.context() as interrupted:
+            interrupted.setattr(exec_mod, "project_terminal_intents", lambda tenant: [])
+            exec_mod.reconcile_stale_dispatches(
+                "acme", now=datetime.now(UTC) + timedelta(hours=1))
+        return original(**kwargs)
+
+    monkeypatch.setattr(exec_mod, "_dispatch_under_lease", slow_dispatch)
+    token, _ = _mint(client, proposal_id="p-accept-inside")
+    assert _redeem(client, token).status_code == 200
+
+    def events() -> list[str]:
+        return [e.payload["event"] for e in exec_mod._CHAIN.entries("acme")
+                if e.payload.get("event") in ("dispatch_unknown", "execution_result")]
+
+    assert events() == ["execution_result"]
+    project("acme")
+    project("acme")
+    assert events() == ["execution_result", "dispatch_unknown"]
+    assert exec_mod._outbox().unprojected_terminal("acme") == []

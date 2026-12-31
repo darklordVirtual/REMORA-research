@@ -1008,7 +1008,7 @@ class LimitGuard:
         disagrees with the reviewer. ``require_keys`` refuses a metered write tool that
         declares no idempotency key. ``started_stale_seconds`` is the age at
         which a started call is offered for resolution; set it above the
-        longest a tool can run on another host.
+        longest a tool can run in another process.
         """
         if policy.observed_quantities and observer is None:
             raise LimitPolicyError("observed change meters need an observer")

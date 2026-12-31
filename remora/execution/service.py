@@ -179,7 +179,12 @@ def _settle_reported(
 
 
 def _mark_reported_after_terminal(record: dict[str, Any], row: Any) -> None:
-    """Say on the result record that the outbox row was settled before it."""
+    """Say on the result record that the outbox row was settled before it.
+
+    The caller then leaves the row unprojected: its projection belongs to
+    whoever settled it, and may hold an audit event that is not on the chain
+    yet. Marking it here would erase that event.
+    """
     record["outbox_terminal_state"] = row.state.value
     record["reported_after_terminal"] = True
 
@@ -1446,7 +1451,7 @@ def execute_approved_item(
     entry: Any = (chain.append_once(
         tenant, f"execution-result:{intent.outbox_id}", result_record)
         if intent is not None else chain.append(tenant, result_record))
-    if intent is not None:
+    if intent is not None and settled_before is None:
         outbox().mark_projected(intent.outbox_id)
 
     response["tool_execution"] = tool_execution
@@ -2103,7 +2108,8 @@ def dispatch_pending_intent(
     # replays under, so the record lands at most once.
     entry = chain.append_once(
         tenant, f"execution-result:{row.outbox_id}", result_record)
-    outbox().mark_projected(row.outbox_id)
+    if not already:
+        outbox().mark_projected(row.outbox_id)
 
     result = {
         "proposal_id": proposal_id,
@@ -2852,7 +2858,7 @@ def redeem_accept_token(
     entry: Any = (chain.append_once(
         tenant, f"execution-result:{intent.outbox_id}", result_record)
         if intent is not None else chain.append(tenant, result_record))
-    if intent is not None:
+    if intent is not None and settled_before is None:
         outbox().mark_projected(intent.outbox_id)
 
     response["tool_execution"] = tool_execution

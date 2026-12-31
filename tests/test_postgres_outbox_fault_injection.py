@@ -43,11 +43,21 @@ PROPOSAL = "11111111-2222-3333-4444-555555555555"
 CALL_HASH = "b" * 64
 
 
-@pytest.fixture()
-def pg():
+@pytest.fixture(params=["read committed", "repeatable read", "serializable"])
+def pg(request):
+    """The outbox on a database with each isolation level as its default.
+
+    A worker's settlement waits for a row a sweeper is changing. If the
+    database's default decided what happens next, the wait could end in a
+    serialization failure after the tool had run.
+    """
+    from psycopg.conninfo import make_conninfo
+
     from remora.enforcement.outbox import PostgresExecutionOutbox
 
-    dsn = os.environ["REMORA_PG_DSN"]
+    level = request.param.replace(" ", "\\ ")
+    dsn = make_conninfo(os.environ["REMORA_PG_DSN"],
+                        options=f"-c default_transaction_isolation={level}")
     return PostgresExecutionOutbox(dsn), f"fi-{uuid.uuid4().hex[:8]}", dsn
 
 
@@ -364,3 +374,36 @@ def test_postgres_concurrent_retries_of_one_authorization_get_one_intent(pg) -> 
         # Whoever inserted gets the row as stored, not a shorter one.
         assert all(row == rows[0] for row in rows)
         assert (rows[0].tool_call_json, rows[0].requested_by) == ("{}", "alice")
+
+
+@pg_dsn
+def test_postgres_a_late_settlement_meets_the_sweepers_and_is_told_so(pg) -> None:
+    """The worker's ``settle`` waits while a sweeper settles the same row. It
+    must learn that the row is terminal, which the caller records; any other
+    error loses the outcome of a tool that has already run."""
+    import psycopg
+
+    outbox, tenant, dsn = pg
+    row = _intent(outbox, tenant)
+    outbox.claim(row.outbox_id, worker_id="slow")
+    raised: list[BaseException] = []
+
+    def worker() -> None:
+        try:
+            outbox.settle(row.outbox_id, OutboxState.SUCCEEDED)
+        except Exception as exc:  # noqa: BLE001 - collected for the assert
+            raised.append(exc)
+
+    with psycopg.connect(dsn) as sweeper:
+        sweeper.execute("UPDATE execution_outbox SET state = 'UNKNOWN', settled_at = %s "
+                        "WHERE outbox_id = %s",
+                        (datetime.now(UTC).isoformat(), row.outbox_id))
+        thread = threading.Thread(target=worker)
+        thread.start()
+        thread.join(timeout=0.5)
+        assert thread.is_alive(), "the worker did not wait for the sweeper"
+        sweeper.commit()
+    thread.join(timeout=10)
+
+    assert len(raised) == 1 and isinstance(raised[0], ValueError), raised
+    assert outbox.get(row.outbox_id).state is OutboxState.UNKNOWN

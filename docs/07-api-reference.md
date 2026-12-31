@@ -904,8 +904,8 @@ A call whose outcome is unknown holds its reservation. `GET
 listed 900 seconds after its lease expired, or after
 `REMORA_OUTBOX_STALE_SECONDS` when that is longer. A lease cannot start a tool
 once it has expired, and a call running in the answering process is never listed.
-REMORA puts no time limit on a tool. Where one can run longer than that on another
-host, raise the setting. A reviewer could otherwise resolve a call that is still
+REMORA puts no time limit on a tool. Where one can run longer than that in another
+process or on another host, raise the setting. A reviewer could otherwise resolve a call that is still
 running, and its later result would not change the ledger. Age alone returns no
 budget. `POST
 /v1/execution/limits/resolve` (`operation_id`, `executed`, `evidence_ref`,

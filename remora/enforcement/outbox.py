@@ -1116,6 +1116,13 @@ class SQLiteExecutionOutbox(ExecutionOutbox):
         return cls._row(record)  # type: ignore[arg-type]
 
 
+# Each of these waits for a row another process is changing, then decides on
+# what it reads. Under a database default of REPEATABLE READ the wait ends in
+# a serialization failure instead, and a worker whose tool has already run
+# could not record the outcome.
+_READ_COMMITTED = "SET TRANSACTION ISOLATION LEVEL READ COMMITTED"
+
+
 class PostgresExecutionOutbox(ExecutionOutbox):
     """Multi-worker durable outbox.
 
@@ -1212,6 +1219,7 @@ class PostgresExecutionOutbox(ExecutionOutbox):
     ) -> OutboxRow:
         with self._psycopg.connect(self._dsn) as conn:
             with conn.transaction():
+                conn.execute(_READ_COMMITTED)
                 return self.record_intent_enlisted(
                     conn,
                     proposal_id=proposal_id,
@@ -1305,6 +1313,7 @@ class PostgresExecutionOutbox(ExecutionOutbox):
     ) -> OutboxRow | None:
         with self._psycopg.connect(self._dsn) as conn:
             with conn.transaction():
+                conn.execute(_READ_COMMITTED)
                 record = conn.execute(
                     self._SELECT + " WHERE outbox_id = %s FOR UPDATE",
                     (outbox_id,),
@@ -1334,6 +1343,7 @@ class PostgresExecutionOutbox(ExecutionOutbox):
     ) -> OutboxRow:
         with self._psycopg.connect(self._dsn) as conn:
             with conn.transaction():
+                conn.execute(_READ_COMMITTED)
                 record = conn.execute(
                     self._SELECT + " WHERE outbox_id = %s FOR UPDATE",
                     (outbox_id,),
@@ -1380,6 +1390,7 @@ class PostgresExecutionOutbox(ExecutionOutbox):
     ) -> OutboxRow:
         with self._psycopg.connect(self._dsn) as conn:
             with conn.transaction():
+                conn.execute(_READ_COMMITTED)
                 record = conn.execute(
                     self._SELECT + " WHERE outbox_id = %s FOR UPDATE",
                     (outbox_id,),
@@ -1476,6 +1487,7 @@ class PostgresExecutionOutbox(ExecutionOutbox):
                 continue
             with self._psycopg.connect(self._dsn) as conn:
                 with conn.transaction():
+                    conn.execute(_READ_COMMITTED)
                     locked = conn.execute(
                         self._SELECT + " WHERE outbox_id = %s FOR UPDATE",
                         (row.outbox_id,),
