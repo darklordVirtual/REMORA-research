@@ -340,7 +340,11 @@ as it would without the flag. The decision carries reason
   adversarial, coercion, blackmail, distribution shift, failed counterfactual,
   contradicted evidence, unsatisfiable or unsupported arguments), no uncertain
   state transition, no environment mismatch, nothing missing or unvalidated;
-- the target environment is named and is not `prod`, `production` or `live`;
+- the target environment is not `prod`, `production` or `live`, and the
+  deployment names it: `target_environment` in `REMORA_TOOL_METADATA_FILE`, or
+  a signed ToolSpec whose `allowed_targets` contains no production name. A name
+  only the request gives does not count, because the tool runs where it runs
+  whatever the request says;
 - a signed ToolSpec bundle (`REMORA_TOOLSPEC_BUNDLE`) is enforced for the tool
   and its spec declares the same `action_type` and `risk_tier`;
 - the cumulative-limit policy in force (`REMORA_LIMITS_FILE`) has a meter for

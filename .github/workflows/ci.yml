@@ -352,6 +352,8 @@ jobs:
         # runs once, and an unknown outcome resolves across executors.
         # Two tenants' state transactions joined 2026-12-29: they deadlocked
         # on index DDL, which only a real server with two tenants shows.
+        # The audit projection joined 2026-12-28 (#1397): an event with U+0000
+        # reaches a JSONB chain instead of holding back every later event.
         run: |
           python -m pytest tests/test_execution_api.py tests/test_execution_outbox.py \
             tests/limits/test_limits_idempotency.py tests/limits/test_limits_postgres.py \
@@ -367,6 +369,7 @@ jobs:
             tests/test_state_transaction_pg_concurrency.py \
             tests/test_state_transaction_item_owner.py \
             tests/test_first_boot_postgres.py \
+            tests/test_audit_projection_not_silent.py \
             -q -rs -k "postgres" | tee out.txt
           if grep -qiE "skipped|no tests ran" out.txt; then
             echo "ERROR: Postgres contract tests skipped despite service DSN" >&2
