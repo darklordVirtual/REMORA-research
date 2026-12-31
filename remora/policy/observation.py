@@ -407,9 +407,12 @@ class PolicyObservation:
     # action type and risk tier are the ones this observation carries.
     # ``cumulative_limit_metered`` is True when the cumulative-limit policy in
     # force meters this tool, so the reservation at dispatch charges it.
+    # ``target_environment_declared`` is True when the deployment, not the
+    # caller, says which environment the tool operates in.
     # None → not established; only True can carry BOUNDED_WRITE_ACCEPT.
     toolspec_enforced: bool | None = None
     cumulative_limit_metered: bool | None = None
+    target_environment_declared: bool | None = None
 
     # Policy generalization / fleet-level risk (v0.9)
     # All fields are caller-populated — REMORA is stateless.
