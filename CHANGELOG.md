@@ -4,6 +4,17 @@ This file lists externally relevant changes by release. Fine-grained development
 
 ## Unreleased
 
+### Security review of `dev` 0fc95bb0: seven repairs (2026-12-28)
+
+- **Behaviour change.** `POST /v1/execution/assess` answers 409 `execution_stopped` while the tenant's stop switch is set (503 `execution_stop_unverifiable` when it cannot be read). It used to assess, and an ACCEPT minted a grant that was redeemable after `/resume` (F-2).
+- **Behaviour change, rate limiting.** `/stop`, `/resume`, `/revoke-principal`, `/revoke-authority` and `/reject` draw on a budget per tenant and principal (`REMORA_EXECUTION_CONTROL_RATE_LIMIT_PER_MIN`, default 60, 0 disables) and no longer on the tenant's POST budget. A role that holds only `read` draws on a budget per principal. Before, a `viewer` credential could spend the tenant budget and an `admin` got 429 on `/stop` (F-1).
+- `remora/governance/effect_receipt.py`: the decision path must stand in front of the `execution_result`; every assessment in front of it counts. Three out-of-order trails were carried to EFFECT_VERIFIED (R-1).
+- `remora/governance/audit_chain.py`: new entries are format `remora-audit-chain/2`, hashed over a JSON array that includes index and timestamp. Format 1 entries still verify; `verify(allow_format_1=False)` reports them; a format 1 entry after a format 2 entry is refused. **Who must act:** a reader that recomputes `RemoraAuditChain` hashes outside this library needs the format 2 rule for entries that carry `format` (R-2).
+- `remora/evidence/admission/models.py`: control domains are compared after NFKC, trimming and case folding; the self-observation rule reads each of several executors (R-3).
+- `remora/agent_hook/risk_classifier.py`, `scripts/remora_hook.py`: `$IFS` and command substitution in the command position are blocked locally; a variable there is MEDIUM; named destructive infrastructure verbs are HIGH; `ssh`, `scp`, `nc`, `rsync` are MEDIUM. The LOW exit records `LOCAL_LOW_RISK`, no longer `VERIFIED` (H-1).
+- `workers/shared/secret_compare.ts`, `workers/agent-control`: `CONTROL_SECRET` is compared in time that does not depend on the secret (W-1).
+- `tests/security/test_review_2026_12_28.py` (78 cases, 55 failing before the change); the mutation oracle for `_authorization_of` in `tests/test_execution_lifecycle_machine.py` gains the ordering cases (135 mutants, all killed). Record, measurements and limits: NEGATIVE_RESULTS §110. `schemas/openapi.json` regenerated.
+
 ### Execution API: one target environment per call; audit projection and anchor repairs (2026-12-21)
 
 - **Behaviour change, `/v1/execution/*`.** The target environment is resolved once, from the deployment's declaration and the request, before the first check. The capability check, the ToolSpec target, the lease, the dispatched call and the `assessed` event now use that value; before this they used the caller's word while the decision used the declared one. A principal granted a tool only in `staging` could therefore run it by naming `staging` although the deployment declares the tool `prod` (a person still approved the call).

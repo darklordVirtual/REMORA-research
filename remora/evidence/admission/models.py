@@ -12,6 +12,8 @@ cannot authorize, upgrade a decision, mint a lease or cause execution.
 """
 from __future__ import annotations
 
+import unicodedata
+
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import Any, Mapping
@@ -199,6 +201,11 @@ class CoverageAttestation:
         return all(g.end <= start or g.start >= end for g in self.known_gaps)
 
 
+def _domain_key(domain: str) -> str:
+    """A control domain's name for comparison: NFKC, trimmed, case-folded."""
+    return unicodedata.normalize("NFKC", domain).strip().casefold()
+
+
 @dataclass(frozen=True)
 class ObservationVantage:
     """Who observed, relative to the observed system.
@@ -225,13 +232,32 @@ class ObservationVantage:
                            "observed_control_domain")
 
     @property
+    def observed_parties(self) -> frozenset[str]:
+        """Each party ``observed_party`` names.
+
+        The callers that build a vantage from an audit trail join several
+        executors with commas. Read as one string, that value equals no
+        single observer, so the rule below could not fire for a dispatch
+        with more than one executor (security review 2026-12-28, R-3).
+        """
+        return frozenset(
+            part.strip() for part in self.observed_party.split(",") if part.strip())
+
+    @property
     def independence(self) -> VantageIndependence:
         """Derived, never read from the observer's own declaration."""
-        if self.observer_id == self.observed_party:
+        if (self.observer_id == self.observed_party
+                or self.observer_id.strip() in self.observed_parties):
             return VantageIndependence.NOT_INDEPENDENT
         if self.can_observed_party_forge or self.can_observed_party_suppress:
             return VantageIndependence.NOT_INDEPENDENT
-        if self.control_domain != self.observed_control_domain:
+        # Two spellings of one domain are one domain. ``ACME`` against
+        # ``acme``, or the same name with a trailing space, used to read as
+        # two domains and so as an independent observer (R-3). Names that
+        # differ in more than case, width or surrounding space are still
+        # different names: ``acme`` and ``acme.example`` are for the
+        # deployment to keep apart.
+        if _domain_key(self.control_domain) != _domain_key(self.observed_control_domain):
             return VantageIndependence.INDEPENDENT
         return VantageIndependence.NOT_ESTABLISHED
 

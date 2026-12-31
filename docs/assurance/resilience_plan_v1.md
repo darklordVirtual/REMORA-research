@@ -63,6 +63,15 @@ above LOW (`remora/agent_hook/risk_classifier.py` patterns); a shell command
 the classifier does not recognize as mutating still exits on the LOW fast
 path.
 
+Classifier note (2026-12-28, NEGATIVE_RESULTS §110, H-1). A command word
+assembled at run time is blocked locally: `$IFS`, or a command substitution
+in the command position. A variable in that position is MEDIUM. Neither
+takes the LOW fast path. `kubectl delete`, `terraform destroy`,
+`helm uninstall`, `docker ... prune`, `aws s3 rb|rm`, `gcloud|az ... delete`,
+`rsync --delete`, `unlink`, `cp /dev/null` and a bare `> file` are HIGH. The
+limit above stands for everything no pattern names. The LOW exit is recorded
+in the trajectory as `LOCAL_LOW_RISK`: no verifier saw the call.
+
 ### Hook configuration (env, `scripts/remora_hook.py`)
 
 | Variable | Default | Effect |

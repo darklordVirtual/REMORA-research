@@ -2686,7 +2686,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorDetail"];
                 };
             };
-            /** @description The caller, or the proposer a named delegate acts for, has been revoked (principal_revoked); nothing was assessed. */
+            /** @description The caller, or the proposer a named delegate acts for, has been revoked (principal_revoked), or execution is stopped for the tenant (execution_stopped); nothing was assessed and no grant was minted. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -2704,7 +2704,7 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
-            /** @description The revocation store could not answer (revocation_store_unavailable); nothing was assessed. */
+            /** @description The revocation store could not answer (revocation_store_unavailable), or the stop switch could not be read (execution_stop_unverifiable); nothing was assessed. */
             503: {
                 headers: {
                     [name: string]: unknown;

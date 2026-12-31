@@ -68,8 +68,11 @@ def test_the_auth_choke_point_limits_posts_and_not_reads(monkeypatch) -> None:
     monkeypatch.setattr(api_mod, "_authenticate", lambda r: ("acme", "operator"))
     monkeypatch.setattr(api_mod, "_authenticated_principal", lambda r: "p-1")
 
-    post = SimpleNamespace(method="POST")
-    get = SimpleNamespace(method="GET")
+    # The budget is chosen by route and role since 2026-12-28 (F-1), so the
+    # request names its path. An operator on /assess draws on the tenant's.
+    url = SimpleNamespace(path="/v1/execution/assess")
+    post = SimpleNamespace(method="POST", url=url)
+    get = SimpleNamespace(method="GET", url=url)
     assert exec_mod._auth(post) == ("acme", "operator", "p-1")
     with pytest.raises(HTTPException) as caught:
         exec_mod._auth(post)
