@@ -291,6 +291,17 @@ state:
       anchor file then reads as anchor_absent or as an older head, as before
       this change. Nothing becomes executable. The anchor file itself is the
       durable record and must sit on append-only storage.
+  - id: AST-019
+    symbol: "remora/adapters/storage/control_plane.py::InMemoryControlPlaneStore"
+    gates: "The DecisionEnvelopes of /v1/assess and /v1/rerun, and the order in which they are sealed onto the tenant's chain."
+    on_loss: loses_evidence
+    durable_adapter: "remora/adapters/storage/control_plane.py::SQLiteControlPlaneStore and ::PostgresControlPlaneStore"
+    reference_implementation: true
+    tracking: "Production refuses the in-memory store (servers/api.py::_make_control_plane_store)"
+    note: >-
+      Listed since the store took a lock for chain_append (2026-12-29). The
+      envelopes are records of decisions; no grant is read from them, so
+      losing them makes nothing executable. What is lost is the audit trail.
 
 # THE SWITCHES
 #

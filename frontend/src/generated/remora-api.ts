@@ -3058,7 +3058,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorDetail"];
                 };
             };
-            /** @description Item not in an executable state, execution is stopped (execution_stopped), or the caller or the proposer it acts for is revoked (principal_revoked); the item stays approved. */
+            /** @description Item not in an executable state (review_conflict, with :not_approved, :in_flight or :already_redeemed when it is one of those), execution is stopped (execution_stopped), or the caller or the proposer it acts for is revoked (principal_revoked); a stop or a revocation leaves the item approved. */
             409: {
                 headers: {
                     [name: string]: unknown;

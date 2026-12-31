@@ -91,6 +91,7 @@ from remora.governance.tenant_chain import TenantAuditChain
 from remora.policy.decision_engine import RemoraDecisionEngine
 from remora.policy.observation import PolicyObservation, canonical_tool_call_hash
 from remora.policy.report import DecisionAction
+from remora.profiles import flag_on, gate_required
 from remora.timebase import utc_now as _utc_now
 from remora.toolcall.deployment_registry import resolve_tool_metadata
 from remora.toolcall.intent_scope import (
@@ -241,6 +242,18 @@ def _execution_domain() -> str:
     return _DOMAIN_AUTHORITY
 
 
+def _matched_path(request: Request) -> str:
+    """The matched route's own path, for comparison with a set of routes.
+
+    Not ``request.url.path``: that carries the ASGI root_path, so behind a
+    proxy mounted at a prefix every lookup missed. The domain split did not
+    apply (review of RMR-SEC-0001's fix), and the control routes drew on the
+    tenant's working budget instead of their own (F-1).
+    """
+    route = request.scope.get("route")
+    return getattr(route, "path", None) or request.url.path
+
+
 def _enforce_execution_domain(request: Request) -> None:
     """Refuse authority routes when this process is the executor.
 
@@ -249,12 +262,7 @@ def _enforce_execution_domain(request: Request) -> None:
     an authority route quietly reachable from the execution domain.
     """
     role = _execution_domain()
-    # The matched route's own path, not request.url.path: the URL path carries
-    # the ASGI root_path, so behind a proxy mounted at a prefix every set
-    # lookup below missed and the domain split did not apply
-    # (review of RMR-SEC-0001's fix).
-    route = request.scope.get("route")
-    path = getattr(route, "path", None) or request.url.path
+    path = _matched_path(request)
     if role == _DOMAIN_EFFECT:
         if path in _EFFECT_PATHS:
             return
@@ -1076,7 +1084,7 @@ def _auth(request: Request) -> tuple[str, str, str]:
         # role (F-1): see _enforce_execution_post_rate_limit.
         api_mod._enforce_execution_post_rate_limit(
             tenant, role, api_mod._authenticated_principal(request),
-            request.url.path)
+            _matched_path(request))
     principal = api_mod._authenticated_principal(request)
     _FLOW_PRINCIPAL.set(principal)
     return tenant, role, principal
@@ -1394,9 +1402,6 @@ def _limit_guard() -> Any:
     return _LIMIT_GUARD[1]
 
 
-_ON = frozenset({"1", "true", "yes", "on"})
-
-
 def _limit_settings() -> tuple[str, str, str, bool, bool, str]:
     """What a limit guard is built from.
 
@@ -1408,8 +1413,9 @@ def _limit_settings() -> tuple[str, str, str, bool, bool, str]:
     return (_os.environ.get("REMORA_LIMITS_FILE", "").strip(),
             _os.environ.get("REMORA_LIMITS_LEDGER", "").strip(),
             _os.environ.get("REMORA_LIMITS_TRUSTED_KEYS", "").strip(),
-            _os.environ.get("REMORA_REQUIRE_LIMITS", "").strip().lower() in _ON,
-            _os.environ.get("REMORA_REQUIRE_IDEMPOTENCY", "").strip().lower() in _ON,
+            flag_on(_os.environ.get("REMORA_REQUIRE_LIMITS", ""), "REMORA_REQUIRE_LIMITS"),
+            flag_on(_os.environ.get("REMORA_REQUIRE_IDEMPOTENCY", ""),
+                    "REMORA_REQUIRE_IDEMPOTENCY"),
             _os.environ.get("REMORA_LIMITS_EVIDENCE_MODULE", "").strip())
 
 
@@ -2081,8 +2087,8 @@ def _require_capability_set() -> bool:
     policy = _binding_policy()
     if policy is not None and policy.required("capability_set"):
         return True
-    return _os.environ.get("REMORA_REQUIRE_CAPABILITY_SET", "").strip().lower() in {
-        "1", "true", "yes", "on"}
+    return flag_on(_os.environ.get("REMORA_REQUIRE_CAPABILITY_SET", ""),
+                   "REMORA_REQUIRE_CAPABILITY_SET")
 
 
 #: Opt-in outside the strict profiles, where separation of duties is always on.
@@ -2105,8 +2111,8 @@ def _distinct_approver_required() -> bool:
 
     if current_runtime_profile() in STRICT_PROFILES or api_mod._is_production_mode():
         return True
-    return _os.environ.get(_ENV_REQUIRE_DISTINCT_APPROVER, "").strip().lower() in {
-        "1", "true", "yes", "on"}
+    return flag_on(_os.environ.get(_ENV_REQUIRE_DISTINCT_APPROVER, ""),
+                   _ENV_REQUIRE_DISTINCT_APPROVER)
 
 
 _BINDING_POLICY_CACHE: tuple[str, Any] | None = None
@@ -2141,8 +2147,8 @@ def _require_task_identity() -> bool:
     policy = _binding_policy()
     if policy is not None and policy.required("task_identity"):
         return True
-    return _os.environ.get("REMORA_REQUIRE_TASK_IDENTITY", "").strip().lower() in {
-        "1", "true", "yes", "on"}
+    return flag_on(_os.environ.get("REMORA_REQUIRE_TASK_IDENTITY", ""),
+                   "REMORA_REQUIRE_TASK_IDENTITY")
 
 
 def _presented_capability_set(raw: Any) -> Any:
@@ -3039,6 +3045,36 @@ from servers.semantic_shadow import (
     build_semantic_shadow_from_env,
 )
 
+
+def _refuse_unreadable_security_settings() -> None:
+    """Refuse start-up on a requirement whose value cannot be read.
+
+    Each reader refuses such a value as well, but some are reached only on a
+    request, and some not at all when a profile or the BindingPolicy already
+    answers. A typo must stop the process, not one call in it.
+    """
+    # Documented as ``1`` only, so ``true`` is refused, not turned on.
+    flag_on(_os.environ.get("REMORA_FLOW_CONTROL", ""), "REMORA_FLOW_CONTROL",
+            on=frozenset({"1"}))
+    for name, value in (
+        ("REMORA_REQUIRE_CAPABILITY_SET", _os.environ.get("REMORA_REQUIRE_CAPABILITY_SET", "")),
+        ("REMORA_REQUIRE_DISTINCT_APPROVER",
+         _os.environ.get("REMORA_REQUIRE_DISTINCT_APPROVER", "")),
+        ("REMORA_REQUIRE_EXECUTION_CONTEXT",
+         _os.environ.get("REMORA_REQUIRE_EXECUTION_CONTEXT", "")),
+        ("REMORA_REQUIRE_TASK_IDENTITY", _os.environ.get("REMORA_REQUIRE_TASK_IDENTITY", "")),
+        ("REMORA_ENVELOPE_V3_REQUIRED", _os.environ.get("REMORA_ENVELOPE_V3_REQUIRED", "")),
+    ):
+        flag_on(value, name)
+    for name, value in (
+        ("REMORA_EVIDENCE_RESOLUTION", _os.environ.get("REMORA_EVIDENCE_RESOLUTION", "")),
+        ("REMORA_AUTHORITY_DEPENDENCIES", _os.environ.get("REMORA_AUTHORITY_DEPENDENCIES", "")),
+    ):
+        gate_required(value, name)
+
+
+_refuse_unreadable_security_settings()
+
 # Refused at startup when REMORA_WS1_MODE is set without a usable deployment,
 # and when REMORA_WS1_ADMISSION=atomic lacks a transactional backend or a skew.
 _ws1_gate()
@@ -3087,7 +3123,8 @@ def _assess_proposal_with_loop_state(
 # ---------------------------------------------------------------------------
 
 def _evidence_resolution_enabled() -> bool:
-    return _os.environ.get("REMORA_EVIDENCE_RESOLUTION", "").strip().lower() == "required"
+    return gate_required(_os.environ.get("REMORA_EVIDENCE_RESOLUTION", ""),
+                         "REMORA_EVIDENCE_RESOLUTION")
 
 
 def _evidence_now() -> Any:
@@ -3153,7 +3190,8 @@ def _evidence_gate_for(tenant: str) -> Any:
 # ---------------------------------------------------------------------------
 
 def _authority_dependencies_enabled() -> bool:
-    return _os.environ.get("REMORA_AUTHORITY_DEPENDENCIES", "").strip().lower() == "required"
+    return gate_required(_os.environ.get("REMORA_AUTHORITY_DEPENDENCIES", ""),
+                         "REMORA_AUTHORITY_DEPENDENCIES")
 
 
 def _mandate_tools() -> frozenset[str]:
@@ -4423,11 +4461,14 @@ def _dispatch_under_lease_fenced(
                          "Poll the proposal lifecycle for the outcome."},
     **_AUTH_RESPONSES,
     404: {"model": ErrorDetail, "description": "Review item not found for this tenant."},
-    409: {"model": ErrorDetail, "description": "Item not in an executable state, "
+    409: {"model": ErrorDetail, "description": "Item not in an executable state "
+                                               "(review_conflict, with :not_approved, "
+                                               ":in_flight or :already_redeemed when it is "
+                                               "one of those), "
                                                "execution is stopped (execution_stopped), "
                                                "or the caller or the proposer it acts for "
-                                               "is revoked (principal_revoked); the item "
-                                               "stays approved."},
+                                               "is revoked (principal_revoked); a stop or a "
+                                               "revocation leaves the item approved."},
     503: {"model": ErrorDetail, "description": "The stop flag or the revocation store "
                                                "could not be read "
                                                "(execution_stop_unverifiable, "

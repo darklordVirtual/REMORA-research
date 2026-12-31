@@ -29,7 +29,14 @@ services:
       # without credentials the API refuses governed routes instead of
       # serving them unauthenticated.
       REMORA_API_TOKENS: ${REMORA_API_TOKENS:-}
+      REMORA_API_BEARER_TOKEN: ${REMORA_API_BEARER_TOKEN:-}
       REMORA_PG_DSN: postgresql://remora:${POSTGRES_PASSWORD:-remora-dev-only}@postgres:5432/remora
+      # The DecisionEnvelopes too: without this they lived in process memory.
+      REMORA_CONTROL_PLANE_DSN: postgresql://remora:${POSTGRES_PASSWORD:-remora-dev-only}@postgres:5432/remora
+      # Blank serves both surfaces. The assess surface needs a real oracle
+      # backend in production; "execution" alone needs none.
+      REMORA_ENABLED_SURFACES: ${REMORA_ENABLED_SURFACES:-}
+      REMORA_ORACLE_BACKEND: ${REMORA_ORACLE_BACKEND:-}
       REMORA_PDP_SIGNING_KEY: ${REMORA_PDP_SIGNING_KEY:-}
       REMORA_LEASE_SIGNING_KEY: ${REMORA_LEASE_SIGNING_KEY:-}
       REMORA_ENVELOPE_SIGNING_KEY: ${REMORA_ENVELOPE_SIGNING_KEY:-}

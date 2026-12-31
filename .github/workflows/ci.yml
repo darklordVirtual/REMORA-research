@@ -350,6 +350,8 @@ jobs:
         # The cumulative limit ledger joined 2026-10-24 (SDD P0 item 8): two
         # executors on one database never pass the limit, the same operation
         # runs once, and an unknown outcome resolves across executors.
+        # The envelope chain append joined 2026-12-29: two workers never seal
+        # onto the same head.
         # The audit projection joined 2026-12-28 (#1397): an event with U+0000
         # reaches a JSONB chain instead of holding back every later event.
         run: |
@@ -364,6 +366,7 @@ jobs:
             tests/test_atomic_admission.py \
             tests/test_authority_epochs.py tests/test_crypto_v2_audit.py \
             tests/test_audit_outbox_atomicity.py \
+            tests/test_envelope_chain_append.py \
             tests/test_audit_projection_not_silent.py \
             -q -rs -k "postgres" | tee out.txt
           if grep -qiE "skipped|no tests ran" out.txt; then

@@ -100,10 +100,11 @@ Before any production deployment, confirm all items below. Source:
 
 - [ ] Cloudflare Rate Limiting rules configured (100 req/min per IP minimum)
   (`servers/api.py:_InMemoryRateLimiter` limits two surfaces per tenant
-  in-process. `POST /v1/assess` at 120 requests per 60-second window
-  (`REMORA_ASSESS_RATE_LIMIT_PER_MIN`); the mutating `/v1/execution/*` routes
+  in-process. `POST /v1/assess` and `POST /v1/rerun` together at 120 requests
+  per 60-second window (`REMORA_ASSESS_RATE_LIMIT_PER_MIN`); the mutating `/v1/execution/*` routes
   at 240 (`REMORA_EXECUTION_RATE_LIMIT_PER_MIN`). Separate budgets, so one
-  cannot starve the other. `0` disables either. Since 2026-12-28 the routes
+  cannot starve the other. `0` disables either; a negative value or text leaves
+  the default in force. Since 2026-12-28 the routes
   that withdraw authority draw on a third budget, per tenant and principal,
   at 60 (`REMORA_EXECUTION_CONTROL_RATE_LIMIT_PER_MIN`). They are `/stop`,
   `/resume`, `/revoke-principal`, `/revoke-authority` and `/reject`. A role

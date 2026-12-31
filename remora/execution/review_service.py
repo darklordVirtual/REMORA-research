@@ -162,6 +162,25 @@ class ReviewConflict(RemoraError):
         self.reason = reason or self.code
 
 
+#: What the execute route adds to ``review_conflict`` for an item that cannot
+#: run. After a redemption the authorization is spent whatever the dispatch
+#: came to; the proposal's lifecycle says what that was.
+_NOT_EXECUTABLE_BECAUSE: dict[ItemStatus, str] = {
+    ItemStatus.PENDING: "not_approved",
+    ItemStatus.AUTHORIZED: "in_flight",
+    ItemStatus.EXECUTED: "already_redeemed",
+    ItemStatus.DISPATCH_REFUSED: "already_redeemed",
+    ItemStatus.DISPATCH_FAILED: "already_redeemed",
+    ItemStatus.DISPATCH_UNKNOWN: "already_redeemed",
+}
+
+
+def not_executable_reason(status: ItemStatus) -> str:
+    """The published reason for refusing to execute an item in ``status``."""
+    because = _NOT_EXECUTABLE_BECAUSE.get(status)
+    return f"{ReviewConflict.code}:{because}" if because else ReviewConflict.code
+
+
 def approve_item(
     *,
     tenant: str,
