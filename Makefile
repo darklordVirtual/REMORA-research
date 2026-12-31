@@ -245,7 +245,7 @@ aromer-deploy:  ## Deploy AROMER Cloudflare Worker (requires wrangler login + D1
 	@echo "\nRun 'make aromer-deploy-now' to deploy after setup"
 
 aromer-deploy-now:  ## Deploy AROMER worker directly (run 'make aromer-deploy' first for setup)
-	cd workers/aromer && npx wrangler deploy
+	cd workers/aromer && npm ci && npx --no-install wrangler deploy
 
 aromer-log:  ## Show live AROMER learning progress log
 	$(PYTHON) -X utf8 scripts/aromer_log.py
