@@ -4,8 +4,8 @@
     "project": "REMORA",
     "repository": "darklordVirtual/REMORA-research",
     "register": "docs/interop/remora-boundaries-v1.yaml",
-    "register_sha256": "48ea8b514a3c7ae9d36c522dae2fd49537032ae41f56bee27cf408103a7235c4",
-    "audited_revision": "0dffadbc27b4bbda3cb5e7d5dfa2aba43838a0b1",
+    "register_sha256": "b37739a337c448ef081f804e83cab5319fdd279b914a356585a169f6e37d4a99",
+    "audited_revision": "dd01c81335e18658d9a0b7939788d96174974c37",
     "freshness": "CURRENT"
   },
   "evidence_index": "artifacts/interop/index.json",
