@@ -155,6 +155,13 @@ _GLOBAL_STATE_DDL = ("CREATE TABLE IF NOT EXISTS global_state "
 _PG_SCHEMA_READY: set[str] = set()
 
 
+#: ``psycopg.IsolationLevel.READ_COMMITTED``. A state transaction waits for its
+#: tenant's row and then reads it. Where the database defaults to REPEATABLE
+#: READ, the wait ends in a serialization failure instead: nothing wrong is
+#: written, but the call is refused, or its outcome is not recorded.
+_READ_COMMITTED = 2
+
+
 def _ensure_pg_schema(dsn: str) -> None:
     """Create the review-state tables once, outside any state transaction.
 
@@ -248,6 +255,7 @@ def transaction_state(
         import psycopg  # type: ignore
         _ensure_pg_schema(dsn)
         with psycopg.connect(dsn) as conn:
+            conn.isolation_level = _READ_COMMITTED
             with conn.transaction():
                 # FOR UPDATE locks nothing when the tenant's row does not exist
                 # yet, so two concurrent first transactions would both read an

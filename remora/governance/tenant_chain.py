@@ -843,6 +843,10 @@ class SQLiteTenantChain(_Anchored):
         }
 
 
+#: ``psycopg.IsolationLevel.READ_COMMITTED``.
+_READ_COMMITTED = 2
+
+
 class PostgresTenantChain(_Anchored):
     """Multi-node durable adapter: implements the POSTGRES_DDL contract with
     ``SELECT ... FOR UPDATE`` on the per-tenant head row inside one
@@ -863,6 +867,9 @@ class PostgresTenantChain(_Anchored):
 
     def append(self, tenant_id: str, payload: dict[str, Any]) -> ChainEntry:
         with self._psycopg.connect(self._dsn) as conn:
+            # An append waits for the head row; a stricter default would abort
+            # it there and the event would be lost.
+            conn.isolation_level = _READ_COMMITTED
             with conn.transaction():
                 entry = self._append_in_transaction(conn, tenant_id, payload)
         self._anchor_after_commit(entry)
@@ -875,6 +882,9 @@ class PostgresTenantChain(_Anchored):
         if not idempotency_key:
             raise ValueError("idempotency_key must not be empty")
         with self._psycopg.connect(self._dsn) as conn:
+            # An append waits for the head row; a stricter default would abort
+            # it there and the event would be lost.
+            conn.isolation_level = _READ_COMMITTED
             with conn.transaction():
                 claimed = conn.execute(
                     "INSERT INTO tenant_chain_idempotency "

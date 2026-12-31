@@ -134,3 +134,44 @@ def test_postgres_revoking_twice_leaves_the_callers_transaction_usable(dsn) -> N
         kept = conn.execute("SELECT reason FROM principal_revocations").fetchall()
     assert reasons == ["left the company", "credential leaked"]
     assert kept == [("left the company",)], "the first reason is not overwritten"
+
+
+def test_postgres_waiting_transactions_succeed_under_a_stricter_default(dsn) -> None:
+    """Where the database defaults to REPEATABLE READ, a transaction that
+    waited for the tenant's row was aborted instead of served: no wrong
+    result, but refused calls, and a lost record when the tool had run."""
+    from remora.governance.tenant_chain import PostgresTenantChain
+
+    options = conninfo.conninfo_to_dict(dsn)["options"]
+    strict = conninfo.make_conninfo(
+        dsn, options=options + " -c default_transaction_isolation=repeatable\\ read")
+    chain = PostgresTenantChain(strict)
+    chain.append("acme", {"event": "first"})
+    with _state(strict, "acme"):
+        pass
+    errors: list[BaseException] = []
+    barrier = threading.Barrier(4)
+
+    def work(i: int) -> None:
+        for n in range(8):
+            barrier.wait(30)
+            for step in (lambda: chain.append("acme", {"event": f"{i}.{n}"}),
+                         lambda: chain.append_once("acme", f"key-{n}", {"event": f"once-{n}"})):
+                try:
+                    step()
+                except BaseException as exc:
+                    errors.append(exc)
+            try:
+                with _state(strict, "acme"):
+                    pass
+            except BaseException as exc:
+                errors.append(exc)
+
+    threads = [threading.Thread(target=work, args=(i,)) for i in range(4)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join(120)
+    assert errors == []
+    assert len(chain.entries("acme")) == 1 + 4 * 8 + 8
+    assert chain.verify("acme")[0] is True
