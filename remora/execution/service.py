@@ -61,6 +61,7 @@ from remora.governance.review_queue import (
     DualControlPending,
     ExecutionDecision,
     ItemNotExecutable,
+    ItemStatus,
     approver_count,
 )
 from remora.governance.task_identity import TaskIdentity
@@ -856,6 +857,24 @@ def approved_context_refusal(
                          if getattr(approved, f) != getattr(presented, f)))
 
 
+def _dispatch_settled(
+    outbox: DispatchOutboxPort, tenant: str, proposal_id: Any, item_id: str,
+) -> bool:
+    """Whether the dispatch of an AUTHORIZED item has ended.
+
+    The reconciler settles the outbox row of a worker that died and leaves the
+    item AUTHORIZED, so that a late outcome can still be recorded. To a caller
+    that dispatch is over: ``in_flight`` would tell it to wait for a report
+    nobody will send. An outbox that cannot answer changes nothing.
+    """
+    try:
+        rows = [row for row in outbox.rows_for_proposal(tenant, str(proposal_id or item_id))
+                if row.item_id == item_id]
+    except Exception:
+        return False
+    return bool(rows) and all(row.is_terminal for row in rows)
+
+
 def execute_approved_item(
     *,
     tenant: str,
@@ -1161,8 +1180,13 @@ def execute_approved_item(
         # "nobody approved it" and "it already ran" apart. Raised inside the
         # transaction, after the tenant and context checks: only a caller the
         # item was approved for reads its state here.
-        refusal = (exc.reason if isinstance(exc, DualControlPending)
-                   else not_executable_reason(exc.status))
+        if isinstance(exc, DualControlPending):
+            refusal = exc.reason
+        elif (exc.status is ItemStatus.AUTHORIZED
+              and _dispatch_settled(outbox(), tenant, proposal_id, item_id)):
+            refusal = not_executable_reason(ItemStatus.DISPATCH_UNKNOWN)
+        else:
+            refusal = not_executable_reason(exc.status)
         try:
             raised = conflict(str(exc), reason=refusal)  # type: ignore[call-arg]
         except TypeError:

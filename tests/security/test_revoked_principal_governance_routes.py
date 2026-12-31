@@ -3,9 +3,9 @@
 """A revoked principal is refused on the governance routes as well.
 
 ``/v1/execution/*`` read revocation before it acted. ``/v1/assess``,
-``/v1/rerun``, ``/v1/review`` and ``/v1/evidence`` did not, so a revoked
-credential could still record reviews and evidence in its own name and have
-actions assessed.
+``/v1/rerun``, ``/v1/review``, ``/v1/evidence`` and ``/v1/follow-up`` did not,
+so a revoked credential could still record reviews, evidence and follow-ups in
+its own name and have actions assessed.
 """
 from __future__ import annotations
 
@@ -24,6 +24,7 @@ _ROUTES = {
     "/v1/review": {"request_id": _ID, "reviewer_id": "carol", "decision": "approved",
                    "reason": "looks fine"},
     "/v1/evidence": {"request_id": _ID, "evidence_type": "log", "payload": {}},
+    "/v1/follow-up": {"request_id": _ID, "follow_up_type": "override_request", "payload": {}},
 }
 
 

@@ -78,7 +78,6 @@ REFUSAL_CODES: tuple[str, ...] = (
     "json_unpaired_surrogate",
     "json_nul_character",
     "json_noncharacter",
-    "json_null_character",
     "json_malformed",
 )
 
@@ -312,7 +311,7 @@ def refuse_unstorable_values(raw: bytes) -> None:
                     "json_unpaired_surrogate", "string contains an unpaired surrogate"
                 ) from exc
             if "\0" in value:
-                raise StrictJsonRefusal("json_null_character", "string contains U+0000")
+                raise StrictJsonRefusal("json_nul_character", "string contains U+0000")
         elif isinstance(value, float) and not math.isfinite(value):
             raise StrictJsonRefusal("json_non_finite_number", "a number is not finite")
         elif isinstance(value, dict):

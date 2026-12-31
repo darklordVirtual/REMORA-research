@@ -3386,6 +3386,7 @@ def follow_up(req: FollowUpRequest, request: Request) -> dict:
     """Submit follow-up actions tied to an assessed request."""
     tenant_id, role = _authenticate(request)
     _require_tenant_capability(role, tenant_id, "follow_up")
+    _refuse_revoked_caller(tenant_id, request)
     if _CONTROL_PLANE_STORE.get_envelope(request_id=req.request_id, tenant_id=tenant_id) is None:
         raise HTTPException(status_code=404, detail="request not found")
 

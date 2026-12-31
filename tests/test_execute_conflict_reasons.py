@@ -9,6 +9,8 @@ as their prefix, and only a caller the item was approved for sees them.
 """
 from __future__ import annotations
 
+from concurrent.futures import CancelledError
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
@@ -72,6 +74,35 @@ def test_an_item_whose_dispatch_runs_is_in_flight(api: Api, monkeypatch) -> None
     monkeypatch.setattr(exec_mod, "_dispatch_under_lease", dispatched)
     assert _execute(api, item)[0] == 200
     assert during == [(409, "review_conflict:in_flight")]
+
+
+@pytest.mark.parametrize("outbox_answers", [True, False])
+def test_an_item_whose_worker_died_is_not_in_flight_for_ever(
+        api: Api, monkeypatch, outbox_answers) -> None:  # noqa: F811
+    """The reconciler settles the dispatch as UNKNOWN and leaves the item
+    AUTHORIZED. ``in_flight`` told the caller to wait for a report that no
+    one was left to send."""
+    import servers.execution_api as exec_mod
+
+    item = _queued(api)
+    _approve(api, item)
+
+    def died(*args: Any, **kwargs: Any) -> Any:
+        raise KeyboardInterrupt("the worker was killed while the tool ran")
+
+    with monkeypatch.context() as worker:
+        worker.setattr(exec_mod, "_dispatch_under_lease", died)
+        with pytest.raises((KeyboardInterrupt, CancelledError)):  # through the test client
+            _execute(api, item)
+    assert _execute(api, item) == (409, "review_conflict:in_flight")
+    exec_mod.reconcile_stale_dispatches("acme", now=datetime.now(UTC) + timedelta(hours=1))
+    if not outbox_answers:
+        def down(*args: Any) -> Any:
+            raise RuntimeError("outbox down")
+
+        monkeypatch.setattr(exec_mod._outbox(), "rows_for_proposal", down)
+    assert _execute(api, item) == (
+        409, "review_conflict:" + ("already_redeemed" if outbox_answers else "in_flight"))
 
 
 def test_a_rejected_item_keeps_the_plain_answer(api: Api) -> None:  # noqa: F811

@@ -414,8 +414,8 @@ def test_an_unpaired_surrogate_is_refused_not_a_500(api, path, body):
     ('{"request_id":"request-1234","evidence_type":"log","payload":{"a":1e999}}', "json_non_finite_number"),
     # The 422 for this one quoted NaN and could not be sent.
     ('{"request_id":"request-1234","evidence_type":NaN,"payload":{}}', "json_non_finite_number"),
-    ('{"request_id":"request-1234","evidence_type":"log","payload":{"a":"\\u0000"}}', "json_null_character"),
-    ('{"request_id":"request-1234","evidence_type":"log","payload":{"\\u0000":1}}', "json_null_character"),
+    ('{"request_id":"request-1234","evidence_type":"log","payload":{"a":"\\u0000"}}', "json_nul_character"),
+    ('{"request_id":"request-1234","evidence_type":"log","payload":{"\\u0000":1}}', "json_nul_character"),
 ])
 def test_a_value_no_record_can_hold_is_refused_not_a_500(api, body, code):
     client = TestClient(api.app, raise_server_exceptions=False)
