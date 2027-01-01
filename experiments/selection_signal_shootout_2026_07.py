@@ -105,7 +105,7 @@ def _cache_lookup(store: Store, oracle_name: str, prompt: str) -> dict | None:
 
 def _tie_epsilon(item_id: str) -> float:
     """Deterministic LABEL-INDEPENDENT tie-breaker in [0, 1e-6)."""
-    h = int(hashlib.md5(item_id.encode()).hexdigest()[:8], 16)
+    h = int(hashlib.md5(item_id.encode(), usedforsecurity=False).hexdigest()[:8], 16)
     return (h / 0xFFFFFFFF) * 1e-6
 
 

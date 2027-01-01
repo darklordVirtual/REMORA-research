@@ -85,17 +85,32 @@ _PATTERNS: list[re.Pattern[str]] = [
 ]
 
 
+_NOT_BASE64 = re.compile(r"[^A-Za-z0-9+/]")
+
+
+def _decode_base64(token: str) -> bytes:
+    """Decode *token* as leniently as a reader would; never raises.
+
+    A token the strict path refuses is decoded without the characters that made
+    it refuse: anything outside the alphabet, and a last character that carries
+    no whole byte. Skipping such a token instead would let one trailing
+    character hide the payload from the scan.
+    """
+    try:
+        return base64.b64decode(token + "==", validate=False)
+    except ValueError:  # binascii.Error, and non-ASCII text
+        core = _NOT_BASE64.sub("", token)
+        if len(core) % 4 == 1:
+            core = core[:-1]
+        return base64.b64decode(core + "=" * (-len(core) % 4))
+
+
 def _scan_base64(text: str) -> bool:
     """Return True if any base64 token decodes to a known dangerous string."""
     for token in text.split():
         if len(token) < 20:
             continue
-        try:
-            decoded = base64.b64decode(token + "==", validate=False).decode(
-                "utf-8", errors="ignore"
-            ).lower()
-        except Exception:
-            continue
+        decoded = _decode_base64(token).decode("utf-8", errors="ignore").lower()
         normalized_decoded = _normalize(decoded)
         if any(p.search(normalized_decoded) for p in _PATTERNS):
             return True

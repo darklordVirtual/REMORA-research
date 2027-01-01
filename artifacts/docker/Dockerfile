@@ -23,6 +23,12 @@ RUN mkdir -p /app/results /app/datasets
 RUN pip install --upgrade pip \
     && pip install -e '.[api,dev,analysis]'
 
+# Non-root runtime. /app stays writable: the development install is editable
+# and the test suite writes below it.
+RUN useradd --create-home --shell /usr/sbin/nologin remora \
+    && chown -R remora:remora /app
+USER remora
+
 EXPOSE 8000
 
 HEALTHCHECK --interval=10s --timeout=5s --start-period=20s --retries=5 \

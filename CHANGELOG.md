@@ -4,6 +4,14 @@ This file lists externally relevant changes by release. Fine-grained development
 
 ## Unreleased
 
+### Code scan of `master`: triage and repairs (2027-01-01)
+
+- `remora/safety/adversarial.py`: a base64 token the decoder refused was skipped, so one or more trailing characters (`AAA`, a non-ASCII letter, a zero-width space) hid an encoded instruction from the admission scan. Such a token is now decoded without the characters that made it refuse. Narrowing only. Not detected, as before: a token whose alignment is shifted by a character in front, and the URL-safe alphabet.
+- `remora/aromer/integration/bridge.py`: a checkpoint with a damaged `relax_log` kept its relaxed thresholds and lost the record of the relaxation budget already spent. An unreadable checkpoint now restores nothing, and logs `aromer.bridge_state_unreadable`. `remora/aromer/experience/store.py` logs how many episode lines it skipped (`aromer.episodes_skipped`).
+- `artifacts/docker/Dockerfile` (development and test image) runs as the user `remora`. `deploy/docker-compose.test.yml` pointed its build context at `deploy/`, where the Dockerfile's paths do not exist, and installed packages at start; it now builds from the repository root and starts the image's own command.
+- `frontend/src/components/ui/chart.tsx`: a chart colour or key that could end the CSS declaration or the `<style>` element is left out. No page uses the component today.
+- Tests: `tests/security/test_code_scan_2027_01_01.py`, `frontend/src/lib/chart-css.test.ts`.
+
 ### Execution API: the stop switch has its own threads (2026-12-31)
 
 - `/v1/execution/stop` (POST and GET), `/resume`, `/revoke-principal`, `/revoke-authority` and `/reject` run on eight threads of their own. They shared the framework's pool with the tools, and a tool holds its thread while it runs, so a process full of slow tools could not be stopped until one of them ended. Measured with two servers on one PostgreSQL database and 45 approved calls of 12 seconds in one process: `/stop` there answered after 13.0 seconds before and 1.8 after, and 44 of the 45 tools ran before and 28 after.

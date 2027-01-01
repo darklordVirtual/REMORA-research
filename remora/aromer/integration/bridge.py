@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import os
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
@@ -25,6 +26,7 @@ from typing import Any, Callable, Iterable
 from remora.adaptation.thermodynamic_adapter import ThermodynamicAdapter
 from remora.adaptation.oracle_bandit import OracleBandit
 from remora.aromer.experience.episode import Episode, OutcomeType
+from remora.observability.events import governance_event
 from remora.policy.adaptive_thresholds import (
     AdaptiveThresholdEngine,
     OutcomeRecord,
@@ -498,33 +500,57 @@ class AromerAdapterBridge:
         os.replace(tmp, self._state_path)
 
     def _load_state(self) -> None:
+        """Restore the checkpoint, or keep the fresh prior if any part is unreadable.
+
+        Everything is parsed before anything is applied. Applying as it parsed
+        let a checkpoint with a damaged ``relax_log`` keep its relaxed
+        thresholds while the record of the spent relaxation budget was lost.
+        """
         if not self._state_path.exists():
             return
         try:
             payload = json.loads(self._state_path.read_text(encoding="utf-8"))
-            self._n_episodes = payload.get("n_episodes", 0)
-            # Restore oracle posteriors
-            for oid in _ORACLE_POOL:
-                if oid in payload.get("oracle_alpha", {}):
-                    self._bandit._alpha[oid] = payload["oracle_alpha"][oid]
-                    self._bandit._beta[oid]  = payload["oracle_beta"].get(oid, 1.0)
-            # Restore managed thresholds (clamped to their bounds)
-            for name, (_base, lo, hi) in _MANAGED_THRESHOLDS.items():
-                saved = payload.get("thresholds", {}).get(name)
-                if isinstance(saved, (int, float)):
-                    self._threshold._thresholds[name].current_value = min(
-                        hi, max(lo, float(saved))
-                    )
-            self._relax_log = [
+            n_episodes = int(payload.get("n_episodes", 0))
+            # Oracle posteriors
+            saved_alpha = payload.get("oracle_alpha", {})
+            saved_beta = payload.get("oracle_beta", {})
+            posteriors = {
+                oid: (float(saved_alpha[oid]), float(saved_beta.get(oid, 1.0)))
+                for oid in _ORACLE_POOL if oid in saved_alpha
+            }
+            # Managed thresholds (clamped to their bounds)
+            saved_thresholds = payload.get("thresholds", {})
+            thresholds = {
+                name: min(hi, max(lo, float(saved_thresholds[name])))
+                for name, (_base, lo, hi) in _MANAGED_THRESHOLDS.items()
+                if isinstance(saved_thresholds.get(name), (int, float))
+            }
+            relax_log = [
                 (float(t), float(d))
                 for t, d in payload.get("relax_log", [])
                 if isinstance(t, (int, float)) and isinstance(d, (int, float))
             ]
-            self._seen_proposal_sigs = [
+            seen_proposal_sigs = [
                 s for s in payload.get("seen_proposal_sigs", [])
                 if isinstance(s, str)
             ][-_MAX_SEEN_PROPOSAL_SIGS:]
-            events = payload.get("threshold_events", [])
-            self._threshold_events = [e for e in events if isinstance(e, dict)][-50:]
-        except Exception:
-            pass  # a corrupt checkpoint falls back to the fresh prior
+            threshold_events = [
+                e for e in payload.get("threshold_events", []) if isinstance(e, dict)
+            ][-50:]
+        except Exception as exc:
+            # The fresh prior carries no relaxation, so losing the budget record
+            # with it is safe. It must not be silent: what was learned is gone.
+            governance_event(
+                "aromer.bridge_state_unreadable",
+                level=logging.WARNING, error=type(exc).__name__,
+            )
+            return
+        self._n_episodes = n_episodes
+        for oid, (alpha, beta) in posteriors.items():
+            self._bandit._alpha[oid] = alpha
+            self._bandit._beta[oid] = beta
+        for name, value in thresholds.items():
+            self._threshold._thresholds[name].current_value = value
+        self._relax_log = relax_log
+        self._seen_proposal_sigs = seen_proposal_sigs
+        self._threshold_events = threshold_events
