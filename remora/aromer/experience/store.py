@@ -13,6 +13,7 @@ EXPERIMENTAL: Part of the AROMER research plugin.
 from __future__ import annotations
 
 import json
+import logging
 import math
 import os
 from datetime import datetime, timezone
@@ -25,6 +26,7 @@ from remora.aromer.experience.episode import (
     GroundTruth,
     OutcomeType,
 )
+from remora.observability.events import governance_event
 
 def _default_store_path() -> Path:
     """Resolved at instantiation, never at import: a locked-down or read-only
@@ -254,6 +256,7 @@ class EpisodicStore:
         if not self.path.exists():
             return
         loaded: list[Episode] = []
+        malformed = 0
         with self.path.open("r", encoding="utf-8") as fh:
             for line in fh:
                 line = line.strip()
@@ -263,7 +266,12 @@ class EpisodicStore:
                     data = json.loads(line)
                     loaded.append(Episode.from_dict(data))
                 except Exception:
-                    pass  # a malformed line is skipped, never allowed to poison the store
+                    malformed += 1  # skipped, never allowed to poison the store
+        if malformed:
+            governance_event(
+                "aromer.episodes_skipped",
+                level=logging.WARNING, malformed_count=malformed, loaded_count=len(loaded),
+            )
         # Keep only last max_loaded episodes in memory
         self._episodes = loaded[-self.max_loaded:]
         self._id_index = {e.episode_id: i for i, e in enumerate(self._episodes)}
